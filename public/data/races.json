@@ -109,5 +109,11 @@
     "completed": true,
     "pr": true,
     "goal": true
+  },
+  {
+    "date": "2026-12-05",
+    "name": "The Electric Cookie 10K",
+    "location": "Seattle",
+    "url": "https://runsignup.com/Race/WA/Redmond/TheElectricCookieRun"
   }
 ]
