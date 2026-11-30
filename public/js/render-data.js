@@ -119,11 +119,12 @@ function renderProgress(races, stats, { doneLabel, countPRs = false }) {
   const missed = races.filter((r) => r.completed === false).length;
   const prs = countPRs ? races.filter((r) => r.pr).length : 0;
   const blocks = races.map((r, idx) => `<span class="race-block${r.completed === true ? ' filled' : ''}${r.completed === false ? ' missed' : ''}" data-race-index="${idx}"></span>`).join('');
+  const toGo = races.length - done - missed;
   const parts = [
     `${done} ${doneLabel}`,
     prs && `${prs} PR${prs === 1 ? '' : 's'}`,
     missed && `${missed} missed`,
-    `${races.length - done - missed} to go`,
+    toGo && `${toGo} to go`, // dropped once the season is over
   ].filter(Boolean);
   stats.innerHTML = `<div class="race-blocks">[ ${blocks} ]</div><div class="race-summary">${parts.join(' · ')}</div>`;
 }
