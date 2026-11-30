@@ -107,6 +107,7 @@
     "location": "Seattle",
     "url": "https://www.seattlemarathon.org/marathon-and-half-marathon",
     "completed": true,
+    "pr": true,
     "goal": true
   },
   {
