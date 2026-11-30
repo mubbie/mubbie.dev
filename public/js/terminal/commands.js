@@ -5,12 +5,12 @@
 export const FILES = {
   '/dev/secrets.txt': 'uncharted 4 is the greatest game ever made',
   '/dev/fuel': 'lots of protein, sparkling ice && gym training sessions',
-  '/dev/goals': 'ironman  marathon  pilot-license  startup',
+  '/dev/goals': 'ironman  pilot-license  startup  (marathon: done ✓)',
   '/dev/mood': 'optimistic with a chance of debugging',
   '/dev/about.txt': 'engineer. builder. writer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
-  'about': 'mubbie idoko. software engineer at microsoft security. building things, breaking things, writing about things that make me curious. currently in seattle, training for a marathon.',
-  'about.txt': 'mubbie idoko. software engineer at microsoft security. building things, breaking things, writing about things that make me curious. currently in seattle, training for a marathon.',
+  'about': 'mubbie idoko. software engineer at microsoft security. building things, breaking things, writing about things that make me curious. currently in seattle. ran my first marathon; next up, the road to vancouver on a bike.',
+  'about.txt': 'mubbie idoko. software engineer at microsoft security. building things, breaking things, writing about things that make me curious. currently in seattle. ran my first marathon; next up, the road to vancouver on a bike.',
 };
 
 export const OPENABLES = [

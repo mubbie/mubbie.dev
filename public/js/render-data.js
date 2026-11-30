@@ -168,7 +168,7 @@ export function renderRaces(races) {
     a.appendChild(span('race-location', race.location));
     const badges = span('race-badges', '');
     if (i === nextIndex) badges.appendChild(span('race-badge countdown', daysUntil(race.date, today)));
-    if (race.goal) badges.appendChild(span('race-badge goal', 'first marathon 🤞🏾'));
+    if (race.goal) badges.appendChild(span('race-badge goal', race.completed === true ? 'first marathon 🏅' : 'first marathon 🤞🏾'));
     if (race.note) badges.appendChild(span('race-badge note', race.note));
     a.appendChild(badges);
 
