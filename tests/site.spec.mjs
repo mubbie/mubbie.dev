@@ -23,7 +23,7 @@ async function load(page, path = '/') {
   await stubWindowOpen(page);
   await page.goto(path);
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
-  await expect(page.locator('.race-item')).toHaveCount(16);
+  await expect(page.locator('.race-item')).toHaveCount(15);
   await expect(page.locator('.writing-item').first()).toBeVisible();
   return errors;
 }
@@ -98,7 +98,7 @@ test('races: statuses, PR stars, countdown, and summary', async ({ page }) => {
   const prs = races.filter((r) => r.pr).length;
   const toGo = races.length - run - missed;
   await expect(page.locator('#panel-2026 .race-summary')).toHaveText(
-    [`${run} run`, prs && `${prs} PR${prs === 1 ? '' : 's'}`, missed && `${missed} missed`, `${toGo} to go`].filter(Boolean).join(' · '),
+    [`${run} run`, prs && `${prs} PR${prs === 1 ? '' : 's'}`, missed && `${missed} missed`, toGo && `${toGo} to go`].filter(Boolean).join(' · '),
   );
 
   // Countdown = Seattle calendar days to the next unfinished race
