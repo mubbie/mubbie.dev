@@ -23,7 +23,7 @@ async function load(page, path = '/') {
   await stubWindowOpen(page);
   await page.goto(path);
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
-  await expect(page.locator('.race-item')).toHaveCount(15);
+  await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
   return errors;
 }
