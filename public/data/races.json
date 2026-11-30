@@ -106,6 +106,7 @@
     "name": "Seattle Full Marathon",
     "location": "Seattle",
     "url": "https://www.seattlemarathon.org/marathon-and-half-marathon",
+    "completed": true,
     "goal": true
   },
   {
