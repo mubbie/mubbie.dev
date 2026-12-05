@@ -4,8 +4,7 @@
     "name": "Chilly Hilly",
     "location": "Bainbridge Island",
     "distance": "33 mi",
-    "url": "https://cascade.org/chilly-hilly",
-    "tba": true
+    "url": "https://cascade.org/chilly-hilly"
   },
   {
     "date": "2027-03-14",
@@ -16,14 +15,6 @@
     "note": "not a bike race. run with friends :)"
   },
   {
-    "date": "2027-04-18",
-    "name": "Ride for Major Taylor",
-    "location": "White Center, Seattle",
-    "distance": "62 mi",
-    "url": "https://cascade.org/rides-events/ride-major-taylor-2026",
-    "tba": true
-  },
-  {
     "date": "2027-04-25",
     "name": "McClinchy Camano Classic",
     "fullName": "McClinchy Camano Classic Century",
@@ -32,13 +23,21 @@
     "url": "https://bikesclub.wildapricot.org/McClinchy"
   },
   {
-    "date": "2027-05-29",
-    "name": "Flying Wheels",
-    "fullName": "Flying Wheels Summer Century",
-    "location": "Redmond",
-    "distance": "100 mi",
-    "url": "https://cascade.org/flying-wheels",
-    "tba": true
+    "date": "2027-05-02",
+    "name": "Ride for Major Taylor",
+    "location": "White Center, Seattle",
+    "distance": "62 mi",
+    "url": "https://cascade.org/rides-events/ride-major-taylor-2026"
+  },
+  {
+    "date": "2027-05-21",
+    "endDate": "2027-05-23",
+    "name": "HYROX Portland",
+    "fullName": "The Feed HYROX Portland",
+    "location": "Portland",
+    "distance": "8 km + 8 stations",
+    "url": "https://hyrox.com/event/hyrox-portland-26-27/",
+    "note": "not a bike race either. hyrox!"
   },
   {
     "date": "2027-05-31",
@@ -47,6 +46,14 @@
     "distance": "62 mi",
     "url": "https://raceroster.com/events/2026/112721/7-hills-of-kirkland-charity-bicycle-ride2026",
     "tba": true
+  },
+  {
+    "date": "2027-06-05",
+    "name": "Flying Wheels",
+    "fullName": "Flying Wheels Summer Century",
+    "location": "Redmond",
+    "distance": "100 mi",
+    "url": "https://cascade.org/flying-wheels"
   },
   {
     "date": "2027-06-12",
@@ -71,17 +78,16 @@
     "name": "Ride the Hurricane",
     "location": "Port Angeles → Hurricane Ridge",
     "distance": "~40 mi",
-    "url": "https://runsignup.com/Race/WA/PortAngeles/RidetheHurricane",
-    "tba": true
+    "url": "https://ridethehurricane.com/"
   },
   {
-    "date": "2027-08-28",
+    "date": "2027-08-21",
+    "endDate": "2027-08-22",
     "name": "RSVP",
     "fullName": "RSVP: Ride from Seattle to Vancouver and Party",
     "location": "Seattle → Vancouver",
     "distance": "184 mi",
     "url": "https://cascade.org/rsvp",
-    "tba": true,
     "goal": "goal ride 🤞🏾"
   },
   {
@@ -95,11 +101,10 @@
     "note": "if it comes back"
   },
   {
-    "date": "2027-10-10",
+    "date": "2027-10-03",
     "name": "Kitsap Color Classic",
     "location": "Edmonds → Kingston",
     "distance": "52 mi",
-    "url": "https://cascade.org/kitsap-color-classic",
-    "tba": true
+    "url": "https://cascade.org/kitsap-color-classic"
   }
 ]
