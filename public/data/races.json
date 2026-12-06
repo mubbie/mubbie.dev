@@ -112,8 +112,9 @@
   },
   {
     "date": "2026-12-05",
-    "name": "The Electric Cookie 10K",
+    "name": "The Electric Cookie 5K",
     "location": "Seattle",
-    "url": "https://runsignup.com/Race/WA/Redmond/TheElectricCookieRun"
+    "url": "https://runsignup.com/Race/WA/Redmond/TheElectricCookieRun",
+    "completed": true
   }
 ]
