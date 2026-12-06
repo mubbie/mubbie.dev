@@ -113,17 +113,22 @@ test('races: statuses, PR stars, countdown, and summary', async ({ page }) => {
 
   await expect(page.locator('#panel-2026 .race-block')).toHaveCount(races.length);
   await expect(page.locator('#panel-2026 .race-block.missed')).toHaveCount(missed);
-  // Blocks fill in once the progress bar itself is on screen
+  // Blocks fill in once the progress bar itself is on screen (2026 may not be the open tab)
+  await page.locator('#tab-2026').click();
   await page.locator('#race-stats').scrollIntoViewIfNeeded();
   await expect(page.locator('#panel-2026 .race-block.filled')).toHaveCount(run, { timeout: 10_000 });
 });
 
-test('race tabs: opens on this year, 2027 shows the cycling rail', async ({ page }, testInfo) => {
+test('race tabs: opens on this year (or the next once it is finished), 2027 shows the cycling rail', async ({ page }, testInfo) => {
   await load(page);
   const year = String(new Date().getFullYear());
   const hasTab = await page.locator(`.race-tab[data-year="${year}"]`).count();
-  const opened = hasTab ? year : '2026';
+  const season2026 = await (await page.request.get('/data/races.json')).json();
+  const finished2026 = season2026.every((r) => r.completed !== undefined);
+  let opened = hasTab ? year : '2026';
+  if (opened === '2026' && finished2026) opened = '2027';
   await expect(page.locator(`.race-tab[data-year="${opened}"]`)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator(`#panel-${opened}`)).toBeVisible();
 
   const rides = await (await page.request.get('/data/races-2027.json')).json();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
