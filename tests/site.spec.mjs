@@ -129,6 +129,8 @@ test('race tabs: opens on this year (or the next once it is finished), 2027 show
   if (opened === '2026' && finished2026) opened = '2027';
   await expect(page.locator(`.race-tab[data-year="${opened}"]`)).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator(`#panel-${opened}`)).toBeVisible();
+  // Newest challenge first, so the current one stays in front as years are added
+  await expect(page.locator('.race-tab')).toHaveText(['2027 · cycling', '2026 · running']);
 
   const rides = await (await page.request.get('/data/races-2027.json')).json();
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
@@ -168,8 +170,8 @@ test('race tabs: opens on this year (or the next once it is finished), 2027 show
     await expect(page.locator('#panel-2027 .rail-race').nth(1)).not.toHaveClass(/highlight-row/);
   }
 
-  // Arrow keys move between tabs
-  await page.locator('#tab-2027').press('ArrowLeft');
+  // Arrow keys move between tabs (2026 sits to the right of 2027)
+  await page.locator('#tab-2027').press('ArrowRight');
   await expect(page.locator('#tab-2026')).toBeFocused();
   await expect(page.locator('#panel-2026')).toBeVisible();
 });

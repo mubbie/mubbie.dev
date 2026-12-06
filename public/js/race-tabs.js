@@ -1,5 +1,5 @@
 // ─── Race tabs: one panel per yearly challenge ───
-// Opens on the current year's challenge (falls back to the first tab). Once that
+// Tabs are listed newest first. Opens on the current year's challenge (falls back to the first tab). Once that
 // challenge is finished, the next year's takes over, so December already looks ahead.
 
 let chosen = false; // the visitor (or the terminal) picked a tab; leave it alone
@@ -25,12 +25,17 @@ export function selectRaceTab(year) {
 
 // Called once a season's data has rendered: if the open tab's challenge is over and a
 // later one exists, open that instead, unless the visitor already chose a tab.
+// "Later" goes by year, not tab position (tabs are listed newest first).
 export function moveOnFromFinishedSeason() {
   if (chosen) return;
   const tabs = [...document.querySelectorAll('.race-tab')];
-  const i = tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
-  const panel = i >= 0 && document.getElementById(tabs[i].getAttribute('aria-controls'));
-  if (panel?.hasAttribute('data-done') && tabs[i + 1]) show(tabs[i + 1].dataset.year);
+  const open = tabs.find((t) => t.getAttribute('aria-selected') === 'true');
+  const panel = open && document.getElementById(open.getAttribute('aria-controls'));
+  if (!panel?.hasAttribute('data-done')) return;
+  const next = tabs
+    .filter((t) => Number(t.dataset.year) > Number(open.dataset.year))
+    .sort((a, b) => a.dataset.year - b.dataset.year)[0];
+  if (next) show(next.dataset.year);
 }
 
 export function initRaceTabs() {
