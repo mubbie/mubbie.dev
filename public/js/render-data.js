@@ -127,6 +127,8 @@ function renderProgress(races, stats, { doneLabel, countPRs = false }) {
     toGo && `${toGo} to go`, // dropped once the season is over
   ].filter(Boolean);
   stats.innerHTML = `<div class="race-blocks">[ ${blocks} ]</div><div class="race-summary">${parts.join(' · ')}</div>`;
+  // A finished season hands the spotlight to the next one (see race-tabs.js)
+  stats.closest('.race-panel')?.toggleAttribute('data-done', races.length > 0 && toGo === 0);
 }
 
 export function renderRaces(races) {
