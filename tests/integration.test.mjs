@@ -86,7 +86,7 @@ test('unknown /api route → JSON 404', async () => {
 
 test('static assets are served', async () => {
   const paths = [
-    '/', '/styles.css', '/pages.css', '/favicon.svg', '/icons.svg', '/og-image.png',
+    '/', '/styles.css', '/pages.css', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons.svg', '/og-image.png',
     '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
     '/js/main.js', '/js/terminal/index.js',
   ];
@@ -113,6 +113,12 @@ test('nested missing page → styled 404', async () => {
   assert.equal(res.status, 404);
   const html = await res.text();
   assert.match(html, /href="\/pages\.css"/);
+});
+
+test('the bike is sold, so its sale page and photos are gone', async () => {
+  for (const p of ['/rad-sale', '/rad-sale.html', '/img/rad-sale/og.jpg']) {
+    assert.equal((await get(p)).status, 404, p);
+  }
 });
 
 test('guestbook: config, public list, and a locked admin', async () => {
