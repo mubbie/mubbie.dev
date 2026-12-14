@@ -1241,3 +1241,15 @@ test('guestbook: links, emails and phone numbers are found in words with no Lati
   ];
   for (const text of fine) assert.equal(ruleViolation('Ada', text), null, text);
 });
+
+test('guestbook: spaced and dotted owner names count next to symbols and digits', async () => {
+  const { looksLikeOwner } = await import('../workers/guestbook.js');
+  for (const name of ['M u b b i e!', '@M u b b i e', 'M.u.b.b.i.e!', 'Muba.rak!', 'I.d.o.k.o!', 'M.u.b.b.i.e1', 'Mub.bie$',
+    '@M.u.b.b.1.e!', '|M u b b i e|', '$Mubbie$', 'M!u!b!b!i!e', 'Mu bb ie 2026']) {
+    assert.ok(looksLikeOwner(name), name);
+  }
+  for (const name of ['David Okonkwo', 'Khalid Okonkwo', 'Guido Koster', 'Aldo Koch', 'Heidi Dokoupil', 'Freddie Doko', 'Debbie',
+    'Bubbie', 'Mu Bie', 'Ada!', '@ada', 'Bob 2', 'Mu 8ie', 'Mubi!', 'Jumbo $']) {
+    assert.ok(!looksLikeOwner(name), name);
+  }
+});

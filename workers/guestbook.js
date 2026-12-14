@@ -216,16 +216,25 @@ function latin(s, lAsI = false) {
 // For names only: digits and symbols that stand in for letters, letter pairs that draw like
 // one letter ("rn" for m, "cl" for d), and l, which draws like I in many fonts
 const STAND_INS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's', l: 'i' };
-const nameLetters = (s) => latin(s).replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/[013468!|@$l]/g, (c) => STAND_INS[c]);
-const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map(nameLetters);
+const standIns = (s) => s.replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/[013468!|@$l]/g, (c) => STAND_INS[c]);
+const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map((s) => standIns(latin(s)));
 
 // "Mubbie", "Мubbіe" (Cyrillic М and і), "mubb1e", "M u b b i e", "TheRealMubbie": names a
 // reviewer could mistake for the site owner's. Letters are folded to plain Latin and split
 // into words at anything else. An owner name counts inside one word, or across several
 // when it starts and ends on word edges, so "David Okonkwo" and "Aldo Koch" (which run
-// together to "...idoko...") don't.
+// together to "...idoko...") don't. Stand-ins are read two ways: as letters ("mubb!e"),
+// and as breaks between words, so "M u b b i e!" and "Mub.bie$" count too. Read as breaks,
+// a symbol (! | @ $) is a break anywhere, a digit only on the edge of a word: "M.u.b.b.i.e1"
+// and "@M.u.b.b.1.e!" (where the lone 1 is still i) both count.
 export function looksLikeOwner(name) {
-  const words = nameLetters(name).match(/[a-z]+/g) ?? [];
+  const letters = latin(name);
+  const asBreaks = letters.replace(/[!|@$]/g, ' ').replace(/(?<=[a-z])\d+(?![a-z\d])|(?<![a-z\d])\d+(?=[a-z])/g, ' ');
+  return hasOwnerName(standIns(letters)) || (asBreaks !== letters && hasOwnerName(standIns(asBreaks)));
+}
+
+function hasOwnerName(letters) {
+  const words = letters.match(/[a-z]+/g) ?? [];
   const joined = words.join('');
   const edges = new Set([0]);
   let at = 0;
