@@ -1844,17 +1844,6 @@ body:has(dialog[open]) {
 .home .raceintro p {
   max-width: 510px;
 }
-#pose small {
-  display: inline;
-  margin: 0;
-  font: 400 12px var(--mono);
-}
-#pose span {
-  margin: 0;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 4px;
-}
 [data-theme="dark"] body .character .portrait,
 [data-theme="dark"] body .raceArt img {
   filter: drop-shadow(0.8px 0 0 #eee9) drop-shadow(-0.8px 0 0 #eee9) drop-shadow(0 -0.8px 0 #eee9)
@@ -1866,9 +1855,6 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 710px) {
-  #pose span {
-    display: none;
-  }
   #races .raceintro p {
     max-width: none;
   }
@@ -2192,30 +2178,32 @@ body:has(dialog[open]) {
   stroke-width: 2.1;
   filter: drop-shadow(0 0 2px var(--bg));
 }
+/* One handwritten line, in the same hand as the greeting: "probably" in ink, the activity in green */
 .home .character figcaption {
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
   line-height: 1.1;
-  margin-top: 4px;
+  margin-top: 8px;
   text-align: center;
 }
-.home .character #probably {
-  font: 15px var(--sans);
-}
 .home .character #pose {
-  color: var(--accent);
-  font: 500 clamp(23px, 2.4vw, 29px) / 1 Caveat;
+  color: var(--ink);
+  font: 500 clamp(22px, 2.5vw, 30px) / 1.1 Caveat;
   transform: rotate(-2deg);
   letter-spacing: 0;
   text-decoration: none;
+  text-wrap: balance;
 }
-.home .character #pose:hover {
-  text-decoration: none;
+.home .character #pose b {
+  font-weight: 500;
+  color: var(--accent);
 }
-.home .character #probably:empty {
-  display: none;
+@media (hover: hover) {
+  .home .character #pose:hover,
+  .home .character #pose:hover b {
+    color: var(--accent);
+  }
 }
 .home #connect .gather h2 {
   font-size: clamp(39px, 5.3vw, 66px);
@@ -2342,11 +2330,6 @@ body:has(dialog[open]) {
   }
 }
 
-.home .character #probably {
-  margin: 0;
-  width: 100%;
-  text-align: center;
-}
 .home .character #pose {
   margin: 0;
   text-align: center;
@@ -2629,18 +2612,6 @@ body:has(dialog[open]) {
   }
 }
 
-.home .character #probably {
-  font-size: 13px;
-  color: #707074;
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-[data-theme="dark"] .home .character #probably {
-  color: #7b7b87;
-}
-.home .character figcaption {
-  gap: 2px;
-}
 .home #connect .gather .idea {
   max-width: 720px;
   text-wrap: wrap;
@@ -2682,11 +2653,8 @@ body:has(dialog[open]) {
   line-height: 1.12;
   width: fit-content;
 }
-.home .character #probably {
-  margin-bottom: -8px;
-}
 .home .character figcaption {
-  min-height: 63px;
+  min-height: 44px;
 }
 .home .starter .commands button,
 .home .greetings button.wave,
@@ -2936,15 +2904,10 @@ body:has(dialog[open]) {
   }
   .home .character figcaption {
     margin: 4px 0;
-    min-height: 56px;
-  }
-  .home .character #probably {
-    font-size: 13px;
-    color: var(--muted);
-    margin-bottom: -12px;
+    min-height: 44px;
   }
   .home .character #pose {
-    font-size: 22px;
+    font-size: clamp(22px, 6.4vw, 25px);
   }
   .home .hero .starter {
     margin-top: 16px;
