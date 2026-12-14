@@ -147,14 +147,15 @@ const INVISIBLE = new RegExp(
 // characters are gone, so one slipped between every few marks doesn't reset the count.
 const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
 
-// NFC, then drop control characters (except newlines), invisible characters and excess
-// combining marks. Line and paragraph separators become newlines; trailing spaces go and
+// Drop half surrogate pairs (not characters at all), NFC, then drop control characters
+// (except newlines), invisible characters and excess combining marks. Line and paragraph separators become newlines; trailing spaces go and
 // runs of blank lines collapse. Runs on up to 16 KB of anyone's text, so every step is
 // linear: trailing spaces are trimmed line by line, not with a /[^\S\n]+\n/ pattern, which
 // rescans a long run of spaces once per space (16 KB of them took 115 ms in Node).
 // Exported for tests.
 export function clean(input) {
   return String(input)
+    .replace(/\p{Cs}/gu, '')
     .normalize('NFC')
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '')
@@ -167,9 +168,13 @@ export function clean(input) {
     .trim();
 }
 
-// Blank-looking: nothing but whitespace, the Braille blank and combining marks (which,
-// with no letter under them, draw nothing or float over the note above)
-const isBlank = (s) => !/[^\p{White_Space}\p{M}\u2800]/u.test(s);
+// Symbols that draw nothing: the Braille blank, the object replacement character (blank in
+// Chrome and Safari) and the musical null notehead
+const BLANK_SYMBOLS = '\u2800\uFFFC\u{1D159}';
+// Blank-looking: nothing but whitespace, blank symbols and combining marks (which, with no
+// letter under them, draw nothing or float over the note above)
+const VISIBLE = new RegExp(`[^\\p{White_Space}\\p{M}${BLANK_SYMBOLS}]`, 'u');
+const isBlank = (s) => !VISIBLE.test(s);
 
 // Characters, as people count them: an emoji is one, not two
 const charCount = (s) => [...s].length;

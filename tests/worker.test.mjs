@@ -1076,3 +1076,17 @@ test('guestbook: a request without a valid bot check gets no text processing', a
   // malformed fields are still refused before the bot check
   assert.equal((await post(env, { name: 1, message: 'hi', token: 'forged' })).res.status, 400);
 });
+
+test('guestbook: half surrogate pairs are dropped, and blank symbols make no name', async () => {
+  upstream = turnstileOk;
+  const env = () => ({ POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN });
+  for (const blank of ['\uD800', '\uDC00', '\uDBFF\uDBFF', '\u{1D159}', '\u{1D159}\u{1D159}\u{1D159}', '￼', '⠀\u{1D159}￼', '\uD800́']) {
+    assert.equal((await post(env(), { ...NOTE, name: blank })).body.error, 'name-required', JSON.stringify(blank));
+    assert.equal((await post(env(), { ...NOTE, message: blank })).body.error, 'message-required', JSON.stringify(blank));
+  }
+  assert.equal((await queued({ message: 'a\uD800b\uDFFFc' })).message, 'abc');
+  // a pair split by an invisible character stays split: both halves go
+  assert.equal((await queued({ message: 'hi \uD83D​\uDE00' })).message, 'hi');
+  assert.equal((await queued({ message: 'hi 😀' })).message, 'hi 😀', 'real pairs stay');
+  assert.equal((await queued({ name: 'Ada \u{1D159}' })).name, 'Ada \u{1D159}', 'kept next to a real name');
+});
