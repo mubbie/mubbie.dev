@@ -373,15 +373,33 @@ test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows s
   await load(page);
   const img = page.locator('.character .portrait');
   const caption = page.locator('#pose');
-  await expect(caption).toHaveText('running one more mile');
+  const doing = page.locator('#doing');
+  // One line: "probably" in ink, then the activity
+  await expect(caption).toHaveText('probably running one more mile');
+  await expect(caption).toHaveAttribute('aria-label', 'Probably running one more mile. Show another activity');
   await caption.click();
   await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp');
-  await expect(caption).toHaveText('singing karaoke with Officecat');
+  await expect(doing).toHaveText('singing karaoke');
   await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
   await page.locator('.character .drawing').click();
   await expect(caption).toHaveText('He was supposed to sing backup.');
   await expect(page.locator('#probably')).toHaveText('');
-  await expect(caption).toHaveText('singing karaoke with Officecat', { timeout: 6000 });
+  await expect(caption).toHaveText('probably singing karaoke', { timeout: 6000 });
+  // Every activity fits on one line under the drawing
+  const lines = await caption.evaluate((el) => {
+    const probably = el.querySelector('#probably');
+    const doing = el.querySelector('#doing');
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+    const longest = ['rewriting the first sentence', 'looking for the racing line', 'trying to get the ball back'];
+    return longest.map((text) => {
+      doing.textContent = text;
+      const word = probably.getClientRects();
+      const rest = doing.getClientRects();
+      const sameLine = Math.abs(word[word.length - 1].bottom - rest[0].bottom) < lineHeight / 2;
+      return word.length + rest.length - (sameLine ? 1 : 0);
+    });
+  });
+  expect(lines).toEqual([1, 1, 1]);
   if (!isMobile(testInfo)) {
     await page.locator('.character .drawing').focus();
     await page.keyboard.press('ArrowLeft');

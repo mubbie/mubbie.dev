@@ -19,7 +19,7 @@ const SCENES = [
   { file: 'gaming', alt: 'playing video games with Officecat', doing: 'playing one last round', quip: 'Unplugging me doesn’t count.' },
   { file: 'karting', alt: 'driving a go-kart with Officecat', doing: 'looking for the racing line', quip: 'I brake for absolutely nothing.' },
   { file: 'flying', alt: 'learning to fly with Officecat as co-pilot', doing: 'learning to fly', quip: 'My co-pilot has nine lives.' },
-  { file: 'karaoke', alt: 'singing a karaoke duet with Officecat on his shoulder', doing: 'singing karaoke with Officecat', quip: 'He was supposed to sing backup.' },
+  { file: 'karaoke', alt: 'singing a karaoke duet with Officecat on his shoulder', doing: 'singing karaoke', quip: 'He was supposed to sing backup.' },
 ];
 
 // Running first, then karaoke, then the rest
@@ -63,9 +63,9 @@ export function prints(el) {
 
 function caption() {
   const { doing } = SCENES[pose];
-  els.probably.textContent = 'Right now I’m probably';
-  els.pose.textContent = doing;
-  els.pose.setAttribute('aria-label', `${doing}. Show another activity`);
+  els.probably.textContent = 'probably ';
+  els.doing.textContent = doing;
+  els.pose.setAttribute('aria-label', `Probably ${doing}. Show another activity`);
 }
 
 export function changePose(step) {
@@ -101,7 +101,7 @@ function playScene() {
   clearTimeout(quipTimer);
   const { quip } = SCENES[pose];
   els.probably.textContent = '';
-  els.pose.textContent = quip;
+  els.doing.textContent = quip;
   els.pose.setAttribute('aria-label', `${quip} Show another activity`);
   quipTimer = setTimeout(caption, QUIP_MS);
   area.querySelector('.trick')?.remove();
@@ -204,9 +204,10 @@ export function initScenes() {
   const drawing = q('.character .drawing');
   const img = q('.character .portrait');
   const probably = q('#probably');
+  const doing = q('#doing');
   const poseButton = q('#pose');
-  if (!drawing || !img || !probably || !poseButton) return;
-  els = { drawing, img, probably, pose: poseButton };
+  if (!drawing || !img || !probably || !doing || !poseButton) return;
+  els = { drawing, img, probably, doing, pose: poseButton };
   let swipedAt = 0;
   drawing.addEventListener('click', (e) => { if (Date.now() - swipedAt > 500) playScene(e); });
   poseButton.addEventListener('click', () => changePose(1));
