@@ -26,10 +26,12 @@ const POSTS = [
   { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
 ];
 
-async function load(page, path = '/', { posts = true } = {}) {
+async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await stubWindowOpen(page);
+  // The greeting is random on each visit; pin it ("What’s poppin’" is first) unless a test wants chance
+  if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
   if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
@@ -329,7 +331,7 @@ test('lately, bucket list and dock render from data, and say so when they cannot
 
 test('data is text, never markup', async ({ page }) => {
   await page.route('**/data/uses.json', (r) => r.fulfill({ json: [
-    { icon: 'img/tools/notion.png', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
+    { icon: 'img/tools/notion.webp', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
     { icon: 'javascript:alert(1)', name: 'bad icon', note: 'n', url: 'javascript:alert(1)' },
   ] }));
   await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
@@ -346,7 +348,7 @@ test('data is text, never markup', async ({ page }) => {
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
 });
 
-test('greeting: pops popcorn first, then rotates; the hand cycles too', async ({ page }) => {
+test('greeting: “What’s poppin’” pops popcorn; the hand only changes the hand', async ({ page }) => {
   await load(page);
   await page.evaluate(() => {
     window.__kernels = 0;
@@ -361,12 +363,36 @@ test('greeting: pops popcorn first, then rotates; the hand cycles too', async ({
   const wave = page.locator('.greetings .wave');
   await wave.click();
   await expect(wave).toHaveText('💪🏾');
-  await expect(hello).not.toHaveText('What’s poppin’');
-  const second = await hello.innerText();
-  await hello.click();
-  await expect(hello).not.toHaveText(second);
+  await wave.click();
+  await expect(wave).toHaveText('✌🏾');
+  // Neither click nor time moves the greeting
+  await page.waitForTimeout(7500);
+  await expect(hello).toHaveText('What’s poppin’');
   // The greeting fits on its line at any width
   expect(await page.locator('.greetings').evaluate((g) => g.scrollWidth <= g.clientWidth + 1)).toBe(true);
+});
+
+test('greeting: any other hello is plain text, and clicking it does nothing', async ({ page }) => {
+  await load(page, '/', { hello: 1 });
+  const hello = page.locator('#helloText');
+  await expect(hello).toHaveText(/^Good (morning|afternoon|evening)$/);
+  expect(await hello.evaluate((el) => el.tagName)).toBe('SPAN');
+  const text = await hello.innerText();
+  await hello.click();
+  await page.waitForTimeout(400);
+  await expect(hello).toHaveText(text);
+  expect(await page.locator('.popcorn-kernel').count()).toBe(0);
+  await expect(page.locator('.greetings .wave')).toHaveText('👋🏾');
+});
+
+test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
+  const seen = new Set();
+  await stubWindowOpen(page);
+  for (let i = 0; i < 12 && seen.size < 2; i++) {
+    await page.goto('/');
+    seen.add(await page.locator('#helloText').innerText());
+  }
+  expect(seen.size).toBeGreaterThan(1);
 });
 
 test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
@@ -434,20 +460,42 @@ test('recruiters: the intro links the résumé, and so do the footer and the ter
   await expect(page.locator('.bio p.punch')).toContainText('Hiring? Here’s my résumé.');
   await expect(page.locator('.bio p.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
   await expect(page.locator('#connect .social a', { hasText: 'Résumé' })).toHaveAttribute('href', '/resume');
-  await page.locator('.starter .commands [data-run="sudo hire-me"]').click();
+  await run(page, 'sudo hire-me');
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('Try for fun: four commands in a 2×2 grid at every width', async ({ page }) => {
+test('Try for fun: three commands on one line at every width', async ({ page }) => {
   await load(page);
-  const chips = page.locator('.home .starter .commands button');
-  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site', 'sudo hire-me']);
-  for (const width of [320, 390, 711, 940, 1280]) {
+  const row = page.locator('.home .starter .commands');
+  const chips = row.locator('button');
+  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site']);
+  for (const width of [320, 360, 390, 711, 800, 940, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const boxes = await chips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
-    const rows = new Set(boxes.map(([, top]) => top));
-    const cols = new Set(boxes.map(([left]) => left));
-    expect([rows.size, cols.size], `${width}px`).toEqual([2, 2]);
+    const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `${width}px`).toBe(1);
+    const label = await row.locator('.try').boundingBox();
+    const first = await chips.first().boundingBox();
+    expect(label.y + label.height, `${width}px: label beside the chips`).toBeGreaterThan(first.y);
+    expect(await row.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+  }
+});
+
+test('Say hi links: one row, or three rows of three, in page order', async ({ page }) => {
+  await load(page);
+  for (const width of [320, 356, 390, 711, 800, 841, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await page.locator('#connect .social a').evaluateAll((els) => {
+      const byTop = new Map();
+      for (const e of els) {
+        const r = e.getBoundingClientRect();
+        const top = Math.round(r.top);
+        if (!byTop.has(top)) byTop.set(top, []);
+        byTop.get(top).push([Math.round(r.left), e.textContent]);
+      }
+      return [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row.sort((a, b) => a[0] - b[0]).map(([, t]) => t));
+    });
+    expect(rows.map((r) => r.length).join('/'), `${width}px`).toMatch(/^(9|3\/3\/3)$/);
+    expect(rows.flat(), `${width}px`).toEqual(['hi@mubbie.dev', 'GitHub', 'Résumé', 'Strava', 'LinkedIn', 'X', 'Instagram', 'Threads', 'Substack']);
   }
 });
 
@@ -1651,6 +1699,10 @@ test.describe('favorites', () => {
   test('every shelf renders from the data, and every cover links out', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
     await page.goto('/favorites');
     const data = await (await page.request.get('/data/favorites.json')).json();
     const shelves = [...data.favorites, ...data.list];
@@ -1665,6 +1717,9 @@ test.describe('favorites', () => {
     // Handwritten notes come through
     await expect(page.locator('#tv .note').first()).toHaveText('the best show I’ve ever seen');
     expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
+    // Nothing the security policy has to block: the theme script's hash is in public/_headers
+    await page.locator('.favfoot').scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
     expect(errors).toEqual([]);
   });
 
@@ -1737,4 +1792,82 @@ test.describe('favorites', () => {
     await expect(page).toHaveURL(/\/favorites$/);
     await expect(page.locator('h1')).toHaveText('Favorite things');
   });
+});
+
+// ─── Security headers ───
+
+test('security headers: the page, terminal, guestbook and poster run without a single policy violation', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'hi', createdAt: '2026-01-01T00:00:00Z' }] });
+  await page.route('https://wttr.in/**', (r) => r.fulfill({ json: { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
+    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] } }));
+  await page.route('**/api/xkcd', (r) => r.fulfill({ json: { num: 1, title: 'Barrel', alt: 'x', img: 'https://imgs.xkcd.com/comics/barrel.png' } }));
+  await page.route('https://imgs.xkcd.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
+
+  const [home] = await Promise.all([page.waitForResponse((r) => new URL(r.url()).pathname === '/'), load(page)]);
+  const headers = home.headers();
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+
+  await run(page, 'weather');
+  await expect(page.locator('#terminal-history')).toContainText('seattle:');
+  await run(page, 'curl xkcd');
+  await expect(page.locator('.terminal-image')).toHaveJSProperty('complete', true);
+  await run(page, 'guestbook');
+  await expect(page.locator('#terminal-history')).toContainText('1 note.');
+  await run(page, 'guestbook sign');
+  await expect(page.locator('.editor-overlay')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.turnstile))).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await page.goto('/');
+  await page.locator('#races .share').click();
+  await expect(page.locator('#poster .msg')).toHaveText(/px · PNG/, { timeout: 15_000 });
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
+
+  const missing = await page.goto('/no/such/page');
+  expect(missing.status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/);
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
+});
+
+// ─── Guestbook review page ───
+
+// The page comes from the Worker with its real headers (the test server runs with an admin
+// token and Access off, see playwright.config.mjs); only its API is mocked
+test('review page: says when email alerts are paused and when the queue is full', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  const note = (i) => ({ id: `n${i}`, name: `n${i}`, message: 'm', createdAt: '2026-01-01T00:00:00Z' });
+  let state;
+  await page.route('**/api/guestbook/admin', (r) => r.fulfill({ json: {
+    pending: Array.from({ length: state.waiting }, (_, i) => note(i)), approved: [], rejected: [],
+    aiScreening: true, emailAlerts: true, alertsPaused: state.paused, queueFull: state.full,
+  } }));
+  const status = page.locator('#status');
+
+  state = { waiting: 2, paused: false, full: false };
+  const res = await page.goto('/admin/guestbook');
+  expect(res.status(), 'a reused dev server needs .dev.vars from .dev.vars.example').toBe(200);
+  const headers = res.headers();
+  expect(headers['content-security-policy']).toMatch(/script-src 'self' .*'sha256-/);
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['cache-control']).toBe('no-store');
+  expect(headers['x-frame-options']).toBe('DENY');
+  await expect(status).toHaveText('2 waiting · AI screening on · email alerts on');
+
+  state = { waiting: 7, paused: true, full: false };
+  await page.reload();
+  await expect(status).toHaveText('7 waiting · AI screening on · email alerts paused until you catch up');
+
+  state = { waiting: 200, paused: true, full: true };
+  await page.reload();
+  await expect(status).toHaveText('200 waiting · AI screening on · email alerts paused until you catch up · queue full: new notes are turned away until you review some');
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
 });

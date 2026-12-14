@@ -23,6 +23,7 @@ public/                 the site (static, no build step)
   index.html            the page: header, hero, projects, races, connect, terminal drawer
   styles.css            generated from the approved design study; edit it directly now
   pages.css             the 404 and guestbook admin pages
+  _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
   img/scenes/           the sixteen Officecat scenes, 480px and 900px WebP
   js/main.js            entry: starts each part on its own, global keys
@@ -48,8 +49,10 @@ workers/                the Cloudflare Worker
   index.js              router
   posts.js              /api/posts (Substack) and /api/xkcd proxies
   guestbook.js          guestbook API and moderation
+  lookalikes.js         letters that pass for Latin ones, from Unicode's confusables.txt
   access.js             Cloudflare Access sign-in check
   http.js               shared response helpers
+scripts/lookalikes.mjs  rebuilds workers/lookalikes.js (npm run lookalikes)
 tests/                  worker unit, integration, and Playwright browser tests
 ```
 
@@ -63,6 +66,9 @@ npm run test:browser        # Playwright: desktop Chrome/Safari/Firefox + iPhone
 
 - `BASE_URL=https://mubbie.dev npm run test:integration` runs the integration
   checks against production.
+- The browser tests reuse a server already on :8787. If that's a different checkout,
+  pick another port: `PORT=8790 npm run test:browser`. A reused server needs `.dev.vars`
+  from `.dev.vars.example` for the review page test; one the tests start sets that up itself.
 - First time only, install the browser engines with `npx playwright install chromium webkit firefox`.
 
 ## Guestbook
@@ -73,8 +79,17 @@ Nothing is public until approved at `/admin/guestbook`. Each note is its own KV 
 (`gb:p:` pending, `gb:a:` published, `gb:r:` rejected), so no two writes ever collide.
 
 Spam and abuse checks, in order: Cloudflare Turnstile → block list → 3 notes/hour per
-visitor → no links, emails or phone numbers → spam phrases → Llama Guard (Workers AI) →
-the pending queue. Visitors are stored as a salted hash, never a raw IP. The code is in
+visitor → no links, emails or phone numbers → room in the queue (200 waiting at most) →
+spam phrases → Llama Guard (Workers AI) → the pending queue. Visitors are stored as a
+salted hash, never a raw IP; IPv6 visitors count by their /64, since one person can use
+any address in it (IPv4-mapped addresses count as the IPv4 address). Invisible characters,
+direction overrides and stacked accents are stripped (emoji sequences and flags stay whole),
+and a name that passes for mine ("Мubbie" with a Cyrillic М, "M u b b i e", "rnubbie") is
+marked "look closer" on the review page. Lookalike letters come from Unicode's
+confusables list (Unicode License V3, see `LICENSE-UNICODE`); `npm run lookalikes`
+rebuilds `workers/lookalikes.js` from the latest one.
+Email alerts stop after five notes are waiting, until they're reviewed; the review page
+says when alerts are paused and when the queue is full. The code is in
 `workers/guestbook.js`.
 
 Setup (everything is optional and fails closed):
@@ -90,4 +105,14 @@ Setup (everything is optional and fails closed):
    (vars). An `ADMIN_TOKEN` secret works too, but Access sits in front, so it isn't needed.
 3. **Email alerts:** on. Alerts go from `NOTIFY_FROM` to `NOTIFY_TO` (vars in `wrangler.jsonc`) through the `send_email` binding. Email Routing must stay on for mubbie.dev, with the destination verified.
 
-Locally, `.dev.vars.example` has Cloudflare's Turnstile test keys, which always pass.
+Locally, `.dev.vars.example` has Cloudflare's Turnstile test keys, which always pass. It
+also blanks `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`, so `/admin/guestbook` asks for
+`ADMIN_TOKEN` instead of a Cloudflare Access sign-in that can't happen locally.
+
+## Security headers
+
+`public/_headers` sets a Content-Security-Policy for every page. Inline `<script>` blocks
+are allowed by hash, so after editing one, `npm test` fails and prints the hash to put in
+`script-src`. A new outside service (a script, an iframe, an API the page calls) needs
+its origin added there too. That includes Cloudflare features that inject scripts, such
+as Web Analytics' automatic setup.

@@ -1,10 +1,10 @@
 [
-  { "icon": "img/tools/claude-code.png", "name": "Claude Code", "note": "coding, and it helped build this site", "url": "https://claude.com/product/claude-code" },
-  { "icon": "img/tools/t3-code.png", "name": "T3 Code", "note": "all my coding agents in one place, even from my phone", "url": "https://t3.codes" },
-  { "icon": "img/tools/dinkus.png", "name": "Dinkus", "note": "markdown editor", "url": "https://dinkus.textualize.io" },
-  { "icon": "img/tools/heynote.png", "name": "Heynote", "note": "scratch pad for half-formed thoughts", "url": "https://heynote.com" },
-  { "icon": "img/tools/notion.png", "name": "Notion", "note": "runs my life and my meetings, mostly", "url": "https://www.notion.com" },
-  { "icon": "img/tools/listy.png", "name": "Listy", "note": "movies to watch, games to play, books to read", "url": "https://listy.is" },
-  { "icon": "img/tools/runna.png", "name": "Runna", "note": "got me to my first marathon", "url": "https://www.runna.com" },
-  { "icon": "img/tools/mywhoosh.png", "name": "MyWhoosh", "note": "indoor cycling for rainy Seattle days", "url": "https://mywhoosh.com" }
+  { "icon": "img/tools/claude-code.webp", "name": "Claude Code", "note": "coding, and it helped build this site", "url": "https://claude.com/product/claude-code" },
+  { "icon": "img/tools/t3-code.webp", "name": "T3 Code", "note": "all my coding agents in one place, even from my phone", "url": "https://t3.codes" },
+  { "icon": "img/tools/dinkus.webp", "name": "Dinkus", "note": "markdown editor", "url": "https://dinkus.textualize.io" },
+  { "icon": "img/tools/heynote.webp", "name": "Heynote", "note": "scratch pad for half-formed thoughts", "url": "https://heynote.com" },
+  { "icon": "img/tools/notion.webp", "name": "Notion", "note": "runs my life and my meetings, mostly", "url": "https://www.notion.com" },
+  { "icon": "img/tools/listy.webp", "name": "Listy", "note": "movies to watch, games to play, books to read", "url": "https://listy.is" },
+  { "icon": "img/tools/runna.webp", "name": "Runna", "note": "got me to my first marathon", "url": "https://www.runna.com" },
+  { "icon": "img/tools/mywhoosh.webp", "name": "MyWhoosh", "note": "indoor cycling for rainy Seattle days", "url": "https://mywhoosh.com" }
 ]

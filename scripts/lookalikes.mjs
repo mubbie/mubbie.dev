@@ -1,0 +1,104 @@
+// Writes workers/lookalikes.js from Unicode's confusables.txt: every character that draws
+// like a Latin letter (or a few letters, like "rn"), grouped by the letters it passes for.
+// Run: node scripts/lookalikes.mjs [path/to/confusables.txt]
+// Without a path it downloads the latest file from unicode.org.
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const SOURCE = 'https://www.unicode.org/Public/security/latest/confusables.txt';
+async function download() {
+  const res = await fetch(SOURCE);
+  if (!res.ok) throw new Error(`${SOURCE}: ${res.status} ${res.statusText}`);
+  return res.text();
+}
+const text = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : await download();
+if (!/^# confusables\.txt$/m.test(text)) throw new Error('not a confusables.txt');
+
+const date = /^# Date: (\d{4}-\d{2}-\d{2})/m.exec(text)?.[1] ?? 'unknown';
+const plain = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+// A target character as a Latin letter: by its NFKD form ("b̄" → b), or by its name, for
+// small capitals ("ʙ", LATIN LETTER SMALL CAPITAL B), which pass for letters in any case
+const LETTER_NAME = /^LATIN LETTER SMALL CAPITAL ([A-Z])$/;
+function asLatin(char, name) {
+  const p = plain(char);
+  if (/^[a-z]+$/.test(p)) return p;
+  return LETTER_NAME.exec(name ?? '')?.[1].toLowerCase() ?? null;
+}
+
+const groups = new Map();
+const add = (key, source) => {
+  if (!groups.has(key)) groups.set(key, []);
+  if (!groups.get(key).includes(source)) groups.get(key).push(source);
+};
+const smallCapitals = new Map();
+const sourceNames = new Map();
+const nfkdChanged = [];
+for (const line of text.split('\n')) {
+  // 0441 ;	0063 ;	MA	# ( с → c ) CYRILLIC SMALL LETTER ES → LATIN SMALL LETTER C	#
+  const m = /^([0-9A-F]+) ;\t([0-9A-F ]+) ;\tMA\t#\*? \( .+ → .+ \) (.+?) → (.+?)\t#/.exec(line);
+  if (!m) continue;
+  const source = String.fromCodePoint(parseInt(m[1], 16));
+  const targets = m[2].trim().split(' ').map((h) => String.fromCodePoint(parseInt(h, 16)));
+  const names = m[4].split(', ');
+  // a small capital that is only ever a target ("ʀ") is a lookalike too
+  targets.forEach((t, i) => {
+    const letter = LETTER_NAME.exec(names.length === targets.length ? names[i] : '')?.[1];
+    if (letter) smallCapitals.set(t, letter.toLowerCase());
+  });
+  // ASCII is folded by hand (digits and symbols are not letters everywhere) and marks are
+  // dropped before lookup
+  if (source.codePointAt(0) < 0x80 || /[\p{M}\p{C}]/u.test(source)) continue;
+  const letters = targets.map((t, i) => asLatin(t, names.length === targets.length ? names[i] : null));
+  if (letters.some((l) => l === null)) continue;
+  // A character NFKD changes is decided once the table is built, below
+  if (source.normalize('NFKD') !== source) nfkdChanged.push([source, letters.join('')]);
+  else add(letters.join(''), source);
+  sourceNames.set(source, m[3]);
+}
+for (const [char, letter] of smallCapitals) if (char.normalize('NFKD') === char) add(letter, char);
+
+// The guestbook reads a character the table doesn't have in its NFKD form. That form is all
+// it needs when it is ASCII (ｍ → m, Ⅰ → I, ０ → 0) or a lookalike of the same letters
+// (𝚩 → Β → b), and those are left out. The rest are kept: Greek Ϲ and ϲ, lunate sigma, are
+// Σ and σ in NFKD (σ passes for o), but draw as C and c.
+const table = new Map([...groups].flatMap(([letters, chars]) => chars.map((c) => [c, letters])));
+for (const [source, letters] of nfkdChanged) {
+  const nfkd = source.normalize('NFKD').replace(/\p{M}/gu, '');
+  if (/^[\x00-\x7F]+$/.test(nfkd) || [...nfkd].map((c) => table.get(c) ?? c).join('') === letters) continue;
+  add(letters, source);
+}
+
+// confusables.txt folds capital I and l together, to l. A capital I lookalike belongs under
+// i, or "VІAGRA" and "SPAM.ІO" (Cyrillic І) read as vlagra and spam.lo: it is named as an I
+// or an iota (Cyrillic І, Greek Ι, Lisu ꓲ), or its lowercase passes for i (Coptic Ⲓ → ⲓ)
+const isCapitalI = (c) => /[ -](?:I|IOTA)$/.test(sourceNames.get(c) ?? '')
+  || (c.toLowerCase() !== c && groups.get('i').includes(c.toLowerCase()));
+const ls = groups.get('l');
+groups.set('l', ls.filter((c) => !isCapitalI(c)));
+for (const c of ls) if (isCapitalI(c)) add('i', c);
+
+// Right-to-left letters, marks and invisible characters are written as escapes, so the
+// file reads correctly in an editor
+const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u{10800}-\u{10FFF}\u{1E800}-\u{1EFFF}]/u;
+const literal = (c) => (RTL.test(c) || /[\p{M}\p{C}\p{Z}'\\]/u.test(c)
+  ? `\\u{${c.codePointAt(0).toString(16).toUpperCase()}}`
+  : c);
+
+const keys = [...groups.keys()].sort((a, b) => a.length - b.length || a.localeCompare(b));
+const body = keys.map((k) => `  ${/^[a-z]+$/.test(k) ? k : `'${k}'`}: '${groups.get(k).map(literal).join('')}',`).join('\n');
+const count = [...groups.values()].reduce((n, g) => n + g.length, 0);
+
+writeFileSync(new URL('../workers/lookalikes.js', import.meta.url), `// Generated by scripts/lookalikes.mjs from Unicode's confusables.txt (${date}). Don't edit;
+// run the script again for a newer Unicode version.
+//
+// Derived from Unicode data. Copyright © 1991-${date.slice(0, 4)} Unicode, Inc. Used under the
+// Unicode License V3; its copyright and permission notice is in LICENSE-UNICODE, at the
+// root of this repository (also https://www.unicode.org/license.txt).
+//
+// ${count} characters that draw like Latin letters, grouped by the letters they pass for.
+// Characters that NFKD already turns into the same Latin letters are left out.
+export default {
+${body}
+};
+`);
+console.log(`workers/lookalikes.js: ${count} characters, ${keys.length} groups (confusables.txt ${date})`);

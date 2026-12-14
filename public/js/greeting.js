@@ -1,10 +1,9 @@
-// ─── The greeting above the name: rotates through hellos; "What’s poppin’" pops popcorn ───
+// ─── The greeting above the name: a random hello on each visit; "What’s poppin’" pops popcorn ───
 
-import { q, reducedMotion, canRotate } from './util.js';
+import { q, reducedMotion } from './util.js';
 import { popPopcorn } from './popcorn.js';
 
 const HANDS = ['👋🏾', '💪🏾', '✌🏾', '🤟🏾', '🤙🏾'];
-const ROTATE_MS = 6600;
 const POPPIN = 'What’s poppin’';
 
 // The visitor's own time of day
@@ -14,9 +13,7 @@ function greetings(hour = new Date().getHours()) {
   return [POPPIN, 'Good evening', 'Evening', 'Twilight greetings'];
 }
 
-let index = 0;
 let hand = 0;
-let shownAt = Date.now();
 let els = null;
 
 // Size the greeting to the column: as large as fits on one line with the hand beside it
@@ -42,23 +39,21 @@ export function fitGreeting() {
   }
 }
 
-function show(next = true) {
-  const list = greetings();
-  index = (index + Number(next)) % list.length;
-  const label = list[index];
-  els.text.textContent = label;
-  els.text.className = label.length > 16 ? 'longest longer' : label.length > 14 ? 'longer' : '';
-  els.text.setAttribute('aria-label', `${label} · ${index ? 'next greeting' : 'pop some popcorn'}`);
-  shownAt = Date.now();
+// Only "What’s poppin’" is a button. Any other hello is plain text, so a click on it does nothing.
+function render(label) {
+  let { text } = els;
+  if (label !== POPPIN && text.tagName === 'BUTTON') {
+    const span = document.createElement('span');
+    span.id = text.id;
+    text.replaceWith(span);
+    text = els.text = span;
+  }
+  text.textContent = label;
+  text.className = label.length > 16 ? 'longest longer' : label.length > 14 ? 'longer' : '';
   fitGreeting();
 }
 
-function sayHello() {
-  if (index) {
-    show();
-    return;
-  }
-  shownAt = Date.now();
+function popcorn() {
   if (reducedMotion.matches) {
     els.wave.textContent = '🍿';
     setTimeout(() => { els.wave.textContent = HANDS[hand]; }, 1400);
@@ -70,7 +65,6 @@ function sayHello() {
 function cycleHand() {
   hand = (hand + 1) % HANDS.length;
   els.wave.textContent = HANDS[hand];
-  show();
 }
 
 export function initGreeting() {
@@ -79,13 +73,12 @@ export function initGreeting() {
   const wave = q('.greetings .wave');
   if (!root || !text || !wave) return;
   els = { root, text, wave };
-  text.addEventListener('click', sayHello);
+  const list = greetings();
+  // Tests can pin the hello with window.__hello
+  const pick = Number.isInteger(window.__hello) ? window.__hello : Math.floor(Math.random() * list.length);
+  render(list[pick % list.length]);
+  if (els.text.tagName === 'BUTTON') els.text.addEventListener('click', popcorn);
   wave.addEventListener('click', cycleHand);
-  show(false);
   document.fonts?.ready.then(fitGreeting).catch(() => {});
   addEventListener('resize', fitGreeting);
-}
-
-export function tickGreeting() {
-  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.root)) show();
 }
