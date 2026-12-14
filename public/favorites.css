@@ -34,74 +34,106 @@
   margin-bottom: 18px;
   text-wrap: pretty;
 }
+/* Until the shelves arrive, hold their space so the footer doesn't flash up and jump away */
+#shelves[aria-busy] {
+  min-height: 100vh;
+}
+
+/* ── The shelf links: one line that sticks to the top as you scroll ── */
 .jump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
-  margin-bottom: 20px;
+  gap: 0 18px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 .jump a {
   font: 500 14px var(--mono);
   color: var(--accent);
   text-decoration: underline dotted;
   text-underline-offset: 4px;
-  min-height: 40px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
+.jump a[aria-current],
+.pinmenu a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline solid var(--accent) 2px;
+  text-underline-offset: 6px;
+}
+.shelf,
+.listhead {
+  scroll-margin-top: 56px;
+}
+/* The bar that pins on phones (see the phone block below) */
+.pinbar {
+  display: none;
+}
 
-/* One shelf per kind of thing */
+/* ── One shelf per kind of thing: its name, then "All 40" when it folds ── */
 .shelf {
-  padding: 26px 0 8px;
+  padding: 28px 0 10px;
   border-top: 1px solid var(--line);
 }
-.shelf h2 {
-  font: 500 30px/1.1 var(--news);
-  letter-spacing: -0.02em;
-  margin-bottom: 18px;
+.head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
-.shelf h2 .count {
-  font: 500 13px var(--mono);
-  color: var(--muted);
-  letter-spacing: 0;
+.head :is(h2, h3) {
+  font: 500 30px/1.1 var(--news);
+  letter-spacing: -0.02em;
+}
+.later .head h3 {
+  font-size: 26px;
+}
+.all,
+.fewer {
+  font: 500 13.5px var(--mono);
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.fewer {
+  margin-top: -4px;
+}
+.all[hidden],
+.fewer[hidden],
+.rest[hidden] {
+  display: none;
+}
+.fold .past {
+  display: none;
 }
 .row {
-  display: flex;
-  gap: 22px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  /* Bleed to the screen edge, by exactly the page gutter */
-  margin: 0 calc(-1 * var(--gutter));
-  padding: 6px var(--gutter) 18px;
-  scroll-padding: 0 var(--gutter);
-}
-.row::-webkit-scrollbar {
-  display: none;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 28px 20px;
+  padding: 6px 0 18px;
 }
 
 /* A cover: the art, then title, who made it, and a handwritten note */
 .cover {
-  flex: none;
-  width: 150px;
-  scroll-snap-align: start;
   display: block;
+  min-width: 0;
   color: inherit;
 }
-.square .cover {
-  width: 168px;
-}
 .icon .cover {
-  width: 92px;
   text-align: center;
 }
-.wide .cover {
-  width: 296px;
-}
 .art {
+  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
@@ -113,7 +145,20 @@
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 [data-theme="dark"] .art {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 24px -12px rgb(0 0 0 / 0.9);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.9);
+}
+/* A hairline, so dark covers don't melt into the black page */
+[data-theme="dark"] .art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+/* White product shots, a little softer at night */
+[data-theme="dark"] .s-things .art img {
+  filter: brightness(0.86);
 }
 .square .art {
   aspect-ratio: 1;
@@ -122,6 +167,8 @@
 .icon .art {
   aspect-ratio: 1;
   border-radius: 22%;
+  max-width: 92px;
+  margin: 0 auto;
 }
 .wide .art {
   aspect-ratio: 16 / 9;
@@ -162,6 +209,12 @@ a.cover:nth-child(even):hover .art,
 a.cover:nth-child(even):focus-visible .art {
   transform: translateY(-4px) rotate(1.2deg);
 }
+/* Touch screens keep :hover after a tap, so only tilt where there's a real pointer */
+@media (hover: none) {
+  a.cover:hover:not(:focus-visible) .art {
+    transform: none;
+  }
+}
 .cover:focus-visible {
   outline: none;
 }
@@ -174,6 +227,14 @@ a.cover:nth-child(even):focus-visible .art {
   margin-top: 10px;
   font-size: 14.5px;
   line-height: 1.25;
+}
+.t.dup {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 a.cover:hover .t {
   text-decoration: underline;
@@ -196,6 +257,9 @@ a.cover:hover .t {
 .icon .cover .note {
   transform-origin: center;
 }
+.rest {
+  display: none;
+}
 
 .listhead {
   margin: 64px 0 4px;
@@ -208,15 +272,6 @@ a.cover:hover .t {
 .listhead p {
   color: var(--muted);
   margin-bottom: 16px;
-}
-.showall {
-  font: 500 14px var(--mono);
-  color: var(--accent);
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
-  min-height: 44px;
-  margin-top: -6px;
-  display: none;
 }
 .oops {
   color: var(--muted);
@@ -240,70 +295,285 @@ a.cover:hover .t {
   text-underline-offset: 4px;
 }
 
-/* Wide screens: shelves wrap into rows, and long ones fold after two rows of five */
+/* ── Columns per shape, so every shelf lines up with the page. One row shows; "All" opens the rest ── */
+.tall .row { --cols: 4; }
+.square .row { --cols: 3; }
+.wide .row { --cols: 2; }
+.icon .row { --cols: 5; }
+.later.tall .row { --cols: 5; }
 @media (min-width: 900px) {
-  .row {
-    flex-wrap: wrap;
-    overflow: visible;
-    row-gap: 28px;
-    margin: 0;
-    padding: 6px 0 18px;
+  .tall .row { --cols: 5; }
+  .square .row { --cols: 4; }
+  .icon .row { --cols: 8; }
+  .later.tall .row { --cols: 6; }
+}
+@media (min-width: 1067px) {
+  .tall .row { --cols: 6; }
+  .square .row { --cols: 5; }
+  .wide .row { --cols: 3; }
+  .later.tall .row { --cols: 7; }
+}
+
+/* ── Phones: every shelf is a row you swipe, sized so two covers and part of the next always show ── */
+@media (max-width: 710px) {
+  .favs h1 {
+    margin: 16px 0 8px;
   }
-  .folded .cover:nth-child(n + 11) {
+  .lede {
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  /* Every link at the top, wrapped, so nothing hides off the edge */
+  .jump {
+    position: static;
+    border-bottom: 0;
+    margin-bottom: 6px;
+  }
+  .shelf {
+    border-top: 0;
+    padding: 30px 0 0;
+  }
+  .shelf:first-child {
+    border-top: 1px solid var(--line);
+    margin-top: 8px;
+  }
+  .head {
+    margin-bottom: 8px;
+  }
+  .head :is(h2, h3) {
+    font-size: 25px;
+  }
+  .later .head h3 {
+    font-size: 22px;
+  }
+  .listhead {
+    margin: 56px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .listhead h2 {
+    font-size: 40px;
+  }
+  .listhead p {
+    margin-bottom: 0;
+  }
+
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: start;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    /* Bleed to the screen edge, by exactly the page gutter */
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 10px var(--gutter) 14px;
+    scroll-padding: 0 var(--gutter);
+  }
+  .row::-webkit-scrollbar {
     display: none;
   }
-  .showall {
-    display: inline-flex;
-    align-items: center;
+  /* --w: how wide a cover is, from the screen width; --ar: how tall its art is, per unit of width */
+  .cover,
+  .rest {
+    --w: clamp(108px, calc((100vw - var(--gutter) - 24px) / 2.45), 160px);
+    --ar: 1.5;
+    position: relative;
+    flex: none;
+    width: var(--w);
+    scroll-snap-align: start;
   }
-}
-@media (max-width: 710px) {
-  .cover {
-    width: 118px;
+  .later.tall :is(.cover, .rest) {
+    --w: clamp(96px, calc((100vw - var(--gutter) - 36px) / 3.4), 130px);
   }
-  .square .cover {
-    width: 132px;
+  .square :is(.cover, .rest) {
+    --w: clamp(112px, calc((100vw - var(--gutter) - 24px) / 2.35), 170px);
+    --ar: 1;
   }
-  .icon .cover {
-    width: 76px;
+  .wide :is(.cover, .rest) {
+    --w: calc((100vw - var(--gutter) - 12px) / 1.3);
+    --ar: 0.5625;
   }
-  .wide .cover {
-    width: 216px;
+  .shelf:not(.icon) .cover .t {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.3;
   }
-  .row {
-    gap: 16px;
-  }
-  .shelf h2 {
-    font-size: 26px;
+  .shelf:not(.icon) .cover .by {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .art.none {
     font-size: 16px;
     padding: 10px;
   }
-  .cover .t {
-    font-size: 14px;
-  }
-  .cover .note {
-    font-size: 18px;
-  }
-  .lede {
+  /* A note is a paper tag pinned to the bottom of its cover, so it never makes the row taller */
+  .shelf:not(.open):not(.icon) .cover .note {
+    position: absolute;
+    left: -4px;
+    top: calc(var(--w) * var(--ar) - 10px);
+    max-width: calc(var(--w) + 2px);
+    background: var(--bg);
+    padding: 3px 8px 4px;
+    border-radius: 3px;
+    box-shadow: 0 3px 10px -2px rgb(0 0 0 / 0.28);
     font-size: 17px;
+    line-height: 1;
+    margin: 0;
+    transform: translateY(-100%) rotate(-3deg);
   }
-  /* The shelf links: one row you can swipe, not four lines before the first cover */
-  .jump {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 calc(-1 * var(--gutter)) 12px;
-    padding: 0 var(--gutter);
+  /* The end of a folded row: a card that opens the whole shelf */
+  .rest {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / var(--ar);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: linear-gradient(160deg, #dcefe2, var(--surface) 70%);
+    font: 500 20px/1.1 var(--news);
+    color: var(--accent);
+  }
+  [data-theme="dark"] .rest {
+    background: linear-gradient(160deg, #10331f, var(--surface) 70%);
+  }
+  /* Opened, the row becomes a grid in place */
+  .open .row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 12px;
+    overflow: visible;
+    margin: 0;
+    padding: 6px 0 12px;
+  }
+  .open.square .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .open.wide .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shelf.open .row > .cover {
+    width: auto;
+  }
+  /* Five apps: one row, no swiping */
+  .icon .row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    margin: 0;
+    padding: 6px 0 4px;
+  }
+  .icon .cover {
+    width: auto;
+  }
+  .icon .cover .t {
+    font-size: 12.5px;
+  }
+
+  /* Once the links scroll away: a bar with the shelf you're on, and a menu of every shelf */
+  .pinbar {
+    --g: 20px;
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top);
+    transform: translateY(-105%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pinbar.on {
+    transform: none;
+  }
+  .pinbtn {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 var(--g);
+    color: var(--ink);
+  }
+  .pinbtn:hover {
+    color: var(--ink);
+  }
+  .pinbtn .cur {
+    font: 500 20px var(--news);
+    letter-spacing: -0.01em;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .jump::-webkit-scrollbar {
+  .pinbtn .chev {
+    flex: none;
+    font: 500 13.5px var(--mono);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pinbtn .chev::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .pinbar.open .chev::after {
+    transform: translateY(2px) rotate(-135deg);
+  }
+  .pinmenu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+    padding: 2px var(--g) 12px;
+    border-top: 1px solid var(--line);
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .pinmenu[hidden] {
     display: none;
+  }
+  .pinmenu a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: 16px;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .pinmenu a[aria-current] {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .shelf,
+  .listhead {
+    scroll-margin-top: 60px;
+  }
+}
+@media (max-width: 365px) {
+  .pinbar {
+    --g: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .art {
+  .art,
+  .pinbar,
+  .pinbtn .chev::after {
     transition: none;
+  }
+  a.cover:hover .art,
+  a.cover:focus-visible .art {
+    transform: none;
   }
 }

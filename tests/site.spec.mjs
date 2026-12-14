@@ -1723,26 +1723,88 @@ test.describe('favorites', () => {
     expect(errors).toEqual([]);
   });
 
-  test('long shelves fold on wide screens and open with a button; phones swipe', async ({ page }, testInfo) => {
+  test('long shelves fold to a row and open in place; phones swipe a row that ends in "All"', async ({ page }, testInfo) => {
     await page.goto('/favorites');
     const data = await (await page.request.get('/data/favorites.json')).json();
     const total = data.list.find((s) => s.key === 'books').items.length;
     const books = page.locator('#next-books');
+    await expect(books.locator('h3')).toHaveText('To read');
     await expect(books.locator('.cover')).toHaveCount(total);
+    const all = books.locator('.all');
+    await expect(all).toHaveText(`All ${total}`);
+    // Phones show 12 in a row you swipe, then a card that opens the rest; wider screens, one full row
+    const shown = isMobile(testInfo) ? 12 : Number(await books.locator('.row').evaluate((r) => getComputedStyle(r).getPropertyValue('--cols')));
+    await expect(books.locator('.cover:visible')).toHaveCount(shown);
     if (isMobile(testInfo)) {
-      await expect(books.locator('.showall')).toBeHidden();
-      const scrolls = await books.locator('.row').evaluate((r) => r.scrollWidth > r.clientWidth);
-      expect(scrolls).toBe(true);
+      expect(await books.locator('.row').evaluate((r) => r.scrollWidth > r.clientWidth)).toBe(true);
+      await expect(books.locator('.rest')).toHaveText(`All ${total}`);
+    }
+    await all.click();
+    await expect(books.locator('.cover:visible')).toHaveCount(total);
+    await expect(all).toHaveAttribute('aria-expanded', 'true');
+    await expect(all).toHaveText('Fewer');
+    await books.locator('.fewer').click();
+    await expect(books.locator('.cover:visible')).toHaveCount(shown);
+    await expect(all).toHaveAttribute('aria-expanded', 'false');
+    // Five apps never fold
+    await expect(page.locator('#apps .all')).toBeHidden();
+    await expect(page.locator('#apps .cover:visible')).toHaveCount(data.favorites.find((s) => s.key === 'apps').items.length);
+  });
+
+  test('opening a shelf from the keyboard carries on from the first new cover', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'keyboard');
+    await page.goto('/favorites');
+    const books = page.locator('#books');
+    const cols = Number(await books.locator('.row').evaluate((r) => getComputedStyle(r).getPropertyValue('--cols')));
+    await books.locator('.all').focus();
+    await page.keyboard.press('Enter');
+    await expect(books.locator('.cover').nth(cols)).toBeFocused();
+  });
+
+  test('phones: once the links scroll away, a bar shows the shelf you are on and opens a menu of all of them', async ({ page }, testInfo) => {
+    await page.goto('/favorites');
+    const bar = page.locator('.pinbar');
+    if (!isMobile(testInfo)) {
+      await expect(bar).toBeHidden();
+      // Wider screens: the links themselves stay at the top
+      await page.locator('#albums').scrollIntoViewIfNeeded();
+      await expect.poll(() => page.locator('.jump').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
       return;
     }
-    await expect(books.locator('.cover:visible')).toHaveCount(10);
-    await books.locator('.showall').click();
-    await expect(books.locator('.cover:visible')).toHaveCount(total);
-    await expect(books.locator('.showall')).toHaveAttribute('aria-expanded', 'true');
-    await books.locator('.showall').click();
-    await expect(books.locator('.cover:visible')).toHaveCount(10);
-    // A 13-game shelf isn't worth folding
-    await expect(page.locator('#games .showall')).toHaveCount(0);
+    // Every link fits on screen at the top: nothing hides off the edge
+    const off = await page.locator('.jump a').evaluateAll((as) => as.filter((a) => a.getBoundingClientRect().right > innerWidth).length);
+    expect(off).toBe(0);
+    await expect(bar).not.toHaveClass(/\bon\b/);
+    await page.evaluate(() => scrollTo(0, document.getElementById('albums').offsetTop - 20));
+    await expect(bar).toHaveClass(/\bon\b/);
+    await expect(bar.locator('.cur')).toHaveText('Albums');
+    await bar.locator('.pinbtn').click();
+    await expect(bar.locator('.pinmenu')).toBeVisible();
+    await expect(bar.locator('.pinmenu a[aria-current]')).toHaveText('Albums');
+    await bar.locator('.pinmenu a', { hasText: 'Things' }).click();
+    await expect(bar.locator('.pinmenu')).toBeHidden();
+    await expect.poll(() => page.locator('#things').evaluate((el) => Math.abs(el.getBoundingClientRect().top - 60) < 30)).toBe(true);
+    await expect(bar.locator('.cur')).toHaveText('Things');
+  });
+
+  test('phones: two covers and part of the next show at every width, and notes never stretch a row', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    await page.goto('/favorites');
+    for (const width of [320, 360, 375, 390, 414, 430]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      for (const id of ['books', 'albums']) {
+        const peek = await page.locator(`#${id} .row`).evaluate((row) => {
+          const third = row.querySelectorAll('.cover')[2].getBoundingClientRect();
+          return (innerWidth - third.left) / third.width;
+        });
+        expect(peek, `${id} at ${width}px`).toBeGreaterThan(0.3);
+        expect(peek, `${id} at ${width}px`).toBeLessThan(0.6);
+      }
+      // The games row has a long note far along it; the first covers' text still sits right under them
+      const gap = await page.locator('#games').evaluate((s) => s.querySelector('.row').getBoundingClientRect().bottom - s.querySelector('.cover').getBoundingClientRect().bottom);
+      expect(gap, `games at ${width}px`).toBeLessThan(40);
+    }
   });
 
   test('covers load, and a missing cover shows the title instead', async ({ page }) => {
