@@ -250,8 +250,24 @@ async function aiScreen(input, env) {
 
 const base64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
-// Header text as RFC 2047 UTF-8, so a name like "Zoë 😀" survives the subject line
-const encodeHeader = (s) => `=?UTF-8?B?${base64(s)}?=`;
+// Header text as RFC 2047 UTF-8, so a name like "Zoë 😀" survives the subject line. An
+// encoded-word may be 75 characters at most, on a line of 76 at most, so the text is
+// split into words of up to 39 bytes (52 base64 characters; "Subject: " + one word is 73),
+// never inside a character, each on its own folded line.
+const HEADER_WORD_BYTES = 39;
+function encodeHeader(s) {
+  const words = [];
+  let word = '';
+  for (const char of s) {
+    if (new TextEncoder().encode(word + char).byteLength > HEADER_WORD_BYTES) {
+      words.push(word);
+      word = '';
+    }
+    word += char;
+  }
+  words.push(word);
+  return words.map((w) => `=?UTF-8?B?${base64(w)}?=`).join('\r\n ');
+}
 
 // The alert as a raw MIME message (exported for tests)
 export function alertEmail(note, env) {
@@ -274,6 +290,7 @@ export function alertEmail(note, env) {
       ...(note.flag ? [`(${note.flag})`, ''] : []),
       'Review it: https://mubbie.dev/admin/guestbook',
     ].join('\r\n').replace(/\r?\n/g, '\r\n')).match(/.{1,76}/g),
+    '', // the message ends with a line break
   ].join('\r\n');
 }
 

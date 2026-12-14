@@ -968,3 +968,27 @@ test('guestbook: owner lookalikes in Greek and Cyrillic capitals and small capit
   for (const name of lookalikes) assert.ok(looksLikeOwner(name), name);
   for (const name of ['ΥΑΝΝΗΣ', 'НАТАША', 'Ada']) assert.ok(!looksLikeOwner(name), name);
 });
+
+test('guestbook alert email: a long subject is split into short encoded-words on character boundaries', async () => {
+  const { alertEmail } = await import('../workers/guestbook.js');
+  for (const name of ['😀'.repeat(40), 'Zoë'.repeat(13), 'a'.repeat(40), 'Ada']) {
+    const raw = alertEmail({ id: 'abc', name, message: 'hi', createdAt: '2026-10-28T12:00:00Z' },
+      { NOTIFY_FROM: 'guestbook@mubbie.dev', NOTIFY_TO: 'me@example.com' });
+    assert.ok(raw.endsWith('\r\n'), 'the message ends with CRLF');
+    // RFC 2047: an encoded-word is at most 75 characters, a line holding one at most 76
+    const header = raw.slice(0, raw.indexOf('\r\n\r\n'));
+    const subject = /(?:^|\r\n)(Subject: [^\r\n]*(?:\r\n [^\r\n]*)*)/.exec(header)[1];
+    for (const line of subject.split('\r\n')) assert.ok(line.length <= 76, `line of ${line.length}: ${line}`);
+    const words = [...subject.matchAll(/=\?UTF-8\?B\?([A-Za-z0-9+/=]+)\?=/g)];
+    assert.equal(subject.split('\r\n').length, words.length, 'one encoded-word per folded line');
+    let text = '';
+    for (const [word, b64] of words) {
+      assert.ok(word.length <= 75, `word of ${word.length}`);
+      const bytes = Buffer.from(b64, 'base64');
+      // each word decodes alone: no character is cut across two words
+      assert.doesNotThrow(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes), word);
+      text += bytes.toString('utf8');
+    }
+    assert.equal(text, `New guestbook note from ${name}`);
+  }
+});
