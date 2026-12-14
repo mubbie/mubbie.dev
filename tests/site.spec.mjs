@@ -418,6 +418,17 @@ test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows s
   expect(missing).toEqual([]);
 });
 
+test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }) => {
+  await load(page);
+  const note = page.locator('.cat-note');
+  await expect(note).toHaveText('I’d get a real cat if I weren’t allergic. Officecat is the next best thing.');
+  await expect(note.locator('a')).toHaveAttribute('href', 'https://github.com/mubbie/officecat');
+  // Just above the copyright line
+  const noteBox = await note.boundingBox();
+  const footerBox = await page.locator('#credit').boundingBox();
+  expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+});
+
 test('things rotate on their own, and hold still for reduced motion', async ({ page }) => {
   await load(page);
   // Only what's on screen moves
@@ -1396,6 +1407,25 @@ test.describe('keyboard', () => {
 
 test.describe('phones', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone-only');
+
+  test('hero: one column in reading order, with room between the groups', async ({ page }) => {
+    await load(page);
+    const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
+    const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
+    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands'];
+    const tops = [];
+    for (const sel of order) tops.push(await top(sel));
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    // "I'm Mubbie" on one line
+    const h1 = page.locator('.bio h1');
+    const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+    expect((await h1.boundingBox()).height).toBeLessThan(lineHeight * 1.5);
+    // The caption hugs the drawing; the intro and the terminal each get air
+    expect(await top('.character figcaption') - await bottom('.character .drawing')).toBeLessThan(16);
+    expect(await top('.bio p.punch') - await bottom('.character figcaption')).toBeGreaterThanOrEqual(24);
+    expect(await top('.starter .enter') - await bottom('.bio p.punch')).toBeGreaterThanOrEqual(24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
 
   test('"open terminal" opens the drawer ready to type', async ({ page }) => {
     await load(page);

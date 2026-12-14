@@ -3501,3 +3501,73 @@ header nav a:last-child {
     border-radius: 24%;
   }
 }
+
+/* Phones: the hero reads top to bottom in one column (greeting, name, drawing, caption,
+   intro, terminal), with clear gaps between "me", the intro, and the terminal */
+@media (max-width: 710px) {
+  .home .hero {
+    grid-template-columns: 1fr;
+    padding: 20px 0 40px;
+  }
+  .home .welcomeText {
+    grid-area: 1/1;
+  }
+  .home .bio .greetings {
+    height: 44px;
+    align-items: center;
+  }
+  .home .bio h1 {
+    font-size: clamp(46px, 15vw, 64px);
+    line-height: 1;
+    margin-top: 4px;
+  }
+  .home .bio h1 em {
+    display: inline;
+  }
+  .home .character .drawing {
+    grid-area: 2/1;
+    width: min(78%, 340px);
+    margin: 16px auto 0;
+  }
+  .home .character figcaption {
+    grid-area: 3/1;
+    margin: 8px 0 0;
+  }
+  .home .bio p.punch {
+    grid-area: 4/1;
+    margin-top: 32px;
+    line-height: 1.5;
+  }
+  .home .hero .starter {
+    grid-area: 5/1;
+    margin-top: 28px;
+  }
+  .home .starter .commands {
+    margin-top: 12px;
+  }
+}
+
+/* Officecat's disclaimer, as quiet as the dock's credit */
+.cat-note {
+  max-width: 480px;
+  margin: 0 auto 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+.cat-note a {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The narrowest phones: keep "~/mubbie $ open terminal" on one line */
+@media (max-width: 359px) {
+  .home .starter .enter {
+    padding-inline: 12px;
+    gap: 8px;
+    white-space: nowrap;
+  }
+}
