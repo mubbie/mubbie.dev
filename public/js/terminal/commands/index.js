@@ -10,6 +10,7 @@ import { builtinCommands } from './builtins.js';
 import { webCommands } from './web.js';
 import { editorCommands } from './editors.js';
 import { funCommands } from './fun.js';
+import { makeCommands } from './make.js';
 
 export { NETWORK_COMMANDS } from './web.js';
 
@@ -26,6 +27,7 @@ export function createHandlers(deps) {
     webCommands(all),
     editorCommands(all),
     funCommands(all),
+    makeCommands(all),
   );
   return handlers;
 }

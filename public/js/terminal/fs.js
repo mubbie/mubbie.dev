@@ -27,7 +27,7 @@ const DIRS = {
   '/': { dirs: ['dev', 'home'], files: () => [] },
   '/dev': { dirs: [], files: () => DEV_FILES },
   '/home': { dirs: ['mubbie'], files: () => [] },
-  [HOME]: { dirs: ['projects', 'writing', 'lately', 'races', 'bucketlist', 'connect'], files: () => ['about.txt', 'bucketlist.md'] },
+  [HOME]: { dirs: ['projects', 'writing', 'lately', 'races', 'bucketlist', 'connect'], files: () => ['about.txt', 'bucketlist.md', 'resume.md'] },
   [`${HOME}/projects`]: { dirs: [], files: () => texts('.project-card h3') },
   [`${HOME}/writing`]: { dirs: [], files: () => texts('.writing-item h3') },
   [`${HOME}/lately`]: { dirs: ['tools'], files: () => texts('.currently-label') },
@@ -134,6 +134,7 @@ export function readFile(cwd, input) {
 
   if (parent === '/dev' && Object.hasOwn(FILES, path)) return { text: FILES[path] };
   if (path === `${HOME}/about.txt`) return { text: FILES['about.txt'] };
+  if (path === `${HOME}/resume.md`) return { text: FILES['resume.md'] };
   if (path === `${HOME}/bucketlist.md`) {
     // Same lines the bucket list's terminal window shows
     const lines = [...document.querySelectorAll('.bucket-item')].map((el) => {
