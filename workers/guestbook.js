@@ -291,7 +291,7 @@ function madeUp(word) {
     if (LATIN.has(c) ? unusualLookalike(c) : c >= '\x80' && [...c.normalize('NFKD')].some(unusualLookalike)) return true;
   }
   if (ALPHABETS.filter((sc) => sc.test(word)).length > 1) return true;
-  return /[.\u2024\uFE52\uFF0E]/.test(word) && /^[^\p{L}\p{N}]*www\.[^.]/u.test(latin(word));
+  return /[.\u2024\uFE52\uFF0E]/.test(word) && /^[^\p{L}\p{N}]*www\.[\p{L}\p{N}]/u.test(latin(word));
 }
 
 // The hard rules. Returns a reason code, or null when the note may proceed. The patterns
@@ -328,7 +328,10 @@ export function contentViolation(name, message) {
   return null;
 }
 
-const LINK = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i;
+// The TLD must end the word: "spam.com!" and "spam.com/x" are links, but "site.Comédie",
+// "Coğrafya" and "сајт.Међутим" are words that start with Co or Me. Only letters of the
+// alphabets that write those words end it, so "spam.com查看" is still a link.
+const LINK = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)(?![\p{sc=Latin}\p{sc=Cyrillic}\p{sc=Greek}\p{N}_])/iu;
 // "Love it.Me too", "Great post.Co-workers loved it": a sentence that runs into the next
 // one, not a link to .me or .co. Only after a lowercase letter, with Me or Co written as a
 // word starts a sentence (not "ME", "co") and no path, query or fragment after it. Read
@@ -342,8 +345,17 @@ const SENTENCE_JOIN = /(?<=\p{Ll})\.(?=(?:Me|Co)(?![\p{L}\p{N}_\/?#:]))/gu;
 // dates ("2026-12-14 10:30", "14.12.2026"); year ranges ("1990 - 2020"); and IPv4 addresses.
 const PHONE = /(?<!\d)\+?\d(?:[ \t().-]{0,3}\d){9,}(?!\d)/g;
 const PHONE_IN_PART = new RegExp(PHONE.source);
-const YEAR = '(?:19|20)\\d\\d';
-const NOT_A_PHONE = new RegExp(`\\.[ \\t]|(?<!\\d)(?:${YEAR}[-./]\\d\\d?[-./]\\d\\d?|\\d\\d?[-./]\\d\\d?[-./]${YEAR}|${YEAR} ?- ?${YEAR}|\\d{1,3}(?:\\.\\d{1,3}){3})(?!\\d)`, 'g');
+const YEAR = '(?:1\\d|20)\\d\\d'; // 1000 to 2099
+const OCTET = '(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
+// A date or IPv4 address counts only standing alone (not "01.23.45.67.89", a French number,
+// or "1.206.555.100"), and a year range only with no other digits beside it, so
+// "+49 30 1990-2020" is still a number while "2019 - 2022 - 2025" is not.
+const NOT_A_PHONE = new RegExp([
+  '\\.[ \\t]',
+  `(?<![\\d./-])(?:${YEAR}[-./]\\d\\d?[-./]\\d\\d?|\\d\\d?[-./]\\d\\d?[-./]${YEAR})(?![\\d/-]|\\.\\d)`,
+  `(?<!\\d[ \\t().-]{0,3})${YEAR}(?:(?: ?- ?| )${YEAR})+(?![ \\t().-]{0,3}\\d)`,
+  `(?<![\\d.])${OCTET}(?:\\.${OCTET}){3}(?!\\d|\\.\\d)`,
+].join('|'), 'g');
 function hasPhoneNumber(s) {
   for (const [run] of s.matchAll(PHONE)) if (PHONE_IN_PART.test(run.replace(NOT_A_PHONE, '\n'))) return true;
   return false;
@@ -353,29 +365,34 @@ function hasPhoneNumber(s) {
 // (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. l and I draw alike in
 // many fonts, so both sides read every l as i: "vlagra" and "VӀAGRA" (palochka) count too.
 // No word in /usr/share/dict/words gains a phrase from reading l as i.
-// A phrase counts anywhere ("888casino", "BuyViagra"), except the three that ordinary words
-// have inside them ("socialist", "unescorted", "microcrystalline"): those count where a word
-// starts, after a non-letter or where lowercase turns to uppercase ("FreeCrypto"). For that
-// a symbol that passes for a letter isn't one, so "¡crypto" and "€scort" count. Dictionary
-// words also start with crypto, escort and viagra ("cryptography", "escorted",
-// "viagraph"), so those count only as the spam words themselves. Two-word phrases count
-// across any run of spaces or none ("telegram@x", "seo\nservice"). The name and the note
-// are read apart, so "Ji-woo Seo" writing "Service was great" isn't spam. Exported for tests.
+// A phrase counts anywhere ("888casino", "BuyViagra"), except those that ordinary words
+// have inside them ("socialist", "unescorted", "microcrystalline", "Paseo service"): those
+// count where a word starts, after a non-letter or where lowercase turns to uppercase
+// ("BuyCialis"). Not that last for crypto: developers write WebCrypto, SubtleCrypto and
+// CryptoKit. A symbol that passes for a letter isn't one here, so "¡crypto" and "€scort"
+// count. Dictionary words also start with crypto, escort and viagra ("cryptography",
+// "escorted", "viagraph"), so those count only as the spam words themselves. Two-word
+// phrases count across any run of spaces or none ("telegram@x", "seo\nservice"), but not
+// across punctuation ("No SEO, service workers"). The name and the note are read apart, so
+// "Ji-woo Seo" writing "Service was great" isn't spam. Exported for tests.
 const iForL = (s) => s.replaceAll('l', 'i');
 const SPAM_WORDS = {
   crypto: 'crypto(?:s|currenc(?:y|ies)|coins?)?(?![\\p{L}\\p{N}])',
   escort: 'escorts?(?![\\p{L}\\p{N}])',
-  viagra: 'viagra(?!m|ph)',
+  viagra: 'viagra(?!m|ph|n)', // not "viagram", "viagraph", or Dutch "vlagrand" (l read as i)
+  'seo service': 'seo\\s*services?(?![\\p{L}\\p{N}])', // not "Seo serviced my bike"
+  'whatsapp +': 'whatsapp\\s*\\+\\s*\\d', // a number to message, not "WhatsApp + Signal"
 };
-const AT_WORD_START = ['crypto', 'escort', 'cialis'];
+const AT_WORD_START = ['crypto', 'escort', 'cialis', 'seo service'];
 const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(
   `${AT_WORD_START.includes(p) ? '(?<!\\p{L})' : ''}${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&').replace(/ /g, '\\s*')}`, 'u'));
 export function spamPhrase(name, message) {
   for (const field of [name, message]) {
     const text = iForL(latin(field));
-    // letters only, with a break where lowercase turns to uppercase
+    // letters only, and the same with a break where lowercase turns to uppercase
+    const letters = iForL(latinLetters(field));
     const words = iForL(latinLetters(field.replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ')));
-    const i = SPAM_PATTERNS.findIndex((p) => p.test(text) || p.test(words));
+    const i = SPAM_PATTERNS.findIndex((p, k) => p.test(text) || (!SPAM_PHRASES[k].includes(' ') && p.test(SPAM_PHRASES[k] === 'crypto' ? letters : words)));
     if (i !== -1) return SPAM_PHRASES[i];
   }
   return undefined;

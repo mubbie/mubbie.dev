@@ -1352,7 +1352,7 @@ test('guestbook: words that start with crypto, escort or viagra are not spam; th
 
 test('guestbook: spam words glued to digits, other words or symbols still count', async () => {
   const { spamPhrase } = await import('../workers/guestbook.js');
-  for (const text of ['888casino', '1viagra', 'BuyViagra', 'FreeCrypto', 'MyOnlyFans', 'xviagra', 'getbitcoin', 'bestforex',
+  for (const text of ['888casino', '1viagra', 'BuyViagra', 'MyOnlyFans', 'xviagra', 'getbitcoin', 'bestforex',
     '¡viagra', '€bitcoin', '🇺🇸viagra', '│viagra', '×viagra', '¡crypto', '€crypto', '×cialis', '🇺🇸escort', '2crypto', 'BuyCialis',
     'cheapEscorts']) {
     assert.ok(spamPhrase('Ada', text), text);
@@ -1400,4 +1400,71 @@ test('guestbook: two-word spam phrases count across any space or none, but never
   assert.equal(spamPhrase('Ji-woo Seo', 'Service at the race was great'), undefined);
   assert.equal(spamPhrase('Mina Telegram', '@ the finish line, see you'), undefined);
   assert.ok(spamPhrase('seo service', 'hi'));
+});
+
+test('guestbook: words after a full stop that only start like .Me or .Co are not links, in any alphabet', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of [
+    'Сјајан сајт.Међутим, терминал је најбољи део!', 'Люблю JavaScript.Мечтаю о таком сайте!',
+    'Отличный site.Солнце над Сиэтлом красиво!', 'Ωραίο blog.Μελλοντικά θέλω κάτι παρόμοιο!',
+    'Çok güzel site.Meşgul olmasam daha uzun bakardım.', 'Harika site.Coğrafya haritası gibi!',
+    'Super blog.Comédie et tech font bon ménage!', 'Buen sitio.Comúnmente leo blogs así.', 'Ótimo site.Comércio local!',
+    'Super strona.Coś świetnego z tym terminalem!', 'Odličan sajt.Međutim, imam jedno pitanje!',
+    'Leuke site.Coördinator deelde deze link!', 'Gražu.Meška ir katinas atrodo puikiai!',
+  ]) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+  for (const text of ['spam.com查看', 'spam.com!', 'spam.com/x', 'visit spam.me now', 'spam.COM.']) {
+    assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+  }
+});
+
+test('guestbook: developer names with Crypto in them and SEO next to service in prose are not spam', async () => {
+  const { spamPhrase } = await import('../workers/guestbook.js');
+  for (const text of ['No bloated SEO, service workers, or tracking!', 'I do not care about SEO. Service workers are awesome!',
+    'Best sandwich in Seattle: Paseo service is top notch!', 'a museo service desk', 'Did you use WebCrypto for the SHA-256 hash?',
+    'Loved your post using SubtleCrypto in Cloudflare Workers!', 'Check out RustCrypto if you ever rewrite that in Rust!',
+    'Apple CryptoKit makes signing JWTs super clean.', 'a CryptoKey object', 'CryptoJS is old']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
+  }
+  for (const text of ['seo service', 'SEO services', 'cheap SeoService', 'BuyCialis', 'cheapEscorts', 'buy crypto now']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+});
+
+test('guestbook: dotted and dashed phone numbers are not mistaken for addresses or year ranges', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['call 01.23.45.67.89', 'call 06.12.34.56.78', 'call +33.1.23.45.67.89', 'call 1.206.555.100',
+    'call 03-1990-2020', 'call +49 30 1990-2020', 'call +1 206-1990-2020']) {
+    assert.equal(ruleViolation('Ada', text), 'phone-numbers-not-allowed', text);
+  }
+  for (const text of ['1990 - 2020', '2019 - 2022 - 2025 were my best years', 'from 1990-2020 and then', '192.168.100.200',
+    'at 192.168.100.200.', '10.15.7.12', '2026-12-14 10:30', 'Races: 2026-04-12 - 2026-04-19', '14.12.2026. 15.12.2026']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+});
+
+test('guestbook: a lowercase shush in brackets or quotes is not a link', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['Тихо (шшш.) котик спит!', 'Он сказал «шшш.»', 'Он сказал "шшш."', 'шшш...']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+  assert.equal(ruleViolation('Ada', '(шшш.авс.сом)'), 'links-not-allowed');
+});
+
+test('guestbook: ordinary words next to WhatsApp, Seo and Dutch vlag are not spam; lists of years are not phone numbers', async () => {
+  const { spamPhrase, ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['Moved our run club from WhatsApp + Signal to a mailing list.', 'Shared this with friends on WhatsApp+Signal!',
+    'My friend Seo serviced my bike before STP!', 'De vlagrand wapperde in de wind', 'Using getCryptoHash in a Worker is super clean']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
+  }
+  for (const text of ['whatsapp +44 7700 900123', 'WhatsApp+1 206', 'seo services cheap', 'vlagra', 'VIAGRA']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+  for (const text of ['Ran marathons in 2022 2023 2024!', 'Years visited: 2021 2022 2023 2024!', 'Read about 1850 - 1890 - 1920 history!']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+  for (const text of ['call +49 30 1990-2020', 'call 2022 2023 24', '+1 206 2022 2023']) {
+    assert.equal(ruleViolation('Ada', text), 'phone-numbers-not-allowed', text);
+  }
 });
