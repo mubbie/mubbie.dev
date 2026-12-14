@@ -79,10 +79,12 @@ Spam and abuse checks, in order: Cloudflare Turnstile → block list → 3 notes
 visitor → no links, emails or phone numbers → room in the queue (200 waiting at most) →
 spam phrases → Llama Guard (Workers AI) → the pending queue. Visitors are stored as a
 salted hash, never a raw IP; IPv6 visitors count by their /64, since one person can use
-any address in it. Invisible characters, direction overrides and stacked accents are
-stripped, and a name that passes for mine ("Мubbie" with a Cyrillic М) is marked
-"look closer" on the review page. Email alerts stop after five notes are waiting, until
-they're reviewed. The code is in `workers/guestbook.js`.
+any address in it (IPv4-mapped addresses count as the IPv4 address). Invisible characters,
+direction overrides and stacked accents are stripped (emoji sequences and flags stay whole),
+and a name that passes for mine ("Мubbie" with a Cyrillic М) is marked "look closer" on the
+review page. Email alerts stop after five notes are waiting, until they're reviewed; the
+review page says when alerts are paused and when the queue is full. The code is in
+`workers/guestbook.js`.
 
 Setup (everything is optional and fails closed):
 
