@@ -129,10 +129,12 @@ function newId(now) {
 // they draw a single picture:
 //   - a joiner between two emoji (👩‍💻, 👩🏾‍💻, 🏳️‍🌈)
 //   - VS16 right after an emoji (❤️), or on a keycap base (1️⃣)
-//   - a well-formed subdivision flag: 🏴 + 2–6 lowercase tag letters or digits + cancel tag
-//     (England, Scotland, Wales). Other tag characters go, so 🏴 can't carry hidden text.
+//   - the three subdivision flags emoji fonts draw: 🏴 + tag letters gbeng, gbsct or gbwls +
+//     cancel tag (England, Scotland, Wales). Every other tag character goes, so 🏴 can't
+//     carry hidden text, even dressed up as a flag ("🏴" + tags "ignore" + cancel).
 // The first group is what to keep; everything else matched is removed.
-const SUBDIVISION_FLAG = '\\u{1F3F4}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{2,6}\\u{E007F}';
+const tagLetters = (s) => [...s].map((c) => `\\u{${(0xE0000 + c.codePointAt(0)).toString(16)}}`).join('');
+const SUBDIVISION_FLAG = `\\u{1F3F4}(?:${['gbeng', 'gbsct', 'gbwls'].map(tagLetters).join('|')})\\u{E007F}`;
 // a picture, maybe a skin tone or VS16, then the joiner, then another picture
 const EMOJI_JOINER = '(?<=\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]?)\\u200D(?=\\p{Extended_Pictographic})';
 const EMOJI_VS16 = '(?<=\\p{Extended_Pictographic})\\uFE0F|(?<=[0-9#*])\\uFE0F(?=\\u20E3)';
