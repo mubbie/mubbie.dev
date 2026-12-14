@@ -436,12 +436,13 @@ async function submitNote(request, env, ctx, kv) {
       || typeof (body.name ?? '') !== 'string' || typeof (body.message ?? '') !== 'string') {
     return json({ error: 'bad-request' }, 400);
   }
-  const name = clean(body.name ?? '').replace(/\n/g, ' ');
-  const message = clean(body.message ?? '');
-
+  // The bot check comes before any work on the text, so a request without a valid token
+  // costs nothing beyond parsing it
   if (typeof body.token !== 'string' || !body.token || !(await verifyTurnstile(body.token, request, env))) {
     return json({ error: 'bot-check-failed', message: 'Couldn\'t verify you\'re human. Try again?' }, 403);
   }
+  const name = clean(body.name ?? '').replace(/\n/g, ' ');
+  const message = clean(body.message ?? '');
 
   const [who, legacy] = await visitorHashes(request, env);
   // don't tell a blocked visitor; their notes just never appear

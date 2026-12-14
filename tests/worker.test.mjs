@@ -1053,3 +1053,26 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
     }
   }
 });
+
+test('guestbook: a request without a valid bot check gets no text processing', async () => {
+  upstream = async () => Response.json({ success: false });
+  const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
+  const normalize = String.prototype.normalize;
+  let calls = 0;
+  String.prototype.normalize = function (...args) {
+    calls++;
+    return normalize.apply(this, args);
+  };
+  try {
+    const res = await post(env, { name: 'Ada', message: ' '.repeat(15_000), token: 'forged' });
+    assert.equal(res.res.status, 403);
+    assert.equal(res.body.error, 'bot-check-failed');
+    const missing = await post(env, { name: 'Ada', message: 'hi' });
+    assert.equal(missing.res.status, 403, 'no token');
+    assert.equal(calls, 0, 'the text was not cleaned');
+  } finally {
+    String.prototype.normalize = normalize;
+  }
+  // malformed fields are still refused before the bot check
+  assert.equal((await post(env, { name: 1, message: 'hi', token: 'forged' })).res.status, 400);
+});
