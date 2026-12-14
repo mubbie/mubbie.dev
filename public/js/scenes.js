@@ -87,6 +87,13 @@ export function changePose(step) {
   preload(ROTATION[(ROTATION.indexOf(pose) + 1) % n]);
 }
 
+// Once the page has loaded and gone quiet, so the next picture never competes with this one
+function afterLoad(fn) {
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
+  if (document.readyState === 'complete') idle();
+  else window.addEventListener('load', idle, { once: true });
+}
+
 // Warm the next picture so the swap doesn't flash
 function preload(index) {
   const next = new Image();
@@ -232,7 +239,7 @@ export function initScenes() {
     changePose(dx > 0 ? -1 : 1);
   });
   caption();
-  preload(ROTATION[1]);
+  afterLoad(() => preload(ROTATION[1]));
 }
 
 export function tickScenes() {

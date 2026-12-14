@@ -10,3 +10,9 @@ TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 GUESTBOOK_SALT=any-long-random-string
 ADMIN_TOKEN=change-me
+
+# wrangler.jsonc turns Cloudflare Access on for /admin/guestbook, and there's no Access
+# sign-in locally, so the review page would answer 401. Blank here, the page asks for
+# ADMIN_TOKEN instead. (Values here override the vars in wrangler.jsonc.)
+ACCESS_TEAM_DOMAIN=
+ACCESS_AUD=

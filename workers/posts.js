@@ -26,10 +26,13 @@ class UpstreamError extends Error {
 }
 const errorCode = (err) => (err instanceof UpstreamError ? err.code : 'network');
 
-async function fetchUpstream(url, userAgent) {
+// cacheTtl (seconds) also keeps the upstream answer in Cloudflare's cache, so repeat
+// requests don't reach the upstream at all
+async function fetchUpstream(url, userAgent, cacheTtl) {
   const res = await fetch(url, {
     headers: { 'User-Agent': userAgent, Accept: 'application/json' },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    ...(cacheTtl ? { cf: { cacheTtl, cacheEverything: true } } : {}),
   });
   if (!res.ok) throw new UpstreamError(`http-${res.status}`);
   return res.json();
@@ -92,15 +95,26 @@ export async function handlePosts(request, env, ctx) {
   }
 }
 
+// Only the fields the terminal shows, and only an image from xkcd's own image host,
+// so the proxy never passes along whatever else the upstream returns
+function xkcdComic(raw) {
+  const { num, title, alt, img } = raw ?? {};
+  if (!Number.isInteger(num) || typeof title !== 'string' || typeof img !== 'string') return null;
+  if (!img.startsWith('https://imgs.xkcd.com/')) return null;
+  return { num, title, alt: typeof alt === 'string' ? alt : '', img };
+}
+
 // No num → latest comic; ?num=N → that comic. Comics never change, so cache them hard.
 export async function handleXkcd(request) {
   const num = new URL(request.url).searchParams.get('num');
   if (num !== null && !/^[1-9]\d{0,5}$/.test(num)) return json({ error: 'bad-num' }, 400);
   const upstream = num ? `https://xkcd.com/${num}/info.0.json` : 'https://xkcd.com/info.0.json';
+  // the "latest" pointer changes a few times a week
+  const maxAge = num ? 86400 : 3600;
   try {
-    const comic = await fetchUpstream(upstream, 'mubbie.dev terminal xkcd');
-    // the "latest" pointer changes a few times a week
-    return json(comic, 200, { 'Cache-Control': `public, max-age=${num ? 86400 : 3600}` });
+    const comic = xkcdComic(await fetchUpstream(upstream, 'mubbie.dev terminal xkcd', maxAge));
+    if (!comic) throw new UpstreamError('bad-shape');
+    return json(comic, 200, { 'Cache-Control': `public, max-age=${maxAge}` });
   } catch (err) {
     console.error('xkcd upstream failed:', err);
     return json({ error: 'upstream-unavailable' }, 502);

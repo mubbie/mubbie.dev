@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 
@@ -34,4 +35,41 @@ test('no typed ↗ arrows in the pages or the Lately data', () => {
   const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('↗'))
     .map((f) => f.pathname.slice(PUBLIC.pathname.length));
   assert.deepEqual(offenders, []);
+});
+
+// The Content-Security-Policy in public/_headers allows inline scripts by hash only
+const csp = () => /^\s+Content-Security-Policy: (.*)$/m.exec(readFileSync(new URL('_headers', PUBLIC), 'utf8'))?.[1] ?? '';
+// The sources of the script-src directive alone: a hash under style-src allows no script
+const scriptSources = (policy) => policy.split(';').map((d) => d.trim().split(/\s+/))
+  .find(([directive]) => directive === 'script-src')?.slice(1) ?? [];
+const inlineScriptHashes = () => htmlFiles(PUBLIC).flatMap((file) => {
+  const html = readFileSync(file, 'utf8');
+  return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, code]) => ({
+    file: file.pathname.slice(PUBLIC.pathname.length),
+    hash: `'sha256-${createHash('sha256').update(code).digest('base64')}'`,
+  }));
+});
+const missingHashes = (policy, scripts) => scripts.filter(({ hash }) => !scriptSources(policy).includes(hash));
+const staleHashes = (policy, scripts) => {
+  const used = new Set(scripts.map(({ hash }) => hash));
+  return scriptSources(policy).filter((source) => /^'sha256-/.test(source) && !used.has(source));
+};
+
+test('only script-src hashes count: a hash under another directive allows no script', () => {
+  const scripts = [{ file: 'a.html', hash: "'sha256-AAAA'" }];
+  assert.deepEqual(missingHashes("default-src 'self'; style-src 'sha256-AAAA'; script-src 'self'", scripts), scripts);
+  assert.deepEqual(missingHashes("script-src 'self' 'sha256-AAAA'; style-src 'self'", scripts), []);
+  assert.deepEqual(missingHashes("script-src-elem 'sha256-AAAA'", scripts), scripts);
+  assert.deepEqual(staleHashes("script-src 'self'; style-src 'sha256-BBBB'", scripts), []);
+  assert.deepEqual(staleHashes("script-src 'sha256-AAAA' 'sha256-BBBB'", scripts), ["'sha256-BBBB'"]);
+});
+
+test('every inline script is allowed by its hash in the Content-Security-Policy', () => {
+  const missing = missingHashes(csp(), inlineScriptHashes()).map(({ file, hash }) => `${file}: ${hash}`);
+  assert.deepEqual(missing, [], 'add these to script-src in public/_headers (and drop the old ones)');
+});
+
+// A hash no script has any more still allows that old script to run if it's ever injected
+test('every script hash in the Content-Security-Policy belongs to an inline script', () => {
+  assert.deepEqual(staleHashes(csp(), inlineScriptHashes()), [], 'drop these from script-src in public/_headers');
 });

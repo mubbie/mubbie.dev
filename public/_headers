@@ -1,0 +1,22 @@
+# Response headers for static files (Workers static assets). /api/* answers come from the
+# Worker and set their own in workers/http.js. /admin/guestbook is this site's asset, fetched
+# by the Worker after its sign-in check, so it gets these headers too; the Worker adds
+# Cache-Control: no-store and X-Frame-Options: DENY (workers/guestbook.js).
+#
+# Content-Security-Policy: each inline <script> is allowed by its sha256 hash, so editing
+# one means updating its hash here (npm test fails and prints the new one). Turnstile
+# (guestbook bot check) loads from challenges.cloudflare.com, the terminal's weather
+# comes from wttr.in and its xkcd images from imgs.xkcd.com.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-N8ykjKU+zf4R9DPaBYNx2fRqwBAlht7VOQAMWeUcEt4=' 'sha256-YlMyUrZe4cn2s8wEL0vGK0rJAzWp9xz6jqSy/jd+WKs=' 'sha256-zwPOjHjoXzbL1E+VlTKDSvcu0CrwYTT/xShn6j3Da4M=' 'sha256-D+sZ1EuFv/1GmStzhGMU/VLGLhbBqMXE60C7pMozfYc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://wttr.in; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Fonts and pictures change rarely and keep their names, so browsers keep them a month
+# instead of asking again on every visit. Give a changed file a new name to replace it sooner.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/img/*
+  Cache-Control: public, max-age=2592000

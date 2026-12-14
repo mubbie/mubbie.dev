@@ -1,11 +1,19 @@
 // ─── Small HTTP helpers shared by every route ───
 
+// Worker responses aren't static files, so public/_headers doesn't reach them. API answers
+// are data: never sniffed as HTML, never framed, never allowed to load anything.
+export const API_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+};
+
 // A JSON response. Errors are never cacheable; successes default to no-store unless the
 // caller sets Cache-Control (only public, idempotent reads should).
 export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
+    headers: { ...API_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
   });
 }
 
@@ -14,7 +22,7 @@ export function methodNotAllowed(allow) {
 }
 
 export function text(body, status) {
-  return new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
+  return new Response(body, { status, headers: { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 // Constant-time check of "Authorization: Bearer <secret>". False when the secret isn't set.
