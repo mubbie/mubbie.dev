@@ -1371,3 +1371,13 @@ test('guestbook: a Cyrillic or Greek sentence that runs on after a full stop is 
     assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
   }
 });
+
+test('guestbook: a www. made of lookalikes counts inside brackets and quotes and with other dots', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['(шшш.авс.сом)', '"шшш.авс.сом"', '«шшш.авс.сом»', 'шшш․авс․сом', 'шшш．авс．сом', 'шшш﹒авс﹒сом', 'see (шшш.ѕрам)']) {
+    assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+  }
+  for (const text of ['Шшш... тихо', '(Шшш.)', '«Шшш...»', 'Шшш․ тихо', '"Шшш", сказала она']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+});

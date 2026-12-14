@@ -266,10 +266,14 @@ function hasOwnerName(letters) {
 //     (Lisu, Coptic, Old Italic…), and symbols (letters in boxes, regional indicators).
 //     Currency and math signs don't count: "10€.Με" and "2×3.Со" are prices and sizes.
 //   - lookalikes from two alphabets at once (Cyrillic С with Greek Ο)
-//   - a start that reads as "www." ("шшш.spam", Russian sha)
+//   - a start that reads as "www." ("шшш.spam", Russian sha), after any brackets or quotes
+//     and with any full stop NFKD reads as one ("(шшш.ѕрам)", "шшш․ѕрам" with U+2024)
 // The trade-off: a Serbian, Macedonian or Kazakh word glued to the next one by a full stop
-// with no space ("Ја.Ме") can read as a link, and is refused with "No links, please".
-// Single-alphabet Arabic, Hebrew, Armenian, CJK, Indic and other words are never swapped.
+// with no space can read as a link, and is refused with "No links, please", unless the
+// next word reads as a capitalised Me or Co ("Ја.Ме", SENTENCE_JOIN).
+// Single-alphabet Arabic, Hebrew, Armenian, Cherokee, CJK, Indic and other words are never
+// swapped. Cherokee capitals look Latin, but people write Cherokee every day, so a link
+// spelled in Cherokee alone goes to the review queue rather than risk refusing their notes.
 const ORDINARY_LETTER = /[А-яЁёІіЇїЄєҐґЎў\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE]/u;
 const LOOKALIKE_SCRIPT = /[\p{sc=Cyrillic}\p{sc=Greek}\p{sc=Common}\p{sc=Lisu}\p{sc=Coptic}\p{sc=Old_Italic}\p{sc=Carian}\p{sc=Lycian}\p{sc=Lydian}\p{sc=Deseret}\p{sc=Warang_Citi}\p{sc=Elbasan}\p{sc=Miao}\p{sc=Old_Hungarian}\p{sc=Old_Turkic}\p{sc=Runic}\p{sc=Osage}]/u;
 const ALPHABETS = ['Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Cherokee'].map((sc) => new RegExp(`\\p{sc=${sc}}`, 'u'));
@@ -280,7 +284,7 @@ function madeUp(word) {
     if (LATIN.has(c) ? unusualLookalike(c) : c >= '\x80' && [...c.normalize('NFKD')].some(unusualLookalike)) return true;
   }
   if (ALPHABETS.filter((sc) => sc.test(word)).length > 1) return true;
-  return word.includes('.') && /^www\.[^.]/.test(latin(word));
+  return /[.\u2024\uFE52\uFF0E]/.test(word) && /^[^\p{L}\p{N}]*www\.[^.]/u.test(latin(word));
 }
 
 // The hard rules. Returns a reason code, or null when the note may proceed. The patterns
