@@ -2117,6 +2117,7 @@ body:has(dialog[open]) {
   align-items: center;
 }
 .home #helloText {
+  white-space: nowrap;
   text-align: left;
   letter-spacing: -0.058em;
   flex: none;
@@ -3203,7 +3204,7 @@ body:has(dialog[open]) {
   }
   .home #connect .social {
     display: grid;
-    grid-template-columns: repeat(4, auto);
+    grid-template-columns: repeat(3, auto);
     column-gap: clamp(8px, 4vw, 20px);
     max-width: none;
     margin-inline: auto;
@@ -3211,22 +3212,6 @@ body:has(dialog[open]) {
   .home #connect .social a {
     width: fit-content;
     justify-self: center;
-  }
-  .home #connect .social a:nth-child(5) {
-    grid-column: 4;
-    grid-row: 2;
-  }
-  .home #connect .social a:nth-child(6) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .home #connect .social a:nth-child(7) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .home #connect .social a:nth-child(8) {
-    grid-column: 3;
-    grid-row: 2;
   }
   #console .termTop span {
     white-space: nowrap;
@@ -3256,16 +3241,10 @@ body:has(dialog[open]) {
 }
 @media (max-width: 355px) {
   .home #connect .social {
-    display: flex;
-    gap: 0 16px;
-    max-width: 258px;
-    margin-inline: auto;
+    column-gap: 12px;
   }
   .home #connect .social a {
     font-size: 14px;
-  }
-  .home #connect .social a:nth-child(5) {
-    order: 1;
   }
 }
 @media (max-width: 710px) {
@@ -3596,19 +3575,29 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   mask: var(--arrow) center/contain no-repeat;
 }
 
+/* Try for fun stays on one line: tighter where the column is narrow */
+@media (min-width: 711px) and (max-width: 940px) {
+  .home .starter .commands {
+    font-size: 13px;
+    gap: 0 8px;
+  }
+}
+@media (max-width: 370px) {
+  .home .starter .commands {
+    font-size: 12px;
+    gap: 0 8px;
+  }
+}
 
-/* Try for fun: the label on its own line, then four commands in a 2×2 grid at every width */
-.home .starter .commands {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  column-gap: 28px;
-}
-.home .starter .commands .try {
-  grid-column: 1 / -1;
-  line-height: 1.2;
-  margin-bottom: -6px;
-}
-.home .starter .commands button {
-  justify-self: start;
+/* Say hi links: where nine don't fit on one line, three rows of three rather than a stray link */
+@media (min-width: 711px) and (max-width: 840px) {
+  .home #connect .social {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: center;
+    column-gap: 28px;
+  }
+  .home #connect .social a {
+    justify-self: center;
+  }
 }

@@ -4,7 +4,7 @@
 
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS, externalLinks } from './util.js';
-import { initGreeting, tickGreeting } from './greeting.js';
+import { initGreeting } from './greeting.js';
 import { initScenes, tickScenes, changePose } from './scenes.js';
 import { initSections } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
@@ -97,7 +97,6 @@ document.getElementById('copyright-year')?.replaceChildren(String(new Date().get
 
 // One clock for everything that rotates on its own
 setInterval(() => {
-  tickGreeting();
   tickScenes();
   tickHangout();
 }, 250);
