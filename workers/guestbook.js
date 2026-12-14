@@ -200,13 +200,13 @@ for (let i = 0; i < 26; i++) {
 for (const [letter, chars] of Object.entries(LOOSE_LOOKALIKES)) for (const c of chars) LATIN.set(c, letter);
 const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 
-// Text as the Latin letters it passes for, in lowercase: compatibility forms unfolded
-// (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped ("сrурtо" → crypto).
-// Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew
+// Text as the Latin letters it passes for (lowercase, unless lower is false): compatibility
+// forms unfolded (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped
+// ("сrурtо" → crypto). Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew
 // vav) read as i, since l and capital I draw the same in many fonts; a plain l stays l.
 // A character is looked up before NFKD, which turns some lookalikes into other letters
 // (Greek Ϲ, which draws as C, is Σ in NFKD).
-function latin(s, lAsI = false) {
+function latin(s, lAsI = false, lower = true) {
   let out = '';
   const add = (c) => {
     const letters = LATIN.get(c);
@@ -216,7 +216,7 @@ function latin(s, lAsI = false) {
     if (LATIN.has(c) || c < '\x80') add(c);
     else for (const d of c.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) add(d);
   }
-  return out.toLowerCase();
+  return lower ? out.toLowerCase() : out;
 }
 
 // For names only: digits and symbols that stand in for letters, letter pairs that draw like
@@ -261,7 +261,8 @@ function hasOwnerName(letters) {
 //   - letters that pass for Latin ones from outside the alphabets people write here every
 //     day: Cyrillic letters outside Russian, Ukrainian and Belarusian (Ѕ, Ԝ, һ), Greek
 //     outside the modern alphabet (Ϲ, ϳ), scripts made of Latin lookalikes or long out of use
-//     (Lisu, Coptic, Old Italic…), and symbols (letters in boxes, regional indicators, ∨)
+//     (Lisu, Coptic, Old Italic…), and symbols (letters in boxes, regional indicators).
+//     Currency and math signs don't count: "10€.Με" and "2×3.Со" are prices and sizes.
 //   - lookalikes from two alphabets at once (Cyrillic С with Greek Ο)
 //   - a start that reads as "www." ("шшш.spam", Russian sha)
 // The trade-off: a Serbian, Macedonian or Kazakh word glued to the next one by a full stop
@@ -270,7 +271,7 @@ function hasOwnerName(letters) {
 const ORDINARY_LETTER = /[А-яЁёІіЇїЄєҐґЎў\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE]/u;
 const LOOKALIKE_SCRIPT = /[\p{sc=Cyrillic}\p{sc=Greek}\p{sc=Common}\p{sc=Lisu}\p{sc=Coptic}\p{sc=Old_Italic}\p{sc=Carian}\p{sc=Lycian}\p{sc=Lydian}\p{sc=Deseret}\p{sc=Warang_Citi}\p{sc=Elbasan}\p{sc=Miao}\p{sc=Old_Hungarian}\p{sc=Old_Turkic}\p{sc=Runic}\p{sc=Osage}]/u;
 const ALPHABETS = ['Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Cherokee'].map((sc) => new RegExp(`\\p{sc=${sc}}`, 'u'));
-const unusualLookalike = (c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/\p{P}/u.test(c);
+const unusualLookalike = (c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/[\p{P}\p{Sc}\p{Sm}]/u.test(c);
 function madeUp(word) {
   if (/\p{Script=Latin}|@|:\/\//u.test(word.normalize('NFKD'))) return true;
   for (const c of word) {
@@ -300,18 +301,26 @@ export function contentViolation(name, message) {
   // look made up (madeUp, above).
   const text = `${name}\n${message}`.replace(MARKS_AND_BLANKS, '');
   const both = text.normalize('NFKC').replace(MARKS_AND_BLANKS, '');
-  // folded from the text as written, since NFKC turns some lookalikes into other letters
-  const fold = (lAsI) => text.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI) : word.normalize('NFKC')));
+  // folded from the text as written, since NFKC turns some lookalikes into other letters,
+  // and in the case it was written in, for SENTENCE_JOIN
+  const fold = (lAsI) => text.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI, false) : word.normalize('NFKC')));
   const folded = fold(false);
   const found = (pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
   if (found(/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/)) return 'emails-not-allowed';
-  const link = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i;
+  const link = (s) => LINK.test(s.replace(SENTENCE_JOIN, '. '));
   // and once more with l lookalikes as i, for "spam.ӀO" (palochka)
-  if (found(link) || (folded !== both && link.test(fold(true)))) return 'links-not-allowed';
+  if (link(both) || link(folded) || (folded !== both && link(fold(true)))) return 'links-not-allowed';
   if (hasPhoneNumber(both) || hasPhoneNumber(folded)) return 'phone-numbers-not-allowed';
   return null;
 }
+
+const LINK = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i;
+// "Love it.Me too", "Great post.Co-workers loved it": a sentence that runs into the next
+// one, not a link to .me or .co. Only after a lowercase letter, with Me or Co written as a
+// word starts a sentence (not "ME", "co") and no path, query or fragment after it. Read
+// as a full stop then a space, so "it.Me.com" still has its link ("Me.com").
+const SENTENCE_JOIN = /(?<=\p{Ll})\.(?=(?:Me|Co)(?![\p{L}\p{N}_\/?#:]))/gu;
 
 // A phone number: ten digits or more, each step at most three spaces, tabs, dashes, dots or
 // brackets. Never across a line break, so the name and the message (and two lines of one

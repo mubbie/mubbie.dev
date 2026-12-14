@@ -1321,3 +1321,17 @@ test('guestbook: dates, years, numbered steps and addresses are not phone number
   assert.equal(ruleViolation('Runner 2025', '2026 is next'), null);
   assert.equal(ruleViolation('Ada 12345', '67890 steps today'), null);
 });
+
+test('guestbook: a sentence that runs into the next one is not a link; a real-looking link still is', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  const fine = [
+    'Love it.Me too', 'Great post.Co-workers loved it', 'So good.Me and my wife laughed', 'Thanks a lot.Co-founder here',
+    'What a café.Me and my wife loved it', 'Ótimo.Me encantou', 'Κοστίζει 10€.Με αγάπη!', 'Билет 10€.Со скидкой!', 'Размер 2×3.Со временем', 'Цена 5£.Со мной',
+  ];
+  for (const text of fine) assert.equal(ruleViolation('Ada', text), null, text);
+  const links = [
+    'love.me', 'LOVE.ME', 'a.co', 'SPAM.CO', 'https://it.Me', 'www.it.Me', 'it.Me/promo', 'it.Me?ref=1', 'it.Me#x',
+    'spam.com', 'bit.ly', 'it.Me.com', 'it.Co.uk.com', 'SPAM.Co', 'spаm.сom', 'ЅРАМ.СОМ',
+  ];
+  for (const text of links) assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+});
