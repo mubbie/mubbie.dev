@@ -148,15 +148,21 @@ const INVISIBLE = new RegExp(
 const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
 
 // NFC, then drop control characters (except newlines), invisible characters and excess
-// combining marks. Line and paragraph separators become newlines; runs of blank lines collapse.
-function clean(input) {
+// combining marks. Line and paragraph separators become newlines; trailing spaces go and
+// runs of blank lines collapse. Runs on up to 16 KB of anyone's text, so every step is
+// linear: trailing spaces are trimmed line by line, not with a /[^\S\n]+\n/ pattern, which
+// rescans a long run of spaces once per space (16 KB of them took 115 ms in Node).
+// Exported for tests.
+export function clean(input) {
   return String(input)
     .normalize('NFC')
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '')
     .replace(INVISIBLE, (_, keep) => keep ?? '')
     .replace(STACKED_MARKS, '$1')
-    .replace(/[^\S\n]+\n/g, '\n')
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -196,8 +202,10 @@ export function looksLikeOwner(name) {
   return OWNER_NAMES.some((owner) => folded.includes(owner.replace(/l/g, 'i')));
 }
 
-// The hard rules. Returns a reason code, or null when the note may proceed.
-function ruleViolation(name, message) {
+// The hard rules. Returns a reason code, or null when the note may proceed. The patterns
+// only start a match where a word starts (the lookbehinds), so a long word with no @ or
+// dot in it is read once, not once per letter. Exported for tests.
+export function ruleViolation(name, message) {
   if (isBlank(name)) return 'name-required';
   if (isBlank(message)) return 'message-required';
   if (charCount(name) > MAX_NAME) return 'name-too-long';
@@ -205,13 +213,14 @@ function ruleViolation(name, message) {
   // Fold lookalikes first, so "ｗｗｗ．spam．com" (full-width) reads as www.spam.com
   const both = `${name}\n${message}`.normalize('NFKC');
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
-  if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(both)) return 'emails-not-allowed';
-  if (/https?:\/\/|www\.|\b[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i.test(both)) return 'links-not-allowed';
+  if (/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/.test(both)) return 'emails-not-allowed';
+  if (/https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i.test(both)) return 'links-not-allowed';
   if (/(\+?\d[\d\s().-]{8,}\d)/.test(both)) return 'phone-numbers-not-allowed';
   return null;
 }
 
-const spamPhrase = (name, message) => SPAM_PHRASES.find((p) => `${name} ${message}`.normalize('NFKC').toLowerCase().includes(p));
+// Exported for tests
+export const spamPhrase = (name, message) => SPAM_PHRASES.find((p) => `${name} ${message}`.normalize('NFKC').toLowerCase().includes(p));
 
 async function verifyTurnstile(token, request, env) {
   const body = new FormData();

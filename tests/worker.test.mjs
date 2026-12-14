@@ -1021,3 +1021,35 @@ test('guestbook admin: the review page is told when email alerts pause and when 
   assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: true, queueFull: true });
   assert.equal((await post(env, NOTE)).body.error, 'queue-full', 'agrees with what submitting does');
 });
+
+// ─── Third review: tag flags, linear text checks, surrogates, idempotent cleaning, lookalikes ───
+
+test('guestbook: text checks stay linear on long adversarial input', async () => {
+  const { clean, ruleViolation, spamPhrase, looksLikeOwner } = await import('../workers/guestbook.js');
+  // The body cap is 16 KB; 64 KB makes a quadratic pattern obvious (seconds) without
+  // making a linear one slow (a few ms)
+  const N = 64 * 1024;
+  const inputs = {
+    'spaces then a letter': `${' '.repeat(N)}x`,
+    'spaces and tabs before each newline': `${' \t'.repeat(64)}\n`.repeat(N / 130),
+    'one long word': 'a'.repeat(N),
+    'hyphenated word': '-a'.repeat(N / 2),
+    'at signs': 'a@'.repeat(N / 2),
+    'dots': 'a.'.repeat(N / 2),
+    'digit then spaces': `1${' '.repeat(N)}`,
+    'three marks per letter': `a${'́'.repeat(3)}`.repeat(N / 4),
+    'blank lines': '\n\nx'.repeat(N / 3),
+    'invisible characters': '​\u{E0041}️'.repeat(N / 4),
+    'flag starts': `🏴${'\u{E0067}\u{E0062}'.repeat(3)}`.repeat(N / 8),
+    'joiners': '😀‍'.repeat(N / 3),
+  };
+  for (const [label, input] of Object.entries(inputs)) {
+    for (const [fn, run] of [['clean', () => clean(input)], ['ruleViolation', () => ruleViolation('Ada', input)],
+      ['spamPhrase', () => spamPhrase('Ada', input)], ['looksLikeOwner', () => looksLikeOwner(input)]]) {
+      const start = performance.now();
+      run();
+      const ms = performance.now() - start;
+      assert.ok(ms < 100, `${fn} on ${label}: ${ms.toFixed(0)} ms`);
+    }
+  }
+});
