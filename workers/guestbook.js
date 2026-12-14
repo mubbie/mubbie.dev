@@ -312,7 +312,9 @@ const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt
 
 // The public list is kept a minute in this data center's cache: building it costs a KV
 // list plus bulk reads, and anyone can ask for it as often as they like. The cache key
-// ignores the query string, so ?x=1 can't skip it.
+// ignores the query string, so ?x=1 can't skip it. Browsers keep nothing (max-age=0):
+// only this cache is cleared after a review action, and the reviewer should see the
+// change at once. The Cache API keeps it for s-maxage.
 const publishedKey = (request) => new Request(new URL('/api/guestbook', request.url));
 
 async function publishedNotes(request, kv, ctx) {
@@ -320,14 +322,14 @@ async function publishedNotes(request, kv, ctx) {
   const hit = cache && await cache.match(publishedKey(request));
   if (hit) return hit;
   const notes = await listNotes(kv, 'gb:a:', MAX_PUBLISHED);
-  const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=${PUBLIC_LIST_MAX_AGE}` });
+  const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=0, s-maxage=${PUBLIC_LIST_MAX_AGE}` });
   if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
   return res;
 }
 
 // After a review action, so the change shows here right away (elsewhere within a minute)
 async function forgetPublished(request) {
-  await globalThis.caches?.default.delete(publishedKey(request));
+  await globalThis.caches?.default?.delete(publishedKey(request));
 }
 
 // ─── Admin auth ───

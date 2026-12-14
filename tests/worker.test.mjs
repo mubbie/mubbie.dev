@@ -418,7 +418,7 @@ test('guestbook admin: locked without auth; a valid token approves, deletes, and
   const pub = await call('/api/guestbook', env);
   assert.deepEqual(Object.keys(pub.body[0]).sort(), ['createdAt', 'message', 'name'], 'public notes carry no visitor hash or id');
   assert.equal(pub.body[0].message, 'love the dock');
-  assert.equal(pub.res.headers.get('Cache-Control'), 'public, max-age=60');
+  assert.equal(pub.res.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60');
 
   assert.equal((await admin({ action: 'block', id })).res.status, 200);
   assert.deepEqual((await call('/api/guestbook', env)).body, [], 'blocking also unpublishes');
@@ -892,4 +892,26 @@ test('guestbook: every format and default-ignorable character is stripped, and b
   assert.match(vs.message, /^x\p{M}{4}ok$/u, 'variation selectors do not reset it either');
   // Real writing keeps its letters. Persian loses its zero-width non-joiner (a half space), as before.
   assert.equal((await queued({ message: 'می\u{200C}خواهم नमस्ते こんにちは' })).message, 'میخواهم नमस्ते こんにちは');
+});
+
+test('guestbook: browsers always recheck the public list; only the data center keeps it a minute', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+  // otherwise the owner's own browser shows the old list for a minute after approving
+  assert.equal((await call('/api/guestbook', env)).res.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60');
+
+  // a runtime with a caches object but no default cache must not break review actions
+  globalThis.caches = {};
+  try {
+    await post(env, NOTE);
+    const admin = (body) => call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
+      body ? { method: 'POST', body: JSON.stringify(body) } : {});
+    const id = (await admin()).body.pending[0].id;
+    const approved = await admin({ action: 'approve', id });
+    assert.equal(approved.res.status, 200, JSON.stringify(approved.body));
+    assert.equal((await call('/api/guestbook', env)).body.length, 1);
+  } finally {
+    delete globalThis.caches;
+  }
 });
