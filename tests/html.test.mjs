@@ -38,15 +38,24 @@ test('no typed ↗ arrows in the pages or the Lately data', () => {
 });
 
 // The Content-Security-Policy in public/_headers allows inline scripts by hash only
+const csp = () => /^\s+Content-Security-Policy: (.*)$/m.exec(readFileSync(new URL('_headers', PUBLIC), 'utf8'))?.[1] ?? '';
+const inlineScriptHashes = () => htmlFiles(PUBLIC).flatMap((file) => {
+  const html = readFileSync(file, 'utf8');
+  return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, code]) => ({
+    file: file.pathname.slice(PUBLIC.pathname.length),
+    hash: `'sha256-${createHash('sha256').update(code).digest('base64')}'`,
+  }));
+});
+
 test('every inline script is allowed by its hash in the Content-Security-Policy', () => {
-  const headers = readFileSync(new URL('_headers', PUBLIC), 'utf8');
-  const csp = /^\s+Content-Security-Policy: (.*)$/m.exec(headers)?.[1] ?? '';
-  const missing = htmlFiles(PUBLIC).flatMap((file) => {
-    const html = readFileSync(file, 'utf8');
-    return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
-      .map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
-      .filter((hash) => !csp.includes(hash))
-      .map((hash) => `${file.pathname.slice(PUBLIC.pathname.length)}: ${hash}`);
-  });
+  const policy = csp();
+  const missing = inlineScriptHashes().filter(({ hash }) => !policy.includes(hash)).map(({ file, hash }) => `${file}: ${hash}`);
   assert.deepEqual(missing, [], 'add these to script-src in public/_headers (and drop the old ones)');
+});
+
+// A hash no script has any more still allows that old script to run if it's ever injected
+test('every script hash in the Content-Security-Policy belongs to an inline script', () => {
+  const used = new Set(inlineScriptHashes().map(({ hash }) => hash));
+  const stale = (csp().match(/'sha256-[A-Za-z0-9+/=]+'/g) ?? []).filter((hash) => !used.has(hash));
+  assert.deepEqual(stale, [], 'drop these from script-src in public/_headers');
 });
