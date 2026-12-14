@@ -1026,7 +1026,7 @@ test('guestbook admin: the review page is told when email alerts pause and when 
 // ─── Third review: tag flags, linear text checks, surrogates, idempotent cleaning, lookalikes ───
 
 test('guestbook: text checks stay linear on long adversarial input', async () => {
-  const { clean, ruleViolation, spamPhrase, looksLikeOwner } = await import('../workers/guestbook.js');
+  const { clean, ruleViolation, contentViolation, spamPhrase, looksLikeOwner } = await import('../workers/guestbook.js');
   // The body cap is 16 KB; 64 KB makes a quadratic pattern obvious (seconds) without
   // making a linear one slow (a few ms)
   const N = 64 * 1024;
@@ -1045,7 +1045,9 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
     'joiners': '😀‍'.repeat(N / 3),
   };
   for (const [label, input] of Object.entries(inputs)) {
-    for (const [fn, run] of [['clean', () => clean(input)], ['ruleViolation', () => ruleViolation('Ada', input)],
+    // ruleViolation stops at the length check on input this long, so the patterns behind it
+    // are timed through contentViolation
+    for (const [fn, run] of [['clean', () => clean(input)], ['contentViolation', () => contentViolation('Ada', input)],
       ['spamPhrase', () => spamPhrase('Ada', input)], ['looksLikeOwner', () => looksLikeOwner(input)]]) {
       const start = performance.now();
       run();
@@ -1053,6 +1055,10 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
       assert.ok(ms < 100, `${fn} on ${label}: ${ms.toFixed(0)} ms`);
     }
   }
+  // a note within the limit that NFKC spreads to 18 times its length (ﷺ is 18 letters)
+  const start = performance.now();
+  assert.equal(ruleViolation('Ada', 'ﷺ'.repeat(500)), null);
+  assert.ok(performance.now() - start < 100, `ruleViolation on 500 × ﷺ: ${(performance.now() - start).toFixed(0)} ms`);
 });
 
 test('guestbook: a request without a valid bot check gets no text processing', async () => {

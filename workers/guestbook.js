@@ -280,6 +280,12 @@ export function ruleViolation(name, message) {
   if (isBlank(message)) return 'message-required';
   if (charCount(name) > MAX_NAME) return 'name-too-long';
   if (charCount(message) > MAX_MESSAGE) return 'message-too-long';
+  return contentViolation(name, message);
+}
+
+// The rules on what a note says: no links, emails or phone numbers. Exported so the tests
+// can time it on input longer than ruleViolation lets through.
+export function contentViolation(name, message) {
   // Fold compatibility forms first, so "ｗｗｗ．spam．com" (full-width) reads as
   // www.spam.com, and drop accents and blank symbols, so "206-555⠀0100" (a Braille blank
   // inside) reads as a phone number. Then check again with lookalikes swapped in words that
