@@ -1142,3 +1142,34 @@ test('guestbook: owner lookalikes from Unicode\'s confusables list are flagged; 
     assert.ok(!looksLikeOwner(name), name);
   }
 });
+
+test('guestbook: spam phrases and links are found through lookalikes, accents and blank symbols', async () => {
+  const { spamPhrase, ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['buy сrypto', 'cŕypto', 'c⠀rypto', 'ᴄʀʏᴘᴛᴏ', 'ВITCOIN now', 'саsino', 'vіagra', 'Ｆｏｒｅｘ', 'seo ѕervice']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+  for (const text of ['love the dock', 'Привет! Хорошего дня', 'Γειά σου, τι κάνεις;']) assert.equal(spamPhrase('Ada', text), undefined, text);
+
+  const rules = [
+    ['spаm.сom', 'links-not-allowed'], // Cyrillic а, с, о
+    ['httрs://x', 'links-not-allowed'], // Cyrillic р
+    ['spam.c\u0301om', 'links-not-allowed'],
+    ['spam⠀.com', 'links-not-allowed'],
+    ['wᴡw.x', 'links-not-allowed'], // small capital W
+    ['mail a@b.сo', 'emails-not-allowed'],
+  ];
+  for (const [text, code] of rules) assert.equal(ruleViolation('Ada', text), code, text);
+  for (const text of ['Привет.Со мной всё хорошо', 'Ελλάδα.Με αγάπη', 'café.au lait', 'love the dock']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+
+  // end to end: the note is set aside quietly, like any spam
+  const note = await (async () => {
+    upstream = turnstileOk;
+    const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
+    const res = await post(env, { ...NOTE, message: 'cheap сrypto here' });
+    assert.equal(res.res.status, 200);
+    return JSON.parse([...env.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:r:'))[1].value);
+  })();
+  assert.equal(note.rejectedFor, 'spam: crypto');
+});

@@ -243,17 +243,26 @@ export function ruleViolation(name, message) {
   if (isBlank(message)) return 'message-required';
   if (charCount(name) > MAX_NAME) return 'name-too-long';
   if (charCount(message) > MAX_MESSAGE) return 'message-too-long';
-  // Fold lookalikes first, so "ｗｗｗ．spam．com" (full-width) reads as www.spam.com
+  // Fold lookalikes first, so "ｗｗｗ．spam．com" (full-width) reads as www.spam.com. Then
+  // check again with lookalike letters swapped and accents dropped in words that use
+  // Latin letters ("spаm.сom" with Cyrillic а, с, о). Words with no Latin letter are left
+  // alone, so Russian "Привет.Со" isn't read as a link to "bet.co".
   const both = `${name}\n${message}`.normalize('NFKC');
+  const folded = both.replace(/\S+/g, (word) => (/\p{Script=Latin}/u.test(word) ? latin(word) : word));
+  const found = (pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
-  if (/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/.test(both)) return 'emails-not-allowed';
-  if (/https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i.test(both)) return 'links-not-allowed';
-  if (/(\+?\d[\d\s().-]{8,}\d)/.test(both)) return 'phone-numbers-not-allowed';
+  if (found(/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/)) return 'emails-not-allowed';
+  if (found(/https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i)) return 'links-not-allowed';
+  if (found(/(\+?\d[\d\s().-]{8,}\d)/)) return 'phone-numbers-not-allowed';
   return null;
 }
 
-// Exported for tests
-export const spamPhrase = (name, message) => SPAM_PHRASES.find((p) => `${name} ${message}`.normalize('NFKC').toLowerCase().includes(p));
+// The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"
+// (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. Exported for tests.
+export function spamPhrase(name, message) {
+  const text = latin(`${name} ${message}`);
+  return SPAM_PHRASES.find((p) => text.includes(p));
+}
 
 async function verifyTurnstile(token, request, env) {
   const body = new FormData();
