@@ -115,6 +115,15 @@ test('nested missing page → styled 404', async () => {
   assert.match(html, /href="\/pages\.css"/);
 });
 
+test('résumé: /resume points at the PDF the site hosts', async () => {
+  const res = await get('/resume');
+  assert.equal(res.status, 302);
+  assert.equal(new URL(res.headers.get('location'), BASE).pathname, '/resume.pdf');
+  const pdf = await get('/resume.pdf');
+  assert.equal(pdf.status, 200);
+  assert.match(pdf.headers.get('content-type'), /application\/pdf/);
+});
+
 test('the bike is sold, so its sale page and photos are gone', async () => {
   for (const p of ['/rad-sale', '/rad-sale.html', '/img/rad-sale/og.jpg']) {
     assert.equal((await get(p)).status, 404, p);

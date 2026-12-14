@@ -3595,3 +3595,20 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   -webkit-mask: var(--arrow) center/contain no-repeat;
   mask: var(--arrow) center/contain no-repeat;
 }
+
+
+/* Try for fun: the label on its own line, then four commands in a 2×2 grid at every width */
+.home .starter .commands {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  column-gap: 28px;
+}
+.home .starter .commands .try {
+  grid-column: 1 / -1;
+  line-height: 1.2;
+  margin-bottom: -6px;
+}
+.home .starter .commands button {
+  justify-self: start;
+}
