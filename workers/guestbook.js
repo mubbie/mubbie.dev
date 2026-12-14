@@ -309,8 +309,22 @@ export function contentViolation(name, message) {
   const link = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i;
   // and once more with l lookalikes as i, for "spam.ӀO" (palochka)
   if (found(link) || (folded !== both && link.test(fold(true)))) return 'links-not-allowed';
-  if (found(/(\+?\d[\d\s().-]{8,}\d)/)) return 'phone-numbers-not-allowed';
+  if (hasPhoneNumber(both) || hasPhoneNumber(folded)) return 'phone-numbers-not-allowed';
   return null;
+}
+
+// A phone number: ten digits or more, each step at most three spaces, tabs, dashes, dots or
+// brackets. Never across a line break, so the name and the message (and two lines of one
+// note) are never read as one number. Inside such a run, these are breaks, not parts of a
+// number: a full stop then a space, where a sentence ends ("Ran in 2025. 2026 is next");
+// dates ("2026-12-14 10:30", "14.12.2026"); year ranges ("1990 - 2020"); and IPv4 addresses.
+const PHONE = /(?<!\d)\+?\d(?:[ \t().-]{0,3}\d){9,}(?!\d)/g;
+const PHONE_IN_PART = new RegExp(PHONE.source);
+const YEAR = '(?:19|20)\\d\\d';
+const NOT_A_PHONE = new RegExp(`\\.[ \\t]|(?<!\\d)(?:${YEAR}[-./]\\d\\d?[-./]\\d\\d?|\\d\\d?[-./]\\d\\d?[-./]${YEAR}|${YEAR} ?- ?${YEAR}|\\d{1,3}(?:\\.\\d{1,3}){3})(?!\\d)`, 'g');
+function hasPhoneNumber(s) {
+  for (const [run] of s.matchAll(PHONE)) if (PHONE_IN_PART.test(run.replace(NOT_A_PHONE, '\n'))) return true;
+  return false;
 }
 
 // The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"

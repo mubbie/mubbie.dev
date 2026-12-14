@@ -1045,6 +1045,9 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
     'joiners': '😀‍'.repeat(N / 3),
     'lookalikes with dots': 'ЅОМ.'.repeat(N / 4),
     'lunate sigmas': 'Ϲ'.repeat(N),
+    'digits and spaces': '1 '.repeat(N / 2),
+    'digits and full stops': '1. 1.1.1.1 '.repeat(N / 11),
+    'dates in a row': '2026-12-14 - '.repeat(N / 13),
   };
   for (const [label, input] of Object.entries(inputs)) {
     // ruleViolation stops at the length check on input this long, so the patterns behind it
@@ -1296,4 +1299,25 @@ test('lookalikes: the table carries the Unicode license notice its data comes un
   const notice = readFileSync(new URL('../LICENSE-UNICODE', import.meta.url), 'utf8');
   assert.match(notice, /^UNICODE LICENSE V3\n/);
   assert.match(notice, /Permission is hereby granted, free of charge/);
+});
+
+test('guestbook: dates, years, numbered steps and addresses are not phone numbers; real phone numbers still are', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  const phones = [
+    '+1 (206) 555-0100', '(206) 555-0100', '206-555-0100', '206.555.0100', '206 555 0100', '2065550100',
+    '+44 20 7946 0958', '+234 801 234 5678', '+49 30 12345678', '+7 495 123-45-67', '+33 1 23 45 67 89',
+    '206 - 555 - 0100', '206-555⠀0100', 'call 206-555-0100 at 10:30', 'on 2026-12-14 call 206-555-0100',
+    'Ran in 2025. 206 555 0100 is my number',
+  ];
+  for (const text of phones) assert.equal(ruleViolation('Ada', text), 'phone-numbers-not-allowed', text);
+  const fine = [
+    '2026-12-14', '2026.12.14', '14.12.2026', '12/14/2026', '1990 - 2020', '2026-12-14 10:30', 'See you 2026-12-14 10:30!',
+    'Started in 2025. 2026 is my marathon year!', 'Ran in 2025\n\n2026 is next!', 'Steps: 1. 2. 3. 4. done!',
+    '10.15.7.12', '192.168.1.1', '192.168.100.200', '98101-1234', 'Version 1.2.3 works great', 'π ≈ 3.14159',
+    'Races: 2026-04-12 - 2026-04-19', '2019 - 2022 - 2025 were my best years',
+  ];
+  for (const text of fine) assert.equal(ruleViolation('Ada', text), null, text);
+  // the name and the message are never read as one number
+  assert.equal(ruleViolation('Runner 2025', '2026 is next'), null);
+  assert.equal(ruleViolation('Ada 12345', '67890 steps today'), null);
 });
