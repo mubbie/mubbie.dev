@@ -340,20 +340,28 @@ function hasPhoneNumber(s) {
 // The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"
 // (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. l and I draw alike in
 // many fonts, so both sides read every l as i: "vlagra" and "VӀAGRA" (palochka) count too.
-// A phrase counts where a word starts, so "socialist" and "unescorted" don't. Dictionary
-// words start with crypto, escort and viagra ("cryptography", "escorted", "viagraph"), so
-// those count only as the spam words themselves. No word in /usr/share/dict/words gains a
-// phrase from reading l as i. Exported for tests.
+// No word in /usr/share/dict/words gains a phrase from reading l as i.
+// A phrase counts anywhere ("888casino", "BuyViagra"), except the three that ordinary words
+// have inside them ("socialist", "unescorted", "microcrystalline"): those count where a word
+// starts, after a non-letter or where lowercase turns to uppercase ("FreeCrypto"). For that
+// a symbol that passes for a letter isn't one, so "¡crypto" and "€scort" count. Dictionary
+// words also start with crypto, escort and viagra ("cryptography", "escorted",
+// "viagraph"), so those count only as the spam words themselves. Exported for tests.
 const iForL = (s) => s.replaceAll('l', 'i');
 const SPAM_WORDS = {
   crypto: 'crypto(?:s|currenc(?:y|ies)|coins?)?(?![\\p{L}\\p{N}])',
   escort: 'escorts?(?![\\p{L}\\p{N}])',
   viagra: 'viagra(?!m|ph)',
 };
-const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
+const AT_WORD_START = ['crypto', 'escort', 'cialis'];
+const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(
+  `${AT_WORD_START.includes(p) ? '(?<!\\p{L})' : ''}${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
 export function spamPhrase(name, message) {
-  const text = iForL(latin(`${name} ${message}`));
-  return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text))];
+  const all = `${name} ${message}`;
+  const text = iForL(latin(all));
+  // letters only, with a break where lowercase turns to uppercase
+  const words = iForL(latin(all.replace(MARKS_AND_BLANKS, '').replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ').replace(/\P{L}/gu, ' ')));
+  return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text) || p.test(words))];
 }
 
 async function verifyTurnstile(token, request, env) {

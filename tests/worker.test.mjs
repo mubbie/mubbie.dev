@@ -1217,7 +1217,7 @@ test('guestbook: capital I lookalikes read as i, and l and I count as one letter
 
 test('guestbook: spam phrases count at the start of a word only, so ordinary words that contain one pass', async () => {
   const { spamPhrase } = await import('../workers/guestbook.js');
-  for (const text of ['a socialist at heart', 'commercialism', 'the specialist', 'unescorted', 'a subcasino', 'interracialism']) {
+  for (const text of ['a socialist at heart', 'commercialism', 'the specialist', 'unescorted', 'interracialism']) {
     assert.equal(spamPhrase('Ada', text), undefined, text);
   }
   for (const text of ['cryptocurrency tips', 'bitcoins', 'buy_viagra', 'escorts', '#casino', 'telegram @spam']) {
@@ -1345,5 +1345,18 @@ test('guestbook: words that start with crypto, escort or viagra are not spam; th
   for (const text of ['crypto', 'cryptos', 'buy cryptocurrency', 'cryptocurrencies', 'cryptocoin', 'cryptocoins', 'crypto-trading',
     'crypto_bot', '#crypto', 'CRYPTO!', 'escort', 'escorts', 'escort-service', 'viagra', 'viagras', 'casino', 'casinos']) {
     assert.ok(spamPhrase('Ada', text), text);
+  }
+});
+
+test('guestbook: spam words glued to digits, other words or symbols still count', async () => {
+  const { spamPhrase } = await import('../workers/guestbook.js');
+  for (const text of ['888casino', '1viagra', 'BuyViagra', 'FreeCrypto', 'MyOnlyFans', 'xviagra', 'getbitcoin', 'bestforex',
+    '¡viagra', '€bitcoin', '🇺🇸viagra', '│viagra', '×viagra', '¡crypto', '€crypto', '×cialis', '🇺🇸escort', '2crypto', 'BuyCialis',
+    'cheapEscorts']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+  for (const text of ['a socialist at heart', 'commercialism', 'the specialist', 'unescorted', 'interracialism', 'microcryptocrystalline',
+    'SoCial media', 'descort']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
   }
 });
