@@ -101,11 +101,12 @@ function setupDock(dock, apps) {
     });
     if (!reason) return;
     if (i < 0) {
-      reason.textContent = '';
+      // Fill the line with a hint, so the space under the dock is never blank
+      reason.textContent = 'Hover an app to see what I use it for';
       return;
     }
     const { name, note } = apps[i];
-    reason.textContent = [name, note, touched === i ? 'Tap again to open.' : ''].filter(Boolean).join(' · ');
+    reason.textContent = [name, note, touched === i ? 'Tap again to open' : ''].filter(Boolean).join(' · ');
   }
   links.forEach((link, i) => {
     link.addEventListener('pointerenter', (e) => {
@@ -132,7 +133,7 @@ function setupDock(dock, apps) {
       show(-1);
     }
   });
-  if (coarsePointer.matches) show(0);
+  show(-1);
 }
 
 export function initSections() {
@@ -142,7 +143,7 @@ export function initSections() {
       fail(id, message);
     });
   load('/api/posts?limit=4', renderWriting, 'writing', 'Could not load posts right now.');
-  load('/data/currently.json', renderLately, 'currently', 'Could not load this right now.');
+  load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.');
   load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.');
   load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.');
 }

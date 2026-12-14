@@ -127,14 +127,14 @@ async function renderRows(events, y, id) {
   const head = '500 107px Newsreader';
   const o = tall ? 146 : 0;
   say('>_ mubbie.dev', 60, 62 + o, mono, accent);
-  say(`${y}  /  ${ride ? 'MY RACE PLANS' : 'MY RUNNING YEAR'}`, 1020, 62 + o, mono, muted, 650, 'right');
+  say(`${y}  /  ${ride ? 'My race plans' : 'My running year'}`, 1020, 62 + o, mono, muted, 650, 'right');
   rule(86 + o, accent);
 
   const dy = tall ? 64 : 0;
   const goal = events.find((x) => x.goal);
-  const destination = String(goal?.location ?? '').split('→')[1]?.trim();
+  const destination = String(goal?.location ?? '').split(/\s+to\s+/)[1]?.trim();
   const marathon = !ride && Boolean(goal?.completed) && String(goal?.name ?? '').toLowerCase().includes('marathon');
-  const headline = destination ? ['Next stop,', `${destination}.`] : marathon ? ['My first', 'marathon.'] : [`My ${y}`, ride ? 'race plans.' : 'race recap.'];
+  const headline = destination ? ['Next stop,', destination] : marathon ? ['My first', 'marathon'] : [`My ${y}`, ride ? 'race plans' : 'race recap'];
   say(headline[0], 56, 211 + o + dy, head, ink, 580);
   say(headline[1], 57, 315 + o + dy, `italic ${head}`, accent, 579);
   say(goal ? [goal.location, dateLabel(goal), goal.distance || (marathon ? '26.2 mi' : '')].filter(Boolean).join('  /  ') : `${events.length} events`, 61, 365 + o + dy, mono, ink, 574);
@@ -168,7 +168,7 @@ async function renderRows(events, y, id) {
     const status = x.completed === false
       ? 'Missed'
       : x.goal
-        ? [x.distance || (marathon ? '26.2 mi' : ''), x.pr ? 'PR' : x.completed ? '✓' : 'GOAL'].filter(Boolean).join(' · ')
+        ? [x.distance || (marathon ? '26.2 mi' : ''), x.pr ? 'PR' : x.completed ? '✓' : 'goal'].filter(Boolean).join(' · ')
         : x.completed ? `✓${x.pr ? ' PR' : ''}` : (x.distance || '');
     say(status, 1020, base, mono, x.pr || x.goal ? accent : x.completed === false ? orange : muted, 204, 'right');
   });
@@ -176,7 +176,7 @@ async function renderRows(events, y, id) {
   say('Mubbie Idoko', 60, bottom + 58, '600 31px "DM Sans"', ink, 290);
   const count = (fn) => events.filter(fn).length;
   const summary = ride
-    ? `${events.length} events · ${count((x) => x.tba)} dates TBA`
+    ? `${events.length} events · ${count((x) => x.tba)} dates to confirm`
     : `${count((x) => x.completed)} finishes · ${count((x) => x.pr)} PRs · ${count((x) => x.completed === false)} missed`;
   say(summary, 1020, bottom + 58, small, accent, 630, 'right');
 
@@ -228,7 +228,7 @@ async function refresh() {
   const config = selected();
   const previous = seen;
   setReady(false);
-  msg('Refreshing race data…');
+  msg('Checking the latest calendar…');
   try {
     const events = await latest(y);
     if (stale(id)) return false;
@@ -238,7 +238,7 @@ async function refresh() {
     checkedAt = Date.now();
     if (prepared !== config || previous !== seen) {
       prepared = config;
-      msg('Calendar updated. Check the new image, then choose your action again.');
+      msg('Calendar updated. Check the new image, then tap Save, Copy or Share again.');
       return false;
     }
     return true;
@@ -296,7 +296,7 @@ export function sharePoster() {
   const years = Object.keys(SEASONS).map(Number).sort((a, b) => b - a)
     .filter((y) => !q(`#y${y}`)?.hidden);
   dialog.innerHTML = `<div class="posterhead"><strong>Share my year</strong><button type="button" aria-label="Close" data-close>×</button></div>
-  <div class="posterset"><select id="yr" aria-label="Poster year">${years.map((y) => `<option value="${y}">${y} ${SEASONS[y].plan ? 'plans' : 'recap'}</option>`).join('')}</select>
+  <div class="posterset"><select id="yr" aria-label="Poster year">${years.map((y) => `<option value="${y}">${y} ${SEASONS[y].plan ? 'race plans' : 'running year'}</option>`).join('')}</select>
   <select id="format" aria-label="Image shape"><option value="1350">Feed · 4:5</option><option value="1920">Story · 9:16</option></select>
   <select id="tone" aria-label="Image color"><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <canvas aria-label="Poster preview" hidden></canvas>

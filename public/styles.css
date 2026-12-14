@@ -65,6 +65,9 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 :root {
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 18 18 6M6 6h12v12'/%3E%3C/svg%3E");
+}
+:root {
   color-scheme: light;
   --bg: #fff;
   --surface: #f5f5f6;
@@ -103,7 +106,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 17px/1.48 var(--sans);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
 }
 a,
@@ -136,7 +139,7 @@ figure {
 }
 strong,
 b {
-  font-weight: 650;
+  font-weight: 600;
 }
 button:hover,
 a:hover,
@@ -169,7 +172,7 @@ p a,
 .skip:focus {
   top: 10px;
   background: var(--bg);
-  padding: 10px;
+  padding: 12px;
   z-index: 10;
 }
 .wrap {
@@ -191,10 +194,10 @@ figcaption {
   align-items: center;
 }
 header {
-  padding: 27px 0;
+  padding: 28px 0;
   justify-content: space-between;
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 500;
 }
 nav {
   gap: 28px;
@@ -206,18 +209,18 @@ header a,
   min-height: 44px;
 }
 aside {
-  gap: 17px;
+  gap: 16px;
 }
 .mode {
   justify-content: center;
   width: 44px;
-  margin-right: -10px;
+  margin-right: -12px;
   font-size: 18px;
 }
 .brand {
   font: 600 17px var(--mono);
   letter-spacing: -0.06em;
-  gap: 6px;
+  gap: 8px;
   color: var(--accent);
 }
 .brand svg {
@@ -227,7 +230,7 @@ aside {
 .clock,
 time {
   font: 500 13px var(--mono);
-  letter-spacing: -0.035em;
+  letter-spacing: 0;
 }
 .clock {
   color: var(--muted);
@@ -236,8 +239,8 @@ time {
   display: grid;
   grid-template-columns: 55% 45%;
   align-items: center;
-  padding: 56px 0 66px;
-  row-gap: 27px;
+  padding: 56px 0 68px;
+  row-gap: 28px;
 }
 .bio h1 {
   font: 500 clamp(82px, 9vw, 117px) / 0.89 var(--news);
@@ -251,7 +254,7 @@ time {
   font-size: 20px;
   line-height: 1.49;
   letter-spacing: -0.025em;
-  margin: 21px 25px 0 0;
+  margin: 20px 24px 0 0;
   text-wrap: pretty;
 }
 .drawing {
@@ -272,13 +275,13 @@ time {
 }
 section {
   border-top: 1px solid var(--line);
-  padding: 40px 0 58px;
-  scroll-margin: 15px;
+  padding: 40px 0 60px;
+  scroll-margin: 16px;
 }
 h2 {
   font: 500 42px/1.1 var(--news);
   letter-spacing: -0.048em;
-  margin-bottom: 19px;
+  margin-bottom: 20px;
 }
 section p {
   font-size: 19px;
@@ -289,11 +292,11 @@ small {
   display: block;
   color: var(--muted);
   font: 400 15px/1.45 var(--sans);
-  letter-spacing: -0.012em;
-  margin-top: 3px;
+  letter-spacing: 0;
+  margin-top: 4px;
 }
 .project {
-  gap: 17px;
+  gap: 16px;
   padding: 12px 0;
 }
 .project svg:first-child {
@@ -313,11 +316,11 @@ small {
   letter-spacing: -0.035em;
 }
 .post {
-  gap: 14px;
+  gap: 16px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
-  font-weight: 520;
-  padding: 10px 0;
+  font-weight: 500;
+  padding: 12px 0;
   text-wrap: pretty;
 }
 .post time {
@@ -327,25 +330,25 @@ small {
 .more,
 summary {
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--accent);
   padding: 12px 0;
   cursor: pointer;
 }
 .more {
   display: inline-block;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 details {
-  margin-top: 7px;
+  margin-top: 8px;
 }
 summary::marker {
   font-size: 12px;
 }
 .now,
 .tick {
-  gap: 14px;
-  padding: 10px 0;
+  gap: 16px;
+  padding: 12px 0;
   align-items: baseline;
 }
 .now > small {
@@ -360,7 +363,7 @@ summary::marker {
 }
 .tick small {
   display: inline-block;
-  margin: 0 0 0 9px;
+  margin: 0 0 0 8px;
   color: var(--hot);
 }
 .home .tick small {
@@ -369,17 +372,17 @@ summary::marker {
 .join,
 .guest {
   display: inline-block;
-  padding: 9px 0;
+  padding: 8px 0;
 }
 .social {
-  gap: 6px 22px;
+  gap: 8px 24px;
   flex-wrap: wrap;
   font-size: 15px;
   border-top: 1px solid var(--line);
-  padding-top: 18px;
+  padding-top: 20px;
 }
 .social a {
-  padding: 9px 0;
+  padding: 8px 0;
 }
 .commands {
   font: 14px var(--mono);
@@ -395,7 +398,7 @@ summary::marker {
 }
 figcaption {
   font: 500 13px var(--mono);
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   white-space: pre-wrap;
 }
 figcaption button {
@@ -412,7 +415,7 @@ dialog {
   width: min(560px, 95%);
   border: 1px solid #516658;
   border-radius: 12px;
-  padding: 18px 25px;
+  padding: 20px 24px;
   font: 14px/1.65 var(--mono);
   box-shadow: 0 15px 100px #0004;
 }
@@ -422,7 +425,7 @@ dialog::backdrop {
 dialog .commands {
   --muted: #abc;
   --hot: #f8b291;
-  gap: 0 18px;
+  gap: 0 20px;
 }
 dialog b,
 dialog label,
@@ -450,8 +453,8 @@ textarea {
   width: 100%;
   min-height: 84px;
   background: #0003;
-  padding: 10px;
-  margin-top: 10px;
+  padding: 12px;
+  margin-top: 12px;
 }
 dialog :focus-visible {
   outline-color: #ebcfa7;
@@ -478,7 +481,7 @@ dialog :focus-visible {
     width: calc(100% - 40px);
   }
   header {
-    padding: 13px 0 5px;
+    padding: 12px 0 4px;
     position: relative;
     flex-wrap: wrap;
   }
@@ -495,7 +498,7 @@ dialog :focus-visible {
     margin-top: 4px;
   }
   aside {
-    gap: 5px;
+    gap: 4px;
   }
   .clock {
     font-size: 12px;
@@ -506,7 +509,7 @@ dialog :focus-visible {
   .hero {
     grid-template-columns: 52% 48%;
     row-gap: 0;
-    padding: 22px 0 29px;
+    padding: 24px 0 28px;
   }
   .bio {
     display: contents;
@@ -523,7 +526,7 @@ dialog :focus-visible {
   }
   .bio p {
     grid-column: 1/3;
-    margin: 17px 0 0;
+    margin: 16px 0 0;
     font-size: 18px;
     line-height: 1.42;
   }
@@ -531,13 +534,13 @@ dialog :focus-visible {
     display: block;
   }
   section {
-    padding: 30px 0 34px;
+    padding: 32px 0 36px;
   }
   h2 {
     margin-bottom: 12px;
   }
   .project {
-    gap: 13px;
+    gap: 12px;
   }
   .project small {
     font-size: 15px;
@@ -566,7 +569,7 @@ dialog :focus-visible {
     width: 21px;
   }
   .commands {
-    gap: 0 10px;
+    gap: 0 12px;
   }
   .project small {
     font-size: 14px;
@@ -625,10 +628,10 @@ dialog :focus-visible {
 }
 .enter {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   width: 100%;
-  padding: 0 15px;
+  padding: 0 16px;
   height: 50px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--bg));
   font: 500 16px var(--mono);
@@ -647,12 +650,12 @@ dialog :focus-visible {
   margin-left: auto;
   color: var(--muted);
   font: 14px var(--mono);
-  padding: 1px 6px;
+  padding: 1px 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
 }
 .starter .commands {
-  gap: 0 18px;
+  gap: 0 20px;
   letter-spacing: -0.04em;
 }
 .starter .commands button {
@@ -678,7 +681,7 @@ dialog :focus-visible {
     font-size: 15px;
   }
   .starter .commands {
-    gap: 0 13px;
+    gap: 0 12px;
     font-size: 13px;
   }
 }
@@ -686,10 +689,10 @@ dialog :focus-visible {
   .starter {
     grid-column: 1/3;
     width: 100%;
-    margin-top: 19px;
+    margin-top: 20px;
   }
   .starter .commands {
-    gap: 0 17px;
+    gap: 0 16px;
     font-size: 14px;
   }
   .enter kbd {
@@ -722,7 +725,7 @@ dialog :focus-visible {
     position: fixed;
     inset: auto 0 0;
     margin: 0;
-    padding: 12px 20px calc(15px + env(safe-area-inset-bottom));
+    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
   }
 }
 
@@ -905,7 +908,7 @@ body.editor-open {
   z-index: 10000;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #matrix-canvas.on {
@@ -978,7 +981,7 @@ body.editor-open {
 
 .terminal-help-hint kbd {
   font-size: 11px;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border: 1px solid var(--border);
   border-radius: 3px;
   background: var(--surface);
@@ -1074,7 +1077,7 @@ h3 {
 .project p {
   font: 15px/1.5 var(--sans);
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .post {
   min-height: 66px;
@@ -1090,7 +1093,7 @@ h3 {
   color: var(--muted);
 }
 .post h3 {
-  font-weight: 530;
+  font-weight: 500;
 }
 section:focus {
   outline: none;
@@ -1102,18 +1105,18 @@ section:focus {
   color: var(--accent);
   font: 15px var(--mono);
   vertical-align: super;
-  margin-left: 3px;
+  margin-left: 4px;
 }
 .dock {
   display: flex;
-  gap: 7px;
+  gap: 8px;
   justify-content: center;
   width: fit-content;
   max-width: 100%;
-  margin: 42px auto 15px;
+  margin: 44px auto 16px;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-radius: 24px;
 }
 .dock a {
@@ -1122,8 +1125,8 @@ section:focus {
   position: relative;
   display: block;
   transition:
-    transform 0.18s,
-    margin 0.18s;
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: bottom center;
 }
 .dock img {
@@ -1146,12 +1149,12 @@ section:focus {
 #reason {
   color: var(--muted);
   font: 14px/1.5 var(--mono);
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 @media (hover: hover) and (min-width: 820px) {
   .dock .active {
     transform: scale(1.38);
-    margin: 0 14px;
+    margin: 0 16px;
     z-index: 1;
   }
   .dock .near {
@@ -1163,7 +1166,7 @@ section:focus {
   }
 }
 #races {
-  padding-top: 22px;
+  padding-top: 24px;
 }
 .racebar,
 .raceintro,
@@ -1179,9 +1182,9 @@ section:focus {
   align-items: center;
 }
 .racebar {
-  gap: 25px;
+  gap: 24px;
   font: 500 15px var(--mono);
-  letter-spacing: -0.035em;
+  letter-spacing: 0;
   color: var(--muted);
 }
 .racebar button {
@@ -1202,7 +1205,7 @@ section:focus {
 .raceintro {
   justify-content: space-between;
   min-height: 260px;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
 }
 .raceintro > div {
   width: 60%;
@@ -1217,7 +1220,7 @@ section:focus {
 #totals {
   font: 500 14px var(--mono);
   color: var(--muted);
-  margin-top: 18px;
+  margin-top: 20px;
 }
 .raceArt {
   display: block;
@@ -1298,8 +1301,8 @@ section:focus {
 .tracker {
   pointer-events: none;
   transition:
-    top 0.3s ease-out,
-    left 0.3s ease-out;
+    top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translate(-50%, -50%) translateY(-32px);
 }
 .tracker svg {
@@ -1326,7 +1329,7 @@ section:focus {
   display: block;
   font: 600 23px/1.23 var(--sans);
   letter-spacing: -0.04em;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 #where svg {
   width: 16px;
@@ -1334,7 +1337,7 @@ section:focus {
   vertical-align: 0;
 }
 #where small {
-  margin: 3px 0;
+  margin: 4px 0;
 }
 #allEvents summary {
   text-align: center;
@@ -1374,12 +1377,12 @@ section:focus {
 }
 #connect {
   text-align: center;
-  padding: 65px 0 0;
+  padding: 64px 0 0;
 }
 .gather h2 {
   font-size: clamp(42px, 6vw, 70px);
   letter-spacing: -0.055em;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
 }
 .gather p {
   margin: auto;
@@ -1396,11 +1399,11 @@ section:focus {
   height: auto;
   min-height: 44px;
   color: var(--accent);
-  padding: 0 3px;
+  padding: 0 4px;
 }
 .join,
 .guest {
-  margin: 9px 12px 28px;
+  margin: 8px 12px 28px;
 }
 .panorama {
   overflow: hidden;
@@ -1420,7 +1423,7 @@ section:focus {
 .social {
   justify-content: center;
   color: var(--ink);
-  padding: 15px 0;
+  padding: 16px 0;
 }
 footer {
   padding: 2px 0 36px;
@@ -1466,7 +1469,7 @@ body:has(dialog[open]) {
 .termTop {
   border-bottom: 1px solid var(--line);
   flex: none;
-  gap: 14px;
+  gap: 16px;
 }
 .termTop span {
   margin-right: auto;
@@ -1486,7 +1489,7 @@ body:has(dialog[open]) {
   flex: 1;
 }
 .terminal-history {
-  padding: 15px 0;
+  padding: 16px 0;
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
@@ -1500,7 +1503,7 @@ body:has(dialog[open]) {
   flex-wrap: wrap;
   color: var(--ink);
   border-top: 1px solid var(--line);
-  padding: 5px 0;
+  padding: 4px 0;
   max-height: 40%;
   overflow: auto;
 }
@@ -1523,7 +1526,7 @@ body:has(dialog[open]) {
   white-space: pre-wrap;
 }
 .quick {
-  gap: 18px;
+  gap: 20px;
   overflow: auto;
   flex: none;
   font-size: 14px;
@@ -1537,7 +1540,7 @@ body:has(dialog[open]) {
   text-underline-offset: 3px;
 }
 #poster {
-  padding: 8px 21px 15px;
+  padding: 8px 20px 16px;
   width: min(96%, 520px);
   color: var(--ink);
   background: var(--bg);
@@ -1558,12 +1561,12 @@ body:has(dialog[open]) {
 }
 .posterset,
 .exports {
-  gap: 7px;
+  gap: 8px;
   justify-content: center;
   flex-wrap: wrap;
 }
 .posterset select {
-  padding: 5px 7px;
+  padding: 4px 8px;
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink);
@@ -1578,13 +1581,13 @@ body:has(dialog[open]) {
   max-width: 100%;
   width: auto;
   height: auto;
-  margin: 14px auto;
+  margin: 16px auto;
   border: 1px solid var(--line);
   box-shadow: 0 4px 15px #0002;
 }
 .exports button,
 .exports a {
-  padding: 11px 14px;
+  padding: 12px 16px;
   font: 600 15px var(--sans);
   background: var(--surface);
   color: var(--ink);
@@ -1611,7 +1614,7 @@ body:has(dialog[open]) {
   }
   .home .starter .commands {
     font-size: 12px;
-    gap: 0 10px;
+    gap: 0 12px;
   }
   .raceintro p {
     font-size: 17px;
@@ -1647,7 +1650,7 @@ body:has(dialog[open]) {
   }
   .racebar {
     font-size: 13px;
-    gap: 14px;
+    gap: 16px;
   }
   .racebar .long {
     display: none;
@@ -1731,11 +1734,11 @@ body:has(dialog[open]) {
     display: none;
   }
   .dock {
-    margin: 22px auto 14px;
+    margin: 24px auto 16px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-    padding: 12px 17px;
+    gap: 12px;
+    padding: 12px 16px;
   }
   .dock a {
     width: min(15vw, 58px);
@@ -1750,7 +1753,7 @@ body:has(dialog[open]) {
     font-size: 13px;
   }
   #connect {
-    padding-top: 38px;
+    padding-top: 40px;
   }
   .idea {
     font-size: 17px;
@@ -1761,16 +1764,16 @@ body:has(dialog[open]) {
   .join,
   .guest {
     font-size: 15px;
-    margin: 4px 6px 17px;
+    margin: 4px 8px 16px;
   }
   .panorama canvas {
     min-width: 720px;
   }
   .social {
-    gap: 1px 18px;
+    gap: 1px 20px;
   }
   #console {
-    padding: 3px 15px max(5px, env(safe-area-inset-bottom));
+    padding: 4px 16px max(4px, env(safe-area-inset-bottom));
   }
   .terminal-help-cmd {
     min-width: 0;
@@ -1779,20 +1782,20 @@ body:has(dialog[open]) {
     overflow-wrap: anywhere;
   }
   .termTop {
-    gap: 7px;
+    gap: 8px;
   }
   .terminal-input-line {
     font-size: 14px;
   }
   .quick {
-    gap: 15px;
+    gap: 16px;
   }
   .terminal-help-row {
-    padding: 3px 0;
+    padding: 4px 0;
     line-height: 1.45;
   }
   #poster {
-    padding: 5px 12px 12px;
+    padding: 4px 12px 12px;
   }
   .posterset select {
     font-size: 13px;
@@ -1800,7 +1803,7 @@ body:has(dialog[open]) {
   }
   .exports button,
   .exports a {
-    padding: 11px 9px;
+    padding: 12px 8px;
     font-size: 13px;
   }
 }
@@ -1818,7 +1821,7 @@ body:has(dialog[open]) {
     font-size: 14px;
   }
   .posterset {
-    gap: 3px;
+    gap: 4px;
   }
   .posterset select {
     font-size: 12px;
@@ -1890,7 +1893,7 @@ body:has(dialog[open]) {
     max-width: none;
   }
   .home #races .raceintro {
-    gap: 18px;
+    gap: 20px;
   }
 }
 
@@ -1898,7 +1901,7 @@ body:has(dialog[open]) {
   display: flex;
 }
 .home .greetings button {
-  transition: color 0.24s;
+  transition: color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   white-space: nowrap;
 }
 .home .greetings button:hover {
@@ -1981,7 +1984,7 @@ body:has(dialog[open]) {
 }
 .home #connect .top {
   font-size: 0;
-  padding: 5px 10px;
+  padding: 4px 12px;
   vertical-align: middle;
 }
 .home #connect .top:after {
@@ -1990,7 +1993,7 @@ body:has(dialog[open]) {
 }
 .home #connect .social {
   border: 0;
-  padding: 0 0 14px;
+  padding: 0 0 16px;
 }
 .home #connect .join,
 .home #connect .guest {
@@ -2013,7 +2016,7 @@ body:has(dialog[open]) {
   }
   .home #connect .join,
   .home #connect .guest {
-    margin-bottom: 13px;
+    margin-bottom: 12px;
   }
   .home #connect .social {
     font-size: 14px;
@@ -2124,7 +2127,7 @@ body:has(dialog[open]) {
   gap: 4px;
   font: 500 1em/1 var(--news);
   height: clamp(68px, 7vw, 88px);
-  margin: 0 0 5px;
+  margin: 0 0 4px;
   align-items: center;
 }
 .home #helloText {
@@ -2141,7 +2144,7 @@ body:has(dialog[open]) {
   min-width: 1.15em;
   min-height: 44px;
   margin-top: -0.1em;
-  transition: transform 0.23s;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   transform: rotate(-7deg);
   z-index: 2;
   letter-spacing: 0;
@@ -2217,14 +2220,14 @@ body:has(dialog[open]) {
 .home #connect .gather h2 {
   font-size: clamp(39px, 5.3vw, 66px);
   letter-spacing: -0.043em;
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   text-wrap: balance;
 }
 .home #connect .idea {
   max-width: 100%;
   font-size: clamp(17px, 2vw, 21px);
   line-height: 1.35;
-  margin: 0 auto 6px;
+  margin: 0 auto 8px;
   min-height: 48px;
 }
 .home #connect .idea #shuffle {
@@ -2237,7 +2240,7 @@ body:has(dialog[open]) {
   font: 500 18px var(--mono);
   letter-spacing: -0.04em;
   margin-top: 0;
-  margin-bottom: 33px;
+  margin-bottom: 32px;
 }
 .home #connect .panorama canvas {
   min-width: 720px;
@@ -2259,7 +2262,7 @@ body:has(dialog[open]) {
 }
 #projects .outlinks,
 #writing .outlinks {
-  padding-top: 18px;
+  padding-top: 20px;
   display: flex;
   gap: 24px;
 }
@@ -2271,13 +2274,13 @@ body:has(dialog[open]) {
 }
 #writing .post {
   flex: 1;
-  padding: 13px 0;
+  padding: 12px 0;
 }
 #writing .post:last-of-type {
   border: 0;
 }
 #writing .post h3 {
-  font: 550 18px/1.39 var(--sans);
+  font: 500 18px/1.39 var(--sans);
   letter-spacing: -0.03em;
   text-wrap: pretty;
 }
@@ -2322,7 +2325,7 @@ body:has(dialog[open]) {
   .home .character figcaption {
     grid-column: 1/3;
     grid-row: 2;
-    gap: 3px;
+    gap: 4px;
   }
   .home .bio p {
     grid-column: 1/3;
@@ -2331,7 +2334,7 @@ body:has(dialog[open]) {
     min-height: 64px;
   }
   .home #connect .gather .join {
-    margin: 0 auto 21px;
+    margin: 0 auto 20px;
   }
   .home #connect .idea {
     max-width: 360px;
@@ -2369,10 +2372,10 @@ body:has(dialog[open]) {
   }
 }
 .home .commands button {
-  padding-inline: 3px;
+  padding-inline: 4px;
 }
 .home .commands {
-  margin-top: 3px;
+  margin-top: 4px;
 }
 .home .character .drawing:focus-visible,
 .home .greetings button:focus-visible {
@@ -2417,7 +2420,7 @@ body:has(dialog[open]) {
 }
 .home #connect .gather .idea {
   line-height: 1.52;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .home #connect .gather .idea #shuffle {
   letter-spacing: 0;
@@ -2427,8 +2430,8 @@ body:has(dialog[open]) {
 .home #connect .gather .join {
   font: 600 18px/1.25 var(--sans);
   letter-spacing: -0.015em;
-  padding: 10px 0;
-  margin: 0 14px 26px;
+  padding: 12px 0;
+  margin: 0 16px 28px;
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -2438,8 +2441,8 @@ body:has(dialog[open]) {
   color: var(--hot);
 }
 .home #connect .social {
-  margin: 0 auto 13px;
-  column-gap: 23px;
+  margin: 0 auto 12px;
+  column-gap: 24px;
   row-gap: 0;
 }
 .home #writing .post {
@@ -2447,7 +2450,7 @@ body:has(dialog[open]) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
 }
 .home #writing .meta,
 .home #writing .writing-time,
@@ -2455,7 +2458,7 @@ body:has(dialog[open]) {
   font: 400 13px/1.35 var(--mono);
   color: var(--muted);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 #shade:not([hidden]) #console {
   animation: rise 0.24s cubic-bezier(0.18, 0.84, 0.36, 1) both;
@@ -2478,13 +2481,13 @@ body:has(dialog[open]) {
   }
   .home .bio p {
     font-size: 17px;
-    margin-right: 17px;
+    margin-right: 16px;
   }
 }
 @media (max-width: 710px) {
   .home .hero {
     padding-top: 12px;
-    padding-bottom: 23px;
+    padding-bottom: 24px;
     row-gap: 0;
   }
   .home .welcomeText {
@@ -2504,7 +2507,7 @@ body:has(dialog[open]) {
   }
   .home .character figcaption {
     margin-top: 2px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
   .home .bio p {
     font-size: 17px;
@@ -2512,18 +2515,18 @@ body:has(dialog[open]) {
   }
   .home .starter {
     grid-row: 6;
-    margin-top: 15px;
+    margin-top: 16px;
   }
   .home #connect .gather .guest,
   .home #connect .gather .join {
     font-size: 15px;
-    margin: 0 6px 17px;
+    margin: 0 8px 16px;
   }
   .home #connect .social {
     line-height: 1.5;
   }
   .home #connect .social a {
-    padding: 9px 0;
+    padding: 8px 0;
   }
   .home #writing .post {
     min-height: 76px;
@@ -2537,7 +2540,7 @@ body:has(dialog[open]) {
     font-size: 12px;
   }
   #console {
-    padding-inline: 15px;
+    padding-inline: 16px;
   }
   #console .termTop button,
   #console .quick button {
@@ -2562,7 +2565,7 @@ body:has(dialog[open]) {
   }
 }
 .home .bio h1 {
-  margin-bottom: -5px;
+  margin-bottom: -4px;
 }
 .home .bio .greetings {
   gap: 12px;
@@ -2597,7 +2600,7 @@ body:has(dialog[open]) {
   }
   #console .quick {
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     font-size: 14px;
   }
   #console .quick button:nth-child(n + 5) {
@@ -2617,7 +2620,7 @@ body:has(dialog[open]) {
     white-space: nowrap;
   }
   #console .terminal-history {
-    padding-block: 14px;
+    padding-block: 16px;
   }
 }
 @media (max-width: 365px) {
@@ -2661,7 +2664,7 @@ body:has(dialog[open]) {
 }
 .home .hero .starter {
   align-self: start;
-  margin-top: 23px;
+  margin-top: 24px;
 }
 .home .bio .welcomeText {
   margin-bottom: 24px;
@@ -2698,7 +2701,7 @@ body:has(dialog[open]) {
   min-width: 44px;
 }
 .home .starter .commands {
-  gap: 0 10px;
+  gap: 0 12px;
   font-size: 14px;
 }
 .home .greetings button.wave:before {
@@ -2711,7 +2714,7 @@ body:has(dialog[open]) {
 }
 .home #writing .post {
   position: relative;
-  padding-right: 27px;
+  padding-right: 28px;
 }
 #writing .post:after,
 .now a[href]:after {
@@ -2724,7 +2727,7 @@ body:has(dialog[open]) {
 }
 .now a[href] {
   position: relative;
-  padding-right: 22px;
+  padding-right: 24px;
   min-height: 44px;
   line-height: 1.4;
   display: flex;
@@ -2739,7 +2742,7 @@ body:has(dialog[open]) {
 }
 .now {
   align-items: baseline;
-  padding: 5px 0;
+  padding: 4px 0;
   min-height: 51px;
 }
 .now small {
@@ -2759,18 +2762,18 @@ body:has(dialog[open]) {
   min-height: 46px;
 }
 .byline {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: 13px;
 }
 .byline a {
   text-decoration: underline;
   text-underline-offset: 3px;
-  padding: 10px 0;
+  padding: 12px 0;
   display: inline-block;
 }
 #tools {
-  padding-bottom: 34px;
+  padding-bottom: 36px;
 }
 #connect .social a {
   display: inline-flex;
@@ -2858,7 +2861,7 @@ body:has(dialog[open]) {
   display: block;
 }
 #terminal .quick {
-  gap: 14px;
+  gap: 16px;
   justify-content: flex-start;
   overscroll-behavior-x: contain;
 }
@@ -2928,7 +2931,7 @@ body:has(dialog[open]) {
     width: 100%;
   }
   .home .bio p {
-    margin: 7px 0 0;
+    margin: 8px 0 0;
     line-height: 1.5;
   }
   .home .character figcaption {
@@ -2938,19 +2941,19 @@ body:has(dialog[open]) {
   .home .character #probably {
     font-size: 13px;
     color: var(--muted);
-    margin-bottom: -10px;
+    margin-bottom: -12px;
   }
   .home .character #pose {
     font-size: 22px;
   }
   .home .hero .starter {
-    margin-top: 17px;
+    margin-top: 16px;
     grid-row: 4;
   }
   .home .starter .commands {
     font-size: 14px;
     justify-content: start;
-    gap: 0 clamp(8px, 3vw, 17px);
+    gap: 0 clamp(8px, 3vw, 16px);
   }
   .home .bio .greetings {
     gap: 0;
@@ -2970,15 +2973,15 @@ body:has(dialog[open]) {
   }
   #projects .outlinks,
   #writing .outlinks {
-    padding-top: 7px;
+    padding-top: 8px;
   }
   #projects .more,
   #writing .more {
     min-height: 44px;
   }
   #projects .project {
-    gap: 13px;
-    padding: 14px 0;
+    gap: 12px;
+    padding: 16px 0;
   }
   #projects .project svg:first-child {
     width: 24px;
@@ -2998,8 +3001,8 @@ body:has(dialog[open]) {
   }
   .raceintro {
     min-height: 0;
-    margin: 15px 0 27px;
-    row-gap: 10px;
+    margin: 16px 0 28px;
+    row-gap: 12px;
   }
   .raceintro p {
     line-height: 1.48;
@@ -3019,7 +3022,7 @@ body:has(dialog[open]) {
     top: auto;
   }
   .raceArt {
-    margin-bottom: 11px;
+    margin-bottom: 12px;
   }
   .trail {
     height: 86px;
@@ -3051,8 +3054,8 @@ body:has(dialog[open]) {
   #allEvents .entry a {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 4px 6px;
-    padding-block: 14px;
+    gap: 4px 8px;
+    padding-block: 16px;
   }
   .entry a time {
     grid-area: 1/1;
@@ -3072,10 +3075,10 @@ body:has(dialog[open]) {
     margin: 2px 0 0;
   }
   #tools {
-    padding-bottom: 21px;
+    padding-bottom: 20px;
   }
   #tools .dock {
-    margin: 20px auto 11px;
+    margin: 20px auto 12px;
   }
   #reason {
     font: 14px/1.4 var(--sans);
@@ -3098,10 +3101,10 @@ body:has(dialog[open]) {
   }
   .home #connect .gather .join,
   .home #connect .gather .guest {
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .home #connect .social {
-    gap: 0 11px;
+    gap: 0 12px;
     padding-bottom: 4px;
   }
   .home #connect .social a {
@@ -3126,7 +3129,7 @@ body:has(dialog[open]) {
   }
   #terminal .quick {
     mask-image: linear-gradient(to right, black 94%, transparent);
-    padding-right: 22px;
+    padding-right: 24px;
   }
   #poster .posterset {
     display: grid;
@@ -3159,8 +3162,8 @@ body:has(dialog[open]) {
     margin: 0 auto;
   }
   .home #connect .social {
-    margin-top: 14px;
-    gap: 0 7px;
+    margin-top: 16px;
+    gap: 0 8px;
   }
   .home #connect .gather .idea {
     max-width: 240px;
@@ -3173,7 +3176,7 @@ body:has(dialog[open]) {
   }
   #poster .exports > * {
     font-size: 12px;
-    padding-inline: 6px;
+    padding-inline: 8px;
   }
 }
 
@@ -3238,7 +3241,7 @@ body:has(dialog[open]) {
   .home #connect .social {
     display: grid;
     grid-template-columns: repeat(4, auto);
-    column-gap: clamp(7px, 4vw, 20px);
+    column-gap: clamp(8px, 4vw, 20px);
     max-width: none;
     margin-inline: auto;
   }
@@ -3271,7 +3274,7 @@ body:has(dialog[open]) {
 }
 @media (max-width: 375px) {
   .home #connect .social {
-    column-gap: 6px;
+    column-gap: 8px;
   }
   .home #connect .social a {
     padding-inline: 0;
@@ -3281,17 +3284,17 @@ body:has(dialog[open]) {
 @media (max-width: 360px) {
   .home #connect .social {
     margin-inline: -4px;
-    column-gap: 3px;
+    column-gap: 4px;
   }
   .home #connect .gather .idea {
     font-size: 15px;
-    letter-spacing: -0.025em;
+    letter-spacing: 0;
   }
 }
 @media (max-width: 355px) {
   .home #connect .social {
     display: flex;
-    gap: 0 15px;
+    gap: 0 16px;
     max-width: 258px;
     margin-inline: auto;
   }
@@ -3341,12 +3344,12 @@ header nav a:last-child {
 }
 @media (min-width: 711px) and (max-width: 810px) {
   header nav {
-    gap: 14px;
+    gap: 16px;
   }
 }
 @media (min-width: 941px) and (max-width: 1070px) {
   header nav {
-    gap: 18px;
+    gap: 20px;
   }
 }
 
@@ -3409,4 +3412,129 @@ header nav a:last-child {
 }
 .home .greetings .wave {
   margin-left: 0.18em;
+}
+#page .starter .commands,
+#page .starter .commands button,
+#page .starter kbd,
+#page .starter .enter,
+#page #connect .gather .join,
+#page #connect .gather .guest {
+  letter-spacing: 0;
+}
+#page #writing .post:after,
+#page .now a[href]:after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  right: 4px;
+  background: var(--muted);
+  -webkit-mask: var(--arrow) center/contain no-repeat;
+  mask: var(--arrow) center/contain no-repeat;
+}
+#page .project svg:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+#page .entry a > svg {
+  color: var(--muted);
+}
+#page .project:nth-of-type(2) svg:first-child {
+  color: var(--accent);
+}
+#page .starter .commands button,
+#console .quick button {
+  min-width: 0;
+  position: relative;
+}
+#page .starter .commands button:before,
+#console .quick button:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: min(0px, calc((100% - 44px) / 2));
+  right: min(0px, calc((100% - 44px) / 2));
+}
+#console .quick {
+  gap: 16px;
+}
+#poster {
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+#console {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+}
+[data-theme="dark"] #poster,
+[data-theme="dark"] #console {
+  box-shadow: none;
+}
+#poster canvas {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+#poster .exports a,
+#poster .exports a:hover {
+  text-decoration: none;
+}
+#poster .exports a,
+#poster .exports button {
+  border-radius: 8px;
+}
+#poster .posterset select {
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 8px;
+  padding: 0 32px 0 12px;
+  background: var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center/14px;
+}
+#page #where a {
+  font-size: 21px;
+}
+#page #writing .post h3 {
+  font-size: 17px;
+}
+@media (min-width: 711px) {
+  #page #connect .gather .join,
+  #page #connect .gather .guest {
+    font-size: 17px;
+  }
+}
+#page .starter .enter {
+  font-size: 15px;
+}
+@media (max-width: 710px) {
+  #page #where a {
+    font-size: 17px;
+  }
+  #page .brand,
+  #page .project b {
+    letter-spacing: 0;
+  }
+  #tools .dock {
+    display: flex;
+    width: 100%;
+    max-width: 440px;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 16px;
+  }
+  #tools .dock a {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 52px;
+  }
+  #tools .dock a:after {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
+  }
+  #tools .dock a.active {
+    outline-width: 1.5px;
+    outline-offset: 1px;
+    border-radius: 24%;
+  }
 }

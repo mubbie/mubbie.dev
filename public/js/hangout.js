@@ -9,15 +9,15 @@ export const ACTIVITIES = [
   'group run', 'road trip', 'race', 'swim meet', 'laser tag', 'bubble soccer', 'flag football',
   'potluck', 'simulation golf', 'topgolf', 'hiking trip', 'skiing trip', 'karting trip',
   'dance class', 'cooking class', 'skydive', 'soccer clinic', 'trivia night', 'karaoke',
-  'cocktail class', 'christmas party', 'afro dance class', 'escape room', 'pickleball',
-  'run club 5k', 'el clásico watch party', 'friendsgiving', 'oktoberfest', 'yoga session',
+  'cocktail class', 'Christmas party', 'Afro dance class', 'escape room', 'pickleball',
+  'run club 5K', 'El Clásico watch party', 'friendsgiving', 'oktoberfest', 'yoga session',
   'costume party', 'gingerbread house night', 'candlelight concert', 'aquarium day',
-  'snowboard trip', 'jollof wars', 'volunteer day', "new year's eve party", 'afrobeats party',
+  'snowboard trip', 'jollof wars', 'volunteer day', 'New Year’s Eve party', 'Afrobeats party',
 ];
 
 // How they read after "for the next"
 const PHRASING = {
-  whirlyball: 'whirlyball game', karaoke: 'karaoke night', 'corn maze': 'corn maze outing', minigolf: 'minigolf night',
+  whirlyball: 'WhirlyBall game', karaoke: 'karaoke night', 'corn maze': 'corn maze outing', minigolf: 'minigolf night',
   'laser tag': 'laser tag night', 'bubble soccer': 'bubble soccer game', 'flag football': 'flag football game',
   'simulation golf': 'golf simulator night', topgolf: 'Topgolf night', pickleball: 'pickleball game',
   'jollof wars': 'jollof cook-off', 'escape room': 'escape room night', 'bowling hangout': 'bowling night',

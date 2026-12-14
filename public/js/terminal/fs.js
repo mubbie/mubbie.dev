@@ -2,10 +2,10 @@
 //
 //   /                      dev/  home/
 //   /dev                   hidden developer files (FILES['/dev/…'])
-//   /home/mubbie  (~)      projects/ writing/ currently/ races/ bucketlist/ connect/
+//   /home/mubbie  (~)      projects/ writing/ lately/ races/ bucketlist/ connect/
 //                          about.txt  bucketlist.md
-//   ~/currently            reading, playing, … (cat-able) + tools/
-//   ~/currently/tools      the dock apps
+//   ~/lately               reading, playing, … (cat-able) + tools/
+//   ~/lately/tools         the dock apps
 //   ~/races                2026 races + cycling/
 //   ~/races/cycling        2027 rides
 //
@@ -27,11 +27,11 @@ const DIRS = {
   '/': { dirs: ['dev', 'home'], files: () => [] },
   '/dev': { dirs: [], files: () => DEV_FILES },
   '/home': { dirs: ['mubbie'], files: () => [] },
-  [HOME]: { dirs: ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'], files: () => ['about.txt', 'bucketlist.md'] },
+  [HOME]: { dirs: ['projects', 'writing', 'lately', 'races', 'bucketlist', 'connect'], files: () => ['about.txt', 'bucketlist.md'] },
   [`${HOME}/projects`]: { dirs: [], files: () => texts('.project-card h3') },
   [`${HOME}/writing`]: { dirs: [], files: () => texts('.writing-item h3') },
-  [`${HOME}/currently`]: { dirs: ['tools'], files: () => texts('.currently-label') },
-  [`${HOME}/currently/tools`]: { dirs: [], files: () => texts('.dock-item', (el) => el.querySelector('.dock-label')?.textContent || '') },
+  [`${HOME}/lately`]: { dirs: ['tools'], files: () => texts('.currently-label') },
+  [`${HOME}/lately/tools`]: { dirs: [], files: () => texts('.dock-item', (el) => el.querySelector('.dock-label')?.textContent || '') },
   [`${HOME}/races`]: { dirs: ['cycling'], files: () => texts('#races-list .race-name', (el) => el.firstChild?.textContent || '') },
   [`${HOME}/races/cycling`]: { dirs: [], files: () => texts('#race-rail .rail-name') },
   [`${HOME}/bucketlist`]: { dirs: [], files: () => texts('.bucket-text') },
@@ -42,10 +42,11 @@ const DIRS = {
 export const SHORTCUTS = {
   projects: `${HOME}/projects`,
   writing: `${HOME}/writing`,
-  currently: `${HOME}/currently`,
-  now: `${HOME}/currently`,
-  tools: `${HOME}/currently/tools`,
-  uses: `${HOME}/currently/tools`,
+  lately: `${HOME}/lately`,
+  currently: `${HOME}/lately`,
+  now: `${HOME}/lately`,
+  tools: `${HOME}/lately/tools`,
+  uses: `${HOME}/lately/tools`,
   races: `${HOME}/races`,
   running: `${HOME}/races`,
   cycling: `${HOME}/races/cycling`,
@@ -60,8 +61,8 @@ const PAGE_TARGETS = {
   [HOME]: [null],
   [`${HOME}/projects`]: ['projects'],
   [`${HOME}/writing`]: ['writing'],
-  [`${HOME}/currently`]: ['currently'],
-  [`${HOME}/currently/tools`]: ['tools'],
+  [`${HOME}/lately`]: ['currently'],
+  [`${HOME}/lately/tools`]: ['tools'],
   [`${HOME}/races`]: ['races', '2026'],
   [`${HOME}/races/cycling`]: ['races', '2027'],
   [`${HOME}/bucketlist`]: ['bucketlist'],
@@ -103,6 +104,8 @@ export function resolve(cwd, input) {
     if (seg === '..') parts.pop();
     else parts.push(seg.toLowerCase());
   }
+  // ~/currently is the old name of ~/lately, so old paths still work
+  if (parts[0] === 'home' && parts[1] === 'mubbie' && parts[2] === 'currently') parts[2] = 'lately';
   return `/${parts.join('/')}`;
 }
 
@@ -141,7 +144,7 @@ export function readFile(cwd, input) {
     });
     return { text: lines.join('\n') };
   }
-  if (parent === `${HOME}/currently`) {
+  if (parent === `${HOME}/lately`) {
     // cat reading → "Designing Data-Intensive Applications"
     const tile = [...document.querySelectorAll('.currently-item')]
       .find((el) => el.querySelector('.currently-label')?.textContent.toLowerCase() === name);

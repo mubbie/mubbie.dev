@@ -43,8 +43,8 @@ function loadTurnstile() {
 
 // Built with explicit spaces: editors strip trailing whitespace from template literals
 const TEMPLATE = [
-  ';; Sign the guestbook. Write below, then C-c C-c (or the send button).',
-  ';; Notes are reviewed before they show up. No links, emails, or phone numbers.',
+  ';; Sign the guestbook. Write below, then press C-c C-c or the send button.',
+  ';; I review every note before it shows up. No links, emails, or phone numbers.',
   ';; Up to 500 characters. C-x C-c to leave without sending.',
   '',
   'Name: ',
@@ -70,7 +70,7 @@ function parseNote(text) {
 export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {}) {
   const config = await getConfig();
   if (!config.open) {
-    onDone({ ok: false, text: 'the guestbook opens soon. come back in a bit!' });
+    onDone({ ok: false, text: 'the guestbook opens soon. come back in a bit.' });
     return;
   }
 
@@ -103,7 +103,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
     onSubmit: async ({ text, message, exit }) => {
       if (sending) return;
       const note = parseNote(text);
-      if (!note.name) { message('Add your name after "Name:" (a nickname is fine).'); return; }
+      if (!note.name) { message('Add your name after "Name:". A nickname is fine.'); return; }
       if (!note.message) { message('Write your note after "Message:".'); return; }
       // count characters the way people do (an emoji is one), same as the server
       const chars = [...note.message].length;
@@ -127,9 +127,9 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          message(data.message || 'Thanks! Notes appear after a quick review.', { sticky: true });
+          message(data.message || 'Thanks. Notes appear after a quick review.', { sticky: true });
           closeTimer = setTimeout(() => exit('sent'), 1400);
-          onDone({ ok: true, text: 'note sent. it shows up after a quick review. thank you!' });
+          onDone({ ok: true, text: 'note sent. it shows up after a quick review. thank you.' });
         } else {
           message(data.message || 'Something went wrong. Try again?');
           // a used token can't be reused; get a fresh one

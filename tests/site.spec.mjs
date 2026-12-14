@@ -86,7 +86,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.connect-link')).toHaveCount(8);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
-  await expect(page.locator('h1')).toHaveText('I’m Mubbie.');
+  await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toHaveText('I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious.');
   await expect(page.locator('#copyright-year')).toHaveText(String(new Date().getFullYear()));
   // House style: no em dashes anywhere a visitor can read
@@ -169,17 +169,17 @@ test('races: opens on the right season and event, and every control walks it', a
   await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
   await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
   await page.locator('#y2027').click();
-  await expect(page.locator('.raceintro h2')).toHaveText('Next stop, Vancouver.');
+  await expect(page.locator('.raceintro h2')).toHaveText('Next stop, Vancouver');
   await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
   // TBA dates say so instead of showing a made-up day
   for (const [i, r] of seasons[2027].entries()) {
-    await expect(page.locator('#race-rail .race-date').nth(i)).toHaveText(r.tba ? /^[A-Z][a-z]{2} TBA$/ : /^[A-Z][a-z]{2} \d{1,2}(–\d{1,2})?$/);
+    await expect(page.locator('#race-rail .race-date').nth(i)).toHaveText(r.tba ? /^[A-Z][a-z]{2} TBA$/ : /^[A-Z][a-z]{2} \d{1,2}(-\d{1,2})?$/);
   }
   // The picture rides to the next stop
   const before = await page.locator('#where a').innerText();
   await page.locator('.raceArt').click();
   await expect(page.locator('#where a')).not.toHaveText(before);
-  await expect(page.locator('.raceArt span')).toHaveText('tring tring!');
+  await expect(page.locator('.raceArt span')).toHaveText('tring tring');
   if (!isMobile(testInfo)) {
     // Arrow keys on a pin walk the trail and keep focus on the chosen pin
     await page.locator('#trail-2027 .pin').first().focus();
@@ -269,7 +269,7 @@ test('share my year: a poster from fresh data, saved as a PNG', async ({ page },
   let downloaded = false;
   page.once('download', () => { downloaded = true; });
   await dialog.locator('#save').click();
-  await expect(dialog.locator('.msg')).toHaveText('Calendar updated. Check the new image, then choose your action again.', { timeout: 15_000 });
+  await expect(dialog.locator('.msg')).toHaveText('Calendar updated. Check the new image, then tap Save, Copy or Share again.', { timeout: 15_000 });
   await page.waitForTimeout(300);
   expect(downloaded).toBe(false);
 
@@ -373,15 +373,15 @@ test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows s
   await load(page);
   const img = page.locator('.character .portrait');
   const caption = page.locator('#pose');
-  await expect(caption).toHaveText('running one more mile.');
+  await expect(caption).toHaveText('running one more mile');
   await caption.click();
   await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp');
-  await expect(caption).toHaveText('singing karaoke with Officecat.');
+  await expect(caption).toHaveText('singing karaoke with Officecat');
   await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
   await page.locator('.character .drawing').click();
   await expect(caption).toHaveText('He was supposed to sing backup.');
   await expect(page.locator('#probably')).toHaveText('');
-  await expect(caption).toHaveText('singing karaoke with Officecat.', { timeout: 6000 });
+  await expect(caption).toHaveText('singing karaoke with Officecat', { timeout: 6000 });
   if (!isMobile(testInfo)) {
     await page.locator('.character .drawing').focus();
     await page.keyboard.press('ArrowLeft');
@@ -441,7 +441,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('header .clock time')).toHaveText(/^\d{1,2}:\d{2} (am|pm)$/);
+  await expect(page.locator('header .clock time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
@@ -479,7 +479,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   await expect(shade).toBeVisible();
   await expect(page.locator('#terminal-input')).toBeFocused();
   expect(await page.locator('#site').evaluate((s) => s.inert)).toBe(true);
-  await expect(page.locator('#terminal .intro')).toContainText('Welcome to my terminal.');
+  await expect(page.locator('#terminal .intro')).toContainText('This is my terminal.');
   if (!isMobile(testInfo)) {
     // Tab stays inside, both ways
     for (let i = 0; i < 14; i++) {
@@ -523,7 +523,7 @@ test('terminal: help lists every visible command, including sky', async ({ page 
   await load(page);
   await run(page, 'help');
   await expect(page.locator('.terminal-help-row')).toHaveCount(38);
-  await expect(page.locator('#terminal-history')).toContainText('sky [sunrise|day|sunset|night|live]');
+  await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
   else await expect(hint).toContainText('to autocomplete');
@@ -607,7 +607,7 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('I’m Mubbie.');
+  await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toBeVisible();
   await expect(page.locator('.character .portrait')).toBeVisible();
   await expect(page.locator('.project-card')).toHaveCount(5);
@@ -657,7 +657,7 @@ async function mockGuestbook(page, { open = true, notes = [], onPost } = {}) {
     if (r.request().method() === 'POST') {
       const body = r.request().postDataJSON();
       if (onPost) onPost(body);
-      await r.fulfill({ json: { ok: true, message: 'Thanks! Notes appear after a quick review.' } });
+      await r.fulfill({ json: { ok: true, message: 'Thanks. Notes appear after a quick review.' } });
     } else {
       await r.fulfill({ json: notes });
     }
@@ -687,7 +687,7 @@ test('shell: a real working directory (cd, pwd, ls, prompt)', async ({ page }) =
   await run(page, 'cd ..');
   expect(await run(page, 'pwd')).toContain('~/mubbie/races');
   expect(await run(page, 'cd -')).toContain('~/mubbie/races/cycling'); // cd - prints where it went
-  await run(page, 'cd ~/mubbie/currently');
+  await run(page, 'cd ~/mubbie/lately');
   expect(await run(page, 'cat reading')).toContain('Designing Data-Intensive Applications');
   await run(page, 'cd /');
   expect(await run(page, 'ls')).toContain('dev/  home/');
@@ -1159,12 +1159,13 @@ test('nested missing page shows the styled 404', async ({ page }) => {
 const COMMANDS = [
   ['whoami', 'mubbie idoko'],
   ['pwd', '~/mubbie'],
-  ['ls', 'projects/  writing/  currently/  races/  bucketlist/  connect/'],
+  ['ls', 'projects/  writing/  lately/  races/  bucketlist/  connect/'],
   ['ls -la', 'drwxr-xr-x  mubbie  staff  ./'],
   ['ll', 'drwxr-xr-x  mubbie  staff  projects/'],
   ['ls /dev', 'secrets.txt  fuel  goals  mood  about.txt'],
   ['ls -x', 'ls: unknown option: -x'],
-  ['ls currently', 'tools/  reading  playing  learning  watching  planning  listening'],
+  ['ls lately', 'tools/  reading  playing  learning  watching  planning  listening'],
+  ['ls currently', 'tools/  reading  playing  learning  watching  planning  listening'], // the old name still works
   ['ls tools', 'Heynote'],
   ['ls projects', 'gx  officecat'],
   ['ls nope', 'No such file or directory'],
@@ -1246,7 +1247,7 @@ test('terminal: random, flip, uptime, date', async ({ page }) => {
   const fortunes = await (await page.request.get('/data/fortunes.json')).json();
   const out = await run(page, 'random');
   expect(fortunes.some((f) => out.includes(f))).toBe(true);
-  expect(await run(page, 'flip')).toMatch(/heads!|tails!/);
+  expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
 });
@@ -1405,7 +1406,7 @@ test.describe('phones', () => {
     let popups = 0;
     page.context().on('page', () => popups++);
     await item.tap();
-    await expect(page.locator('#reason')).toHaveText(`${tools[1].name} · ${tools[1].note} · Tap again to open.`);
+    await expect(page.locator('#reason')).toHaveText(`${tools[1].name} · ${tools[1].note} · Tap again to open`);
     await page.waitForTimeout(500);
     expect(popups, 'first tap should only explain').toBe(0);
     const [popup] = await Promise.all([page.waitForEvent('popup'), item.tap()]);

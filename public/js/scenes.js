@@ -4,22 +4,22 @@ import { q, reducedMotion, canRotate } from './util.js';
 import { bell, notes } from './sound.js';
 
 const SCENES = [
-  { file: 'running', alt: 'running the marathon with Officecat', doing: 'running one more mile.', quip: 'Officecat wins by a whisker!' },
-  { file: 'cycling', alt: 'cycling with Officecat in a basket', doing: 'taking Officecat for a ride.', quip: 'He’s taking credit on Strava.' },
-  { file: 'soccer', alt: 'trying to get the ball past Officecat', doing: 'trying to get the ball back.', quip: 'Pretty sure that’s a handball.' },
-  { file: 'basketball', alt: 'dribbling past Officecat', doing: 'working on my jumper.', quip: 'I can’t get past this guy.' },
-  { file: 'frisbee', alt: 'jumping for a disc alongside Officecat', doing: 'chasing a flying disc.', quip: 'He thinks we’re playing fetch.' },
-  { file: 'coding', alt: 'sharing a laptop with Officecat', doing: 'fixing a bug I wrote.', quip: 'He just pushed to main.' },
-  { file: 'writing', alt: 'taking notes beside Officecat', doing: 'rewriting the first sentence.', quip: 'That was my good draft.' },
-  { file: 'woodworking', alt: 'planing a board with Officecat nearby', doing: 'making a lot of sawdust.', quip: 'He’s here for the shavings.' },
-  { file: 'lifting', alt: 'curling dumbbells with Officecat', doing: 'squeezing in one more rep.', quip: 'He’s spotting me. Apparently.' },
-  { file: 'calisthenics', alt: 'holding an L-sit over Officecat', doing: 'holding an L-sit. Barely.', quip: 'Please don’t tickle me.' },
-  { file: 'dancing', alt: 'learning to dance with Officecat', doing: 'learning to dance.', quip: 'One, two… my other left.' },
-  { file: 'reading', alt: 'reading with Officecat', doing: 'reading one more chapter.', quip: 'He’s been asleep since page two.' },
-  { file: 'gaming', alt: 'playing video games with Officecat', doing: 'playing one last round.', quip: 'Unplugging me doesn’t count.' },
-  { file: 'karting', alt: 'driving a go-kart with Officecat', doing: 'looking for the racing line.', quip: 'I brake for absolutely nothing.' },
-  { file: 'flying', alt: 'learning to fly with Officecat as co-pilot', doing: 'learning to fly.', quip: 'My co-pilot has nine lives.' },
-  { file: 'karaoke', alt: 'singing a karaoke duet with Officecat on his shoulder', doing: 'singing karaoke with Officecat.', quip: 'He was supposed to sing backup.' },
+  { file: 'running', alt: 'running the marathon with Officecat', doing: 'running one more mile', quip: 'Officecat wins by a whisker.' },
+  { file: 'cycling', alt: 'cycling with Officecat in a basket', doing: 'taking Officecat for a ride', quip: 'He’s taking credit on Strava.' },
+  { file: 'soccer', alt: 'trying to get the ball past Officecat', doing: 'trying to get the ball back', quip: 'Pretty sure that’s a handball.' },
+  { file: 'basketball', alt: 'dribbling past Officecat', doing: 'working on my jumper', quip: 'I can’t get past this guy.' },
+  { file: 'frisbee', alt: 'jumping for a disc alongside Officecat', doing: 'chasing a flying disc', quip: 'He thinks we’re playing fetch.' },
+  { file: 'coding', alt: 'sharing a laptop with Officecat', doing: 'fixing a bug I wrote', quip: 'He just pushed to main.' },
+  { file: 'writing', alt: 'taking notes beside Officecat', doing: 'rewriting the first sentence', quip: 'That was my good draft.' },
+  { file: 'woodworking', alt: 'planing a board with Officecat nearby', doing: 'making a lot of sawdust', quip: 'He’s here for the shavings.' },
+  { file: 'lifting', alt: 'curling dumbbells with Officecat', doing: 'squeezing in one more rep', quip: 'He’s spotting me. Apparently.' },
+  { file: 'calisthenics', alt: 'holding an L-sit over Officecat', doing: 'holding an L-sit, barely', quip: 'Please don’t tickle me.' },
+  { file: 'dancing', alt: 'learning to dance with Officecat', doing: 'learning to dance', quip: 'One, two… my other left.' },
+  { file: 'reading', alt: 'reading with Officecat', doing: 'reading one more chapter', quip: 'He’s been asleep since page two.' },
+  { file: 'gaming', alt: 'playing video games with Officecat', doing: 'playing one last round', quip: 'Unplugging me doesn’t count.' },
+  { file: 'karting', alt: 'driving a go-kart with Officecat', doing: 'looking for the racing line', quip: 'I brake for absolutely nothing.' },
+  { file: 'flying', alt: 'learning to fly with Officecat as co-pilot', doing: 'learning to fly', quip: 'My co-pilot has nine lives.' },
+  { file: 'karaoke', alt: 'singing a karaoke duet with Officecat on his shoulder', doing: 'singing karaoke with Officecat', quip: 'He was supposed to sing backup.' },
 ];
 
 // Running first, then karaoke, then the rest
@@ -65,7 +65,7 @@ function caption() {
   const { doing } = SCENES[pose];
   els.probably.textContent = 'Right now I’m probably';
   els.pose.textContent = doing;
-  els.pose.setAttribute('aria-label', `${doing} Show another activity`);
+  els.pose.setAttribute('aria-label', `${doing}. Show another activity`);
 }
 
 export function changePose(step) {

@@ -14,7 +14,7 @@ const SECTIONS = [
     const title = el.querySelector('h3')?.textContent || '';
     return has(title) ? title : null;
   }],
-  ['currently/tools/', '.dock-item', (el, has) => {
+  ['lately/tools/', '.dock-item', (el, has) => {
     const name = el.querySelector('.dock-label')?.textContent || el.getAttribute('aria-label') || '';
     const note = el.dataset.note || '';
     return has(`${name} ${note}`) ? (note ? `${name}: ${note}` : name) : null;
@@ -36,7 +36,7 @@ const SECTIONS = [
     const text = el.querySelector('.bucket-text')?.textContent || '';
     return has(text) ? `${el.classList.contains('done') ? '✓' : '○'} ${text}` : null;
   }],
-  ['currently/', '.currently-item', (el, has) => {
+  ['lately/', '.currently-item', (el, has) => {
     const label = el.querySelector('.currently-label')?.textContent || '';
     const value = el.querySelector('.currently-value')?.textContent || '';
     return has(label + value) ? `${label}: ${value}` : null;

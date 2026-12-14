@@ -74,8 +74,9 @@ function waterfront(canvas, phase) {
   cx.restore();
 }
 
+// 24-hour clock, like 07:05 or 22:31
 export const seattleTime = (d = new Date()) =>
-  d.toLocaleTimeString('en-US', { timeZone: PACIFIC, hour: 'numeric', minute: '2-digit' }).toLowerCase();
+  d.toLocaleTimeString('en-GB', { timeZone: PACIFIC, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 // Which light Seattle is in right now
 export function lightAt(d = new Date()) {

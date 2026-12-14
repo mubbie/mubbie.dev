@@ -218,3 +218,58 @@ body {
     opacity: 0;
   }
 }
+@font-face {
+  font-family: "Newsreader";
+  src: url(/fonts/newsreader-500-italic.woff2) format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+:root {
+  --hot: #f97316;
+}
+[data-theme="light"] {
+  --hot: #b9460b;
+}
+.error-code,
+[data-theme="light"] .error-code {
+  font:
+    italic 500 clamp(96px, 22vw, 168px) / 1 "Newsreader",
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+  opacity: 1;
+  margin-bottom: 24px;
+}
+.terminal-line .err,
+[data-theme="light"] .terminal-line .err {
+  color: var(--hot);
+}
+.terminal-block {
+  padding: 24px 32px;
+}
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 8px;
+  transition:
+    border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-link:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.section-label {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .terminal-block {
+    padding: 20px;
+  }
+}

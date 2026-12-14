@@ -13,10 +13,10 @@ export const SEASONS = {
     rowClass: 'rail-race',
     plan: true,
     scene: 1,
-    title: 'Next stop, <em>Vancouver.</em>',
+    title: 'Next stop, <em>Vancouver</em>',
     intro: 'In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.',
     artLabel: 'Ring the bell and ride to the next event',
-    cheer: 'tring tring!',
+    cheer: 'tring tring',
     goalNote: 'goal ride',
   },
   2026: {
@@ -28,8 +28,8 @@ export const SEASONS = {
     title: 'My first <em>26.2</em>',
     intro: 'I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.',
     artLabel: 'Race Officecat to the next stop',
-    cheer: 'by a whisker!',
-    goalNote: 'first marathon!',
+    cheer: 'by a whisker',
+    goalNote: 'first marathon',
   },
 };
 const YEARS = Object.keys(SEASONS).map(Number).sort((a, b) => b - a);
@@ -48,7 +48,7 @@ export function dateLabel(x) {
   if (!date) return '';
   if (x.tba) return `${date.toLocaleDateString('en-US', { month: 'short' })} TBA`;
   const end = calendarDate(x.endDate);
-  return shortDate(x.date) + (end && end > date ? `–${end.getDate()}` : '');
+  return shortDate(x.date) + (end && end > date ? `-${end.getDate()}` : '');
 }
 
 export function statusOf(x) {
@@ -172,7 +172,7 @@ export function chooseEvent(i, scroll = false) {
   scrub.value = i;
   scrub.setAttribute('aria-valuetext', `${dateLabel(r)}, ${r.name}, ${i + 1} of ${events.length}`);
   const season = SEASONS[year];
-  const extra = r.note || (r.goal ? season.goalNote : r.pr ? 'personal record' : '');
+  const extra = r.note || (r.goal ? season.goalNote : '');
   const url = safeUrl(r.url);
   const name = `${esc(r.name)} ${ICONS.arrow}`;
   q('#where').innerHTML = `<time>${String(i + 1).padStart(2, '0')} / ${events.length} &nbsp; · &nbsp; ${esc(dateLabel(r))}</time>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<a>${name}</a>`}<small>${[r.location, statusOf(r), extra].filter(Boolean).map(esc).join(' · ')}</small>`;

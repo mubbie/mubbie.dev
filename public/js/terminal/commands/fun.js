@@ -5,7 +5,7 @@ import { cowsay, unquote } from '../shell.js';
 import { isRmRf, openUrl, playSteps } from '../args.js';
 import { startMatrix } from '../../matrix.js';
 import { popPopcorn } from '../../popcorn.js';
-import { ACTIVITIES } from '../../hangout.js';
+import { IDEAS } from '../../hangout.js';
 import { skyCommand } from '../../sky.js';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +24,7 @@ const COCKTAIL_GUIDE = [
   '    alchemist   premium',
   '    archmage    top-shelf',
   '',
-  '  phials (how are you feeling):',
+  '  phials (how you feel):',
   '    brooding        dark & smoky',
   '    celebratory     bubbly & bright',
   '    contemplative   smooth & mellow',
@@ -54,7 +54,7 @@ export function funCommands({ out }) {
       if (lower === 'hire-me' || lower === 'hire me') {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for recruiter: ••••••••');
-        out.addOk('authenticated. email queued → hi@mubbie.dev');
+        out.addOk('authenticated. email queued for hi@mubbie.dev');
         out.addLine(null, null, 'just kidding. drop a note at hi@mubbie.dev 👋🏾');
       } else if (isRmRf(lower)) {
         out.addLine('$', trimmed, null);
@@ -83,7 +83,7 @@ export function funCommands({ out }) {
       }
       out.addLine('$', trimmed, null);
       if (reducedMotion()) {
-        out.addLine(null, null, 'the matrix is resting: your system prefers reduced motion.');
+        out.addLine(null, null, 'the matrix is resting because your system prefers reduced motion.');
         return;
       }
       out.addOk('wake up, neo... (esc or tap to exit)');
@@ -97,7 +97,7 @@ export function funCommands({ out }) {
         ['💧 heating water...', 600],
         ['☕ brewing...', 1200],
         ['🥛 adding a splash...', 1800],
-      ], { text: '☕ freshly brewed. enjoy!', delay: 2400 });
+      ], { text: '☕ freshly brewed. enjoy.', delay: 2400 });
     },
 
     cocktail(trimmed, arg) {
@@ -155,18 +155,19 @@ export function funCommands({ out }) {
     },
 
     flip(trimmed) {
-      out.addLine('$', trimmed, Math.random() < 0.5 ? '🪙 heads!' : '🪙 tails!');
+      out.addLine('$', trimmed, Math.random() < 0.5 ? '🪙 heads' : '🪙 tails');
     },
 
     '8ball'(trimmed, arg) {
-      if (!arg) out.addLine('$', trimmed, 'ask me a question. e.g. 8ball will I ship this feature?', true);
+      if (!arg) out.addLine('$', trimmed, 'ask me a question. try: 8ball will I ship this feature?', true);
       else out.addLine('$', trimmed, `🎱 ${pick(EIGHT_BALL_RESPONSES)}`);
     },
 
     hangout(trimmed) {
       out.addLine('$', trimmed, null);
-      out.addOk(`🎲 next hangout: ${pick(ACTIVITIES)}`);
-      out.addLine(null, null, 'want in? try "open hangouters"');
+      // the page's phrasing, with straight quotes like the rest of the terminal
+      out.addOk(`🎲 next hangout: ${pick(IDEAS).replace(/’/g, "'")}`);
+      out.addLine(null, null, 'want in? try: open hangouters');
     },
 
     // sky sunset: close the terminal and show the waterfront at that time of day
@@ -181,12 +182,12 @@ export function funCommands({ out }) {
     },
 
     officecat(trimmed) {
-      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Office files in your terminal. Try “open officecat”.');
+      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Word docs in your terminal. try: open officecat');
     },
 
     popcorn(trimmed) {
       out.addLine('$', trimmed, null);
-      out.addOk("what's poppin'! 🍿");
+      out.addOk("what's poppin' 🍿");
       if (out.live) popPopcorn(document.getElementById('terminal'));
     },
 
@@ -204,7 +205,7 @@ export function funCommands({ out }) {
     },
 
     ping(trimmed) {
-      out.addLine('$', trimmed, 'pong! 🏓');
+      out.addLine('$', trimmed, 'pong 🏓');
     },
   };
 }
