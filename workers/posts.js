@@ -35,11 +35,17 @@ async function fetchUpstream(url, userAgent) {
   return res.json();
 }
 
+function validPosts(list) {
+  return Array.isArray(list) && list.every((post) =>
+    typeof post?.title === 'string' && typeof post.canonical_url === 'string' &&
+    typeof post.post_date === 'string' && typeof post.slug === 'string');
+}
+
 async function fetchPosts() {
   const body = await fetchUpstream(`${SUBSTACK_BASE}?limit=${POSTS_MAX_LIMIT}`, 'mubbie.dev writing list');
   // Substack used to return a bare array; since Nov 2026 it wraps it as { posts: [...] }
   const list = Array.isArray(body) ? body : body?.posts;
-  if (!Array.isArray(list)) throw new UpstreamError('bad-shape');
+  if (!validPosts(list)) throw new UpstreamError('bad-shape');
   // Keep only what the site uses; full posts (body_html etc.) run to ~500 KB
   return list.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount }));
 }
@@ -58,10 +64,10 @@ export async function handlePosts(request, env, ctx) {
   if (kv) {
     try {
       const { value, metadata } = await kv.getWithMetadata(POSTS_CACHE_KEY, 'json');
-      if (!force && value && metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000) {
+      if (!force && validPosts(value) && metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000) {
         return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'HIT-KV' });
       }
-      stale = value;
+      if (validPosts(value)) stale = value;
     } catch {
       // KV read failure: fall through to upstream
     }

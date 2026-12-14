@@ -1143,8 +1143,13 @@ test.describe('phones', () => {
 
   test('phone layout: location hidden, badges under the name, 2-column tiles and connect grid', async ({ page }) => {
     await load(page);
-    await expect(page.locator('.race-location').first()).toBeHidden();
-    expect(await page.locator('.race-item.next .race-badges').evaluate((el) => getComputedStyle(el).gridColumnStart)).toBe('3');
+    // A completed season has no next race. Check a real badge on the visible race tab.
+    await page.locator('#tab-2026').click();
+    await expect(page.locator('#panel-2026 .race-name').first()).toBeVisible();
+    await expect(page.locator('#panel-2026 .race-location').first()).toBeHidden();
+    const badges = page.locator('#panel-2026 .race-badges').filter({ has: page.locator('.race-badge') }).first();
+    await expect(badges).toBeVisible();
+    await expect(badges).toHaveCSS('grid-column-start', '3');
     expect(await page.locator('.currently-list').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
     expect(await page.locator('.connect-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
   });
