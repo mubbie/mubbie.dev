@@ -1203,3 +1203,13 @@ test('guestbook: capital I lookalikes read as i, and l and I count as one letter
     assert.equal(ruleViolation('Ada', text), null, text);
   }
 });
+
+test('guestbook: spam phrases count at the start of a word only, so ordinary words that contain one pass', async () => {
+  const { spamPhrase } = await import('../workers/guestbook.js');
+  for (const text of ['a socialist at heart', 'commercialism', 'the specialist', 'unescorted', 'a subcasino', 'interracialism']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
+  }
+  for (const text of ['cryptocurrency tips', 'bitcoins', 'buy_viagra', 'escorts', '#casino', 'telegram @spam']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+});

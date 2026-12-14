@@ -267,12 +267,13 @@ export function ruleViolation(name, message) {
 // The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"
 // (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. l and I draw alike in
 // many fonts, so both sides read every l as i: "vlagra" and "VӀAGRA" (palochka) count too.
-// No word in /usr/share/dict/words gains a phrase that way. Exported for tests.
+// A phrase counts where a word starts, so "socialist" and "unescorted" don't; no word in
+// /usr/share/dict/words gains a phrase from reading l as i. Exported for tests.
 const iForL = (s) => s.replaceAll('l', 'i');
-const SPAM_PHRASES_I = SPAM_PHRASES.map(iForL);
+const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
 export function spamPhrase(name, message) {
   const text = iForL(latin(`${name} ${message}`));
-  return SPAM_PHRASES[SPAM_PHRASES_I.findIndex((p) => text.includes(p))];
+  return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text))];
 }
 
 async function verifyTurnstile(token, request, env) {
