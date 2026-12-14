@@ -1389,3 +1389,13 @@ test('guestbook: owner names with capital Ɗ and Ʊ, or behind a ¡, are flagged
   }
   for (const name of ['¡Ada!', '¡Hola Mu Bie!', 'Debbie', 'David Okonkwo', 'Mu 8ie', 'Bob 2']) assert.ok(!looksLikeOwner(name), name);
 });
+
+test('guestbook: two-word spam phrases count across any space or none, but never across the name and the note', async () => {
+  const { spamPhrase } = await import('../workers/guestbook.js');
+  for (const text of ['telegram@foo', 'TELEGRAM  @foo', 'seo\nservice', 'seoservice', 'SEO\tservices', 'whatsapp+1', 'whatsapp\n\n+44']) {
+    assert.ok(spamPhrase('Ada', text), JSON.stringify(text));
+  }
+  assert.equal(spamPhrase('Ji-woo Seo', 'Service at the race was great'), undefined);
+  assert.equal(spamPhrase('Mina Telegram', '@ the finish line, see you'), undefined);
+  assert.ok(spamPhrase('seo service', 'hi'));
+});

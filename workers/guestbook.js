@@ -357,7 +357,9 @@ function hasPhoneNumber(s) {
 // starts, after a non-letter or where lowercase turns to uppercase ("FreeCrypto"). For that
 // a symbol that passes for a letter isn't one, so "¡crypto" and "€scort" count. Dictionary
 // words also start with crypto, escort and viagra ("cryptography", "escorted",
-// "viagraph"), so those count only as the spam words themselves. Exported for tests.
+// "viagraph"), so those count only as the spam words themselves. Two-word phrases count
+// across any run of spaces or none ("telegram@x", "seo\nservice"). The name and the note
+// are read apart, so "Ji-woo Seo" writing "Service was great" isn't spam. Exported for tests.
 const iForL = (s) => s.replaceAll('l', 'i');
 const SPAM_WORDS = {
   crypto: 'crypto(?:s|currenc(?:y|ies)|coins?)?(?![\\p{L}\\p{N}])',
@@ -366,13 +368,16 @@ const SPAM_WORDS = {
 };
 const AT_WORD_START = ['crypto', 'escort', 'cialis'];
 const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(
-  `${AT_WORD_START.includes(p) ? '(?<!\\p{L})' : ''}${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
+  `${AT_WORD_START.includes(p) ? '(?<!\\p{L})' : ''}${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&').replace(/ /g, '\\s*')}`, 'u'));
 export function spamPhrase(name, message) {
-  const all = `${name} ${message}`;
-  const text = iForL(latin(all));
-  // letters only, with a break where lowercase turns to uppercase
-  const words = iForL(latinLetters(all.replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ')));
-  return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text) || p.test(words))];
+  for (const field of [name, message]) {
+    const text = iForL(latin(field));
+    // letters only, with a break where lowercase turns to uppercase
+    const words = iForL(latinLetters(field.replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ')));
+    const i = SPAM_PATTERNS.findIndex((p) => p.test(text) || p.test(words));
+    if (i !== -1) return SPAM_PHRASES[i];
+  }
+  return undefined;
 }
 
 async function verifyTurnstile(token, request, env) {
