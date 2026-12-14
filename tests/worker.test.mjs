@@ -1213,3 +1213,31 @@ test('guestbook: spam phrases count at the start of a word only, so ordinary wor
     assert.ok(spamPhrase('Ada', text), text);
   }
 });
+
+test('guestbook: links, emails and phone numbers are found in words with no Latin letter, and through blanks and marks', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  const rules = [
+    ['🅢🅟🅐🅜.🅒🅞🅜', 'links-not-allowed'], // negative circled letters
+    ['🆂🅿🅰🅼.🅲🅾🅼', 'links-not-allowed'], // negative squared letters
+    ['🇸🇵🇦🇲.🇨🇴🇲', 'links-not-allowed'], // regional indicators
+    ['mail а@Ь.со', 'emails-not-allowed'], // Cyrillic only
+    ['һттρѕ://ѕрам.сом', 'links-not-allowed'], // Cyrillic and Greek
+    ['ԝԝԝ.ѕрам.сом', 'links-not-allowed'], // Komi we
+    ['шшш.ѕрам', 'links-not-allowed'], // Russian sha, as w
+    ['ЅРАМ.СОМ', 'links-not-allowed'], // Macedonian dze
+    ['СПАМ.СΟΜ', 'links-not-allowed'], // Greek omicron and mu among Cyrillic
+    ['ꓢꓑꓮꓟ.ꓚꓳꓟ', 'links-not-allowed'], // Lisu
+    ['ⲤⲢⲀⲘ.ⲤⲞⲘ', 'links-not-allowed'], // Coptic
+    ['call 206-555⠀0100', 'phone-numbers-not-allowed'], // Braille blank
+    ['call 206-555\u{1D159}0100', 'phone-numbers-not-allowed'], // null notehead
+    ['call 206-555￼0100', 'phone-numbers-not-allowed'], // object replacement character
+    ['call 206́5550100', 'phone-numbers-not-allowed'], // combining acute
+  ];
+  for (const [text, code] of rules) assert.equal(ruleViolation('Ada', text), code, text);
+  const fine = [
+    'Привет.Со мной всё хорошо', 'Нет.Со', 'Ελλάδα.Με αγάπη', 'Їжак.Со', 'Шшш... тихо', 'Шшш.', 'Дякую!Ми раді',
+    'مرحبا.اه شكرا', 'שלום.וו', 'Բարեւ.Սո', '東京.〇〇', 'नमस्ते। कैसे हो?', 'Hi 🇷🇺🇺🇦 from Kyiv', '🎉🎉.🎉',
+    'Россия — 1990-е', 'Ура!!! 🎉', 'こんにちは。元気ですか', '你好，世界。', 'ﷺ',
+  ];
+  for (const text of fine) assert.equal(ruleViolation('Ada', text), null, text);
+});

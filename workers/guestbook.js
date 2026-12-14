@@ -239,6 +239,30 @@ export function looksLikeOwner(name) {
   });
 }
 
+// Which words the hard rules read as Latin. Lookalikes are swapped only in words that look
+// made up, so Russian "Привет.Со" ("Hi.With") and Greek "Ελλάδα.Με" aren't read as links to
+// "bet.co" and ".me". A word counts as made up when it has:
+//   - a Latin letter ("spаm.сom" with Cyrillic а, с, о), an @ or :// ("а@Ь.со")
+//   - letters that pass for Latin ones from outside the alphabets people write here every
+//     day: Cyrillic letters outside Russian, Ukrainian and Belarusian (Ѕ, Ԝ, һ), Greek
+//     outside the modern alphabet (Ϲ, ϳ), scripts made of Latin lookalikes or long out of use
+//     (Lisu, Coptic, Old Italic…), and symbols (letters in boxes, regional indicators, ∨)
+//   - lookalikes from two alphabets at once (Cyrillic С with Greek Ο)
+//   - a start that reads as "www." ("шшш.spam", Russian sha)
+// The trade-off: a Serbian, Macedonian or Kazakh word glued to the next one by a full stop
+// with no space ("Ја.Ме") can read as a link, and is refused with "No links, please".
+// Single-alphabet Arabic, Hebrew, Armenian, CJK, Indic and other words are never swapped.
+const ORDINARY_LETTER = /[А-яЁёІіЇїЄєҐґЎў\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE]/u;
+const LOOKALIKE_SCRIPT = /[\p{sc=Cyrillic}\p{sc=Greek}\p{sc=Common}\p{sc=Lisu}\p{sc=Coptic}\p{sc=Old_Italic}\p{sc=Carian}\p{sc=Lycian}\p{sc=Lydian}\p{sc=Deseret}\p{sc=Warang_Citi}\p{sc=Elbasan}\p{sc=Miao}\p{sc=Old_Hungarian}\p{sc=Old_Turkic}\p{sc=Runic}\p{sc=Osage}]/u;
+const ALPHABETS = ['Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Cherokee'].map((sc) => new RegExp(`\\p{sc=${sc}}`, 'u'));
+const unusualLookalike = (c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/\p{P}/u.test(c);
+function madeUp(word) {
+  if (/\p{Script=Latin}|@|:\/\//u.test(word)) return true;
+  for (const c of word.normalize('NFKD')) if (unusualLookalike(c)) return true;
+  if (ALPHABETS.filter((sc) => sc.test(word)).length > 1) return true;
+  return word.includes('.') && /^www\.[^.]/.test(latin(word));
+}
+
 // The hard rules. Returns a reason code, or null when the note may proceed. The patterns
 // only start a match where a word starts (the lookbehinds), so a long word with no @ or
 // dot in it is read once, not once per letter. Exported for tests.
@@ -247,12 +271,12 @@ export function ruleViolation(name, message) {
   if (isBlank(message)) return 'message-required';
   if (charCount(name) > MAX_NAME) return 'name-too-long';
   if (charCount(message) > MAX_MESSAGE) return 'message-too-long';
-  // Fold lookalikes first, so "ｗｗｗ．spam．com" (full-width) reads as www.spam.com. Then
-  // check again with lookalike letters swapped and accents dropped in words that use
-  // Latin letters ("spаm.сom" with Cyrillic а, с, о). Words with no Latin letter are left
-  // alone, so Russian "Привет.Со" isn't read as a link to "bet.co".
-  const both = `${name}\n${message}`.normalize('NFKC');
-  const fold = (lAsI) => both.replace(/\S+/g, (word) => (/\p{Script=Latin}/u.test(word) ? latin(word, lAsI) : word));
+  // Fold compatibility forms first, so "ｗｗｗ．spam．com" (full-width) reads as
+  // www.spam.com, and drop accents and blank symbols, so "206-555⠀0100" (a Braille blank
+  // inside) reads as a phone number. Then check again with lookalikes swapped in words that
+  // look made up (madeUp, above).
+  const both = `${name}\n${message}`.normalize('NFKC').replace(MARKS_AND_BLANKS, '');
+  const fold = (lAsI) => both.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI) : word));
   const folded = fold(false);
   const found = (pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
