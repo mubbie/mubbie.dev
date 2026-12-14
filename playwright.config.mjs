@@ -1,6 +1,9 @@
 // Browser tests: npm run test:browser
-// Starts the local worker automatically (or reuses one already running on :8787).
+// Starts the local worker automatically (or reuses one already running on the port).
+// PORT=8790 npm run test:browser tests this checkout while another dev server holds :8787.
 import { defineConfig, devices } from '@playwright/test';
+
+const PORT = Number(process.env.PORT) || 8787;
 
 export default defineConfig({
   testDir: 'tests',
@@ -9,12 +12,12 @@ export default defineConfig({
   reporter: [['list']],
   timeout: 30_000,
   use: {
-    baseURL: 'http://localhost:8787',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npx wrangler dev --port 8787 --local',
-    url: 'http://localhost:8787',
+    command: `npx wrangler dev --port ${PORT} --local`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 60_000,
   },
