@@ -621,3 +621,24 @@ test('xkcd: only positive whole numbers reach upstream; upstream errors stay pri
     console.error = origError;
   }
 });
+
+test('posts: malformed entries cannot replace a usable stale response', async () => {
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS };
+  upstream = async () => Response.json([POST]);
+  await call('/api/posts', env);
+  KV.store.get('posts-v3').metadata.fetchedAt = 0;
+  upstream = async () => Response.json({ posts: [{ title: 'partial' }] });
+  const { res, body } = await call('/api/posts', env);
+  assert.equal(res.headers.get('X-Cache'), 'STALE');
+  assert.equal(body[0].slug, POST.slug);
+  assert.equal(JSON.parse(KV.store.get('posts-v3').value)[0].slug, POST.slug);
+});
+
+test('posts: invalid cache data is never served, even on upstream failure', async () => {
+  const KV = makeKV();
+  await KV.put('posts-v3', '"broken"', { metadata: { fetchedAt: Date.now() } });
+  upstream = tooManyRequests;
+  const { res } = await call('/api/posts', { POSTS_CACHE: KV, ASSETS });
+  assert.equal(res.status, 502);
+});
