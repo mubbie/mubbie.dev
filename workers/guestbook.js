@@ -102,16 +102,17 @@ function newId(now) {
 // Characters that draw nothing but can hide or disguise text: zero-width spaces and
 // joiners, bidi controls (name spoofing by reversing text), BOM, soft hyphen, Hangul and
 // Khmer fillers and other blank "letters", and invisible tag characters. A joiner between
-// two emoji (👩‍💻) is kept, since that draws a single picture. So is a well-formed
-// subdivision flag (🏴 + 2–6 lowercase tag letters or digits + cancel tag: England,
-// Scotland, Wales); any other tag character is dropped, so 🏴 can't carry hidden text.
-// The first group is what to keep; everything else matched is removed.
+// two emoji (👩‍💻, 👩🏾‍💻, 🏳️‍🌈) is kept, since that draws a single picture. So is a
+// well-formed subdivision flag (🏴 + 2–6 lowercase tag letters or digits + cancel tag:
+// England, Scotland, Wales); any other tag character is dropped, so 🏴 can't carry hidden
+// text. The first group is what to keep; everything else matched is removed.
 const SUBDIVISION_FLAG = '\\u{1F3F4}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{2,6}\\u{E007F}';
+// a picture, maybe a skin tone or VS16, then the joiner, then another picture
+const EMOJI_JOINER = '(?<=\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]?)\\u200D(?=\\p{Extended_Pictographic})';
 const INVISIBLE = new RegExp([
-  `(${SUBDIVISION_FLAG})`,
-  '[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B\\u200C\\u200E\\u200F\\u202A-\\u202E'
+  `(${SUBDIVISION_FLAG}|${EMOJI_JOINER})`,
+  '[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B-\\u200F\\u202A-\\u202E'
     + '\\u2060-\\u206F\\u3164\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E007F}]',
-  '(?<!\\p{Extended_Pictographic}\\uFE0F?)\\u200D|\\u200D(?!\\p{Extended_Pictographic})',
 ].join('|'), 'gu');
 // Combining marks stacked on one letter ("Zalgo" text) can draw far above and below the
 // line and over other notes. Real writing uses a few at most.

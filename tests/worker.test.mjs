@@ -860,3 +860,16 @@ test('guestbook: a black flag cannot carry hidden tag text; real subdivision fla
   const scotland = '🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}';
   assert.equal((await queued({ message: `${scotland}${tags('x')}` })).message, scotland, 'tags after a flag are dropped');
 });
+
+test('guestbook: emoji sequences round-trip whole: skin tones, keycaps, flags, families, subdivision flags', async () => {
+  const emoji = [
+    '👩🏾‍💻', '👨🏽‍🚀', '🧑🏽‍🤝‍🧑🏻', '🏃🏾‍♀️', '👍🏿', // skin tone, then a joiner
+    '1️⃣', '#️⃣', '*️⃣', // keycaps
+    '🇳🇬', '🇺🇸', // country flags
+    '👨‍👩‍👧‍👦', '🏳️‍🌈', '🏳️‍⚧️', '❤️‍🔥', '🐻‍❄️', '👁️‍🗨️', '🙂‍↕️', // joiner sequences
+    '🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', '🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}', // Scotland, Wales
+  ];
+  for (const e of emoji) assert.equal((await queued({ message: `hi ${e} there` })).message, `hi ${e} there`, e);
+  // a joiner that doesn't sit between two pictures still goes
+  assert.equal((await queued({ message: 'a‍b 😀‍x 🏽‍😀 😀‍' })).message, 'ab 😀x 🏽😀 😀');
+});
