@@ -871,5 +871,25 @@ test('guestbook: emoji sequences round-trip whole: skin tones, keycaps, flags, f
   ];
   for (const e of emoji) assert.equal((await queued({ message: `hi ${e} there` })).message, `hi ${e} there`, e);
   // a joiner that doesn't sit between two pictures still goes
-  assert.equal((await queued({ message: 'a‍b 😀‍x 🏽‍😀 😀‍' })).message, 'ab 😀x 🏽😀 😀');
+  assert.equal((await queued({ message: 'a\u{200D}b 😀\u{200D}x 🏽\u{200D}😀 😀\u{200D}' })).message, 'ab 😀x 🏽😀 😀');
+});
+
+test('guestbook: every format and default-ignorable character is stripped, and blank names stay blank', async () => {
+  upstream = turnstileOk;
+  const env = () => ({ POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN });
+  // variation selectors, Syriac abbreviation mark, shorthand format controls, Egyptian
+  // hieroglyph format controls, Arabic number sign, combining marks with nothing under them
+  const blanks = ['\u{FE0F}', '\u{FE00}\u{E0100}', '\u{070F}', '\u{1BCA0}', '\u{13430}\u{1343F}', '\u{0600}', '\u{0301}\u{0301}', '\u{2800}\u{0301}', '\u{E0001}', '\u{2065}'];
+  for (const blank of blanks) {
+    assert.equal((await post(env(), { ...NOTE, name: blank })).body.error, 'name-required', JSON.stringify(blank));
+  }
+  assert.equal((await queued({ message: 'pi\u{FE01}an\u{E0101}o a\u{FE0F}b 1\u{FE0F}x' })).message, 'piano ab 1x', 'variation selectors off emoji are dropped');
+  assert.equal((await queued({ message: 'ok 😀\u{FE0F}\u{FE0F}' })).message, 'ok 😀\u{FE0F}', 'one VS16 after a picture is kept');
+  // A format control between every few marks used to reset the stacked-marks count
+  const zalgo = await queued({ message: `x${'\u{0301}\u{0302}\u{0303}\u{0304}\u{1BCA0}'.repeat(15)}ok` });
+  assert.match(zalgo.message, /^x\p{M}{4}ok$/u);
+  const vs = await queued({ message: `x${'\u{0301}\u{0302}\u{0303}\u{FE00}'.repeat(20)}ok` });
+  assert.match(vs.message, /^x\p{M}{4}ok$/u, 'variation selectors do not reset it either');
+  // Real writing keeps its letters. Persian loses its zero-width non-joiner (a half space), as before.
+  assert.equal((await queued({ message: 'می\u{200C}خواهم नमस्ते こんにちは' })).message, 'میخواهم नमस्ते こんにちは');
 });

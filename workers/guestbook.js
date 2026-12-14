@@ -99,23 +99,27 @@ function newId(now) {
   return `${String(9_999_999_999_999 - now).padStart(13, '0')}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-// Characters that draw nothing but can hide or disguise text: zero-width spaces and
-// joiners, bidi controls (name spoofing by reversing text), BOM, soft hyphen, Hangul and
-// Khmer fillers and other blank "letters", and invisible tag characters. A joiner between
-// two emoji (👩‍💻, 👩🏾‍💻, 🏳️‍🌈) is kept, since that draws a single picture. So is a
-// well-formed subdivision flag (🏴 + 2–6 lowercase tag letters or digits + cancel tag:
-// England, Scotland, Wales); any other tag character is dropped, so 🏴 can't carry hidden
-// text. The first group is what to keep; everything else matched is removed.
+// Characters that draw nothing but can hide or disguise text: every format character
+// (zero-width spaces and joiners, bidi controls that reverse a name, BOM, soft hyphen, tag
+// characters, shorthand and hieroglyph format controls…) and every default-ignorable one
+// (variation selectors, Hangul and Khmer fillers and other blank "letters"). Kept, since
+// they draw a single picture:
+//   - a joiner between two emoji (👩‍💻, 👩🏾‍💻, 🏳️‍🌈)
+//   - VS16 right after an emoji (❤️), or on a keycap base (1️⃣)
+//   - a well-formed subdivision flag: 🏴 + 2–6 lowercase tag letters or digits + cancel tag
+//     (England, Scotland, Wales). Other tag characters go, so 🏴 can't carry hidden text.
+// The first group is what to keep; everything else matched is removed.
 const SUBDIVISION_FLAG = '\\u{1F3F4}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{2,6}\\u{E007F}';
 // a picture, maybe a skin tone or VS16, then the joiner, then another picture
 const EMOJI_JOINER = '(?<=\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]?)\\u200D(?=\\p{Extended_Pictographic})';
-const INVISIBLE = new RegExp([
-  `(${SUBDIVISION_FLAG}|${EMOJI_JOINER})`,
-  '[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B-\\u200F\\u202A-\\u202E'
-    + '\\u2060-\\u206F\\u3164\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E007F}]',
-].join('|'), 'gu');
+const EMOJI_VS16 = '(?<=\\p{Extended_Pictographic})\\uFE0F|(?<=[0-9#*])\\uFE0F(?=\\u20E3)';
+const INVISIBLE = new RegExp(
+  `(${SUBDIVISION_FLAG}|${EMOJI_JOINER}|${EMOJI_VS16})|[\\p{Cf}\\p{Default_Ignorable_Code_Point}]`,
+  'gu',
+);
 // Combining marks stacked on one letter ("Zalgo" text) can draw far above and below the
-// line and over other notes. Real writing uses a few at most.
+// line and over other notes. Real writing uses a few at most. Applied after the invisible
+// characters are gone, so one slipped between every few marks doesn't reset the count.
 const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
 
 // NFC, then drop control characters (except newlines), invisible characters and excess
@@ -132,8 +136,9 @@ function clean(input) {
     .trim();
 }
 
-// Blank-looking: only whitespace and blank glyphs (Braille blank, ideographic space…)
-const isBlank = (s) => !/[^\p{White_Space}⠀]/u.test(s);
+// Blank-looking: nothing but whitespace, the Braille blank and combining marks (which,
+// with no letter under them, draw nothing or float over the note above)
+const isBlank = (s) => !/[^\p{White_Space}\p{M}\u2800]/u.test(s);
 
 // Characters, as people count them: an emoji is one, not two
 const charCount = (s) => [...s].length;
