@@ -429,6 +429,20 @@ test('Officecat: the footer says he isn’t a real cat and points to the project
   expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
 });
 
+test('focus rings: a click leaves none behind, the keyboard still gets one', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'keyboard focus');
+  await load(page);
+  const drawing = page.locator('.character .drawing');
+  const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+  await drawing.click();
+  // Chrome would otherwise draw the ring here, e.g. when Shift is pressed for a screenshot
+  await page.keyboard.press('Shift');
+  if (await drawing.evaluate((el) => el === document.activeElement)) expect(await ring()).toBe('none');
+  // Tabbing is keyboard use: the ring comes back
+  await page.keyboard.press('Tab');
+  expect(await ring()).not.toBe('none');
+});
+
 test('things rotate on their own, and hold still for reduced motion', async ({ page }) => {
   await load(page);
   // Only what's on screen moves

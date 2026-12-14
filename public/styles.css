@@ -3571,3 +3571,13 @@ header nav a:last-child {
     white-space: nowrap;
   }
 }
+
+/* After a click, clicked controls don't show the keyboard ring (see main.js) */
+html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
+  outline: none !important;
+}
+
+/* Long "Lately" titles split evenly instead of leaving one word behind */
+.now .currently-value {
+  text-wrap: balance;
+}
