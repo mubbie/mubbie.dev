@@ -1048,6 +1048,8 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
     'digits and spaces': '1 '.repeat(N / 2),
     'digits and full stops': '1. 1.1.1.1 '.repeat(N / 11),
     'dates in a row': '2026-12-14 - '.repeat(N / 13),
+    'Chinese': '中'.repeat(N),
+    'ligatures NFKD spreads 18 times, with Latin': 'ﷺa'.repeat(N / 4),
   };
   for (const [label, input] of Object.entries(inputs)) {
     // ruleViolation stops at the length check on input this long, so the patterns behind it
