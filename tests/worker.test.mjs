@@ -246,7 +246,7 @@ test('refresh: forced refresh still falls back to stale if Substack fails', asyn
 // ─── /api/xkcd ───
 
 test('xkcd: latest and specific comics, cached appropriately', async () => {
-  upstream = async (url) => Response.json({ num: url.includes('/353/') ? 353 : 3000, img: 'https://imgs.xkcd.com/x.png' });
+  upstream = async (url) => Response.json({ num: url.includes('/353/') ? 353 : 3000, title: 'Python', img: 'https://imgs.xkcd.com/x.png' });
   const latest = await call('/api/xkcd', { ASSETS });
   assert.equal(latest.body.num, 3000);
   assert.equal(latest.res.headers.get('Cache-Control'), 'public, max-age=3600');
@@ -803,3 +803,20 @@ test('guestbook: the public list is built once a minute per data center, whateve
   }
 });
 
+test('xkcd: only the fields the terminal shows, an image from xkcd itself, cached upstream', async () => {
+  upstream = async () => Response.json({ num: 1, title: 'Barrel', alt: 'Don\'t we all.', img: 'https://imgs.xkcd.com/comics/barrel_cropped_(1).jpg', transcript: 'x'.repeat(5000), extra: '<script>' });
+  const { body } = await call('/api/xkcd?num=1', { ASSETS });
+  assert.deepEqual(body, { num: 1, title: 'Barrel', alt: 'Don\'t we all.', img: 'https://imgs.xkcd.com/comics/barrel_cropped_(1).jpg' });
+  assert.deepEqual(upstreamCalls[0].init.cf, { cacheTtl: 86400, cacheEverything: true }, 'repeat requests stay in Cloudflare\'s cache');
+
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    for (const img of ['javascript:alert(1)', 'https://evil.example/x.png', 'http://imgs.xkcd.com/x.png', 42]) {
+      upstream = async () => Response.json({ num: 1, title: 't', img });
+      assert.equal((await call('/api/xkcd?num=1', { ASSETS })).res.status, 502, String(img));
+    }
+  } finally {
+    console.error = origError;
+  }
+});
