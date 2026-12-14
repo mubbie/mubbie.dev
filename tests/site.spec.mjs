@@ -26,10 +26,12 @@ const POSTS = [
   { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
 ];
 
-async function load(page, path = '/', { posts = true } = {}) {
+async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await stubWindowOpen(page);
+  // The greeting is random on each visit; pin it ("What’s poppin’" is first) unless a test wants chance
+  if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
   if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
@@ -346,7 +348,7 @@ test('data is text, never markup', async ({ page }) => {
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
 });
 
-test('greeting: pops popcorn first, then rotates; the hand cycles too', async ({ page }) => {
+test('greeting: “What’s poppin’” pops popcorn; the hand only changes the hand', async ({ page }) => {
   await load(page);
   await page.evaluate(() => {
     window.__kernels = 0;
@@ -361,12 +363,36 @@ test('greeting: pops popcorn first, then rotates; the hand cycles too', async ({
   const wave = page.locator('.greetings .wave');
   await wave.click();
   await expect(wave).toHaveText('💪🏾');
-  await expect(hello).not.toHaveText('What’s poppin’');
-  const second = await hello.innerText();
-  await hello.click();
-  await expect(hello).not.toHaveText(second);
+  await wave.click();
+  await expect(wave).toHaveText('✌🏾');
+  // Neither click nor time moves the greeting
+  await page.waitForTimeout(7500);
+  await expect(hello).toHaveText('What’s poppin’');
   // The greeting fits on its line at any width
   expect(await page.locator('.greetings').evaluate((g) => g.scrollWidth <= g.clientWidth + 1)).toBe(true);
+});
+
+test('greeting: any other hello is plain text, and clicking it does nothing', async ({ page }) => {
+  await load(page, '/', { hello: 1 });
+  const hello = page.locator('#helloText');
+  await expect(hello).toHaveText(/^Good (morning|afternoon|evening)$/);
+  expect(await hello.evaluate((el) => el.tagName)).toBe('SPAN');
+  const text = await hello.innerText();
+  await hello.click();
+  await page.waitForTimeout(400);
+  await expect(hello).toHaveText(text);
+  expect(await page.locator('.popcorn-kernel').count()).toBe(0);
+  await expect(page.locator('.greetings .wave')).toHaveText('👋🏾');
+});
+
+test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
+  const seen = new Set();
+  await stubWindowOpen(page);
+  for (let i = 0; i < 12 && seen.size < 2; i++) {
+    await page.goto('/');
+    seen.add(await page.locator('#helloText').innerText());
+  }
+  expect(seen.size).toBeGreaterThan(1);
 });
 
 test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
@@ -434,20 +460,23 @@ test('recruiters: the intro links the résumé, and so do the footer and the ter
   await expect(page.locator('.bio p.punch')).toContainText('Hiring? Here’s my résumé.');
   await expect(page.locator('.bio p.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
   await expect(page.locator('#connect .social a', { hasText: 'Résumé' })).toHaveAttribute('href', '/resume');
-  await page.locator('.starter .commands [data-run="sudo hire-me"]').click();
+  await run(page, 'sudo hire-me');
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('Try for fun: four commands in a 2×2 grid at every width', async ({ page }) => {
+test('Try for fun: three commands on one line at every width', async ({ page }) => {
   await load(page);
-  const chips = page.locator('.home .starter .commands button');
-  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site', 'sudo hire-me']);
-  for (const width of [320, 390, 711, 940, 1280]) {
+  const row = page.locator('.home .starter .commands');
+  const chips = row.locator('button');
+  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site']);
+  for (const width of [320, 360, 390, 711, 800, 940, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const boxes = await chips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
-    const rows = new Set(boxes.map(([, top]) => top));
-    const cols = new Set(boxes.map(([left]) => left));
-    expect([rows.size, cols.size], `${width}px`).toEqual([2, 2]);
+    const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `${width}px`).toBe(1);
+    const label = await row.locator('.try').boundingBox();
+    const first = await chips.first().boundingBox();
+    expect(label.y + label.height, `${width}px: label beside the chips`).toBeGreaterThan(first.y);
+    expect(await row.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
   }
 });
 

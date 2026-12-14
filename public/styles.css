@@ -2117,6 +2117,7 @@ body:has(dialog[open]) {
   align-items: center;
 }
 .home #helloText {
+  white-space: nowrap;
   text-align: left;
   letter-spacing: -0.058em;
   flex: none;
@@ -3596,19 +3597,16 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   mask: var(--arrow) center/contain no-repeat;
 }
 
-
-/* Try for fun: the label on its own line, then four commands in a 2×2 grid at every width */
-.home .starter .commands {
-  display: grid;
-  grid-template-columns: auto auto;
-  justify-content: start;
-  column-gap: 28px;
+/* Try for fun stays on one line: tighter where the column is narrow */
+@media (min-width: 711px) and (max-width: 940px) {
+  .home .starter .commands {
+    font-size: 13px;
+    gap: 0 8px;
+  }
 }
-.home .starter .commands .try {
-  grid-column: 1 / -1;
-  line-height: 1.2;
-  margin-bottom: -6px;
-}
-.home .starter .commands button {
-  justify-self: start;
+@media (max-width: 370px) {
+  .home .starter .commands {
+    font-size: 12px;
+    gap: 0 8px;
+  }
 }
