@@ -1381,3 +1381,11 @@ test('guestbook: a www. made of lookalikes counts inside brackets and quotes and
     assert.equal(ruleViolation('Ada', text), null, text);
   }
 });
+
+test('guestbook: owner names with capital Ɗ and Ʊ, or behind a ¡, are flagged', async () => {
+  const { looksLikeOwner } = await import('../workers/guestbook.js');
+  for (const name of ['IƊOKO', 'Iɗoko', 'MƱBBIE', 'Mʊbbie', '¡M u b b i e!', '¡Mubbie!', '¡I d o k o!', 'Ϲ Mubbie', 'ϲ mubbie']) {
+    assert.ok(looksLikeOwner(name), name);
+  }
+  for (const name of ['¡Ada!', '¡Hola Mu Bie!', 'Debbie', 'David Okonkwo', 'Mu 8ie', 'Bob 2']) assert.ok(!looksLikeOwner(name), name);
+});

@@ -187,7 +187,7 @@ const charCount = (s) => [...s].length;
 // the capitals), letters in boxes and regional indicators (🅼 🆄 🇲 🇺), and letters the list
 // leaves out because the likeness is loose or only in the other case (Cyrillic м for m,
 // Greek ε for e), in both cases.
-const LOOSE_LOOKALIKES = { b: 'βßẞБбь', c: 'ςϲϹ', d: 'ДдԀɗ', e: 'εєЄ€ⲉⲈ', k: 'кκᴋ', m: 'мʍᴍ', u: 'μЦцʊ' };
+const LOOSE_LOOKALIKES = { b: 'βßẞБбь', c: 'ς', d: 'ДдԀɗƊ', e: 'εєЄ€ⲉⲈ', k: 'кκᴋ', m: 'мʍᴍ', u: 'μЦцʊƱ' };
 const LATIN = new Map();
 for (const [letters, chars] of Object.entries(LOOKALIKES)) for (const c of chars) LATIN.set(c, letters);
 for (const [c, letters] of [...LATIN]) {
@@ -221,6 +221,10 @@ function latin(s, lAsI = false, lower = true) {
   return lower ? out.toLowerCase() : out;
 }
 
+// The letters in text, read as Latin, with everything else a space: a symbol that passes for
+// a letter (¡ for i, € for e) is a break here, not a letter
+const latinLetters = (s) => latin(s.replace(MARKS_AND_BLANKS, '').replace(/\P{L}/gu, ' '));
+
 // For names only: digits and symbols that stand in for letters, letter pairs that draw like
 // one letter ("rn" for m, "cl" for d), and l, which draws like I in many fonts
 const STAND_INS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's', l: 'i' };
@@ -234,11 +238,13 @@ const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map((s) => standIns(latin(s))
 // together to "...idoko...") don't. Stand-ins are read two ways: as letters ("mubb!e"),
 // and as breaks between words, so "M u b b i e!" and "Mub.bie$" count too. Read as breaks,
 // a symbol (! | @ $) is a break anywhere, a digit only on the edge of a word: "M.u.b.b.i.e1"
-// and "@M.u.b.b.1.e!" (where the lone 1 is still i) both count.
+// and "@M.u.b.b.1.e!" (where the lone 1 is still i) both count. And once more with only the
+// letters, for symbols that pass for a letter at the edge of a name ("¡M u b b i e!").
 export function looksLikeOwner(name) {
   const letters = latin(name);
   const asBreaks = letters.replace(/[!|@$]/g, ' ').replace(/(?<=[a-z])\d+(?![a-z\d])|(?<![a-z\d])\d+(?=[a-z])/g, ' ');
-  return hasOwnerName(standIns(letters)) || (asBreaks !== letters && hasOwnerName(standIns(asBreaks)));
+  return hasOwnerName(standIns(letters)) || (asBreaks !== letters && hasOwnerName(standIns(asBreaks)))
+    || hasOwnerName(standIns(latinLetters(name)));
 }
 
 function hasOwnerName(letters) {
@@ -365,7 +371,7 @@ export function spamPhrase(name, message) {
   const all = `${name} ${message}`;
   const text = iForL(latin(all));
   // letters only, with a break where lowercase turns to uppercase
-  const words = iForL(latin(all.replace(MARKS_AND_BLANKS, '').replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ').replace(/\P{L}/gu, ' ')));
+  const words = iForL(latinLetters(all.replace(/(?<=\p{Ll})(?=\p{Lu})/gu, ' ')));
   return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text) || p.test(words))];
 }
 
