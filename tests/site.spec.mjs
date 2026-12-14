@@ -1688,11 +1688,13 @@ test('security headers: the page, terminal, guestbook and poster run without a s
 
 // ─── Guestbook review page ───
 
-// The dev server has no admin token, so the page comes from disk and its API is mocked
+// The page comes from the Worker with its real headers (the test server runs with an admin
+// token and Access off, see playwright.config.mjs); only its API is mocked
 test('review page: says when email alerts are paused and when the queue is full', async ({ page }) => {
-  const { readFileSync } = await import('node:fs');
-  const html = readFileSync(new URL('../public/admin/guestbook.html', import.meta.url), 'utf8');
-  await page.route('**/admin/guestbook', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  await page.addInitScript(() => {
+    window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
   const note = (i) => ({ id: `n${i}`, name: `n${i}`, message: 'm', createdAt: '2026-01-01T00:00:00Z' });
   let state;
   await page.route('**/api/guestbook/admin', (r) => r.fulfill({ json: {
@@ -1702,7 +1704,13 @@ test('review page: says when email alerts are paused and when the queue is full'
   const status = page.locator('#status');
 
   state = { waiting: 2, paused: false, full: false };
-  await page.goto('/admin/guestbook');
+  const res = await page.goto('/admin/guestbook');
+  expect(res.status(), 'a reused dev server needs .dev.vars from .dev.vars.example').toBe(200);
+  const headers = res.headers();
+  expect(headers['content-security-policy']).toMatch(/script-src 'self' .*'sha256-/);
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['cache-control']).toBe('no-store');
+  expect(headers['x-frame-options']).toBe('DENY');
   await expect(status).toHaveText('2 waiting · AI screening on · email alerts on');
 
   state = { waiting: 7, paused: true, full: false };
@@ -1712,4 +1720,5 @@ test('review page: says when email alerts are paused and when the queue is full'
   state = { waiting: 200, paused: true, full: true };
   await page.reload();
   await expect(status).toHaveText('200 waiting · AI screening on · email alerts paused until you catch up · queue full: new notes are turned away until you review some');
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
 });
