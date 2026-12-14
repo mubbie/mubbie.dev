@@ -1360,3 +1360,14 @@ test('guestbook: spam words glued to digits, other words or symbols still count'
     assert.equal(spamPhrase('Ada', text), undefined, text);
   }
 });
+
+test('guestbook: a Cyrillic or Greek sentence that runs on after a full stop is not a link', async () => {
+  const { ruleViolation } = await import('../workers/guestbook.js');
+  for (const text of ['Люблю JavaScript.Со временем тоже сделаю терминал.', 'Ωραίο site.Με αγάπη από την Κρήτη!',
+    'Αγαπώ το JavaScript.Με αγάπη', 'Ја.Ме је баш одушевио овај терминал!', 'Мој.Ме омиљени део', 'Овај.Со је супер!']) {
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+  for (const text of ['spam.Сом', 'SPAM.СО', 'ЅРАМ.СОМ', 'ѕрам.сом', 'Ја.МЕ', 'site.Ме/promo']) {
+    assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+  }
+});

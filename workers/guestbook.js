@@ -200,18 +200,19 @@ for (let i = 0; i < 26; i++) {
 for (const [letter, chars] of Object.entries(LOOSE_LOOKALIKES)) for (const c of chars) LATIN.set(c, letter);
 const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 
-// Text as the Latin letters it passes for (lowercase, unless lower is false): compatibility
-// forms unfolded (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped
-// ("сrурtо" → crypto). Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic
-// palochka ӏ, Hebrew vav) read as i, since l and capital I draw the same in many fonts; a
-// plain l stays l.
+// Text as the Latin letters it passes for: compatibility forms unfolded (ｗ → w, 𝐦 → m),
+// accents and blank symbols dropped, lookalikes swapped ("сrурtо" → crypto), anything else
+// kept as it is. In lowercase, or with lower false in the case it was written in (Cyrillic
+// С reads as C, с as c). With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew vav) read
+// as i, since l and capital I draw the same in many fonts; a plain l stays l.
 // A character is looked up before NFKD, which turns some lookalikes into other letters
 // (Greek Ϲ, which draws as C, is Σ in NFKD).
 function latin(s, lAsI = false, lower = true) {
   let out = '';
   const add = (c) => {
     const letters = LATIN.get(c);
-    out += letters === 'l' && lAsI ? 'i' : letters ?? c;
+    const read = letters === 'l' && lAsI ? 'i' : letters ?? c;
+    out += lower || c === c.toLowerCase() ? read : read.toUpperCase();
   };
   for (const c of s.replace(MARKS_AND_BLANKS, '')) {
     if (LATIN.has(c) || c < '\x80') add(c);
