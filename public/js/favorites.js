@@ -8,10 +8,11 @@ const SHAPE = {
   album: 'square', song: 'square', podcast: 'square', thing: 'square', app: 'icon',
   video: 'wide', article: 'wide',
 };
-// Long shelves show two rows until you ask for the rest (on wide screens; phones scroll).
-// Only worth it when it hides a good few: a 13-item shelf just shows all 13.
-const FOLD = 10;
-const FOLD_OVER = 15;
+// The links at the top are short; the menu that pins on phones has room for full names
+const SHORT = { tv: 'tv', documentaries: 'docs', games: 'games', videos: 'talks' };
+// On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
+const ROW = 12;
+const phone = matchMedia('(max-width: 710px)');
 const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ? src : '');
 
 function cover(item, eager) {
@@ -20,39 +21,130 @@ function cover(item, eager) {
   const art = img
     ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
     : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
-  const text = `<span class="t">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
+  // A title card already shows the title, so the one below it is for screen readers only
+  const text = `<span class="t${img ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;
 }
 
 function shelf(s, group, first) {
   const id = group === 'list' ? `next-${s.key}` : s.key;
   const items = s.items.filter((it) => typeof it?.title === 'string' && it.title);
-  const long = items.length > FOLD_OVER;
-  return `<section class="shelf ${SHAPE[s.kind] ?? 'tall'}${group === 'list' ? ' later' : ''}${long ? ' folded' : ''}" id="${esc(id)}" aria-labelledby="${esc(id)}-h">
-<h2 id="${esc(id)}-h">${esc(s.label)}<span class="count">${items.length}</span></h2>
-<div class="row">${items.map((it, i) => cover(it, first && i < 6)).join('')}</div>
-${long ? `<button class="showall" type="button" aria-expanded="false" aria-controls="${esc(id)}">Show all ${items.length}</button>` : ''}
+  const shape = SHAPE[s.kind] ?? 'tall';
+  const h = group === 'list' ? 'h3' : 'h2';
+  return `<section class="shelf ${shape}${group === 'list' ? ' later' : ''} s-${esc(s.key)}" data-n="${items.length}" id="${esc(id)}" aria-labelledby="${esc(id)}-h">
+<div class="head"><${h} id="${esc(id)}-h">${esc(s.label)}</${h}><button class="all" type="button" aria-expanded="false" aria-controls="${esc(id)}-row" hidden>All ${items.length}</button></div>
+<div class="row" id="${esc(id)}-row">${items.map((it, i) => cover(it, first && i < 4)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
+<button class="fewer" type="button" hidden>Fewer</button>
 </section>`;
+}
+
+// How many covers a shelf shows before "All n": a row's worth on phones, one full grid row above
+function foldAt(section) {
+  if (section.classList.contains('icon')) return Infinity;
+  if (phone.matches) return ROW;
+  return Number(getComputedStyle(section.querySelector('.row')).getPropertyValue('--cols')) || 5;
+}
+
+// Fold every long shelf to the count for this width, unless it's been opened
+function layout() {
+  for (const section of document.querySelectorAll('.shelf')) {
+    const n = Number(section.dataset.n);
+    const at = foldAt(section);
+    const long = n > at;
+    const open = long && section.classList.contains('open');
+    section.classList.toggle('fold', long && !open);
+    section.querySelectorAll('.cover').forEach((c, i) => c.classList.toggle('past', i >= at));
+    const all = section.querySelector('.all');
+    all.hidden = !long;
+    all.textContent = open ? 'Fewer' : `All ${n}`;
+    all.setAttribute('aria-expanded', String(open));
+    section.querySelector('.rest').hidden = !(long && !open && phone.matches);
+    section.querySelector('.fewer').hidden = !open;
+  }
+}
+
+function toggle(section, fromKeyboard) {
+  const opening = !section.classList.contains('open');
+  const at = foldAt(section);
+  section.classList.toggle('open', opening);
+  layout();
+  // Keyboard: carry on from the first cover that just appeared, rather than skipping past them
+  if (opening && fromKeyboard) section.querySelectorAll('.cover')[at]?.focus();
+  if (!opening) {
+    section.scrollIntoView({ block: 'start' });
+    section.querySelector('.all').focus({ preventScroll: true });
+  }
+}
+
+// Every shelf linked at the top. On phones, once those links scroll away, a bar pins to the top
+// with the shelf you're on and a menu of all of them.
+function initNav(items) {
+  q('.jump').innerHTML = items.map(([key, , short]) => `<a href="#${esc(key)}">${esc(short)}</a>`).join('');
+  const bar = document.createElement('nav');
+  bar.className = 'pinbar';
+  bar.setAttribute('aria-label', 'Shelf menu');
+  bar.innerHTML = `<button class="pinbtn" type="button" aria-expanded="false" aria-controls="pinmenu"><span class="cur">${esc(items[0][1])}</span><span class="chev">All shelves</span></button>
+<div class="pinmenu" id="pinmenu" hidden>${items.map(([key, label]) => `<a href="#${esc(key)}">${esc(label)}</a>`).join('')}</div>`;
+  q('main').before(bar);
+  const button = bar.querySelector('.pinbtn');
+  const menu = bar.querySelector('.pinmenu');
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    bar.classList.toggle('open', open);
+  };
+  button.addEventListener('click', () => setOpen(menu.hidden));
+  menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); }
+  });
+  document.addEventListener('click', (e) => !bar.contains(e.target) && setOpen(false));
+
+  new IntersectionObserver(([e]) => {
+    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+    bar.classList.toggle('on', on);
+    bar.inert = !on;
+    if (!on) setOpen(false);
+  }).observe(q('.jump'));
+
+  // Mark the shelf you're on, in the links and the bar: the last one whose top has passed under the bar
+  const marks = [...document.querySelectorAll('.shelf:not(.later), .listhead')];
+  let current = null;
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    const line = Math.min(140, innerHeight / 3);
+    let key = marks[0].id;
+    for (const el of marks) if (el.getBoundingClientRect().top <= line) key = el.id;
+    if (key === current) return;
+    current = key;
+    for (const a of document.querySelectorAll('.jump a, .pinmenu a')) {
+      if (a.hash.slice(1) === key) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+    bar.querySelector('.cur').textContent = items.find(([k]) => k === key)?.[1] ?? '';
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+  addEventListener('resize', mark);
+  mark();
 }
 
 function render(data) {
   const favs = data.favorites ?? [];
   const list = data.list ?? [];
-  q('.jump').innerHTML = favs.map((s) => `<a href="#${esc(s.key)}">${esc(s.label.toLowerCase())}</a>`).join('')
-    + (list.length ? '<a href="#list">on my list</a>' : '');
   q('#shelves').innerHTML = favs.map((s, i) => shelf(s, 'fav', i === 0)).join('')
     + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2><p>Next up, in no particular order.</p></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
   q('#shelves').removeAttribute('aria-busy');
   externalLinks(q('#shelves'));
+  layout();
+  phone.addEventListener('change', layout);
+  addEventListener('resize', layout);
   q('#shelves').addEventListener('click', (e) => {
-    const button = e.target.closest('.showall');
-    if (!button) return;
-    const section = button.closest('.shelf');
-    const open = section.classList.toggle('folded') === false;
-    button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Show fewer' : `Show all ${section.querySelectorAll('.cover').length}`;
-    if (!open) section.scrollIntoView({ block: 'nearest' });
+    const button = e.target.closest('.all, .rest, .fewer');
+    if (button) toggle(button.closest('.shelf'), e.detail === 0);
   });
+  initNav(favs.map((s) => [s.key, s.label, SHORT[s.key] ?? s.label.toLowerCase()])
+    .concat(list.length ? [['list', 'On my list', 'list']] : []));
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
