@@ -4,9 +4,17 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { timingSafeEqual } from 'node:crypto';
+import { register } from 'node:module';
 
 // Workers-only extension of Web Crypto; polyfill for Node
 crypto.subtle.timingSafeEqual ??= (a, b) => timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// cloudflare:email only exists on Workers; resolve it to a stand-in EmailMessage
+const EMAIL_STUB = 'export class EmailMessage { constructor(from, to, raw) { Object.assign(this, { from, to, raw }); } }';
+register(`data:text/javascript,${encodeURIComponent(`export async function resolve(specifier, context, next) {
+  if (specifier === 'cloudflare:email') return { url: ${JSON.stringify(`data:text/javascript,${encodeURIComponent(EMAIL_STUB)}`)}, shortCircuit: true };
+  return next(specifier, context);
+}`)}`);
 
 const { default: worker } = await import('../workers/index.js');
 const { resetAccessCache } = await import('../workers/access.js');
@@ -511,8 +519,22 @@ test('guestbook alert email: real recipient, encoded subject, CRLF lines', async
   assert.ok(subject, 'subject is RFC 2047 encoded');
   assert.equal(Buffer.from(subject[1], 'base64').toString('utf8'), 'New guestbook note from Zoë 😀');
   assert.match(raw, /\r\nDate: Wed, 28 Oct 2026 12:00:00 GMT\r\n/);
-  assert.ok(raw.includes('hi\r\nthere'), 'body lines use CRLF');
+  assert.ok(emailBody(raw).includes('hi\r\nthere'), 'body lines use CRLF');
   assert.ok(!/[^\r]\n/.test(raw), 'no bare LF anywhere');
+});
+
+// The decoded text of a base64 alert body
+const emailBody = (raw) => Buffer.from(raw.split('\r\n\r\n')[1].replace(/\r\n/g, ''), 'base64').toString('utf8');
+
+test('guestbook alert email: a note of 500 emoji still fits mail line limits', async () => {
+  const { alertEmail } = await import('../workers/guestbook.js');
+  const message = '😀'.repeat(500);
+  const raw = alertEmail({ id: 'abc', name: 'Zoë', message, createdAt: '2026-10-28T12:00:00Z' },
+    { NOTIFY_FROM: 'guestbook@mubbie.dev', NOTIFY_TO: 'midoko.dev@gmail.com' });
+  // RFC 5322: at most 998 bytes per line; 8bit would put 2,000 bytes on one line
+  for (const line of raw.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 998, `line of ${Buffer.byteLength(line)} bytes`);
+  assert.match(raw, /\r\nContent-Transfer-Encoding: base64\r\n/);
+  assert.ok(emailBody(raw).includes(message), 'the note arrives intact');
 });
 
 
@@ -642,3 +664,142 @@ test('posts: invalid cache data is never served, even on upstream failure', asyn
   const { res } = await call('/api/posts', { POSTS_CACHE: KV, ASSETS });
   assert.equal(res.status, 502);
 });
+
+// ─── Guestbook abuse: floods, unicode tricks, impersonation ───
+
+test('guestbook: a chunked body with no Content-Length stops being read past the size cap', async () => {
+  upstream = turnstileOk;
+  const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
+  let pulled = 0;
+  const chunk = new TextEncoder().encode('x'.repeat(64 * 1024));
+  const body = new ReadableStream({
+    pull(controller) {
+      pulled += chunk.byteLength;
+      if (pulled > 64 * 1024 * 1024) controller.close();
+      else controller.enqueue(chunk);
+    },
+  });
+  const { res } = await call('/api/guestbook', env, { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1' }, { method: 'POST', body, duplex: 'half' });
+  assert.equal(res.status, 413);
+  assert.ok(pulled <= 256 * 1024, `read ${pulled} bytes of a 64 MB upload`);
+  assert.equal(upstreamCalls.length, 0, 'no bot check for an oversized body');
+});
+
+test('guestbook: IPv6 visitors are counted by /64, so hopping addresses does not reset the limit', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN };
+  const from = (ip) => post(env, NOTE, { 'CF-Connecting-IP': ip });
+  assert.equal((await from('2001:db8:aa:1::1')).res.status, 200);
+  assert.equal((await from('2001:db8:aa:1:ffff::2')).res.status, 200);
+  assert.equal((await from('2001:0db8:00aa:0001:1:2:3:4')).res.status, 200);
+  assert.equal((await from('2001:db8:aa:1::9')).res.status, 429, 'same /64, new address');
+  assert.equal((await from('2001:db8:aa:2::1')).res.status, 200, 'a different /64 is someone else');
+  assert.equal((await from('::ffff:198.51.100.4')).res.status, 200, 'IPv4-mapped counts as IPv4');
+});
+
+test('guestbook: a block made against a full IPv6 address still holds', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN };
+  const ip = '2001:db8:bb:1::7';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`pepper:${ip}`));
+  const oldHash = Buffer.from(digest).toString('hex');
+  await KV.put(`gb:block:${oldHash}`, '1');
+  const res = await post(env, NOTE, { 'CF-Connecting-IP': ip });
+  assert.equal(res.res.status, 200);
+  assert.ok(![...KV.store.keys()].some((k) => k.startsWith('gb:p:')), 'blocked note is not queued');
+});
+
+test('guestbook: blank-looking names, hidden tag text, stacked marks and line separators are cleaned', async () => {
+  upstream = turnstileOk;
+  const env = () => ({ POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN });
+  const stored = async (patch) => {
+    const e = env();
+    const res = await post(e, { ...NOTE, ...patch });
+    assert.equal(res.res.status, 200, JSON.stringify(res.body));
+    return JSON.parse([...e.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
+  };
+  for (const blank of ['ㅤ', '⠀⠀', 'ᅟᅠ', 'ﾠ 　', '\u{E0041}\u{E0042}']) {
+    assert.equal((await post(env(), { ...NOTE, name: blank })).body.error, 'name-required', JSON.stringify(blank));
+  }
+  assert.equal((await post(env(), { ...NOTE, message: '⠀\nㅤ' })).body.error, 'message-required');
+  // Tag characters spell text that shows nowhere but reaches the screening model
+  assert.equal((await stored({ message: 'hi\u{E0069}\u{E0067}\u{E006E}\u{E006F}\u{E0072}\u{E0065}' })).message, 'hi');
+  // Zalgo: a letter with 60 combining marks keeps at most 4
+  const zalgo = await stored({ message: `Z${'̶͒̕'.repeat(20)}ok` });
+  assert.match(zalgo.message, /^Z\p{M}{4}ok$/u);
+  assert.equal((await stored({ message: 'Tiếng Việt, हिन्दी, ไทย' })).message, 'Tiếng Việt, हिन्दी, ไทย', 'real writing is untouched');
+  assert.equal((await stored({ message: 'a b c\r\nd' })).message, 'a\nb\nc\nd');
+  // Emoji built with joiners and tag flags stay whole
+  const emoji = '👩‍💻 🏳️‍🌈 🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}';
+  assert.equal((await stored({ message: emoji })).message, emoji);
+});
+
+test('guestbook: names that pass for the site owner are flagged for review', async () => {
+  upstream = turnstileOk;
+  const { looksLikeOwner } = await import('../workers/guestbook.js');
+  for (const name of ['Mubbie', 'mubbie', 'Мubbіe', 'M u b b i e', 'mubb1e', 'ｍｕｂｂｉｅ', 'Mubbíe', 'Mubarak Idoko', 'the real mubbie', 'Μubbie']) {
+    assert.ok(looksLikeOwner(name), name);
+  }
+  for (const name of ['Ada', 'Bob', 'Mubi', 'Jumbo', 'Bie']) assert.ok(!looksLikeOwner(name), name);
+
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+  await post(env, { ...NOTE, name: 'Мubbie' });
+  const queue = (await call('/api/guestbook/admin', env, { Authorization: 'Bearer sesame' })).body;
+  assert.equal(queue.pending[0].flag, 'name looks like yours');
+  await call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
+    { method: 'POST', body: JSON.stringify({ action: 'approve', id: queue.pending[0].id }) });
+  assert.deepEqual(Object.keys((await call('/api/guestbook', env)).body[0]).sort(), ['createdAt', 'message', 'name'], 'the flag stays private');
+});
+
+test('guestbook: a full review queue takes no more notes, and email alerts stop after a handful', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const sent = [];
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, NOTIFY_FROM: 'guestbook@mubbie.dev', NOTIFY_TO: 'me@example.com', GUESTBOOK_EMAIL: { send: async (m) => sent.push(m) } };
+  for (let i = 0; i < 8; i++) assert.equal((await post(env, NOTE, { 'CF-Connecting-IP': `198.51.100.${i}` })).res.status, 200);
+  assert.equal(sent.length, 5, 'one email per note until five are waiting');
+  assert.equal(sent[0].to, 'me@example.com');
+
+  for (let i = 0; i < 200; i++) await KV.put(`gb:p:${String(i).padStart(13, '0')}-x`, JSON.stringify({ id: String(i), name: 'n', message: 'm' }));
+  const rateKeys = () => [...KV.store.keys()].filter((k) => k.startsWith('gb:rate:')).length;
+  const before = rateKeys();
+  const full = await post(env, NOTE, { 'CF-Connecting-IP': '203.0.113.200' });
+  assert.equal(full.res.status, 503);
+  assert.equal(full.body.error, 'queue-full');
+  assert.equal(rateKeys(), before, 'a refused note does not use up a try');
+  assert.equal([...KV.store.keys()].filter((k) => k.startsWith('gb:p:')).length, 208, 'nothing added');
+});
+
+test('guestbook: the public list is built once a minute per data center, whatever the query string', async () => {
+  const store = new Map();
+  globalThis.caches = { default: {
+    async match(req) { return store.get(req.url)?.clone(); },
+    async put(req, res) { store.set(req.url, res); },
+    async delete(req) { return store.delete(req.url); },
+  } };
+  try {
+    upstream = turnstileOk;
+    const KV = makeKV();
+    let lists = 0;
+    const list = KV.list.bind(KV);
+    KV.list = (opts) => { if (opts.prefix === 'gb:a:') lists++; return list(opts); };
+    const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+    for (let i = 0; i < 50; i++) assert.equal((await call(`/api/guestbook${i % 2 ? `?bust=${i}` : ''}`, env)).res.status, 200);
+    assert.equal(lists, 1, '50 reads, one KV list');
+
+    await post(env, NOTE);
+    const admin = (body) => call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
+      body ? { method: 'POST', body: JSON.stringify(body) } : {});
+    const id = (await admin()).body.pending[0].id;
+    await admin({ action: 'approve', id });
+    assert.equal((await call('/api/guestbook', env)).body.length, 1, 'approving shows the note right away');
+    await admin({ action: 'delete', id });
+    assert.deepEqual((await call('/api/guestbook', env)).body, [], 'deleting hides it right away');
+  } finally {
+    delete globalThis.caches;
+  }
+});
+

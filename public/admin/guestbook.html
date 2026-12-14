@@ -86,6 +86,12 @@
       msg.className = 'msg';
       msg.textContent = note.message;
       div.append(who, msg);
+      if (note.flag) {
+        const flag = document.createElement('div');
+        flag.className = 'why';
+        flag.textContent = 'look closer: ' + note.flag;
+        div.append(flag);
+      }
       if (note.rejectedFor) {
         const why = document.createElement('div');
         why.className = 'why';

@@ -40,11 +40,15 @@ const RATE_WINDOW_SECONDS = 3600;
 const REJECTED_TTL_SECONDS = 30 * 24 * 3600;
 const MAX_PUBLISHED = 200; // shown publicly, newest first
 const MAX_ADMIN_LIST = 200; // per pile on the review page, so a spam wave can't break it
+const MAX_PENDING = MAX_ADMIN_LIST; // a full queue takes no more notes, so every waiting note is on the review page
+const ALERT_WHILE_PENDING_UNDER = 5; // past this many waiting notes, no more emails until the queue is reviewed
+const PUBLIC_LIST_MAX_AGE = 60;
 const MAX_BODY_BYTES = 16 * 1024; // a note is ~2 KB at most; refuse anything bigger unread
 const KV_BULK_GET = 100; // KV's limit for one bulk get
 const AI_MODEL = '@cf/meta/llama-guard-3-8b';
 const SITE_ORIGIN = 'https://mubbie.dev';
 const THANKS = 'Thanks. Notes appear after a quick review.';
+const OWNER_FLAG = 'name looks like yours';
 
 // Common spam; abuse is caught by the AI screen and, failing that, by review
 const SPAM_PHRASES = ['crypto', 'bitcoin', 'casino', 'viagra', 'cialis', 'forex', 'seo service', 'backlink', 'escort', 'onlyfans', 'telegram @', 'whatsapp +'];
@@ -68,8 +72,26 @@ async function sha256(input) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function visitorHash(request, env) {
-  return sha256(`${env.GUESTBOOK_SALT}:${request.headers.get('CF-Connecting-IP') || 'unknown'}`);
+// The address a visitor is counted (and blocked) by. An IPv6 user normally holds a whole
+// /64 and can pick any address in it, so IPv6 counts by /64; IPv4 by the full address.
+export function visitorAddress(ip) {
+  if (!ip.includes(':')) return ip;
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (v4 && /^::ffff:/i.test(ip)) return v4[1]; // IPv4-mapped
+  const [head, tail] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
+// [current hash, hash under the old full-address scheme]. Blocks made before IPv6 was
+// counted by /64 used the full address, so both are checked.
+async function visitorHashes(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const current = await sha256(`${env.GUESTBOOK_SALT}:${visitorAddress(ip)}`);
+  const legacy = visitorAddress(ip) === ip ? current : await sha256(`${env.GUESTBOOK_SALT}:${ip}`);
+  return [current, legacy];
 }
 
 // Newest first when KV lists keys in lexicographic order
@@ -77,24 +99,69 @@ function newId(now) {
   return `${String(9_999_999_999_999 - now).padStart(13, '0')}-${crypto.randomUUID().slice(0, 8)}`;
 }
 
-// Drop control characters (except newlines), invisible characters (zero-width spaces,
-// joiners, BOM), and bidi overrides that can make text display reversed (name spoofing).
-// Then collapse runs of blank lines.
+// Characters that draw nothing but can hide or disguise text: zero-width spaces and
+// joiners, bidi controls (name spoofing by reversing text), BOM, soft hyphen, Hangul and
+// Khmer fillers and other blank "letters", and invisible tag characters. A joiner between
+// two emoji (👩‍💻) and the tags that spell a flag (🏴 England, Scotland, Wales) are kept,
+// since those draw a single picture.
+const INVISIBLE = new RegExp([
+  '[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B\\u200C\\u200E\\u200F\\u202A-\\u202E'
+    + '\\u2060-\\u206F\\u3164\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E001F}]',
+  '(?<!\\p{Extended_Pictographic}\\uFE0F?)\\u200D|\\u200D(?!\\p{Extended_Pictographic})',
+  '(?<!\\u{1F3F4}[\\u{E0020}-\\u{E007E}]*)[\\u{E0020}-\\u{E007F}]',
+].join('|'), 'gu');
+// Combining marks stacked on one letter ("Zalgo" text) can draw far above and below the
+// line and over other notes. Real writing uses a few at most.
+const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
+
+// NFC, then drop control characters (except newlines), invisible characters and excess
+// combining marks. Line and paragraph separators become newlines; runs of blank lines collapse.
 function clean(input) {
   return String(input)
+    .normalize('NFC')
+    .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '')
-    .replace(/[​-‏‪-‮⁠-⁩﻿­]/g, '')
+    .replace(INVISIBLE, '')
+    .replace(STACKED_MARKS, '$1')
+    .replace(/[^\S\n]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
+// Blank-looking: only whitespace and blank glyphs (Braille blank, ideographic space…)
+const isBlank = (s) => !/[^\p{White_Space}⠀]/u.test(s);
+
 // Characters, as people count them: an emoji is one, not two
 const charCount = (s) => [...s].length;
 
+// Lookalike letters people use to pass as someone else: Cyrillic, Greek and other
+// letters that draw like Latin ones, plus digits and symbols that stand in for letters.
+const CONFUSABLES = {
+  а: 'a', А: 'a', α: 'a', в: 'b', В: 'b', Ь: 'b', ь: 'b', Б: 'b', β: 'b', ß: 'b', Ꮟ: 'b', с: 'c', С: 'c', ϲ: 'c',
+  е: 'e', Е: 'e', ε: 'e', ё: 'e', Ε: 'e', і: 'i', І: 'i', ї: 'i', ı: 'i', ι: 'i', Ι: 'i', ӏ: 'i', Ӏ: 'i', ɪ: 'i', ꞁ: 'i',
+  к: 'k', К: 'k', κ: 'k', Κ: 'k', м: 'm', М: 'm', Μ: 'm', ʍ: 'm', ṃ: 'm', о: 'o', О: 'o', ο: 'o', Ο: 'o', σ: 'o',
+  р: 'p', Р: 'p', ρ: 'p', Ρ: 'p', υ: 'u', μ: 'u', ս: 'u', ц: 'u', ᴜ: 'u', ʊ: 'u', д: 'd', ԁ: 'd', Ꭰ: 'd', ɗ: 'd',
+  г: 'r', ʀ: 'r', ꭇ: 'r', ѕ: 's', Ѕ: 's', х: 'x', Х: 'x', у: 'y', У: 'y',
+  0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's',
+};
+const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'];
+
+// "Mubbie", "Мubbіe" (Cyrillic М and і), "mubb1e", "M u b b i e": names a reviewer could
+// mistake for the site owner's. Letters are folded to plain Latin, then compared.
+export function looksLikeOwner(name) {
+  const folded = [...name.normalize('NFKD').replace(/\p{M}/gu, '')]
+    .map((c) => CONFUSABLES[c] ?? c)
+    .join('')
+    .toLowerCase()
+    .replace(/l/g, 'i') // l and I draw alike in many fonts
+    .replace(/[^a-z]/g, '');
+  return OWNER_NAMES.some((owner) => folded.includes(owner.replace(/l/g, 'i')));
+}
+
 // The hard rules. Returns a reason code, or null when the note may proceed.
 function ruleViolation(name, message) {
-  if (!name) return 'name-required';
-  if (!message) return 'message-required';
+  if (isBlank(name)) return 'name-required';
+  if (isBlank(message)) return 'message-required';
   if (charCount(name) > MAX_NAME) return 'name-too-long';
   if (charCount(message) > MAX_MESSAGE) return 'message-too-long';
   // Fold lookalikes first, so "ｗｗｗ．spam．com" (full-width) reads as www.spam.com
@@ -145,8 +212,10 @@ async function aiScreen(input, env) {
 
 // ─── Email alert ───
 
+const base64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+
 // Header text as RFC 2047 UTF-8, so a name like "Zoë 😀" survives the subject line
-const encodeHeader = (s) => `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`;
+const encodeHeader = (s) => `=?UTF-8?B?${base64(s)}?=`;
 
 // The alert as a raw MIME message (exported for tests)
 export function alertEmail(note, env) {
@@ -158,13 +227,17 @@ export function alertEmail(note, env) {
     `Message-ID: <${note.id}@mubbie.dev>`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=utf-8',
-    'Content-Transfer-Encoding: 8bit',
+    // base64, not 8bit: a line of 500 emoji is 2,000 bytes, and mail lines stop at 998
+    'Content-Transfer-Encoding: base64',
     '',
-    `${note.name} wrote:`,
-    '',
-    note.message.replace(/\r?\n/g, '\r\n'),
-    '',
-    'Review it: https://mubbie.dev/admin/guestbook',
+    ...base64([
+      `${note.name} wrote:`,
+      '',
+      note.message,
+      '',
+      ...(note.flag ? [`(${note.flag})`, ''] : []),
+      'Review it: https://mubbie.dev/admin/guestbook',
+    ].join('\r\n').replace(/\r?\n/g, '\r\n')).match(/.{1,76}/g),
   ].join('\r\n');
 }
 
@@ -178,6 +251,31 @@ async function notify(note, env) {
     // a failed email never blocks a submission; the note is safely queued
     console.error('guestbook alert failed:', err);
   }
+}
+
+// The body as text, or null once it passes maxBytes (reading stops there)
+async function readCapped(request, maxBytes) {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 // ─── Storage ───
@@ -203,6 +301,26 @@ async function listNotes(kv, prefix, max) {
 
 const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt });
 
+// The public list is kept a minute in this data center's cache: building it costs a KV
+// list plus bulk reads, and anyone can ask for it as often as they like. The cache key
+// ignores the query string, so ?x=1 can't skip it.
+const publishedKey = (request) => new Request(new URL('/api/guestbook', request.url));
+
+async function publishedNotes(request, kv, ctx) {
+  const cache = globalThis.caches?.default;
+  const hit = cache && await cache.match(publishedKey(request));
+  if (hit) return hit;
+  const notes = await listNotes(kv, 'gb:a:', MAX_PUBLISHED);
+  const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=${PUBLIC_LIST_MAX_AGE}` });
+  if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
+  return res;
+}
+
+// After a review action, so the change shows here right away (elsewhere within a minute)
+async function forgetPublished(request) {
+  await globalThis.caches?.default.delete(publishedKey(request));
+}
+
 // ─── Admin auth ───
 
 async function isAdmin(request, env) {
@@ -227,10 +345,7 @@ export async function handleGuestbook(request, env, ctx) {
   }
   if (pathname !== '/api/guestbook') return json({ error: 'not-found' }, 404);
 
-  if (request.method === 'GET') {
-    const notes = await listNotes(kv, 'gb:a:', MAX_PUBLISHED);
-    return json(notes.map(publicNote), 200, { 'Cache-Control': 'public, max-age=60' });
-  }
+  if (request.method === 'GET') return publishedNotes(request, kv, ctx);
   if (request.method !== 'POST') return methodNotAllowed('GET, POST');
   return submitNote(request, env, ctx, kv);
 }
@@ -239,12 +354,13 @@ async function submitNote(request, env, ctx, kv) {
   // Closed until the bot check (and the salt that keeps visitor ids private) is configured
   if (!isOpen(env)) return json({ error: 'closed', message: 'The guestbook opens soon.' }, 503);
 
-  // Refuse oversized bodies before reading them
+  // Refuse oversized bodies before reading them, and stop reading one that grows too big
+  // on the way (a chunked upload has no Content-Length)
   if (parseInt(request.headers.get('Content-Length') || '0', 10) > MAX_BODY_BYTES) return json({ error: 'too-large' }, 413);
   let body;
   try {
-    const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return json({ error: 'too-large' }, 413);
+    const raw = await readCapped(request, MAX_BODY_BYTES);
+    if (raw === null) return json({ error: 'too-large' }, 413);
     body = JSON.parse(raw);
   } catch {
     return json({ error: 'bad-request' }, 400);
@@ -261,9 +377,10 @@ async function submitNote(request, env, ctx, kv) {
     return json({ error: 'bot-check-failed', message: 'Couldn\'t verify you\'re human. Try again?' }, 403);
   }
 
-  const who = await visitorHash(request, env);
+  const [who, legacy] = await visitorHashes(request, env);
   // don't tell a blocked visitor; their notes just never appear
-  if (await kv.get(`gb:block:${who}`)) return json({ ok: true, message: THANKS });
+  const blocked = await kv.get(`gb:block:${who}`) || (legacy !== who && await kv.get(`gb:block:${legacy}`));
+  if (blocked) return json({ ok: true, message: THANKS });
 
   // KV counters are best effort under concurrency; each attempt also costs a fresh Turnstile pass
   const rateKey = `gb:rate:${who}`;
@@ -273,10 +390,16 @@ async function submitNote(request, env, ctx, kv) {
   // A note that breaks the rules doesn't use up one of your tries
   const violation = ruleViolation(name, message);
   if (violation) return json({ error: violation, message: RULE_MESSAGES[violation] }, 400);
+
+  // A spam wave that gets past the bot check fills the queue, not the storage and inbox
+  const pending = (await kv.list({ prefix: 'gb:p:', limit: MAX_PENDING })).keys.length;
+  if (pending >= MAX_PENDING) return json({ error: 'queue-full', message: 'Lots of notes are waiting for review. Try again tomorrow?' }, 503);
   await kv.put(rateKey, String(count + 1), { expirationTtl: RATE_WINDOW_SECONDS });
 
   const now = Date.now();
   const note = { id: newId(now), name, message, createdAt: new Date(now).toISOString(), visitor: who };
+  // Kept in the queue for the reviewer to judge, with a note on why it needs a closer look
+  if (looksLikeOwner(name)) note.flag = OWNER_FLAG;
 
   // Spam phrases and AI-flagged notes go straight to the rejected pile (30 days, then gone).
   // The visitor sees the same thanks either way, so trolls learn nothing.
@@ -288,7 +411,8 @@ async function submitNote(request, env, ctx, kv) {
   } else {
     note.aiChecked = ai.checked;
     await kv.put(`gb:p:${note.id}`, JSON.stringify(note));
-    ctx.waitUntil(notify(note, env));
+    // One email per waiting note, until a handful are waiting
+    if (pending < ALERT_WHILE_PENDING_UNDER) ctx.waitUntil(notify(note, env));
   }
   return json({ ok: true, message: THANKS });
 }
@@ -347,7 +471,9 @@ async function handleAdmin(request, env, kv) {
   if (!Object.hasOwn(ADMIN_ACTIONS, action)) return json({ error: 'unknown-action' }, 400);
 
   const note = (await kv.get(`gb:p:${id}`, 'json')) || (await kv.get(`gb:r:${id}`, 'json')) || (await kv.get(`gb:a:${id}`, 'json'));
-  return ADMIN_ACTIONS[action](kv, id, note);
+  const res = await ADMIN_ACTIONS[action](kv, id, note);
+  if (res.ok) await forgetPublished(request);
+  return res;
 }
 
 // The review page holds no data (the admin API does). With Cloudflare Access configured,
