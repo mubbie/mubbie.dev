@@ -5,6 +5,8 @@
   { "icon": "img/tools/heynote.png", "name": "Heynote", "note": "scratch pad for half-formed thoughts", "url": "https://heynote.com" },
   { "icon": "img/tools/notion.png", "name": "Notion", "note": "runs my life and my meetings, mostly", "url": "https://www.notion.com" },
   { "icon": "img/tools/listy.png", "name": "Listy", "note": "movies to watch, games to play, books to read", "url": "https://listy.is" },
+  { "icon": "img/tools/hackertube.png", "name": "HackerTube", "note": "the videos Hacker News keeps telling each other to watch", "url": "https://hackertube.org" },
+  { "icon": "img/tools/thume.png", "name": "Tristan Hume’s YouTube tier list", "note": "where I find channels worth my time", "url": "https://thume.ca/2026/11/01/youtube-tier-list-2026/" },
   { "icon": "img/tools/runna.png", "name": "Runna", "note": "got me to my first marathon", "url": "https://www.runna.com" },
   { "icon": "img/tools/mywhoosh.png", "name": "MyWhoosh", "note": "indoor cycling for rainy Seattle days", "url": "https://mywhoosh.com" }
 ]
