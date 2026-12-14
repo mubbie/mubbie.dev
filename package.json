@@ -10,7 +10,7 @@
     "test:browser": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.55.0",
-    "wrangler": "^4.155.0"
+    "@playwright/test": "1.66.0",
+    "wrangler": "^4.173.1"
   }
 }
