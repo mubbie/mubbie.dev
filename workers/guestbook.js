@@ -102,13 +102,16 @@ function newId(now) {
 // Characters that draw nothing but can hide or disguise text: zero-width spaces and
 // joiners, bidi controls (name spoofing by reversing text), BOM, soft hyphen, Hangul and
 // Khmer fillers and other blank "letters", and invisible tag characters. A joiner between
-// two emoji (👩‍💻) and the tags that spell a flag (🏴 England, Scotland, Wales) are kept,
-// since those draw a single picture.
+// two emoji (👩‍💻) is kept, since that draws a single picture. So is a well-formed
+// subdivision flag (🏴 + 2–6 lowercase tag letters or digits + cancel tag: England,
+// Scotland, Wales); any other tag character is dropped, so 🏴 can't carry hidden text.
+// The first group is what to keep; everything else matched is removed.
+const SUBDIVISION_FLAG = '\\u{1F3F4}[\\u{E0030}-\\u{E0039}\\u{E0061}-\\u{E007A}]{2,6}\\u{E007F}';
 const INVISIBLE = new RegExp([
+  `(${SUBDIVISION_FLAG})`,
   '[\\u00AD\\u034F\\u061C\\u115F\\u1160\\u17B4\\u17B5\\u180B-\\u180F\\u200B\\u200C\\u200E\\u200F\\u202A-\\u202E'
-    + '\\u2060-\\u206F\\u3164\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E001F}]',
+    + '\\u2060-\\u206F\\u3164\\uFEFF\\uFFA0\\uFFF9-\\uFFFB\\u{1D173}-\\u{1D17A}\\u{E0000}-\\u{E007F}]',
   '(?<!\\p{Extended_Pictographic}\\uFE0F?)\\u200D|\\u200D(?!\\p{Extended_Pictographic})',
-  '(?<!\\u{1F3F4}[\\u{E0020}-\\u{E007E}]*)[\\u{E0020}-\\u{E007F}]',
 ].join('|'), 'gu');
 // Combining marks stacked on one letter ("Zalgo" text) can draw far above and below the
 // line and over other notes. Real writing uses a few at most.
@@ -121,7 +124,7 @@ function clean(input) {
     .normalize('NFC')
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '')
-    .replace(INVISIBLE, '')
+    .replace(INVISIBLE, (_, keep) => keep ?? '')
     .replace(STACKED_MARKS, '$1')
     .replace(/[^\S\n]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
