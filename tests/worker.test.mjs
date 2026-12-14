@@ -992,3 +992,24 @@ test('guestbook alert email: a long subject is split into short encoded-words on
     assert.equal(text, `New guestbook note from ${name}`);
   }
 });
+
+test('guestbook admin: the review page is told when email alerts pause and when the queue is full', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame', NOTIFY_FROM: 'guestbook@mubbie.dev', NOTIFY_TO: 'me@example.com', GUESTBOOK_EMAIL: { send: async () => {} } };
+  const status = async () => {
+    const { body } = await call('/api/guestbook/admin', env, { Authorization: 'Bearer sesame' });
+    return { emailAlerts: body.emailAlerts, alertsPaused: body.alertsPaused, queueFull: body.queueFull };
+  };
+  const fill = async (from, to) => {
+    for (let i = from; i < to; i++) await KV.put(`gb:p:${String(i).padStart(13, '0')}-x`, JSON.stringify({ id: String(i), name: 'n', message: 'm' }));
+  };
+  assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: false, queueFull: false });
+  await fill(0, 4);
+  assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: false, queueFull: false }, 'the fifth note still sends an email');
+  await fill(4, 5);
+  assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: true, queueFull: false });
+  await fill(5, 200);
+  assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: true, queueFull: true });
+  assert.equal((await post(env, NOTE)).body.error, 'queue-full', 'agrees with what submitting does');
+});

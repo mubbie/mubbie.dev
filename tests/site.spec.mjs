@@ -1685,3 +1685,31 @@ test('security headers: the page, terminal, guestbook and poster run without a s
   await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/);
   expect(await page.evaluate(() => window.__violations)).toEqual([]);
 });
+
+// ─── Guestbook review page ───
+
+// The dev server has no admin token, so the page comes from disk and its API is mocked
+test('review page: says when email alerts are paused and when the queue is full', async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../public/admin/guestbook.html', import.meta.url), 'utf8');
+  await page.route('**/admin/guestbook', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  const note = (i) => ({ id: `n${i}`, name: `n${i}`, message: 'm', createdAt: '2026-01-01T00:00:00Z' });
+  let state;
+  await page.route('**/api/guestbook/admin', (r) => r.fulfill({ json: {
+    pending: Array.from({ length: state.waiting }, (_, i) => note(i)), approved: [], rejected: [],
+    aiScreening: true, emailAlerts: true, alertsPaused: state.paused, queueFull: state.full,
+  } }));
+  const status = page.locator('#status');
+
+  state = { waiting: 2, paused: false, full: false };
+  await page.goto('/admin/guestbook');
+  await expect(status).toHaveText('2 waiting · AI screening on · email alerts on');
+
+  state = { waiting: 7, paused: true, full: false };
+  await page.reload();
+  await expect(status).toHaveText('7 waiting · AI screening on · email alerts paused until you catch up');
+
+  state = { waiting: 200, paused: true, full: true };
+  await page.reload();
+  await expect(status).toHaveText('200 waiting · AI screening on · email alerts paused until you catch up · queue full: new notes are turned away until you review some');
+});

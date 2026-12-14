@@ -161,11 +161,15 @@
         return;
       }
       document.getElementById('token-form').hidden = true;
+      // Past a handful of waiting notes no more emails go out, and a full queue turns new notes away
+      let alerts = data.emailAlerts ? 'on' : 'off';
+      if (data.alertsPaused) alerts = 'paused until you catch up';
       status.textContent = [
         data.pending.length + ' waiting',
         'AI screening ' + (data.aiScreening ? 'on' : 'off'),
-        'email alerts ' + (data.emailAlerts ? 'on' : 'off'),
-      ].join(' · ');
+        'email alerts ' + alerts,
+        data.queueFull ? 'queue full: new notes are turned away until you review some' : '',
+      ].filter(Boolean).join(' · ');
       fill('pending', data.pending, [['approve', 'approve', 'approve'], ['reject', 'reject'], ['block sender', 'block', 'danger']], 'all caught up.');
       fill('approved', data.approved, [['delete', 'delete', 'danger'], ['block sender', 'block', 'danger']], 'nothing published yet.');
       fill('rejected', data.rejected, [['approve anyway', 'approve'], ['delete now', 'delete', 'danger']], 'nothing here.');

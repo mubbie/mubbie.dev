@@ -6,7 +6,7 @@
 # (guestbook bot check) loads from challenges.cloudflare.com, the terminal's weather
 # comes from wttr.in and its xkcd images from imgs.xkcd.com.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-N8ykjKU+zf4R9DPaBYNx2fRqwBAlht7VOQAMWeUcEt4=' 'sha256-YlMyUrZe4cn2s8wEL0vGK0rJAzWp9xz6jqSy/jd+WKs=' 'sha256-zwPOjHjoXzbL1E+VlTKDSvcu0CrwYTT/xShn6j3Da4M=' 'sha256-GlyYBZi3AQsCmn16HQZfShknF5dtaVQbNOwf+faFy0Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://wttr.in; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-N8ykjKU+zf4R9DPaBYNx2fRqwBAlht7VOQAMWeUcEt4=' 'sha256-YlMyUrZe4cn2s8wEL0vGK0rJAzWp9xz6jqSy/jd+WKs=' 'sha256-zwPOjHjoXzbL1E+VlTKDSvcu0CrwYTT/xShn6j3Da4M=' 'sha256-D+sZ1EuFv/1GmStzhGMU/VLGLhbBqMXE60C7pMozfYc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://wttr.in; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

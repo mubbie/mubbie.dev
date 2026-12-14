@@ -506,7 +506,15 @@ async function handleAdmin(request, env, kv) {
     const [pending, approved, rejected] = await Promise.all(
       ['gb:p:', 'gb:a:', 'gb:r:'].map((prefix) => listNotes(kv, prefix, MAX_ADMIN_LIST)),
     );
-    return json({ pending, approved, rejected, aiScreening: Boolean(env.AI), emailAlerts: Boolean(env.GUESTBOOK_EMAIL && env.NOTIFY_FROM && env.NOTIFY_TO) });
+    const emailAlerts = Boolean(env.GUESTBOOK_EMAIL && env.NOTIFY_FROM && env.NOTIFY_TO);
+    return json({
+      pending, approved, rejected,
+      aiScreening: Boolean(env.AI),
+      emailAlerts,
+      // the same limits submitNote applies, so the page can say why no email came
+      alertsPaused: emailAlerts && pending.length >= ALERT_WHILE_PENDING_UNDER,
+      queueFull: pending.length >= MAX_PENDING,
+    });
   }
   if (request.method !== 'POST') return methodNotAllowed('GET, POST');
 
