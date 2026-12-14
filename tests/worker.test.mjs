@@ -1043,6 +1043,8 @@ test('guestbook: text checks stay linear on long adversarial input', async () =>
     'invisible characters': '​\u{E0041}️'.repeat(N / 4),
     'flag starts': `🏴${'\u{E0067}\u{E0062}'.repeat(3)}`.repeat(N / 8),
     'joiners': '😀‍'.repeat(N / 3),
+    'lookalikes with dots': 'ЅОМ.'.repeat(N / 4),
+    'lunate sigmas': 'Ϲ'.repeat(N),
   };
   for (const [label, input] of Object.entries(inputs)) {
     // ruleViolation stops at the length check on input this long, so the patterns behind it
@@ -1257,5 +1259,32 @@ test('guestbook: spaced and dotted owner names count next to symbols and digits'
   for (const name of ['David Okonkwo', 'Khalid Okonkwo', 'Guido Koster', 'Aldo Koch', 'Heidi Dokoupil', 'Freddie Doko', 'Debbie',
     'Bubbie', 'Mu Bie', 'Ada!', '@ada', 'Bob 2', 'Mu 8ie', 'Mubi!', 'Jumbo $']) {
     assert.ok(!looksLikeOwner(name), name);
+  }
+});
+
+test('guestbook: lookalikes that NFKD turns into another letter, and both cases of the loose ones, are read as Latin', async () => {
+  const { spamPhrase, ruleViolation, looksLikeOwner } = await import('../workers/guestbook.js');
+  // Greek lunate sigma Ϲ ϲ (NFKD: Σ σ), Ukrainian є, Coptic ⲉ
+  for (const text of ['buy Ϲrypto', 'ϲrypto', 'forєx', 'FORЄX', 'forⲉx', 'FORⲈX']) assert.ok(spamPhrase('Ada', text), text);
+  for (const text of ['visit SPAM.ϹOM', 'spam.ϲom', 'spam.mє', 'ЅРАМ.ϹОМ']) assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+  // Cyrillic Д д, Ц ц, Latin ẞ ß
+  for (const name of ['Mubbiє', 'MUBBIЄ', 'IДoko', 'Iдoko', 'MЦbbie', 'Mцbbie', 'MUẞẞIE', 'mußßie', 'Ϲ Mubbie']) assert.ok(looksLikeOwner(name), name);
+  for (const text of ['Σήμερα.Με', 'Їжак.Со', 'Є.Ме']) assert.equal(ruleViolation('Ada', text), null, text);
+});
+
+test('lookalikes: a failed download of confusables.txt leaves the table alone', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const table = new URL('../workers/lookalikes.js', import.meta.url);
+  const before = readFileSync(table, 'utf8');
+  const stub = `globalThis.fetch = async () => new Response('Service Unavailable', { status: 503 });`;
+  try {
+    const run = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(stub)}`, 'scripts/lookalikes.mjs'],
+      { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+    assert.notEqual(run.status, 0, run.stdout);
+    assert.match(run.stderr, /503/);
+  } finally {
+    const after = readFileSync(table, 'utf8');
+    if (after !== before) (await import('node:fs')).writeFileSync(table, before);
+    assert.equal(after, before, 'workers/lookalikes.js was overwritten');
   }
 });

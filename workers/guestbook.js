@@ -186,8 +186,8 @@ const charCount = (s) => [...s].length;
 // (lookalikes.js, made by scripts/lookalikes.mjs), plus lowercase Cherokee (the list has
 // the capitals), letters in boxes and regional indicators (🅼 🆄 🇲 🇺), and letters the list
 // leaves out because the likeness is loose or only in the other case (Cyrillic м for m,
-// Greek ε for e).
-const LOOSE_LOOKALIKES = { b: 'βßБбь', c: 'ς', d: 'дԀɗ', e: 'εЄ€Ⲉ', k: 'кκᴋ', m: 'мʍᴍ', u: 'μцʊ' };
+// Greek ε for e), in both cases.
+const LOOSE_LOOKALIKES = { b: 'βßẞБбь', c: 'ςϲϹ', d: 'ДдԀɗ', e: 'εєЄ€ⲉⲈ', k: 'кκᴋ', m: 'мʍᴍ', u: 'μЦцʊ' };
 const LATIN = new Map();
 for (const [letters, chars] of Object.entries(LOOKALIKES)) for (const c of chars) LATIN.set(c, letters);
 for (const [c, letters] of [...LATIN]) {
@@ -204,11 +204,17 @@ const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 // (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped ("сrурtо" → crypto).
 // Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew
 // vav) read as i, since l and capital I draw the same in many fonts; a plain l stays l.
+// A character is looked up before NFKD, which turns some lookalikes into other letters
+// (Greek Ϲ, which draws as C, is Σ in NFKD).
 function latin(s, lAsI = false) {
   let out = '';
-  for (const c of s.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) {
+  const add = (c) => {
     const letters = LATIN.get(c);
     out += letters === 'l' && lAsI ? 'i' : letters ?? c;
+  };
+  for (const c of s.replace(MARKS_AND_BLANKS, '')) {
+    if (LATIN.has(c) || c < '\x80') add(c);
+    else for (const d of c.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) add(d);
   }
   return out.toLowerCase();
 }
@@ -266,8 +272,10 @@ const LOOKALIKE_SCRIPT = /[\p{sc=Cyrillic}\p{sc=Greek}\p{sc=Common}\p{sc=Lisu}\p
 const ALPHABETS = ['Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Cherokee'].map((sc) => new RegExp(`\\p{sc=${sc}}`, 'u'));
 const unusualLookalike = (c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/\p{P}/u.test(c);
 function madeUp(word) {
-  if (/\p{Script=Latin}|@|:\/\//u.test(word)) return true;
-  for (const c of word.normalize('NFKD')) if (unusualLookalike(c)) return true;
+  if (/\p{Script=Latin}|@|:\/\//u.test(word.normalize('NFKD'))) return true;
+  for (const c of word) {
+    if (LATIN.has(c) ? unusualLookalike(c) : c >= '\x80' && [...c.normalize('NFKD')].some(unusualLookalike)) return true;
+  }
   if (ALPHABETS.filter((sc) => sc.test(word)).length > 1) return true;
   return word.includes('.') && /^www\.[^.]/.test(latin(word));
 }
@@ -290,8 +298,10 @@ export function contentViolation(name, message) {
   // www.spam.com, and drop accents and blank symbols, so "206-555⠀0100" (a Braille blank
   // inside) reads as a phone number. Then check again with lookalikes swapped in words that
   // look made up (madeUp, above).
-  const both = `${name}\n${message}`.normalize('NFKC').replace(MARKS_AND_BLANKS, '');
-  const fold = (lAsI) => both.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI) : word));
+  const text = `${name}\n${message}`.replace(MARKS_AND_BLANKS, '');
+  const both = text.normalize('NFKC').replace(MARKS_AND_BLANKS, '');
+  // folded from the text as written, since NFKC turns some lookalikes into other letters
+  const fold = (lAsI) => text.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI) : word.normalize('NFKC')));
   const folded = fold(false);
   const found = (pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one

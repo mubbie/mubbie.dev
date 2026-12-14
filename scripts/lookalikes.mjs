@@ -5,9 +5,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const SOURCE = 'https://www.unicode.org/Public/security/latest/confusables.txt';
-const text = process.argv[2]
-  ? readFileSync(process.argv[2], 'utf8')
-  : await (await fetch(SOURCE)).text();
+async function download() {
+  const res = await fetch(SOURCE);
+  if (!res.ok) throw new Error(`${SOURCE}: ${res.status} ${res.statusText}`);
+  return res.text();
+}
+const text = process.argv[2] ? readFileSync(process.argv[2], 'utf8') : await download();
+if (!/^# confusables\.txt$/m.test(text)) throw new Error('not a confusables.txt');
 
 const date = /^# Date: (\d{4}-\d{2}-\d{2})/m.exec(text)?.[1] ?? 'unknown';
 const plain = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
@@ -28,6 +32,7 @@ const add = (key, source) => {
 };
 const smallCapitals = new Map();
 const sourceNames = new Map();
+const nfkdChanged = [];
 for (const line of text.split('\n')) {
   // 0441 ;	0063 ;	MA	# ( с → c ) CYRILLIC SMALL LETTER ES → LATIN SMALL LETTER C	#
   const m = /^([0-9A-F]+) ;\t([0-9A-F ]+) ;\tMA\t#\*? \( .+ → .+ \) (.+?) → (.+?)\t#/.exec(line);
@@ -40,15 +45,28 @@ for (const line of text.split('\n')) {
     const letter = LETTER_NAME.exec(names.length === targets.length ? names[i] : '')?.[1];
     if (letter) smallCapitals.set(t, letter.toLowerCase());
   });
-  // ASCII is folded by hand (digits and symbols are not letters everywhere), marks are
-  // dropped before lookup, and anything NFKD changes is looked up in its NFKD form
-  if (source.codePointAt(0) < 0x80 || /[\p{M}\p{C}]/u.test(source) || source.normalize('NFKD') !== source) continue;
+  // ASCII is folded by hand (digits and symbols are not letters everywhere) and marks are
+  // dropped before lookup
+  if (source.codePointAt(0) < 0x80 || /[\p{M}\p{C}]/u.test(source)) continue;
   const letters = targets.map((t, i) => asLatin(t, names.length === targets.length ? names[i] : null));
   if (letters.some((l) => l === null)) continue;
-  add(letters.join(''), source);
+  // A character NFKD changes is decided once the table is built, below
+  if (source.normalize('NFKD') !== source) nfkdChanged.push([source, letters.join('')]);
+  else add(letters.join(''), source);
   sourceNames.set(source, m[3]);
 }
 for (const [char, letter] of smallCapitals) if (char.normalize('NFKD') === char) add(letter, char);
+
+// The guestbook reads a character the table doesn't have in its NFKD form. That form is all
+// it needs when it is ASCII (ｍ → m, Ⅰ → I, ０ → 0) or a lookalike of the same letters
+// (𝚩 → Β → b), and those are left out. The rest are kept: Greek Ϲ and ϲ, lunate sigma, are
+// Σ and σ in NFKD (σ passes for o), but draw as C and c.
+const table = new Map([...groups].flatMap(([letters, chars]) => chars.map((c) => [c, letters])));
+for (const [source, letters] of nfkdChanged) {
+  const nfkd = source.normalize('NFKD').replace(/\p{M}/gu, '');
+  if (/^[\x00-\x7F]+$/.test(nfkd) || [...nfkd].map((c) => table.get(c) ?? c).join('') === letters) continue;
+  add(letters, source);
+}
 
 // confusables.txt folds capital I and l together, to l. A capital I lookalike belongs under
 // i, or "VІAGRA" and "SPAM.ІO" (Cyrillic І) read as vlagra and spam.lo: it is named as an I
@@ -75,7 +93,7 @@ writeFileSync(new URL('../workers/lookalikes.js', import.meta.url), `// Generate
 // https://www.unicode.org/license.txt
 //
 // ${count} characters that draw like Latin letters, grouped by the letters they pass for.
-// Characters that NFKD already turns into Latin letters are left out.
+// Characters that NFKD already turns into the same Latin letters are left out.
 export default {
 ${body}
 };

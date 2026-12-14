@@ -2,12 +2,12 @@
 // run the script again for a newer Unicode version. Data © Unicode, Inc.,
 // https://www.unicode.org/license.txt
 //
-// 614 characters that draw like Latin letters, grouped by the letters they pass for.
-// Characters that NFKD already turns into Latin letters are left out.
+// 619 characters that draw like Latin letters, grouped by the letters they pass for.
+// Characters that NFKD already turns into the same Latin letters are left out.
 export default {
   a: '⍺ɑꭤαаΑАᎪᗅꓮ𖽀𐊠ꭺᴀ',
-  b: '𝈇ƄЬ\u{7D5}Ꮟᑲᖯ𖺶𐌜ꞴΒⲂВᏴᗷꕗꓐ𐊂𐊡𐌁ⲃвᏼʙ',
-  c: '𝄴ᴄⲥсᲃငၚꮯ𐐽🝌𑣩𑣲ⲤСᏟꓚ𐊢𐌂𐐕𐔛',
+  b: '𝈇ƄЬ\u{7D5}Ꮟᑲᖯ𖺶𐌜ꞴΒⲂВᏴᗷꕗꓐ𐊂𐊡𐌁ⲃвᏼʙꚝ',
+  c: '𝄴ᴄⲥсᲃငၚꮯ𐐽🝌𑣩𑣲ⲤСᏟꓚ𐊢𐌂𐐕𐔛ϲϹ',
   d: '𐆋ԁᏧᑯꓒᎠᗞᗪꓓꭰᴅ',
   e: '℮ꬲеҽ⋿ΕЕⴹᎬꗋꓰ𑢦𑢮𐊆ꭼᴇ',
   f: '𐅾ꬵꞙƒʄẝք𝈓ꞘϜ\u{7D3}ᖴꓝ𑣂𑢢𐊇𐊥𐔥',
@@ -16,7 +16,7 @@ export default {
   i: '¡⍳ıɪɩιⲓіꙇւꭵᎥ𑣃ꞮƖΙⲒІᛁꓲ\u{10926}𐌉𑢣',
   j: 'ȷϳјյꞲͿЈᎫᒍꓙꭻᴊ',
   k: 'ΚⲔКᏦᛕꓗ𐔘',
-  l: '।꣎၊꩝𑁇𑃀𑅁𑇅𑏔𑑋𑙁𑱁\u{5C0}𑗅↿∣⏽│┃𝄀\u{661}\u{6F1}𐌠\u{10CFA}𑷡𝍷𞅁\u{1E8C7}\u{1ED01}꠰ꟾꞁǀӏӀ\u{5D5}\u{5DF}\u{627}\u{7CA}ⵊⵏ𑷚ᛐ\u{10CA5}\u{10C3E}ꕯ𖺪𖼨𐊊𐔎𖵣𝈪ⳐᏞᒪꓡ𖼖𑢲𐐛𐔦ⳑꮮ𐑃ʟ',
+  l: '।꣎၊꩝𑁇𑃀𑅁𑇅𑏔𑑋𑙁𑱁\u{5C0}𑗅↿∣⏽│┃𝄀\u{661}\u{6F1}𐌠\u{10CFA}𑷡𝍷𞅁\u{1E8C7}\u{1ED01}꠰ꟾꞁǀӏӀ\u{5D5}\u{5DF}\u{627}\u{7CA}ⵊⵏ𑷚ᛐ\u{10CA5}\u{10C3E}ꕯ𖺪𖼨𐊊𐔎𖵣𝈪ⳐᏞᒪꓡ𖼖𑢲𐐛𐔦ⳑꮮ𐑃ʟ︱',
   m: 'ΜϺⲘМᎷᗰᛖ\u{10C21}ꓟ𐊰𐌑',
   n: 'ոռΝⲚ𑪾ꓠ𐔓ⲛɴ',
   o: '०০੦૦୦௦౦൦๐໐၀០᪀᪐𑓐\u{665}\u{6F5}ᴏᴑꬽοσⲟϭоᲂჿօ\u{5E1}\u{647}\u{6BE}\u{6C1}\u{6D5}\u{840}\u{7CB}ഠဝ\u{10D07}𑄤ᩅ𐓪ᄋᆼ𑣈𑣗\u{1092C}𐐬\u{7C0}೦〇𑣠𑷠𞅀𞋰ΟⲞОᲿՕⵔዐଠ𐓂\u{10C17}𖫩ꓳ𑢵𐊒𐊫𐌏𐐄𐔖',
@@ -48,6 +48,7 @@ export default {
   lz: 'ʫ',
   mb: '🝫',
   oe: 'œŒɶ',
+  ol: '\u{1EE64}',
   oo: '∞ꝏꚙᅇᇮꝎꚘ',
   oy: 'ѹѸ',
   qe: '🜀',
