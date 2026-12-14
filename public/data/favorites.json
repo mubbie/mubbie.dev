@@ -21,9 +21,26 @@
       {"title":"The Game","by":"Neil Strauss","url":"https://www.goodreads.com/book/show/6056290","img":"/img/favorites/books-the-game.webp"},
       {"title":"The Truth","by":"Neil Strauss","url":"https://www.goodreads.com/search?q=The%20Truth%20Neil%20Strauss","img":"/img/favorites/books-the-truth.webp"},
       {"title":"No More Mr. Nice Guy","by":"Robert Glover","url":"https://www.goodreads.com/book/show/97642","img":"/img/favorites/books-no-more-mr-nice-guy.webp"},
-      {"title":"Real Talk: No Bullshit Advice for Young Men","by":"DSO","url":"https://www.goodreads.com/search?q=Real%20Talk%3A%20No%20Bullshit%20Advice%20for%20Young%20Men%20DSO"},
+      {"title":"Real Talk: No Bullsh*t Life Advice for Young Men","by":"D.S.O. (Ralph Brewer)","url":"https://a.co/d/0itMEV3R","img":"/img/favorites/books-real-talk-no-bullsh-t-life-advice-for-young-men.webp"},
       {"title":"Elon Musk","by":"Walter Isaacson","url":"https://www.goodreads.com/book/show/122765395","img":"/img/favorites/books-elon-musk.webp"},
-      {"title":"The Circle","by":"Dave Eggers","url":"https://www.goodreads.com/book/show/18302455","img":"/img/favorites/books-the-circle.webp"}
+      {"title":"The Circle","by":"Dave Eggers","url":"https://www.goodreads.com/book/show/18302455","img":"/img/favorites/books-the-circle.webp"},
+      {"title":"Code","by":"Charles Petzold","img":"/img/favorites/next-books-code.webp","url":"https://www.goodreads.com/book/show/1360513"},
+      {"title":"Attached","by":"Amir Levine and Rachel S. F. Heller","url":"https://www.goodreads.com/book/show/9547888","img":"/img/favorites/books-attached.webp"},
+      {"title":"The Hitchhiker’s Guide to the Galaxy","by":"Douglas Adams","img":"/img/favorites/next-books-the-hitchhikers-guide-to-the-galaxy.webp","url":"https://www.goodreads.com/book/show/11"},
+      {"title":"The Good Life","by":"Robert Waldinger and Marc Schulz","url":"https://www.goodreads.com/book/show/61272271","img":"/img/favorites/books-the-good-life.webp"},
+      {"title":"12 Rules for Life","by":"Jordan B. Peterson","url":"https://www.goodreads.com/book/show/30257963","img":"/img/favorites/books-12-rules-for-life.webp"},
+      {"title":"How Not to Be Wrong","by":"Jordan Ellenberg","url":"https://www.goodreads.com/book/show/18693884","img":"/img/favorites/books-how-not-to-be-wrong.webp"},
+      {"title":"Elon Musk: Tesla, SpaceX, and the Quest for a Fantastic Future","by":"Ashlee Vance","url":"https://www.goodreads.com/book/show/25541028","img":"/img/favorites/books-elon-musk-tesla-spacex-and-the-quest-for-a-fantastic-future.webp"},
+      {"title":"Sapiens","by":"Yuval Noah Harari","url":"https://www.goodreads.com/book/show/23692271","img":"/img/favorites/books-sapiens.webp"},
+      {"title":"So Good They Can’t Ignore You","by":"Cal Newport","url":"https://www.goodreads.com/book/show/13525945","img":"/img/favorites/books-so-good-they-cant-ignore-you.webp"},
+      {"title":"Everybody Lies","by":"Seth Stephens-Davidowitz","url":"https://www.goodreads.com/book/show/28512671","img":"/img/favorites/books-everybody-lies.webp"},
+      {"title":"How to Build a Car","by":"Adrian Newey","url":"https://www.goodreads.com/book/show/35657708","img":"/img/favorites/books-how-to-build-a-car.webp"},
+      {"title":"Stolen Focus","by":"Johann Hari","url":"https://www.goodreads.com/book/show/57933306","img":"/img/favorites/books-stolen-focus.webp"},
+      {"title":"Americanah","by":"Chimamanda Ngozi Adichie","url":"https://www.goodreads.com/book/show/15796700","img":"/img/favorites/books-americanah.webp"},
+      {"title":"Don’t Trust Your Gut","by":"Seth Stephens-Davidowitz","img":"/img/favorites/next-books-dont-trust-your-gut.webp","url":"https://www.goodreads.com/book/show/58490565"},
+      {"title":"How to Be a 3% Man","by":"Corey Wayne","url":"https://www.goodreads.com/book/show/1181646","img":"/img/favorites/books-how-to-be-a-3-man.webp"},
+      {"title":"My Life and Work","by":"Henry Ford","url":"https://www.goodreads.com/book/show/1122054","img":"/img/favorites/books-my-life-and-work.webp"},
+      {"title":"My Secret Garden","by":"Nancy Friday","url":"https://www.goodreads.com/book/show/2997","img":"/img/favorites/books-my-secret-garden.webp"}
     ]},
     { "key": "movies", "label": "Movies", "kind": "film", "items": [
       {"title":"Saving Private Ryan","by":"1998","wiki":"Saving Private Ryan","url":"https://letterboxd.com/film/saving-private-ryan/","img":"/img/favorites/movies-saving-private-ryan.webp"},
@@ -178,13 +195,17 @@
       {"title":"Deep Questions","by":"Cal Newport","url":"https://www.thedeeplife.com/listen/","img":"/img/favorites/podcasts-deep-questions.webp"},
       {"title":"The Ezra Klein Show","by":"Ezra Klein","url":"https://www.nytimes.com/column/ezra-klein-podcast","img":"/img/favorites/podcasts-the-ezra-klein-show.webp"},
       {"title":"Patrick Boyle","by":"on finance","url":"https://www.youtube.com/@PBoyle","img":"/img/favorites/podcasts-patrick-boyle.webp"},
-      {"title":"The Joe Rogan Experience","by":"Joe Rogan","url":"https://www.joerogan.com","img":"/img/favorites/podcasts-the-joe-rogan-experience.webp"}
+      {"title":"The Joe Rogan Experience","by":"Joe Rogan","url":"https://www.joerogan.com","img":"/img/favorites/podcasts-the-joe-rogan-experience.webp"},
+      {"title":"Hidden Brain","by":"Shankar Vedantam","url":"https://hiddenbrain.org","img":"/img/favorites/podcasts-hidden-brain.webp"},
+      {"title":"Solved with Mark Manson","by":"Mark Manson","url":"https://markmanson.net/podcast","img":"/img/favorites/podcasts-solved-with-mark-manson.webp"}
     ]},
     { "key": "videos", "label": "Talks and videos", "kind": "video", "items": [
       {"title":"The Last Lecture","by":"Randy Pausch","url":"https://www.youtube.com/watch?v=ji5_MqicxSo","img":"/img/favorites/videos-the-last-lecture.webp"},
       {"title":"A Last Lecture","by":"Thomas Cormen","url":"https://www.youtube.com/watch?v=7uQRrNdpMsU","img":"/img/favorites/videos-a-last-lecture.webp"},
       {"title":"How to Become the Best Engineer at Your Company","by":"ThePrimeTime","url":"https://www.youtube.com/watch?v=Qc_kEyLsXH0","img":"/img/favorites/videos-how-to-become-the-best-engineer-at-your-company.webp"},
-      {"title":"Deep Dive into LLMs like ChatGPT","by":"Andrej Karpathy","url":"https://www.youtube.com/watch?v=7xTGNNLPyMI","img":"/img/favorites/videos-deep-dive-into-llms-like-chatgpt.webp"}
+      {"title":"Deep Dive into LLMs like ChatGPT","by":"Andrej Karpathy","url":"https://www.youtube.com/watch?v=7xTGNNLPyMI","img":"/img/favorites/videos-deep-dive-into-llms-like-chatgpt.webp"},
+      {"title":"HackerTube","by":"the videos Hacker News keeps telling each other to watch","url":"https://hackertube.org/","img":"/img/favorites/videos-hackertube.webp"},
+      {"title":"My YouTube tier list, six years later","by":"Tristan Hume","url":"https://thume.ca/2026/11/01/youtube-tier-list-2026/","img":"/img/favorites/videos-my-youtube-tier-list-six-years-later.webp"}
     ]},
     { "key": "articles", "label": "Articles", "kind": "article", "items": [
       {"title":"Hunger Beats Tenure","by":"Felix Rieseberg","url":"https://felixrieseberg.com/hunger-beats-tenure-advice-for-junior-engineers/","img":"/img/favorites/articles-hunger-beats-tenure.webp"},
@@ -201,12 +222,14 @@
       {"title":"Cronometer","by":"food","url":"https://cronometer.com","img":"/img/favorites/apps-cronometer.webp"},
       {"title":"StrongLifts","by":"lifting","url":"https://stronglifts.com","img":"/img/favorites/apps-stronglifts.webp"},
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
+    ]},
+    { "key": "things", "label": "Things", "kind": "thing", "items": [
+      {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever received","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"}
     ]}
   ],
   "list": [
     { "key": "books", "label": "Books", "kind": "book", "items": [
       {"title":"Designing Data-Intensive Applications","by":"Martin Kleppmann","img":"/img/favorites/next-books-designing-data-intensive-applications.webp","url":"https://www.goodreads.com/book/show/23463279"},
-      {"title":"Code","by":"Charles Petzold","img":"/img/favorites/next-books-code.webp","url":"https://www.goodreads.com/book/show/1360513"},
       {"title":"System Design Interview","by":"Alex Xu","img":"/img/favorites/next-books-system-design-interview.webp","url":"https://www.goodreads.com/book/show/54109255"},
       {"title":"AI Engineering","by":"Chip Huyen","img":"/img/favorites/next-books-ai-engineering.webp","url":"https://www.goodreads.com/book/show/216848047"},
       {"title":"Build a Large Language Model (From Scratch)","by":"Sebastian Raschka","img":"/img/favorites/next-books-build-a-large-language-model-from-scratch.webp","url":"https://www.goodreads.com/search?q=Build%20a%20Large%20Language%20Model%20(From%20Scratch)%20Sebastian%20Raschka"},
@@ -238,7 +261,6 @@
       {"title":"Start with No","by":"Jim Camp","img":"/img/favorites/next-books-start-with-no.webp","url":"https://www.goodreads.com/book/show/689417"},
       {"title":"Humble Inquiry","by":"Edgar Schein","img":"/img/favorites/next-books-humble-inquiry.webp","url":"https://www.goodreads.com/book/show/17381706"},
       {"title":"How Not to Be Stupid","by":"Adam Robinson","url":"https://www.goodreads.com/search?q=How%20Not%20to%20Be%20Stupid%20Adam%20Robinson"},
-      {"title":"Don’t Trust Your Gut","by":"Seth Stephens-Davidowitz","img":"/img/favorites/next-books-dont-trust-your-gut.webp","url":"https://www.goodreads.com/book/show/58490565"},
       {"title":"Black and White Thinking","by":"Kevin Dutton","img":"/img/favorites/next-books-black-and-white-thinking.webp","url":"https://www.goodreads.com/book/show/53359432"},
       {"title":"The Righteous Mind","by":"Jonathan Haidt","img":"/img/favorites/next-books-the-righteous-mind.webp","url":"https://www.goodreads.com/book/show/11324722"},
       {"title":"21 Lessons for the 21st Century","by":"Yuval Noah Harari","img":"/img/favorites/next-books-21-lessons-for-the-21st-century.webp","url":"https://www.goodreads.com/book/show/38820046"},
@@ -261,11 +283,14 @@
       {"title":"City of Death","by":"Ephraim Mattos","img":"/img/favorites/next-books-city-of-death.webp","url":"https://www.goodreads.com/book/show/38508993"},
       {"title":"1984","by":"George Orwell","img":"/img/favorites/next-books-1984.webp","url":"https://www.goodreads.com/book/show/61439040"},
       {"title":"Brave New World","by":"Aldous Huxley","img":"/img/favorites/next-books-brave-new-world.webp","url":"https://www.goodreads.com/book/show/5129"},
-      {"title":"The Hitchhiker’s Guide to the Galaxy","by":"Douglas Adams","img":"/img/favorites/next-books-the-hitchhikers-guide-to-the-galaxy.webp","url":"https://www.goodreads.com/book/show/11"},
       {"title":"The Color Purple","by":"Alice Walker","img":"/img/favorites/next-books-the-color-purple.webp","url":"https://www.goodreads.com/book/show/52892857"},
       {"title":"The Reluctant Fundamentalist","by":"Mohsin Hamid","img":"/img/favorites/next-books-the-reluctant-fundamentalist.webp","url":"https://www.goodreads.com/book/show/40961543"},
       {"title":"The Lion Women of Tehran","by":"Marjan Kamali","img":"/img/favorites/next-books-the-lion-women-of-tehran.webp","url":"https://www.goodreads.com/book/show/199798217"},
-      {"title":"1,000 Books to Read Before You Die","by":"James Mustich","img":"/img/favorites/next-books-1-000-books-to-read-before-you-die.webp","url":"https://www.goodreads.com/book/show/37588678"}
+      {"title":"1,000 Books to Read Before You Die","by":"James Mustich","img":"/img/favorites/next-books-1-000-books-to-read-before-you-die.webp","url":"https://www.goodreads.com/book/show/37588678"},
+      {"title":"The Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25587","img":"/img/favorites/next-books-the-second-world-war.webp"},
+      {"title":"Memoirs of the Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25589"},
+      {"title":"Mindset","by":"Carol S. Dweck","url":"https://www.goodreads.com/book/show/40745","img":"/img/favorites/next-books-mindset.webp"},
+      {"title":"Atomic Habits","by":"James Clear","url":"https://www.goodreads.com/book/show/40121378","img":"/img/favorites/next-books-atomic-habits.webp"}
     ]},
     { "key": "movies", "label": "Movies", "kind": "film", "items": [
       {"title":"Gladiator","by":"2000","wiki":"Gladiator (2000 film)","url":"https://letterboxd.com/film/gladiator-2000/","img":"/img/favorites/next-movies-gladiator.webp"},

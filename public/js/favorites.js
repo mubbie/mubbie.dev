@@ -5,7 +5,7 @@ import { q, esc, safeUrl, ICONS, externalLinks } from './util.js';
 
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
-  album: 'square', song: 'square', podcast: 'square', app: 'icon',
+  album: 'square', song: 'square', podcast: 'square', thing: 'square', app: 'icon',
   video: 'wide', article: 'wide',
 };
 // Long shelves show two rows until you ask for the rest (on wide screens; phones scroll).

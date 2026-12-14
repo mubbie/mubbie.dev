@@ -9,7 +9,7 @@ import { format } from '../scripts/favorites.mjs';
 const PUBLIC = new URL('../public/', import.meta.url);
 const text = readFileSync(new URL('data/favorites.json', PUBLIC), 'utf8');
 const data = JSON.parse(text);
-const KINDS = ['book', 'film', 'tv', 'doc', 'game', 'album', 'song', 'podcast', 'app', 'video', 'article'];
+const KINDS = ['book', 'film', 'tv', 'doc', 'game', 'album', 'song', 'podcast', 'thing', 'app', 'video', 'article'];
 const shelves = [...data.favorites, ...data.list];
 const items = shelves.flatMap((s) => s.items);
 

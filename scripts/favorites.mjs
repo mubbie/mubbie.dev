@@ -37,7 +37,7 @@ const UA = 'favorites-cover-fetcher/1.0';
 // and wide thumbnails for videos and articles. Sizes are 2x the largest display size.
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
-  album: 'square', song: 'square', podcast: 'square', app: 'icon',
+  album: 'square', song: 'square', podcast: 'square', thing: 'square', app: 'icon',
   video: 'wide', article: 'wide',
 };
 const SIZE = { tall: [320, 480], square: [340, 340], icon: [184, 184], wide: [520, 292] };

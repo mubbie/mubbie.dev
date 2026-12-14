@@ -1670,8 +1670,10 @@ test.describe('favorites', () => {
 
   test('long shelves fold on wide screens and open with a button; phones swipe', async ({ page }, testInfo) => {
     await page.goto('/favorites');
+    const data = await (await page.request.get('/data/favorites.json')).json();
+    const total = data.list.find((s) => s.key === 'books').items.length;
     const books = page.locator('#next-books');
-    await expect(books.locator('.cover')).toHaveCount(61);
+    await expect(books.locator('.cover')).toHaveCount(total);
     if (isMobile(testInfo)) {
       await expect(books.locator('.showall')).toBeHidden();
       const scrolls = await books.locator('.row').evaluate((r) => r.scrollWidth > r.clientWidth);
@@ -1680,7 +1682,7 @@ test.describe('favorites', () => {
     }
     await expect(books.locator('.cover:visible')).toHaveCount(10);
     await books.locator('.showall').click();
-    await expect(books.locator('.cover:visible')).toHaveCount(61);
+    await expect(books.locator('.cover:visible')).toHaveCount(total);
     await expect(books.locator('.showall')).toHaveAttribute('aria-expanded', 'true');
     await books.locator('.showall').click();
     await expect(books.locator('.cover:visible')).toHaveCount(10);
