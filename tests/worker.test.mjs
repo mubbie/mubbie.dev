@@ -5,6 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { timingSafeEqual } from 'node:crypto';
 import { register } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 // Workers-only extension of Web Crypto; polyfill for Node
 crypto.subtle.timingSafeEqual ??= (a, b) => timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -1172,4 +1173,17 @@ test('guestbook: spam phrases and links are found through lookalikes, accents an
     return JSON.parse([...env.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:r:'))[1].value);
   })();
   assert.equal(note.rejectedFor, 'spam: crypto');
+});
+
+test('local dev: with .dev.vars.example as .dev.vars, the review page asks for the admin token', async () => {
+  // wrangler dev merges .dev.vars over the vars in wrangler.jsonc
+  const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const devVars = Object.fromEntries(readFileSync(new URL('../.dev.vars.example', import.meta.url), 'utf8')
+    .split('\n').filter((line) => /^\w+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+  const local = { ...config.vars, ...devVars, POSTS_CACHE: makeKV(), ASSETS };
+  assert.equal((await call('/admin/guestbook', local)).res.status, 200);
+  const queue = await call('/api/guestbook/admin', local, { Authorization: `Bearer ${devVars.ADMIN_TOKEN}` });
+  assert.equal(queue.res.status, 200);
+  // deployed, with no .dev.vars, Access is still required
+  assert.equal((await call('/admin/guestbook', { ...config.vars, POSTS_CACHE: makeKV(), ASSETS })).res.status, 401);
 });

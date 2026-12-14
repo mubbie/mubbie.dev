@@ -103,7 +103,9 @@ Setup (everything is optional and fails closed):
    (vars). An `ADMIN_TOKEN` secret works too, but Access sits in front, so it isn't needed.
 3. **Email alerts:** on. Alerts go from `NOTIFY_FROM` to `NOTIFY_TO` (vars in `wrangler.jsonc`) through the `send_email` binding. Email Routing must stay on for mubbie.dev, with the destination verified.
 
-Locally, `.dev.vars.example` has Cloudflare's Turnstile test keys, which always pass.
+Locally, `.dev.vars.example` has Cloudflare's Turnstile test keys, which always pass. It
+also blanks `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`, so `/admin/guestbook` asks for
+`ADMIN_TOKEN` instead of a Cloudflare Access sign-in that can't happen locally.
 
 ## Security headers
 
