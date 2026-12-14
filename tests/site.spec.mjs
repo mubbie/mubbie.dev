@@ -1693,6 +1693,107 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
+// ─── Favorite things (/favorites) ───
+
+test.describe('favorites', () => {
+  test('every shelf renders from the data, and every cover links out', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await page.goto('/favorites');
+    const data = await (await page.request.get('/data/favorites.json')).json();
+    const shelves = [...data.favorites, ...data.list];
+    await expect(page.locator('.shelf')).toHaveCount(shelves.length);
+    await expect(page.locator('.cover')).toHaveCount(shelves.reduce((n, s) => n + s.items.length, 0));
+    await expect(page.locator('.jump a')).toHaveCount(data.favorites.length + 1);
+    await expect(page.locator('#list h2')).toHaveText('On my list');
+    // Each cover is a link to the thing, opening in a new tab, with art or a title card
+    const bad = await page.evaluate(() => [...document.querySelectorAll('.cover')].filter((c) =>
+      !c.matches('a[href^="https://"][target="_blank"][rel~="noopener"]') || !c.querySelector('.art img, .art.none')).length);
+    expect(bad).toBe(0);
+    // Handwritten notes come through
+    await expect(page.locator('#tv .note').first()).toHaveText('the best show I’ve ever seen');
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
+    // Nothing the security policy has to block: the theme script's hash is in public/_headers
+    await page.locator('.favfoot').scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('long shelves fold on wide screens and open with a button; phones swipe', async ({ page }, testInfo) => {
+    await page.goto('/favorites');
+    const data = await (await page.request.get('/data/favorites.json')).json();
+    const total = data.list.find((s) => s.key === 'books').items.length;
+    const books = page.locator('#next-books');
+    await expect(books.locator('.cover')).toHaveCount(total);
+    if (isMobile(testInfo)) {
+      await expect(books.locator('.showall')).toBeHidden();
+      const scrolls = await books.locator('.row').evaluate((r) => r.scrollWidth > r.clientWidth);
+      expect(scrolls).toBe(true);
+      return;
+    }
+    await expect(books.locator('.cover:visible')).toHaveCount(10);
+    await books.locator('.showall').click();
+    await expect(books.locator('.cover:visible')).toHaveCount(total);
+    await expect(books.locator('.showall')).toHaveAttribute('aria-expanded', 'true');
+    await books.locator('.showall').click();
+    await expect(books.locator('.cover:visible')).toHaveCount(10);
+    // A 13-game shelf isn't worth folding
+    await expect(page.locator('#games .showall')).toHaveCount(0);
+  });
+
+  test('covers load, and a missing cover shows the title instead', async ({ page }) => {
+    await page.goto('/favorites');
+    const first = page.locator('#books .art img').first();
+    await expect.poll(() => first.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('#articles .art.none').first()).toHaveText('Mechanical Habits');
+  });
+
+  test('a deep link lands on its shelf, and the data failing leaves a note', async ({ page }) => {
+    await page.goto('/favorites#games');
+    await expect.poll(() => page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
+    await page.route('**/data/favorites.json', (r) => r.fulfill({ status: 503, body: 'down' }));
+    await page.reload();
+    await expect(page.locator('.oops')).toBeVisible();
+  });
+
+  test('theme button and clock work here too', async ({ page }) => {
+    await page.goto('/favorites');
+    await expect(page.locator('header .clock time')).toHaveText(/^\d\d:\d\d$/);
+    const before = await page.evaluate(() => document.documentElement.dataset.theme);
+    await page.locator('header .mode').click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
+  });
+
+  test('no horizontal scrolling at any width', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    await page.goto('/favorites');
+    await expect(page.locator('.cover').first()).toBeVisible();
+    for (const width of [320, 390, 710, 711, 900, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('the dock links here with a fan of covers', async ({ page }) => {
+    await load(page);
+    const link = page.locator('#tools .shelfLink');
+    await expect(link).toHaveAttribute('href', '/favorites');
+    await expect(link).toHaveText('More of my favorite things');
+    await link.scrollIntoViewIfNeeded();
+    await expect.poll(() => link.locator('img').evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await link.click();
+    await expect(page).toHaveURL(/\/favorites$/);
+    await expect(page.locator('h1')).toHaveText('Favorite things');
+  });
+});
+
 // ─── Security headers ───
 
 test('security headers: the page, terminal, guestbook and poster run without a single policy violation', async ({ page }) => {

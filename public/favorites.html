@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Favorite things · Mubbie Idoko</title>
+  <meta name="description" content="The books, films, shows, games, music, talks and apps I keep coming back to, and what’s next on my list.">
+  <meta property="og:title" content="Mubbie’s favorite things">
+  <meta property="og:description" content="The books, films, shows, games, music, talks and apps I keep coming back to, and what’s next on my list.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/favorites">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/favorites">
+  <link rel="preload" href="/fonts/dm-sans-400-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/data/favorites.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/favorites.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="favs">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header>
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap">
+<h1>Favorite <em>things</em></h1>
+<p class="lede">What I keep coming back to, and what’s next.</p>
+<nav class="jump" aria-label="Shelves"></nav>
+<div id="shelves" aria-busy="true"></div>
+<footer class="favfoot"><a href="/">Back to mubbie.dev</a><a href="#main">Back to top</a></footer>
+</main>
+<script type="module" src="/js/favorites.js"></script>
+</body>
+</html>

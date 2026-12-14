@@ -1,0 +1,309 @@
+/* /favorites: cover shelves. Loads after styles.css, which brings the fonts, colors and header. */
+
+/* The page gutter styles.css gives .wrap: 5% of the body (1/18 of the 90% column), then 20px, then 16px */
+.favs main {
+  --gutter: calc(100% / 18);
+}
+@media (max-width: 710px) {
+  .favs main {
+    --gutter: 20px;
+  }
+}
+@media (max-width: 365px) {
+  .favs main {
+    --gutter: 16px;
+  }
+}
+
+.favs main {
+  padding-bottom: 72px;
+}
+.favs h1 {
+  font: 500 clamp(48px, 9vw, 84px) / 1 var(--news);
+  letter-spacing: -0.035em;
+  margin: 24px 0 14px;
+}
+.favs h1 em,
+.listhead em {
+  color: var(--accent);
+}
+.lede {
+  color: var(--muted);
+  font-size: 18px;
+  max-width: 34em;
+  margin-bottom: 18px;
+  text-wrap: pretty;
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin-bottom: 20px;
+}
+.jump a {
+  font: 500 14px var(--mono);
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* One shelf per kind of thing */
+.shelf {
+  padding: 26px 0 8px;
+  border-top: 1px solid var(--line);
+}
+.shelf h2 {
+  font: 500 30px/1.1 var(--news);
+  letter-spacing: -0.02em;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.shelf h2 .count {
+  font: 500 13px var(--mono);
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.row {
+  display: flex;
+  gap: 22px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* Bleed to the screen edge, by exactly the page gutter */
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 6px var(--gutter) 18px;
+  scroll-padding: 0 var(--gutter);
+}
+.row::-webkit-scrollbar {
+  display: none;
+}
+
+/* A cover: the art, then title, who made it, and a handwritten note */
+.cover {
+  flex: none;
+  width: 150px;
+  scroll-snap-align: start;
+  display: block;
+  color: inherit;
+}
+.square .cover {
+  width: 168px;
+}
+.icon .cover {
+  width: 92px;
+  text-align: center;
+}
+.wide .cover {
+  width: 296px;
+}
+.art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 10px 22px -14px rgb(0 0 0 / 0.55);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] .art {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 24px -12px rgb(0 0 0 / 0.9);
+}
+.square .art {
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.icon .art {
+  aspect-ratio: 1;
+  border-radius: 22%;
+}
+.wide .art {
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+}
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* No cover yet: the title, set like a book jacket */
+.art.none {
+  padding: 14px;
+  text-align: center;
+  font: 500 19px/1.15 var(--news);
+  color: var(--ink);
+  text-wrap: balance;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, #dcefe2, var(--surface) 70%);
+}
+[data-theme="dark"] .art.none {
+  background: linear-gradient(160deg, #10331f, var(--surface) 70%);
+}
+.wide .art.none {
+  font-size: 22px;
+  padding: 18px 24px;
+}
+.cover:hover,
+.cover:hover .t {
+  color: inherit;
+}
+a.cover:hover .art,
+a.cover:focus-visible .art {
+  transform: translateY(-4px) rotate(-1.2deg);
+}
+a.cover:nth-child(even):hover .art,
+a.cover:nth-child(even):focus-visible .art {
+  transform: translateY(-4px) rotate(1.2deg);
+}
+.cover:focus-visible {
+  outline: none;
+}
+.cover:focus-visible .art {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
+}
+.cover .t {
+  display: block;
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+a.cover:hover .t {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cover .by {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.cover .note {
+  display: block;
+  font: 500 19px/1 Caveat, cursive;
+  color: var(--accent);
+  margin-top: 5px;
+  transform: rotate(-2deg);
+  transform-origin: left;
+}
+.icon .cover .note {
+  transform-origin: center;
+}
+
+.listhead {
+  margin: 64px 0 4px;
+}
+.listhead h2 {
+  font: 500 clamp(40px, 6vw, 56px) / 1 var(--news);
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+.listhead p {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.showall {
+  font: 500 14px var(--mono);
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  min-height: 44px;
+  margin-top: -6px;
+  display: none;
+}
+.oops {
+  color: var(--muted);
+  padding: 24px 0;
+}
+.favfoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+  padding-top: 8px;
+  font-size: 15px;
+}
+.favfoot a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Wide screens: shelves wrap into rows, and long ones fold after two rows of five */
+@media (min-width: 900px) {
+  .row {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 28px;
+    margin: 0;
+    padding: 6px 0 18px;
+  }
+  .folded .cover:nth-child(n + 11) {
+    display: none;
+  }
+  .showall {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (max-width: 710px) {
+  .cover {
+    width: 118px;
+  }
+  .square .cover {
+    width: 132px;
+  }
+  .icon .cover {
+    width: 76px;
+  }
+  .wide .cover {
+    width: 216px;
+  }
+  .row {
+    gap: 16px;
+  }
+  .shelf h2 {
+    font-size: 26px;
+  }
+  .art.none {
+    font-size: 16px;
+    padding: 10px;
+  }
+  .cover .t {
+    font-size: 14px;
+  }
+  .cover .note {
+    font-size: 18px;
+  }
+  .lede {
+    font-size: 17px;
+  }
+  /* The shelf links: one row you can swipe, not four lines before the first cover */
+  .jump {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gutter)) 12px;
+    padding: 0 var(--gutter);
+    white-space: nowrap;
+  }
+  .jump::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art {
+    transition: none;
+  }
+}
