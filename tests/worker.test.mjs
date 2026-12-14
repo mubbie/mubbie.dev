@@ -1187,3 +1187,19 @@ test('local dev: with .dev.vars.example as .dev.vars, the review page asks for t
   // deployed, with no .dev.vars, Access is still required
   assert.equal((await call('/admin/guestbook', { ...config.vars, POSTS_CACHE: makeKV(), ASSETS })).res.status, 401);
 });
+
+test('guestbook: capital I lookalikes read as i, and l and I count as one letter in spam phrases', async () => {
+  const { spamPhrase, ruleViolation } = await import('../workers/guestbook.js');
+  // Cyrillic І, Greek Ι, Coptic Ⲓ, Lisu ꓲ, Latin Ɪ and Ɩ, Warang Citi 𑢣, Cyrillic palochka ӏ, plain l
+  for (const text of ['buy VІAGRA', 'best CASΙNO', 'BΙTCOIN', 'CІALIS', 'BACKLΙNK', 'SEO SERVΙCE', 'VⲒAGRA', 'VꓲAGRA',
+    'VꞮAGRA', 'VƖAGRA', 'V𑢣AGRA', 'VӏAGRA', 'vlagra', 'CIAIIS']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+  for (const text of ['visit SPAM.ІO', 'SPAM.ІNFO', 'SPAM.BІZ', 'SPAM.ӀO', 'spam.ꓲo']) {
+    assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
+  }
+  for (const text of ['Lo and behold.Lo', 'Їжак і Ліс', 'Ιούλιος', 'Ilya Ilyich', 'All is well', 'flagrant']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
+    assert.equal(ruleViolation('Ada', text), null, text);
+  }
+});

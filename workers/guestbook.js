@@ -202,10 +202,14 @@ const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 
 // Text as the Latin letters it passes for, in lowercase: compatibility forms unfolded
 // (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped ("сrурtо" → crypto).
-// Anything else is kept as it is.
-function latin(s) {
+// Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew
+// vav) read as i, since l and capital I draw the same in many fonts; a plain l stays l.
+function latin(s, lAsI = false) {
   let out = '';
-  for (const c of s.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) out += LATIN.get(c) ?? c;
+  for (const c of s.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) {
+    const letters = LATIN.get(c);
+    out += letters === 'l' && lAsI ? 'i' : letters ?? c;
+  }
   return out.toLowerCase();
 }
 
@@ -248,20 +252,27 @@ export function ruleViolation(name, message) {
   // Latin letters ("spаm.сom" with Cyrillic а, с, о). Words with no Latin letter are left
   // alone, so Russian "Привет.Со" isn't read as a link to "bet.co".
   const both = `${name}\n${message}`.normalize('NFKC');
-  const folded = both.replace(/\S+/g, (word) => (/\p{Script=Latin}/u.test(word) ? latin(word) : word));
+  const fold = (lAsI) => both.replace(/\S+/g, (word) => (/\p{Script=Latin}/u.test(word) ? latin(word, lAsI) : word));
+  const folded = fold(false);
   const found = (pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
   if (found(/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/)) return 'emails-not-allowed';
-  if (found(/https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i)) return 'links-not-allowed';
+  const link = /https?:\/\/|www\.|(?<![\w-])[\w-]+\.(com|net|org|io|dev|xyz|ru|cn|info|biz|co|me|ly)\b/i;
+  // and once more with l lookalikes as i, for "spam.ӀO" (palochka)
+  if (found(link) || (folded !== both && link.test(fold(true)))) return 'links-not-allowed';
   if (found(/(\+?\d[\d\s().-]{8,}\d)/)) return 'phone-numbers-not-allowed';
   return null;
 }
 
 // The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"
-// (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. Exported for tests.
+// (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. l and I draw alike in
+// many fonts, so both sides read every l as i: "vlagra" and "VӀAGRA" (palochka) count too.
+// No word in /usr/share/dict/words gains a phrase that way. Exported for tests.
+const iForL = (s) => s.replaceAll('l', 'i');
+const SPAM_PHRASES_I = SPAM_PHRASES.map(iForL);
 export function spamPhrase(name, message) {
-  const text = latin(`${name} ${message}`);
-  return SPAM_PHRASES.find((p) => text.includes(p));
+  const text = iForL(latin(`${name} ${message}`));
+  return SPAM_PHRASES[SPAM_PHRASES_I.findIndex((p) => text.includes(p))];
 }
 
 async function verifyTurnstile(token, request, env) {

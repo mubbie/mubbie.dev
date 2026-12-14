@@ -27,6 +27,7 @@ const add = (key, source) => {
   if (!groups.get(key).includes(source)) groups.get(key).push(source);
 };
 const smallCapitals = new Map();
+const sourceNames = new Map();
 for (const line of text.split('\n')) {
   // 0441 ;	0063 ;	MA	# ( с → c ) CYRILLIC SMALL LETTER ES → LATIN SMALL LETTER C	#
   const m = /^([0-9A-F]+) ;\t([0-9A-F ]+) ;\tMA\t#\*? \( .+ → .+ \) (.+?) → (.+?)\t#/.exec(line);
@@ -45,8 +46,18 @@ for (const line of text.split('\n')) {
   const letters = targets.map((t, i) => asLatin(t, names.length === targets.length ? names[i] : null));
   if (letters.some((l) => l === null)) continue;
   add(letters.join(''), source);
+  sourceNames.set(source, m[3]);
 }
 for (const [char, letter] of smallCapitals) if (char.normalize('NFKD') === char) add(letter, char);
+
+// confusables.txt folds capital I and l together, to l. A capital I lookalike belongs under
+// i, or "VІAGRA" and "SPAM.ІO" (Cyrillic І) read as vlagra and spam.lo: it is named as an I
+// or an iota (Cyrillic І, Greek Ι, Lisu ꓲ), or its lowercase passes for i (Coptic Ⲓ → ⲓ)
+const isCapitalI = (c) => /[ -](?:I|IOTA)$/.test(sourceNames.get(c) ?? '')
+  || (c.toLowerCase() !== c && groups.get('i').includes(c.toLowerCase()));
+const ls = groups.get('l');
+groups.set('l', ls.filter((c) => !isCapitalI(c)));
+for (const c of ls) if (isCapitalI(c)) add('i', c);
 
 // Right-to-left letters, marks and invisible characters are written as escapes, so the
 // file reads correctly in an editor
