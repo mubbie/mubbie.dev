@@ -83,6 +83,16 @@ safely('hangout', initHangout);
 safely('sky', initSky);
 safely('drawer', initDrawer);
 document.addEventListener('keydown', onKey);
+
+// A click shouldn't leave a focus ring behind: Chrome shows one on the clicked button as soon
+// as any key is pressed, even Shift for a screenshot. Real keyboard use brings it back.
+const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Fn']);
+document.addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' || (!MODIFIERS.has(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+    delete document.documentElement.dataset.pointer;
+  }
+}, true);
 document.getElementById('copyright-year')?.replaceChildren(String(new Date().getFullYear()));
 
 // One clock for everything that rotates on its own
