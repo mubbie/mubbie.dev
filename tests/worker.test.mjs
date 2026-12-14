@@ -915,3 +915,40 @@ test('guestbook: browsers always recheck the public list; only the data center k
     delete globalThis.caches;
   }
 });
+
+test('guestbook: visitor addresses parse every IPv6 spelling; IPv4-mapped counts as IPv4, anything odd as itself', async () => {
+  const { visitorAddress } = await import('../workers/guestbook.js');
+  const cases = [
+    ['203.0.113.7', '203.0.113.7'],
+    // IPv4-mapped, in every spelling, counts as the IPv4 address
+    ['::ffff:198.51.100.4', '198.51.100.4'],
+    ['::FFFF:198.51.100.4', '198.51.100.4'],
+    ['::ffff:c633:6404', '198.51.100.4'],
+    ['0:0:0:0:0:ffff:192.0.2.5', '192.0.2.5'],
+    ['0000:0000:0000:0000:0000:ffff:c000:0205', '192.0.2.5'],
+    ['::ffff:198.51.100.4%eth0', '198.51.100.4'],
+    // not IPv4-mapped, so a /64 like any other IPv6 address
+    ['::ffff:1:198.51.100.4', '0:0:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['::', '0:0:0:0::/64'],
+    ['64:ff9b::198.51.100.4', '64:ff9b:0:0::/64'],
+    ['2001:db8:aa:1::1', '2001:db8:aa:1::/64'],
+    ['2001:0DB8:00AA:0001:1:2:3:4', '2001:db8:aa:1::/64'],
+    ['2001:db8:aa:1:ffff::2', '2001:db8:aa:1::/64'],
+    ['2001:db8::1.2.3.4', '2001:db8:0:0::/64'], // a dotted quad is two groups, not one
+    ['1:2:3:4:5:6:1.2.3.4', '1:2:3:4::/64'],
+    ['fe80::1%en0', 'fe80:0:0:0::/64'],
+    // malformed: counted by the exact string, never folded into someone else's bucket
+    ['1:2:3:4:5:6:7:8:9', '1:2:3:4:5:6:7:8:9'],
+    ['1::2::3', '1::2::3'],
+    ['2001:db8:zz::1', '2001:db8:zz::1'],
+    ['12345::1', '12345::1'],
+    [':1:2:3:4:5:6:7', ':1:2:3:4:5:6:7'],
+    ['1:2:3:4:5:6:7', '1:2:3:4:5:6:7'],
+    ['::ffff:300.1.1.1', '::ffff:300.1.1.1'],
+    ['1:2:3:4:5:6:7:1.2.3.4', '1:2:3:4:5:6:7:1.2.3.4'],
+    ['1:2:3:4:5:6:7:8::', '1:2:3:4:5:6:7:8::'],
+    ['unknown', 'unknown'],
+  ];
+  for (const [ip, expected] of cases) assert.equal(visitorAddress(ip), expected, ip);
+});

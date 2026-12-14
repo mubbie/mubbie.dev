@@ -72,17 +72,40 @@ async function sha256(input) {
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// An IPv6 address as its eight 16-bit groups, or null if it isn't one. Takes every
+// spelling: "::" shorthand, leading zeros, upper case, a zone (%eth0), a dotted quad at
+// the end (two groups).
+function ipv6Groups(ip) {
+  let s = ip.toLowerCase().replace(/%.*$/, '');
+  const quad = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  if (quad) {
+    const [a, b, c, d] = quad.slice(2).map(Number);
+    if ([a, b, c, d].some((n) => n > 255)) return null;
+    s = `${quad[1]}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = s.split('::');
+  if (halves.length > 2) return null;
+  const [left, right = null] = halves.map((h) => (h ? h.split(':') : []));
+  if (![...left, ...(right ?? [])].every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  let groups = left;
+  if (right) {
+    const missing = 8 - left.length - right.length;
+    if (missing < 1) return null;
+    groups = [...left, ...Array(missing).fill('0'), ...right];
+  }
+  return groups.length === 8 ? groups.map((g) => parseInt(g, 16)) : null;
+}
+
 // The address a visitor is counted (and blocked) by. An IPv6 user normally holds a whole
-// /64 and can pick any address in it, so IPv6 counts by /64; IPv4 by the full address.
+// /64 and can pick any address in it, so IPv6 counts by /64; IPv4, and IPv4-mapped IPv6
+// (::ffff:a.b.c.d in any spelling), by the full IPv4 address. Anything that doesn't parse
+// counts as itself, so it can't land in someone else's bucket.
 export function visitorAddress(ip) {
   if (!ip.includes(':')) return ip;
-  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
-  if (v4 && /^::ffff:/i.test(ip)) return v4[1]; // IPv4-mapped
-  const [head, tail] = ip.toLowerCase().split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
-  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+  const g = ipv6Groups(ip);
+  if (!g) return ip;
+  if (g.slice(0, 5).every((n) => n === 0) && g[5] === 0xffff) return [g[6] >> 8, g[6] & 255, g[7] >> 8, g[7] & 255].join('.');
+  return `${g.slice(0, 4).map((n) => n.toString(16)).join(':')}::/64`;
 }
 
 // [current hash, hash under the old full-address scheme]. Blocks made before IPv6 was
