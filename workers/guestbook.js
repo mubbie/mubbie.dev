@@ -166,14 +166,18 @@ const isBlank = (s) => !/[^\p{White_Space}\p{M}\u2800]/u.test(s);
 // Characters, as people count them: an emoji is one, not two
 const charCount = (s) => [...s].length;
 
-// Lookalike letters people use to pass as someone else: Cyrillic, Greek and other
-// letters that draw like Latin ones, plus digits and symbols that stand in for letters.
+// Lookalike letters people use to pass as someone else: Cyrillic, Greek, Cherokee, small
+// capitals and other letters that draw like Latin ones (capitals too, since folding to
+// lowercase comes after), plus digits and symbols that stand in for letters.
 const CONFUSABLES = {
   а: 'a', А: 'a', α: 'a', в: 'b', В: 'b', Ь: 'b', ь: 'b', Б: 'b', β: 'b', ß: 'b', Ꮟ: 'b', с: 'c', С: 'c', ϲ: 'c',
   е: 'e', Е: 'e', ε: 'e', ё: 'e', Ε: 'e', і: 'i', І: 'i', ї: 'i', ı: 'i', ι: 'i', Ι: 'i', ӏ: 'i', Ӏ: 'i', ɪ: 'i', ꞁ: 'i',
   к: 'k', К: 'k', κ: 'k', Κ: 'k', м: 'm', М: 'm', Μ: 'm', ʍ: 'm', ṃ: 'm', о: 'o', О: 'o', ο: 'o', Ο: 'o', σ: 'o',
   р: 'p', Р: 'p', ρ: 'p', Ρ: 'p', υ: 'u', μ: 'u', ս: 'u', ц: 'u', ᴜ: 'u', ʊ: 'u', д: 'd', ԁ: 'd', Ꭰ: 'd', ɗ: 'd',
   г: 'r', ʀ: 'r', ꭇ: 'r', ѕ: 's', Ѕ: 's', х: 'x', Х: 'x', у: 'y', У: 'y',
+  Α: 'a', Β: 'b', Ζ: 'z', Η: 'h', Ν: 'n', Τ: 't', Υ: 'y', Χ: 'x', Н: 'h', Т: 't', Ј: 'j', ј: 'j', Ү: 'y', ү: 'y',
+  ᴀ: 'a', ʙ: 'b', ᴅ: 'd', ᴇ: 'e', ᴋ: 'k', ᴍ: 'm', ᴏ: 'o',
+  Ꭺ: 'a', ꭺ: 'a', Ᏼ: 'b', ᏼ: 'b', Ꭼ: 'e', ꭼ: 'e', Ꮇ: 'm', ꮇ: 'm', Ꮶ: 'k', ꮶ: 'k', Ꭵ: 'i', ꭵ: 'i',
   0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's',
 };
 const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'];

@@ -952,3 +952,19 @@ test('guestbook: visitor addresses parse every IPv6 spelling; IPv4-mapped counts
   ];
   for (const [ip, expected] of cases) assert.equal(visitorAddress(ip), expected, ip);
 });
+
+test('guestbook: owner lookalikes in Greek and Cyrillic capitals and small capitals are flagged', async () => {
+  const { looksLikeOwner } = await import('../workers/guestbook.js');
+  const lookalikes = [
+    'MUΒΒIE', // Greek capital beta
+    'ΜUΒΒΙΕ', // Greek capitals M, B, I, E
+    'MUBΑRAK', // Greek capital alpha
+    'MUBАRАK', // Cyrillic capital A
+    'ΜUВВІЕ', // Cyrillic capital VE (B), I, IE
+    'IDОKО', // Cyrillic capital O
+    'ᴍᴜʙʙɪᴇ', // Latin small capitals
+    'ᎷUᏴᏴIᎬ', // Cherokee
+  ];
+  for (const name of lookalikes) assert.ok(looksLikeOwner(name), name);
+  for (const name of ['ΥΑΝΝΗΣ', 'НАТАША', 'Ada']) assert.ok(!looksLikeOwner(name), name);
+});
