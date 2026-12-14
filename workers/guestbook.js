@@ -486,8 +486,12 @@ export async function handleAdminPage(request, env) {
   if (accessOn && !(await isAdmin(request, env))) return text('Not authorized. Sign in through Cloudflare Access.', 401);
 
   const res = await env.ASSETS.fetch(new Request(new URL('/admin/guestbook', request.url), { method: request.method, headers: request.headers }));
-  // Replace (not add to) the asset's caching: an admin page must never be cached anywhere
+  // Replace (not add to) the asset's caching: an admin page must never be cached anywhere.
+  // Its buttons publish and block, so no other site may frame it, whatever the asset carries.
   const headers = new Headers(res.headers);
   headers.set('Cache-Control', 'no-store');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('X-Content-Type-Options', 'nosniff');
+  if (!headers.has('Content-Security-Policy')) headers.set('Content-Security-Policy', "frame-ancestors 'none'");
   return new Response(res.body, { status: res.status, headers });
 }

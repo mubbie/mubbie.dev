@@ -820,3 +820,19 @@ test('xkcd: only the fields the terminal shows, an image from xkcd itself, cache
     console.error = origError;
   }
 });
+
+test('headers: API answers are never sniffed or framed; the review page cannot be framed', async () => {
+  const KV = makeKV();
+  for (const path of ['/api/guestbook/config', '/api/nope', '/admin/nope']) {
+    const { res } = await call(path, { POSTS_CACHE: KV, ASSETS, ADMIN_TOKEN: 'x' });
+    assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff', path);
+    assert.match(res.headers.get('Content-Security-Policy'), /default-src 'none'; frame-ancestors 'none'/, path);
+  }
+  const page = await call('/admin/guestbook', { POSTS_CACHE: KV, ASSETS, ADMIN_TOKEN: 'x' });
+  assert.equal(page.res.headers.get('X-Frame-Options'), 'DENY');
+  assert.equal(page.res.headers.get('Content-Security-Policy'), "frame-ancestors 'none'");
+  // a policy the asset already carries (from public/_headers) is kept
+  const withCsp = { fetch: async () => new Response('asset', { headers: { 'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'" } }) };
+  const kept = await call('/admin/guestbook', { POSTS_CACHE: KV, ASSETS: withCsp, ADMIN_TOKEN: 'x' });
+  assert.equal(kept.res.headers.get('Content-Security-Policy'), "default-src 'self'; frame-ancestors 'none'");
+});

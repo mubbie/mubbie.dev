@@ -1603,3 +1603,44 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
   await page.locator('#y2027').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+// ─── Security headers ───
+
+test('security headers: the page, terminal, guestbook and poster run without a single policy violation', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__violations = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'hi', createdAt: '2026-01-01T00:00:00Z' }] });
+  await page.route('https://wttr.in/**', (r) => r.fulfill({ json: { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
+    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] } }));
+  await page.route('**/api/xkcd', (r) => r.fulfill({ json: { num: 1, title: 'Barrel', alt: 'x', img: 'https://imgs.xkcd.com/comics/barrel.png' } }));
+  await page.route('https://imgs.xkcd.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
+
+  const [home] = await Promise.all([page.waitForResponse((r) => new URL(r.url()).pathname === '/'), load(page)]);
+  const headers = home.headers();
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+
+  await run(page, 'weather');
+  await expect(page.locator('#terminal-history')).toContainText('seattle:');
+  await run(page, 'curl xkcd');
+  await expect(page.locator('.terminal-image')).toHaveJSProperty('complete', true);
+  await run(page, 'guestbook');
+  await expect(page.locator('#terminal-history')).toContainText('1 note.');
+  await run(page, 'guestbook sign');
+  await expect(page.locator('.editor-overlay')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Boolean(window.turnstile))).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await page.goto('/');
+  await page.locator('#races .share').click();
+  await expect(page.locator('#poster .msg')).toHaveText(/px · PNG/, { timeout: 15_000 });
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
+
+  const missing = await page.goto('/no/such/page');
+  expect(missing.status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', /dark|light/);
+  expect(await page.evaluate(() => window.__violations)).toEqual([]);
+});

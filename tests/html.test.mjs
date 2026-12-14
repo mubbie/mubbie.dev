@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const PUBLIC = new URL('../public/', import.meta.url);
 
@@ -34,4 +35,18 @@ test('no typed ↗ arrows in the pages or the Lately data', () => {
   const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('↗'))
     .map((f) => f.pathname.slice(PUBLIC.pathname.length));
   assert.deepEqual(offenders, []);
+});
+
+// The Content-Security-Policy in public/_headers allows inline scripts by hash only
+test('every inline script is allowed by its hash in the Content-Security-Policy', () => {
+  const headers = readFileSync(new URL('_headers', PUBLIC), 'utf8');
+  const csp = /^\s+Content-Security-Policy: (.*)$/m.exec(headers)?.[1] ?? '';
+  const missing = htmlFiles(PUBLIC).flatMap((file) => {
+    const html = readFileSync(file, 'utf8');
+    return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(([, code]) => `'sha256-${createHash('sha256').update(code).digest('base64')}'`)
+      .filter((hash) => !csp.includes(hash))
+      .map((hash) => `${file.pathname.slice(PUBLIC.pathname.length)}: ${hash}`);
+  });
+  assert.deepEqual(missing, [], 'add these to script-src in public/_headers (and drop the old ones)');
 });
