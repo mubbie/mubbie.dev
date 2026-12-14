@@ -23,6 +23,7 @@ public/                 the site (static, no build step)
   index.html            the page: header, hero, projects, races, connect, terminal drawer
   styles.css            generated from the approved design study; edit it directly now
   pages.css             the 404 and guestbook admin pages
+  _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
   img/scenes/           the sixteen Officecat scenes, 480px and 900px WebP
   js/main.js            entry: starts each part on its own, global keys
@@ -63,6 +64,8 @@ npm run test:browser        # Playwright: desktop Chrome/Safari/Firefox + iPhone
 
 - `BASE_URL=https://mubbie.dev npm run test:integration` runs the integration
   checks against production.
+- The browser tests reuse a server already on :8787. If that's a different checkout,
+  pick another port: `PORT=8790 npm run test:browser`.
 - First time only, install the browser engines with `npx playwright install chromium webkit firefox`.
 
 ## Guestbook
@@ -73,9 +76,13 @@ Nothing is public until approved at `/admin/guestbook`. Each note is its own KV 
 (`gb:p:` pending, `gb:a:` published, `gb:r:` rejected), so no two writes ever collide.
 
 Spam and abuse checks, in order: Cloudflare Turnstile → block list → 3 notes/hour per
-visitor → no links, emails or phone numbers → spam phrases → Llama Guard (Workers AI) →
-the pending queue. Visitors are stored as a salted hash, never a raw IP. The code is in
-`workers/guestbook.js`.
+visitor → no links, emails or phone numbers → room in the queue (200 waiting at most) →
+spam phrases → Llama Guard (Workers AI) → the pending queue. Visitors are stored as a
+salted hash, never a raw IP; IPv6 visitors count by their /64, since one person can use
+any address in it. Invisible characters, direction overrides and stacked accents are
+stripped, and a name that passes for mine ("Мubbie" with a Cyrillic М) is marked
+"look closer" on the review page. Email alerts stop after five notes are waiting, until
+they're reviewed. The code is in `workers/guestbook.js`.
 
 Setup (everything is optional and fails closed):
 
@@ -91,3 +98,11 @@ Setup (everything is optional and fails closed):
 3. **Email alerts:** on. Alerts go from `NOTIFY_FROM` to `NOTIFY_TO` (vars in `wrangler.jsonc`) through the `send_email` binding. Email Routing must stay on for mubbie.dev, with the destination verified.
 
 Locally, `.dev.vars.example` has Cloudflare's Turnstile test keys, which always pass.
+
+## Security headers
+
+`public/_headers` sets a Content-Security-Policy for every page. Inline `<script>` blocks
+are allowed by hash, so after editing one, `npm test` fails and prints the hash to put in
+`script-src`. A new outside service (a script, an iframe, an API the page calls) needs
+its origin added there too. That includes Cloudflare features that inject scripts, such
+as Web Analytics' automatic setup.
