@@ -202,8 +202,9 @@ const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 
 // Text as the Latin letters it passes for (lowercase, unless lower is false): compatibility
 // forms unfolded (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped
-// ("сrурtо" → crypto). Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic palochka ӏ, Hebrew
-// vav) read as i, since l and capital I draw the same in many fonts; a plain l stays l.
+// ("сrурtо" → crypto). Anything else is kept as it is. With lAsI, lookalikes of l (Cyrillic
+// palochka ӏ, Hebrew vav) read as i, since l and capital I draw the same in many fonts; a
+// plain l stays l.
 // A character is looked up before NFKD, which turns some lookalikes into other letters
 // (Greek Ϲ, which draws as C, is Σ in NFKD).
 function latin(s, lAsI = false, lower = true) {
@@ -339,10 +340,17 @@ function hasPhoneNumber(s) {
 // The first spam phrase in the note, read as the Latin letters it passes for, so "сrypto"
 // (Cyrillic с), "cŕypto" and "c⠀rypto" (a Braille blank inside) count. l and I draw alike in
 // many fonts, so both sides read every l as i: "vlagra" and "VӀAGRA" (palochka) count too.
-// A phrase counts where a word starts, so "socialist" and "unescorted" don't; no word in
-// /usr/share/dict/words gains a phrase from reading l as i. Exported for tests.
+// A phrase counts where a word starts, so "socialist" and "unescorted" don't. Dictionary
+// words start with crypto, escort and viagra ("cryptography", "escorted", "viagraph"), so
+// those count only as the spam words themselves. No word in /usr/share/dict/words gains a
+// phrase from reading l as i. Exported for tests.
 const iForL = (s) => s.replaceAll('l', 'i');
-const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
+const SPAM_WORDS = {
+  crypto: 'crypto(?:s|currenc(?:y|ies)|coins?)?(?![\\p{L}\\p{N}])',
+  escort: 'escorts?(?![\\p{L}\\p{N}])',
+  viagra: 'viagra(?!m|ph)',
+};
+const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(`(?<![\\p{L}\\p{N}])${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&')}`, 'u'));
 export function spamPhrase(name, message) {
   const text = iForL(latin(`${name} ${message}`));
   return SPAM_PHRASES[SPAM_PATTERNS.findIndex((p) => p.test(text))];

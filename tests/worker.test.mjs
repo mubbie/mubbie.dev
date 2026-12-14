@@ -1335,3 +1335,15 @@ test('guestbook: a sentence that runs into the next one is not a link; a real-lo
   ];
   for (const text of links) assert.equal(ruleViolation('Ada', text), 'links-not-allowed', text);
 });
+
+test('guestbook: words that start with crypto, escort or viagra are not spam; the spam words themselves are', async () => {
+  const { spamPhrase } = await import('../workers/guestbook.js');
+  for (const text of ['I studied cryptography', 'a cryptographic hash', 'cryptology class', 'the cryptosystem', 'a cryptogram puzzle',
+    'Cryptococcus', 'we escorted her home', 'escorting duty', 'the escortee', 'viagraph', 'a viagram']) {
+    assert.equal(spamPhrase('Ada', text), undefined, text);
+  }
+  for (const text of ['crypto', 'cryptos', 'buy cryptocurrency', 'cryptocurrencies', 'cryptocoin', 'cryptocoins', 'crypto-trading',
+    'crypto_bot', '#crypto', 'CRYPTO!', 'escort', 'escorts', 'escort-service', 'viagra', 'viagras', 'casino', 'casinos']) {
+    assert.ok(spamPhrase('Ada', text), text);
+  }
+});
