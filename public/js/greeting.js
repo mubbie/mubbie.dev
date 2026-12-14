@@ -25,8 +25,9 @@ export function fitGreeting() {
   const { root, text, wave } = els;
   const width = root.clientWidth;
   if (!width) return;
+  // Phones stack the hero in one column, so the greeting follows the screen, not its (now full) row
   const compact = innerWidth <= 710;
-  let size = width * (compact ? 0.176 : 0.097);
+  let size = compact ? Math.min(34, innerWidth * 0.082) : width * 0.097;
   const apply = () => {
     text.style.fontSize = `${size}px`;
     wave.style.fontSize = `${Math.max(19, size * 0.71)}px`;
