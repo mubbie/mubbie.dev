@@ -3539,19 +3539,17 @@ header nav a:last-child {
   #page .project b {
     letter-spacing: 0;
   }
-  /* Ten apps: two rows of five, so each icon stays a comfortable tap */
   #tools .dock {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    justify-items: center;
+    display: flex;
     width: 100%;
-    max-width: 340px;
-    gap: 10px 4px;
-    padding: 10px 8px;
-    border-radius: 18px;
+    max-width: 440px;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 16px;
   }
   #tools .dock a {
-    width: 100%;
+    flex: 1 1 0;
+    width: auto;
     min-width: 0;
     max-width: 52px;
   }

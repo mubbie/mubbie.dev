@@ -81,7 +81,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.writing-item')).toHaveCount(4);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
-  await expect(page.locator('.dock-item')).toHaveCount(10);
+  await expect(page.locator('.dock-item')).toHaveCount(8);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
   await expect(page.locator('.connect-link')).toHaveCount(9);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
@@ -1724,17 +1724,13 @@ test.describe('favorites', () => {
     }
   });
 
-  test('the dock links here with a fan of covers; phones get two rows of five apps', async ({ page }, testInfo) => {
+  test('the dock links here with a fan of covers', async ({ page }) => {
     await load(page);
     const link = page.locator('#tools .shelfLink');
     await expect(link).toHaveAttribute('href', '/favorites');
     await expect(link).toHaveText('More of my favorite things');
     await link.scrollIntoViewIfNeeded();
     await expect.poll(() => link.locator('img').evaluateAll((imgs) => imgs.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
-    if (isMobile(testInfo)) {
-      const tops = await page.locator('.dock-item').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
-      expect(tops).toHaveLength(2);
-    }
     await link.click();
     await expect(page).toHaveURL(/\/favorites$/);
     await expect(page.locator('h1')).toHaveText('Favorite things');

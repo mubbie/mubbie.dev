@@ -15,8 +15,8 @@
 //   films        cover: Letterboxd, then Wikipedia      link: Letterboxd
 //   TV, docs     cover: TVmaze, then Letterboxd         link: Letterboxd, else IMDb
 //   games        cover: Steam, then Wikipedia           link: official site (https), then Steam
-//   albums/songs cover: Apple Music                     link: Spotify (via Wikidata, else a
-//                                                        Spotify search; paste the real link)
+//   albums/songs cover: Apple Music                     link: Spotify (via Wikidata, then
+//                                                        MusicBrainz, else a Spotify search)
 //   podcasts     cover: Apple Podcasts                  link: set by hand
 //   apps         icon: App Store                        link: set by hand
 //   videos       YouTube thumbnail                      link: set by hand
@@ -47,11 +47,16 @@ const norm = (s) => String(s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g
   .replace(/[’'‘]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 export const slug = (s) => norm(s).replace(/ /g, '-').slice(0, 60);
 
-async function get(url, as = 'json', tries = 3) {
+async function get(url, as = 'json', tries = 4) {
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetch(url, { headers: { 'user-agent': UA, accept: as === 'json' ? 'application/json' : '*/*' }, redirect: 'follow' });
-      if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      if (res.status === 429 || res.status >= 500) {
+        // Rate limited: wait as long as asked (or a while), then try again
+        const wait = Number(res.headers.get('retry-after')) || 5 * (i + 1);
+        if (i < tries - 1) { await sleep(Math.min(wait, 60) * 1000); continue; }
+        throw new Error(`HTTP ${res.status}`);
+      }
       if (!res.ok) return null;
       if (as === 'json') return await res.json();
       if (as === 'text') return await res.text();
@@ -82,7 +87,15 @@ async function itunes(item, kind) {
     const byOk = !by || kind === 'app' || kind === 'podcast' || norm(h.artistName ?? '').includes(by);
     return titleOk && byOk;
   };
-  const hit = hits.find(ok);
+  let hit = hits.find(ok);
+  // Search can bury a smaller artist's album; their own catalog won't
+  if (!hit && kind === 'album' && item.by && !/various/i.test(item.by)) {
+    const who = await get(`https://itunes.apple.com/search?${new URLSearchParams({ term: item.by.split(/ and |,/)[0], entity: 'musicArtist', limit: '1' })}`);
+    const id = who?.results?.[0]?.artistId;
+    const cat = id ? await get(`https://itunes.apple.com/lookup?id=${id}&entity=album&limit=200`) : null;
+    await sleep(400);
+    hit = (cat?.results ?? []).slice(1).find(ok);
+  }
   const art = hit?.artworkUrl100 ?? hit?.artworkUrl512;
   return art ? art.replace(/\/\d+x\d+bb\./, '/600x600bb.') : null;
 }
@@ -162,7 +175,7 @@ async function wikiBatch(titles) {
   for (let i = 0; i < qids.length; i += 50) {
     const q = new URLSearchParams({ action: 'wbgetentities', format: 'json', props: 'claims', ids: qids.slice(i, i + 50).join('|') });
     const res = await get(`https://www.wikidata.org/w/api.php?${q}`);
-    await sleep(1000);
+    await sleep(3000);
     for (const [id, e] of Object.entries(res?.entities ?? {})) {
       const val = (p) => e.claims?.[p]?.find((c) => c.rank !== 'deprecated')?.mainsnak?.datavalue?.value ?? null;
       claims.set(id, {
@@ -173,6 +186,57 @@ async function wikiBatch(titles) {
   }
   for (const v of out.values()) v.ids = claims.get(v.qid) ?? {};
   return out;
+}
+
+// ---- Albums: find the Wikipedia page ("X (Artist album)", "X (album)", "X") whose short
+// description says it's an album by this artist, so Wikidata can give the Spotify link ----
+async function findAlbumPages(items) {
+  const tries = items.map((it) => {
+    const title = it.title.replace(/\s*\((?:original motion picture soundtrack|deluxe.*?)\)/i, '');
+    return { it, cands: [`${title} (${it.by} album)`, `${title} (album)`, `${title} (soundtrack)`, title] };
+  });
+  const all = [...new Set(tries.flatMap((t) => t.cands))];
+  const desc = new Map();
+  for (let i = 0; i < all.length; i += 40) {
+    const chunk = all.slice(i, i + 40);
+    const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', redirects: '1', prop: 'pageprops', ppprop: 'wikibase-shortdesc', titles: chunk.join('|') });
+    const res = await get(`https://en.wikipedia.org/w/api.php?${q}`);
+    await sleep(1000);
+    const hop = new Map();
+    for (const n of res?.query?.normalized ?? []) hop.set(n.from, n.to);
+    for (const r of res?.query?.redirects ?? []) hop.set(r.from, r.to);
+    const pages = new Map((res?.query?.pages ?? []).map((p) => [p.title, p]));
+    for (const t of chunk) {
+      let k = t; for (let j = 0; j < 3 && hop.has(k); j++) k = hop.get(k);
+      const p = pages.get(k);
+      if (p && !p.missing) desc.set(t, { page: p.title, desc: p.pageprops?.['wikibase-shortdesc'] ?? '' });
+    }
+  }
+  for (const { it, cands } of tries) {
+    const who = norm(it.by ?? '').split(' and ')[0].split(' ').filter((w) => w.length > 2).pop() ?? '';
+    const hit = cands.map((c) => desc.get(c)).find((d) => d && /album|soundtrack|mixtape|\bep\b|score/i.test(d.desc)
+      && (/various/i.test(it.by ?? '') ? /soundtrack|score/i.test(d.desc) : norm(d.desc).includes(who)));
+    if (hit) it.wiki = hit.page;
+  }
+}
+
+// ---- MusicBrainz: releases list their Spotify pages, for albums Wikidata doesn't link ----
+async function musicbrainzSpotify(item) {
+  const title = item.title.replace(/\s*\((?:original motion picture soundtrack|deluxe.*?|legacy.*?)\)/i, '');
+  const artist = /various/i.test(item.by ?? '') ? '' : ` AND artist:"${(item.by ?? '').split(/ and |,/)[0].replace(/"/g, '')}"`;
+  const q = `releasegroup:"${title.replace(/"/g, '')}"${artist}`;
+  const res = await get(`https://musicbrainz.org/ws/2/release-group/?${new URLSearchParams({ query: q, fmt: 'json', limit: '5' })}`);
+  await sleep(1100);
+  const t = norm(title);
+  const rg = (res?.['release-groups'] ?? []).find((g) => norm(g.title) === t && g.score >= 80);
+  if (!rg) return null;
+  const rel = await get(`https://musicbrainz.org/ws/2/release?${new URLSearchParams({ 'release-group': rg.id, inc: 'url-rels', fmt: 'json', limit: '25' })}`);
+  await sleep(1100);
+  for (const r of rel?.releases ?? []) {
+    const hit = (r.relations ?? []).map((x) => x.url?.resource).find((u) => /^https:\/\/open\.spotify\.com\/album\//.test(u ?? ''));
+    if (hit) return hit;
+  }
+  return null;
 }
 
 // ---- Steam: clean portrait library art for PC games ----
@@ -256,9 +320,13 @@ async function main() {
   await mkdir(OUT, { recursive: true });
   const shelves = [...data.favorites.map((s) => [s, 'fav']), ...data.list.map((s) => [s, 'list'])];
 
+  const albums = shelves.filter(([s]) => s.kind === 'album').flatMap(([s]) => s.items)
+    .filter((it) => !it.wiki && (FORCE || !it.url || it.url.includes('/search/')));
+  if (albums.length) await findAlbumPages(albums);
+
   const wikiTitles = [];
   for (const [s] of shelves) for (const it of s.items) {
-    const want = FORCE || !it.img || !it.url;
+    const want = FORCE || !it.img || !it.url || it.url.includes('open.spotify.com/search/');
     if (want && it.wiki) wikiTitles.push(it.wiki);
   }
   const wiki = wikiTitles.length ? await wikiBatch([...new Set(wikiTitles)]) : new Map();
@@ -273,7 +341,8 @@ async function main() {
       // An "img" that's a web address is a hand-picked cover: download it and use that
       const picked = /^https?:/.test(it.img ?? '') ? it.img : null;
       const needImg = !!picked || FORCE || !it.img || !(await exists(new URL(it.img.replace(/^\//, ''), ROOT)));
-      const needUrl = FORCE || !it.url;
+      // A Spotify search link is a placeholder: try again for the real one
+      const needUrl = FORCE || !it.url || (kind === 'album' && it.url.includes('open.spotify.com/search/'));
       if (!needImg && !needUrl) continue;
       const w = it.wiki ? wiki.get(it.wiki) : null;
       let src = null, url = null;
@@ -291,6 +360,7 @@ async function main() {
       } else if (kind === 'album' || kind === 'song') {
         if (needImg) src = (await itunes(it, kind)) ?? w?.img;
         url = linkFor(kind, it, w);
+        if (kind === 'album' && needUrl && url.includes('/search/')) url = (await musicbrainzSpotify(it)) ?? url;
       } else if (kind === 'podcast' || kind === 'app') {
         if (needImg) src = await itunes(it, kind);
       } else if (kind === 'video') {
