@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Guestbook Review · mubbie.dev</title>
+  <title>Guestbook review · mubbie.dev</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/pages.css">
   <script>
     (function () {
       var saved = null;
@@ -164,7 +164,7 @@
     }
 
     async function act(action, id) {
-      if ((action === 'block' || action === 'delete') && !confirm(action === 'block' ? 'Block this sender? Their future notes will be hidden.' : 'Delete this note for good?')) return;
+      if ((action === 'block' || action === 'delete') && !confirm(action === 'block' ? 'Block this sender? This hides their future notes.' : 'Delete this note for good?')) return;
       try {
         await api({ method: 'POST', body: JSON.stringify({ action, id }) });
       } catch (err) {

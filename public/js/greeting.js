@@ -1,71 +1,90 @@
-// ─── Greeting text + wave emoji ───
+// ─── The greeting above the name: rotates through hellos; "What’s poppin’" pops popcorn ───
 
+import { q, reducedMotion, canRotate } from './util.js';
 import { popPopcorn } from './popcorn.js';
 
-const GREETINGS = {
-  morning: [
-    'Good morning',
-    'Rise and shine',
-    'Top of the morning',
-    'Morning',
-  ],
-  afternoon: [
-    'Good afternoon',
-    'Hey there',
-    'What\'s good',
-    'Afternoon',
-    'What\'s poppin\'',
-  ],
-  evening: [
-    'Good evening',
-    'Evening',
-    'What\'s poppin\'',
-    'Twilight greetings',
-  ],
-};
+const HANDS = ['👋🏾', '💪🏾', '✌🏾', '🤟🏾', '🤙🏾'];
+const ROTATE_MS = 6600;
+const POPPIN = 'What’s poppin’';
 
-export function initGreeting() {
-  const el = document.getElementById('greeting-text');
-  if (!el) return;
+// The visitor's own time of day
+function greetings(hour = new Date().getHours()) {
+  if (hour < 12) return [POPPIN, 'Good morning', 'Rise and shine', 'Top of the morning', 'Morning'];
+  if (hour < 18) return [POPPIN, 'Good afternoon', 'Hey there', 'What’s good', 'Afternoon'];
+  return [POPPIN, 'Good evening', 'Evening', 'Twilight greetings'];
+}
 
-  const hour = new Date().getHours();
-  let period;
-  if (hour < 12) period = 'morning';
-  else if (hour < 18) period = 'afternoon';
-  else period = 'evening';
+let index = 0;
+let hand = 0;
+let shownAt = Date.now();
+let els = null;
 
-  const options = GREETINGS[period];
-  const chosen = options[Math.floor(Math.random() * options.length)];
-  el.textContent = chosen;
-
-  // Easter egg: clicking "What's poppin'" triggers popcorn
-  if (chosen === 'What\'s poppin\'') {
-    el.style.cursor = 'pointer';
-    el.setAttribute('role', 'button');
-    el.tabIndex = 0;
-    el.addEventListener('click', () => popPopcorn(el));
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        popPopcorn(el);
-      }
-    });
+// Size the greeting to the column: as large as fits on one line with the hand beside it
+export function fitGreeting() {
+  if (!els) return;
+  const { root, text, wave } = els;
+  const width = root.clientWidth;
+  if (!width) return;
+  const compact = innerWidth <= 710;
+  let size = width * (compact ? 0.176 : 0.097);
+  const apply = () => {
+    text.style.fontSize = `${size}px`;
+    wave.style.fontSize = `${Math.max(19, size * 0.71)}px`;
+  };
+  apply();
+  const measure = () => text.scrollWidth + wave.offsetWidth + (parseFloat(getComputedStyle(wave).marginLeft) || 0) + 6;
+  let used = measure();
+  for (let i = 0; i < 4 && used > width - 6; i++) {
+    size *= (width - 6) / used;
+    apply();
+    used = measure();
   }
 }
 
-export function initWaveEmoji() {
-  const wave = document.querySelector('.wave');
-  if (!wave) return;
+function show(next = true) {
+  const list = greetings();
+  index = (index + Number(next)) % list.length;
+  const label = list[index];
+  els.text.textContent = label;
+  els.text.className = label.length > 16 ? 'longest longer' : label.length > 14 ? 'longer' : '';
+  els.text.setAttribute('aria-label', `${label} · ${index ? 'next greeting' : 'pop some popcorn'}`);
+  shownAt = Date.now();
+  fitGreeting();
+}
 
-  const hands = ['👋🏾', '💪🏾', '✌🏾', '🤟🏾', '🤙🏾'];
-  let index = Math.floor(Math.random() * hands.length);
-  wave.textContent = hands[index];
+function sayHello() {
+  if (index) {
+    show();
+    return;
+  }
+  shownAt = Date.now();
+  if (reducedMotion.matches) {
+    els.wave.textContent = '🍿';
+    setTimeout(() => { els.wave.textContent = HANDS[hand]; }, 1400);
+  } else {
+    popPopcorn(els.text);
+  }
+}
 
-  wave.addEventListener('click', () => {
-    index = (index + 1) % hands.length;
-    wave.textContent = hands[index];
-    wave.style.animation = 'none';
-    wave.offsetHeight; // force reflow
-    wave.style.animation = '';
-  });
+function cycleHand() {
+  hand = (hand + 1) % HANDS.length;
+  els.wave.textContent = HANDS[hand];
+  show();
+}
+
+export function initGreeting() {
+  const root = q('.greetings');
+  const text = q('#helloText');
+  const wave = q('.greetings .wave');
+  if (!root || !text || !wave) return;
+  els = { root, text, wave };
+  text.addEventListener('click', sayHello);
+  wave.addEventListener('click', cycleHand);
+  show(false);
+  document.fonts?.ready.then(fitGreeting).catch(() => {});
+  addEventListener('resize', fitGreeting);
+}
+
+export function tickGreeting() {
+  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.root)) show();
 }

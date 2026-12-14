@@ -53,7 +53,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
       const parts = [h && `${h}h`, m && `${m}m`, `${seconds % 60}s`].filter(Boolean);
-      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(PAGE_LOAD_TIME).toLocaleTimeString()}`);
+      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(PAGE_LOAD_TIME).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
     },
 
     random(trimmed) {
@@ -155,7 +155,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       } else if (!target) {
         const next = toggleTheme();
         out.addLine('$', trimmed, null);
-        out.addOk(`theme → ${next}`);
+        out.addOk(`theme: ${next}`);
       } else {
         out.addLine('$', trimmed, `theme: unknown value '${target}'. use: dark, light, default`, true);
       }

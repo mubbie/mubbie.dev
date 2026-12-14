@@ -44,13 +44,13 @@ const MAX_BODY_BYTES = 16 * 1024; // a note is ~2 KB at most; refuse anything bi
 const KV_BULK_GET = 100; // KV's limit for one bulk get
 const AI_MODEL = '@cf/meta/llama-guard-3-8b';
 const SITE_ORIGIN = 'https://mubbie.dev';
-const THANKS = 'Thanks! Notes appear after a quick review.';
+const THANKS = 'Thanks. Notes appear after a quick review.';
 
 // Common spam; abuse is caught by the AI screen and, failing that, by review
 const SPAM_PHRASES = ['crypto', 'bitcoin', 'casino', 'viagra', 'cialis', 'forex', 'seo service', 'backlink', 'escort', 'onlyfans', 'telegram @', 'whatsapp +'];
 
 const RULE_MESSAGES = {
-  'name-required': 'Add a name (a nickname is fine).',
+  'name-required': 'Add a name. A nickname is fine.',
   'message-required': 'Write a note first.',
   'name-too-long': `Keep the name under ${MAX_NAME} characters.`,
   'message-too-long': `Keep the note under ${MAX_MESSAGE} characters.`,

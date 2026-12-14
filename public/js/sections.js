@@ -1,47 +1,149 @@
-// ─── Section orchestrator ───
+// ─── Sections drawn from data: writing, lately, the bucket list, the tool dock ───
+//
+// Each section's heading and links are in the HTML; rows are added after the heading.
+// A bad row is skipped, a failed fetch leaves a short note, and nothing here can stop
+// another section from rendering.
 
-import { fetchJSON, showFallback } from './dom.js';
-import { initGreeting, initWaveEmoji } from './greeting.js';
-import { initFooter, initFooterMeta } from './footer.js';
-import { initHangout } from './hangout.js';
-import { initRaceTabs, moveOnFromFinishedSeason } from './race-tabs.js';
-import { initScrollReveal, initBackToTop, initShortcutHint } from './ui.js';
-import { renderCurrently, renderDock, renderRaces, renderRail, renderBucketList, renderWriting } from './render-data.js';
+import { q, qa, esc, safeUrl, postDate, coarsePointer, externalLinks } from './util.js';
+import { fetchJSON } from './dom.js';
+
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+const list = (data) => (Array.isArray(data) ? data.filter((x) => x && typeof x === 'object') : []);
+
+function fail(id, message) {
+  const section = document.getElementById(id);
+  if (!section || section.querySelector('.section-fallback')) return;
+  const note = document.createElement('p');
+  note.className = 'section-fallback';
+  note.textContent = message;
+  section.querySelector('h2')?.after(note);
+}
+
+// Insert rows right after the heading, in order, then send outside links to a new tab
+function fill(id, html) {
+  const section = document.getElementById(id);
+  if (!section) return null;
+  section.querySelector('h2').insertAdjacentHTML('afterend', html);
+  externalLinks(section);
+  return section;
+}
+
+const READ_WPM = 250;
+
+export function renderWriting(posts) {
+  const rows = list(posts)
+    .filter((p) => isText(p.title) && safeUrl(p.canonical_url))
+    .slice(0, 4)
+    .map((p) => {
+      const date = postDate(p.post_date);
+      const minutes = Number(p.wordcount) > 0 ? Math.max(1, Math.round(p.wordcount / READ_WPM)) : 0;
+      const meta = [
+        date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '',
+        minutes ? `<span class="writing-time">${minutes} min read</span>` : '',
+      ].filter(Boolean).join(' · ');
+      return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
+    });
+  if (!rows.length) throw new Error('no posts');
+  fill('writing', rows.join(''));
+}
+
+export function renderLately(items) {
+  const rows = list(items)
+    .filter((x) => isText(x.label) && isText(x.value))
+    .map((x) => {
+      const url = safeUrl(x.url);
+      return `<div class="now currently-item"><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
+    });
+  if (!rows.length) throw new Error('nothing lately');
+  fill('currently', rows.join(''));
+}
+
+function tick(x) {
+  const text = x.done ? `<s>${esc(x.item)}</s>` : esc(x.item);
+  const note = isText(x.note) ? `<small class="bucket-note">${esc(x.note)}</small>` : '';
+  return `<div class="tick bucket-item${x.done ? ' done' : ''}"><span>${x.done ? '✓' : '○'}</span><div><span class="bucket-text">${text}</span>${note}</div></div>`;
+}
+
+// Featured items (numbered in the data) show first; the rest fold away
+export function renderBucket(items) {
+  const all = list(items).filter((x) => isText(x.item));
+  if (!all.length) throw new Error('empty bucket list');
+  let featured = all.filter((x) => Number(x.featured) > 0).sort((a, b) => a.featured - b.featured);
+  if (!featured.length) featured = all.slice(0, 5);
+  const rest = all.filter((x) => !featured.includes(x));
+  const more = rest.length ? `<details><summary>The rest of the list</summary>${rest.map(tick).join('')}</details>` : '';
+  fill('bucketlist', featured.map(tick).join('') + more);
+}
+
+export function renderDock(tools) {
+  const apps = list(tools).filter((t) => isText(t.name) && safeUrl(t.url));
+  const dock = q('#tools .dock');
+  if (!dock || !apps.length) throw new Error('no tools');
+  dock.innerHTML = apps.map((t) => {
+    const src = /^img\/tools\/[\w.-]+\.(png|webp|svg)$/.test(t.icon) ? `/${t.icon}` : '';
+    return `<a class="dock-item" aria-label="${esc(t.name)}" data-note="${esc(t.note || '')}" href="${esc(safeUrl(t.url))}"><img src="${esc(src)}" alt="" decoding="async"><span class="dock-label">${esc(t.name)}</span></a>`;
+  }).join('');
+  externalLinks(dock);
+  setupDock(dock, apps);
+}
+
+// Hover or focus shows what an app is for. On touch, the first tap explains and the second opens.
+function setupDock(dock, apps) {
+  const links = qa('.dock-item', dock);
+  const reason = q('#reason');
+  let touched = -1;
+  let pointer = 'mouse';
+  function show(i) {
+    if (i < 0 && coarsePointer.matches) i = 0;
+    links.forEach((link, j) => {
+      link.classList.toggle('active', j === i);
+      link.classList.toggle('near', i >= 0 && Math.abs(i - j) === 1);
+    });
+    if (!reason) return;
+    if (i < 0) {
+      // Fill the line with a hint, so the space under the dock is never blank
+      reason.textContent = 'Hover an app to see what I use it for';
+      return;
+    }
+    const { name, note } = apps[i];
+    reason.textContent = [name, note, touched === i ? 'Tap again to open' : ''].filter(Boolean).join(' · ');
+  }
+  links.forEach((link, i) => {
+    link.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') {
+        pointer = 'mouse';
+        show(i);
+      }
+    });
+    link.addEventListener('focus', () => show(i));
+    link.addEventListener('pointerdown', (e) => { pointer = e.pointerType; });
+    link.addEventListener('click', (e) => {
+      // e.detail is 0 for keyboard activation, which opens right away
+      if (e.detail && pointer !== 'mouse' && touched !== i) {
+        e.preventDefault();
+        touched = i;
+        show(i);
+      }
+    });
+  });
+  dock.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(-1); });
+  dock.addEventListener('focusout', (e) => {
+    if (!dock.contains(e.relatedTarget)) {
+      touched = -1;
+      show(-1);
+    }
+  });
+  show(-1);
+}
 
 export function initSections() {
-  initGreeting();
-  initWaveEmoji();
-  initFooter();
-  initFooterMeta();
-  initScrollReveal();
-  initBackToTop();
-  initShortcutHint();
-  initHangout();
-  initRaceTabs();
-
-  fetchJSON('data/currently.json')
-    .then(renderCurrently)
-    .catch(() => showFallback('currently-list', 'could not load data.'));
-
-  fetchJSON('data/uses.json')
-    .then(renderDock)
-    .catch(() => showFallback('dock', 'could not load data.'));
-
-  fetchJSON('data/races.json')
-    .then(renderRaces)
-    .then(moveOnFromFinishedSeason)
-    .catch(() => showFallback('races-list', 'could not load race data.'));
-
-  fetchJSON('data/races-2027.json')
-    .then((races) => renderRail(races, document.getElementById('race-rail'), document.getElementById('rail-stats')))
-    .then(moveOnFromFinishedSeason)
-    .catch(() => showFallback('race-rail', 'could not load race data.'));
-
-  fetchJSON('data/bucketlist.json')
-    .then(renderBucketList)
-    .catch(() => showFallback('bucket-list', 'could not load bucket list.'));
-
-  fetchJSON('/api/posts?limit=4')
-    .then(renderWriting)
-    .catch(() => showFallback('writing-list', 'could not load posts.'));
+  const load = (url, render, id, message) =>
+    fetchJSON(url).then(render).catch((err) => {
+      console.warn(`${id}:`, err);
+      fail(id, message);
+    });
+  load('/api/posts?limit=4', renderWriting, 'writing', 'Could not load posts right now.');
+  load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.');
+  load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.');
+  load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.');
 }

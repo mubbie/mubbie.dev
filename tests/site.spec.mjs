@@ -1,9 +1,10 @@
-// Browser tests for the homepage, terminal, and 404 page.
+// Browser tests for the homepage, the terminal drawer, and the 404 page.
 // Run: npm run test:browser   (desktop Chrome/Safari/Firefox + iPhone/Android emulation)
 
 import { test, expect } from '@playwright/test';
 
 const isMobile = (testInfo) => ['iphone', 'android'].includes(testInfo.project.name);
+const SECTIONS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
 
 // Record window.open calls instead of opening tabs. `window.__blockPopups = true` simulates a blocker.
 async function stubWindowOpen(page) {
@@ -17,10 +18,19 @@ async function stubWindowOpen(page) {
   });
 }
 
-async function load(page, path = '/') {
+// Four posts without reaching Substack, so the page and its tests don't depend on it
+const POSTS = [
+  { title: 'Agents are Loops', slug: 'a', canonical_url: 'https://notebook.mubbie.dev/p/agents-are-loops', post_date: '2026-04-28T00:29:07.967Z', wordcount: 8773 },
+  { title: 'ChatGPT Doesn’t Think. It Pays Attention.', slug: 'b', canonical_url: 'https://notebook.mubbie.dev/p/chatgpt', post_date: '2026-04-27T15:43:57.160Z', wordcount: 11639 },
+  { title: 'Getting Lean Before GTA 6', slug: 'c', canonical_url: 'https://notebook.mubbie.dev/p/gta', post_date: '2026-02-21T18:19:33.159Z', wordcount: 6759 },
+  { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
+];
+
+async function load(page, path = '/', { posts = true } = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await stubWindowOpen(page);
+  if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   await expect(page.locator('.race-item')).toHaveCount(16);
@@ -28,26 +38,21 @@ async function load(page, path = '/') {
   return errors;
 }
 
-// Type a command into the terminal and return its output.
-// Like a person, bring the terminal on screen first: if Playwright has to scroll an
-// off-screen input into view itself, that scroll can land after (and cancel) a
-// smooth scroll the command just started.
-async function run(page, cmd, { wait = 0 } = {}) {
-  // the terminal loads after the page (and again after a reload)
+// Open the terminal drawer the way a keyboard user does, and return its input
+async function openTerm(page) {
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
-  await page.evaluate(async () => {
-    document.getElementById('terminal-history').innerHTML = '';
-    const r = document.getElementById('terminal-input').getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) {
-      // The site sets `scroll-behavior: smooth`; some engines apply it even to 'instant'
-      const html = document.documentElement;
-      html.style.scrollBehavior = 'auto';
-      document.getElementById('terminal').scrollIntoView({ block: 'center' });
-      html.style.scrollBehavior = '';
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    }
-  });
-  const input = page.locator('#terminal-input');
+  if (await page.locator('#shade').isHidden()) {
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.keyboard.press('/');
+    await expect(page.locator('#shade')).toBeVisible();
+  }
+  return page.locator('#terminal-input');
+}
+
+// Type a command into the terminal and return its output
+async function run(page, cmd, { wait = 0 } = {}) {
+  const input = await openTerm(page);
+  await page.evaluate(() => { document.getElementById('terminal-history').innerHTML = ''; });
   await input.fill(cmd);
   await input.press('Enter');
   if (wait) await page.waitForTimeout(wait);
@@ -66,6 +71,8 @@ async function scrollSettled(page) {
   return prev;
 }
 
+const seattleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+
 // ─── Page content ───
 
 test('homepage renders every section with no script errors', async ({ page }) => {
@@ -75,224 +82,595 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
   await expect(page.locator('.dock-item')).toHaveCount(8);
-  await expect(page.locator('.hangout-join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
   await expect(page.locator('.connect-link')).toHaveCount(8);
-  await expect(page.locator('#greeting-text')).not.toHaveText('Hey');
+  await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
+  await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
+  await expect(page.locator('h1')).toHaveText('I’m Mubbie');
+  await expect(page.locator('.punch')).toHaveText('I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious.');
+  await expect(page.locator('#copyright-year')).toHaveText(String(new Date().getFullYear()));
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
+  expect(await page.locator('meta[name="description"]').getAttribute('content')).not.toContain('—');
   expect(errors).toEqual([]);
 });
 
-test('races: statuses, PR stars, countdown, and summary', async ({ page }) => {
-  await load(page);
-  const races = await (await page.request.get('/data/races.json')).json();
-  await expect(page.locator('.race-item.completed')).toHaveCount(races.filter((r) => r.completed === true).length);
-  await expect(page.locator('.race-item.skipped')).toHaveCount(races.filter((r) => r.completed === false).length);
-  await expect(page.locator('.race-pr')).toHaveCount(races.filter((r) => r.pr).length);
-  await expect(page.locator('.race-pr').first()).toHaveAttribute('title', 'Personal record');
-
-  const run = races.filter((r) => r.completed === true).length;
-  const missed = races.filter((r) => r.completed === false).length;
-  const prs = races.filter((r) => r.pr).length;
-  const toGo = races.length - run - missed;
-  await expect(page.locator('#panel-2026 .race-summary')).toHaveText(
-    [`${run} run`, prs && `${prs} PR${prs === 1 ? '' : 's'}`, missed && `${missed} missed`, toGo && `${toGo} to go`].filter(Boolean).join(' · '),
-  );
-
-  // Countdown = Seattle calendar days to the next unfinished race
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
-  const next = races.find((r) => r.completed === undefined && r.date >= today);
-  if (next) {
-    const days = Math.round((Date.parse(next.date) - Date.parse(today)) / 86_400_000);
-    const label = days === 0 ? 'today!' : days === 1 ? 'tomorrow' : `in ${days} days`;
-    await expect(page.locator('.race-item.next .race-name')).toHaveText(next.name);
-    await expect(page.locator('.race-badge.countdown')).toHaveText(label);
-  }
-
-  await expect(page.locator('#panel-2026 .race-block')).toHaveCount(races.length);
-  await expect(page.locator('#panel-2026 .race-block.missed')).toHaveCount(missed);
-  // Blocks fill in once the progress bar itself is on screen (2026 may not be the open tab)
-  await page.locator('#tab-2026').click();
-  await page.locator('#race-stats').scrollIntoViewIfNeeded();
-  await expect(page.locator('#panel-2026 .race-block.filled')).toHaveCount(run, { timeout: 10_000 });
-});
-
-test('race tabs: opens on this year (or the next once it is finished), 2027 shows the cycling rail', async ({ page }, testInfo) => {
-  await load(page);
-  const year = String(new Date().getFullYear());
-  const hasTab = await page.locator(`.race-tab[data-year="${year}"]`).count();
-  const season2026 = await (await page.request.get('/data/races.json')).json();
-  const finished2026 = season2026.every((r) => r.completed !== undefined);
-  let opened = hasTab ? year : '2026';
-  if (opened === '2026' && finished2026) opened = '2027';
-  await expect(page.locator(`.race-tab[data-year="${opened}"]`)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator(`#panel-${opened}`)).toBeVisible();
-  // Newest challenge first, so the current one stays in front as years are added
-  await expect(page.locator('.race-tab')).toHaveText(['2027 · cycling', '2026 · running']);
-
-  const rides = await (await page.request.get('/data/races-2027.json')).json();
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
-  await page.locator('#tab-2027').click();
-  await expect(page.locator('#panel-2027')).toBeVisible();
-  await expect(page.locator('#panel-2026')).toBeHidden();
-    await expect(page.locator('.rail-race')).toHaveCount(rides.length);
-  await expect(page.locator('.rail-month')).toHaveCount(new Set(rides.map((r) => r.date.slice(0, 7))).size);
-  // Placeholder dates say so instead of showing a made-up day
-  for (const [i, r] of rides.entries()) {
-    await expect(page.locator('.rail-meta').nth(i)).toContainText(r.tba ? 'date TBA' : /^[A-Z][a-z]{2} \d{1,2}/);
-  }
-  await expect(page.locator('.rail-chip:not(.goal):not(.countdown)')).toHaveText(rides.filter((r) => r.note).map((r) => r.note));
-  // One countdown chip, on the next event: days when the date is set, months while it's TBA
-  const next = rides.find((r) => r.completed === undefined && r.date >= today);
-  await expect(page.locator('.rail-chip.countdown')).toHaveCount(next ? 1 : 0);
-  if (next) {
-    await expect(page.locator('.rail-race.next .rail-chip.countdown'))
-      .toHaveText(next.tba ? /^(in ~\d+ months|next month|this month)$/ : /^(in \d+ days|tomorrow|today!)$/);
-  }
-  // The goal ride gets the orange tag, like 2026's first marathon
-  await expect(page.locator('.rail-chip.goal')).toHaveText(rides.filter((r) => r.goal).map((r) => r.goal));
-  // Short names on the rail; the official name is the hover title
-  for (const r of rides.filter((x) => x.fullName)) {
-    await expect(page.locator('.rail-race', { hasText: r.name }).first()).toHaveAttribute('title', r.fullName);
-  }
-
-  await expect(page.locator('#races-label')).toHaveText('// 2027 cycling challenge: road to vancouver');
-
-  // Progress bar works like 2026: one block per ride, hover pairs block and row both ways
-  await expect(page.locator('#panel-2027 .race-block')).toHaveCount(rides.length);
-  if (!isMobile(testInfo)) {
-    await page.locator('#panel-2027 .race-block').nth(1).hover();
-    await expect(page.locator('#panel-2027 .rail-race').nth(1)).toHaveClass(/highlight-row/);
-    await page.locator('#panel-2027 .rail-race').nth(2).hover();
-    await expect(page.locator('#panel-2027 .race-block').nth(2)).toHaveClass(/highlight/);
-    await expect(page.locator('#panel-2027 .rail-race').nth(1)).not.toHaveClass(/highlight-row/);
-  }
-
-  // Arrow keys move between tabs (2026 sits to the right of 2027)
-  await page.locator('#tab-2027').press('ArrowRight');
-  await expect(page.locator('#tab-2026')).toBeFocused();
-  await expect(page.locator('#panel-2026')).toBeVisible();
-});
-
-test('writing: NEW badge on first post, dates and read times on all', async ({ page }) => {
+test('writing: titles, dates with the year, and read times', async ({ page }) => {
   await load(page);
   const items = page.locator('.writing-item');
-  await expect(items.first().locator('.writing-badge')).toBeVisible();
-  await expect(page.locator('.writing-badge')).toHaveCount(1);
-  for (const item of await items.all()) {
-    await expect(item.locator('.writing-date')).toHaveText(/^[A-Z][a-z]{2} \d{1,4}$/);
-    await expect(item.locator('.writing-time')).toHaveText(/^\d+ min$/);
-    await expect(item).toHaveAttribute('href', /^https:\/\/notebook\.mubbie\.dev\/p\//);
+  for (const [i, post] of POSTS.entries()) {
+    await expect(items.nth(i).locator('h3')).toHaveText(post.title);
+    await expect(items.nth(i).locator('time')).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, 2026$/);
+    await expect(items.nth(i).locator('.writing-time')).toHaveText(`${Math.max(1, Math.round(post.wordcount / 250))} min read`);
+    await expect(items.nth(i)).toHaveAttribute('href', post.canonical_url);
+    await expect(items.nth(i)).toHaveAttribute('target', '_blank');
+  }
+  // The "more" link stays after the posts
+  await expect(page.locator('#writing > :last-child')).toHaveClass('outlinks');
+});
+
+test('races: opens on the right season and event, and every control walks it', async ({ page }, testInfo) => {
+  await load(page);
+  const seasons = {
+    2026: await (await page.request.get('/data/races.json')).json(),
+    2027: await (await page.request.get('/data/races-2027.json')).json(),
+  };
+  const today = seattleToday();
+  const thisYear = Number(today.slice(0, 4));
+  let opened = seasons[thisYear] ? thisYear : 2027;
+  if (seasons[opened].every((r) => typeof r.completed === 'boolean') && seasons[opened + 1]) opened += 1;
+  await expect(page.locator(`#y${opened}`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator(`#trail-${opened}`)).toBeVisible();
+
+  for (const year of [2027, 2026]) {
+    const events = seasons[year];
+    await page.locator(`#y${year}`).click();
+    await expect(page.locator(`#y${year}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`#trail-${year}`)).toBeVisible();
+    await expect(page.locator(`#trail-${year === 2027 ? 2026 : 2027}`)).toBeHidden();
+    await expect(page.locator(`#trail-${year} .pin`)).toHaveCount(events.length);
+    await expect(page.locator('#allEvents summary')).toHaveText(`All ${events.length} events in ${year}`);
+    const list = page.locator(year === 2027 ? '#race-rail' : '#races-list');
+    await expect(list.locator('.entry')).toHaveCount(events.length);
+    // Default event: the next one still to come, else the goal
+    const next = events.findIndex((x) => x.completed === undefined && (x.endDate || x.date) >= today);
+    const start = next >= 0 ? next : Math.max(0, events.findIndex((x) => x.goal));
+    const where = page.locator('#where');
+    await expect(where.locator('time')).toContainText(`${String(start + 1).padStart(2, '0')} / ${events.length}`);
+    await expect(where.locator('a')).toContainText(events[start].name);
+    // → and ← step, wrapping around
+    await page.locator('#stop [data-step="1"]').click();
+    await expect(where.locator('a')).toContainText(events[(start + 1) % events.length].name);
+    await page.locator('#stop [data-step="-1"]').click();
+    await page.locator('#stop [data-step="-1"]').click();
+    await expect(where.locator('a')).toContainText(events[(start - 1 + events.length) % events.length].name);
+    // A pin (on phones, the scrubber) jumps straight there, and the tracker sits on it
+    if (isMobile(testInfo)) await page.locator(`#trail-${year} .scrubber`).fill('2');
+    else await page.locator(`#trail-${year} .pin`).nth(2).click();
+    await expect(where.locator('a')).toContainText(events[2].name);
+    await expect(page.locator(`#trail-${year} .pin`).nth(2)).toHaveAttribute('aria-pressed', 'true');
+    const [pinLeft, trackerLeft] = await page.evaluate((y) => [
+      document.querySelector(`#trail-${y} .pin[aria-pressed="true"]`).style.left,
+      document.querySelector(`#trail-${y} .tracker`).style.left,
+    ], year);
+    expect(trackerLeft).toBe(pinLeft);
+    // The full list's locate buttons do the same
+    await page.locator('#allEvents summary').click();
+    await list.locator('.locate').last().click();
+    await expect(where.locator('a')).toContainText(events.at(-1).name);
+    await page.locator('#allEvents summary').click();
+  }
+  // Totals for the finished season
+  const done = seasons[2026];
+  await expect(page.locator('#totals')).toHaveText(
+    `${done.filter((x) => x.completed).length} finishes · ${done.filter((x) => x.pr).length} PRs · ${done.filter((x) => x.completed === false).length} missed`,
+  );
+  await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
+  await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
+  await page.locator('#y2027').click();
+  await expect(page.locator('.raceintro h2')).toHaveText('Next stop, Vancouver');
+  await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
+  // TBA dates say so instead of showing a made-up day
+  for (const [i, r] of seasons[2027].entries()) {
+    await expect(page.locator('#race-rail .race-date').nth(i)).toHaveText(r.tba ? /^[A-Z][a-z]{2} TBA$/ : /^[A-Z][a-z]{2} \d{1,2}(-\d{1,2})?$/);
+  }
+  // The picture rides to the next stop
+  const before = await page.locator('#where a').innerText();
+  await page.locator('.raceArt').click();
+  await expect(page.locator('#where a')).not.toHaveText(before);
+  await expect(page.locator('.raceArt span')).toHaveText('tring tring');
+  if (!isMobile(testInfo)) {
+    // Arrow keys on a pin walk the trail and keep focus on the chosen pin
+    await page.locator('#trail-2027 .pin').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#trail-2027 .pin').nth(1)).toBeFocused();
+    await expect(page.locator('#trail-2027 .pin').nth(1)).toHaveAttribute('aria-pressed', 'true');
   }
 });
 
-test('fav tools dock: hover or focus explains an app, and every app links out', async ({ page }, testInfo) => {
+test('races: the terminal picks the season, and bad or missing data never breaks the section', async ({ page }) => {
+  await page.route('**/data/races-2027.json', (r) => r.fulfill({
+    json: [
+      { date: '2027-05-01', name: '<img src=x onerror="window.__pwned=1">', location: 'Here', url: 'javascript:alert(1)' },
+      { date: 'not a date', name: 'Broken' },
+      null,
+      { date: '2027-04-01', name: 'Only one that counts', location: 'There', url: 'https://example.com/' },
+    ],
+  }));
+  const errors = await load(page);
+  await page.locator('#y2027').click();
+  await expect(page.locator('#trail-2027 .pin')).toHaveCount(2);
+  // sorted by date, names are text, unsafe links dropped
+  await expect(page.locator('#race-rail .race-name')).toHaveText(['Only one that counts', '<img src=x onerror="window.__pwned=1">']);
+  expect(await page.locator('#races img[src="x"]').count()).toBe(0);
+  expect(await page.locator('#races a[href^="javascript:"]').count()).toBe(0);
+  expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+  await run(page, 'cd running');
+  await expect(page.locator('#y2026')).toHaveAttribute('aria-pressed', 'true');
+  await run(page, 'cd cycling');
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('races: a season that fails to load hides its button; both failing leaves a note', async ({ page }) => {
+  await page.route('**/data/races.json', (r) => r.fulfill({ status: 500, body: 'nope' }));
+  await stubWindowOpen(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.locator('#trail-2027')).toBeVisible();
+  await expect(page.locator('#y2026')).toBeHidden();
+  await expect(page.locator('#races-list')).toHaveCount(0);
+
+  await page.route('**/data/races-2027.json', (r) => r.abort());
+  await page.reload();
+  await expect(page.locator('#races .section-fallback')).toHaveText('Could not load my races right now.');
+  await expect(page.locator('#races .share')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('share my year: a poster from fresh data, saved as a PNG', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'android', 'downloads in Android emulation');
   await load(page);
+  await page.locator('#y2026').click();
+  await page.locator('#races .share').click();
+  const dialog = page.locator('#poster');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#yr')).toHaveValue('2026');
+  await expect(dialog.locator('.msg')).toHaveText('1080 × 1350 px · PNG', { timeout: 15_000 });
+  await expect(dialog.locator('canvas')).toBeVisible();
+  expect(await dialog.locator('canvas').evaluate((c) => [c.width, c.height])).toEqual([1080, 1350]);
+  // The poster isn't blank: plenty of ink on the white background
+  const inked = await dialog.locator('canvas').evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 16) if (d[i] < 200) n++;
+    return n;
+  });
+  expect(inked).toBeGreaterThan(5000);
+
+  await dialog.locator('#format').selectOption('1920');
+  await expect(dialog.locator('.msg')).toHaveText('1080 × 1920 px · PNG', { timeout: 15_000 });
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.locator('#save').click()]);
+  expect(download.suggestedFilename()).toBe('Mubbie-2026-story-light.png');
+
+  // Data that changes between the preview and the save is redrawn first, not shipped stale
+  let calls = 0;
+  await page.route('**/data/races-2027.json?*', async (r) => {
+    calls++;
+    const res = await r.fetch();
+    const json = await res.json();
+    if (calls > 1) json[0].name = 'Renamed while you looked';
+    await r.fulfill({ json });
+  });
+  await dialog.locator('#yr').selectOption('2027');
+  await expect(dialog.locator('.msg')).toHaveText(/px · PNG/, { timeout: 15_000 });
+  let downloaded = false;
+  page.once('download', () => { downloaded = true; });
+  await dialog.locator('#save').click();
+  await expect(dialog.locator('.msg')).toHaveText('Calendar updated. Check the new image, then tap Save, Copy or Share again.', { timeout: 15_000 });
+  await page.waitForTimeout(300);
+  expect(downloaded).toBe(false);
+
+  // Offline: an error and a retry, no stale image to save
+  await page.route('**/data/races-2027.json?*', (r) => r.abort());
+  await dialog.locator('#tone').selectOption('dark');
+  await expect(dialog.locator('.msg')).toHaveText('Couldn’t check the latest calendar. Connect and retry.', { timeout: 15_000 });
+  await expect(dialog.locator('#retry')).toBeVisible();
+  await expect(dialog.locator('#save')).toHaveAttribute('aria-disabled', 'true');
+  await expect(dialog.locator('canvas')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('lately, bucket list and dock render from data, and say so when they cannot', async ({ page }, testInfo) => {
+  await load(page);
+  const bucket = await (await page.request.get('/data/bucketlist.json')).json();
+  const featured = bucket.filter((b) => b.featured).sort((a, b) => a.featured - b.featured);
+  await expect(page.locator('#bucketlist > .tick .bucket-text')).toHaveText(featured.map((b) => b.item));
+  await expect(page.locator('#bucketlist details .bucket-item')).toHaveCount(bucket.length - featured.length);
+  await expect(page.locator('.bucket-item.done')).toHaveCount(bucket.filter((b) => b.done).length);
+  await expect(page.locator('.bucket-note')).toHaveCount(bucket.filter((b) => b.note).length);
+
   const tools = await (await page.request.get('/data/uses.json')).json();
   const items = page.locator('.dock-item');
-  await expect(items).toHaveCount(tools.length);
-  await page.locator('#dock').scrollIntoViewIfNeeded(); // icons are lazy-loaded
+  await page.locator('#tools').scrollIntoViewIfNeeded();
   for (const [i, t] of tools.entries()) {
     await expect(items.nth(i)).toHaveAttribute('href', t.url);
     await expect.poll(() => items.nth(i).locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   }
-
-  // Easter egg: nothing explains the dock until you poke at it
-  const caption = page.locator('#dock-caption');
-  await expect(caption).toHaveText('');
-  await expect(page.locator('#tools .footnote-ref')).toHaveAttribute('href', '#credits');
-  await expect(page.locator('#credits a')).toHaveAttribute('href', 'https://www.vitorialima.com/');
+  const reason = page.locator('#reason');
   await items.nth(2).focus();
-  await expect(caption).toHaveText(tools[2].note); // the reason only; the name floats above the icon
-  await expect(items.nth(2).locator('.dock-label')).toHaveText(tools[2].name);
-  await expect(items.nth(2).locator('.dock-label')).toBeVisible();
-  await expect(items.nth(2)).toHaveClass(/selected/);
+  await expect(reason).toHaveText(`${tools[2].name} · ${tools[2].note}`);
+  await expect(items.nth(2)).toHaveClass(/active/);
   if (!isMobile(testInfo)) {
-    // Magnification shifts icons under the cursor, so re-aim once the dock settles
     await items.nth(4).hover();
     await page.waitForTimeout(250);
     await items.nth(4).hover();
-    await expect(caption).toContainText(tools[4].note);
+    await expect(reason).toContainText(tools[4].note);
   }
-  expect(await caption.innerText()).not.toContain('—');
+
+  // Each section fails on its own
+  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=4']) {
+    await page.route(url, (r) => r.fulfill({ status: 503, body: 'down' }));
+  }
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.reload();
+  await expect(page.locator('#currently .section-fallback')).toBeVisible();
+  await expect(page.locator('#bucketlist .section-fallback')).toBeVisible();
+  await expect(page.locator('#tools .section-fallback')).toBeVisible();
+  await expect(page.locator('#writing .section-fallback')).toHaveText('Could not load posts right now.');
+  await expect(page.locator('#writing .more')).toBeVisible();
+  await expect(page.locator('.race-item')).toHaveCount(16); // the rest of the page is fine
+  expect(errors).toEqual([]);
 });
 
-test('hangout invite: activity word cycles, and joining pops popcorn', async ({ page }) => {
-  await load(page);
-  const word = page.locator('#hangout-activity');
-  const first = await word.innerText();
-  expect(first.length).toBeGreaterThan(0);
-  await expect(word).not.toHaveText(first, { timeout: 8000 }); // starts typing a new one
-  await expect(word).not.toHaveClass(/typing/, { timeout: 8000 });
-  const second = await word.innerText();
-  expect(second).not.toBe(first);
+test('data is text, never markup', async ({ page }) => {
+  await page.route('**/data/uses.json', (r) => r.fulfill({ json: [
+    { icon: 'img/tools/notion.png', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
+    { icon: 'javascript:alert(1)', name: 'bad icon', note: 'n', url: 'javascript:alert(1)' },
+  ] }));
+  await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
+  await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: '<i>pwn</i>', done: true, note: '<b>n</b>' }] }));
+  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
+  await page.goto('/');
+  await expect(page.locator('.dock-item')).toHaveCount(1);
+  await expect(page.locator('.currently-value')).toHaveText('<script>window.__pwned=2</script>');
+  await expect(page.locator('.currently-value')).not.toHaveAttribute('href', /.*/);
+  await expect(page.locator('.bucket-text')).toHaveText('<i>pwn</i>');
+  await expect(page.locator('.writing-item h3')).toHaveText('<img src=x onerror=window.__pwned=3>');
+  await expect(page.locator('.writing-item .meta')).toHaveText('');
+  expect(await page.locator('#pwn, img[src="x"], main script').count()).toBe(0);
+  expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+});
 
-  const join = page.locator('#hangout-join');
-  // The site scrolls smoothly; under load a click can land where the button was mid-scroll
-  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
-  await join.scrollIntoViewIfNeeded();
-  // Kernels remove themselves when their animation ends, so count them as they're added
+test('greeting: pops popcorn first, then rotates; the hand cycles too', async ({ page }) => {
+  await load(page);
   await page.evaluate(() => {
     window.__kernels = 0;
     new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => {
       if (n.classList?.contains('popcorn-kernel')) window.__kernels++;
     }))).observe(document.body, { childList: true });
   });
-  // Check the link target and the click handler, without waiting on a real popup:
-  // opening WhatsApp in a new tab is the browser's job, and Firefox is slow to report it under load
-  await expect(join).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
-  await expect(join).toHaveAttribute('target', '_blank');
-  await page.evaluate(() => document.addEventListener('click', (e) => e.preventDefault(), { once: true }));
-  await join.click();
+  const hello = page.locator('#helloText');
+  await hello.click();
   await expect.poll(() => page.evaluate(() => window.__kernels)).toBeGreaterThan(0);
+  await expect(hello).toHaveText('What’s poppin’');
+  const wave = page.locator('.greetings .wave');
+  await wave.click();
+  await expect(wave).toHaveText('💪🏾');
+  await expect(hello).not.toHaveText('What’s poppin’');
+  const second = await hello.innerText();
+  await hello.click();
+  await expect(hello).not.toHaveText(second);
+  // The greeting fits on its line at any width
+  expect(await page.locator('.greetings').evaluate((g) => g.scrollWidth <= g.clientWidth + 1)).toBe(true);
 });
 
-test('every new-tab link is noopener and no link is empty', async ({ page }) => {
+test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
   await load(page);
-  const bad = await page.evaluate(() => [...document.querySelectorAll('a')]
-    .filter((a) => !a.getAttribute('href') || a.getAttribute('href') === '#'
-      || (a.target === '_blank' && !a.rel.includes('noopener')))
-    .map((a) => a.outerHTML.slice(0, 80)));
-  expect(bad).toEqual([]);
-});
-
-test('no horizontal scrolling', async ({ page }) => {
-  await load(page);
-  for (const id of ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect']) {
-    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+  const img = page.locator('.character .portrait');
+  const caption = page.locator('#pose');
+  await expect(caption).toHaveText('running one more mile');
+  await caption.click();
+  await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp');
+  await expect(caption).toHaveText('singing karaoke with Officecat');
+  await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await page.locator('.character .drawing').click();
+  await expect(caption).toHaveText('He was supposed to sing backup.');
+  await expect(page.locator('#probably')).toHaveText('');
+  await expect(caption).toHaveText('singing karaoke with Officecat', { timeout: 6000 });
+  if (!isMobile(testInfo)) {
+    await page.locator('.character .drawing').focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(img).toHaveAttribute('src', '/img/scenes/running-900.webp');
   }
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth).toBeLessThanOrEqual(innerWidth);
+  // Every scene loads
+  const missing = await page.evaluate(async () => {
+    const names = ['running', 'cycling', 'soccer', 'basketball', 'frisbee', 'coding', 'writing', 'woodworking', 'lifting', 'calisthenics', 'dancing', 'reading', 'gaming', 'karting', 'flying', 'karaoke'];
+    const bad = [];
+    for (const n of names) for (const w of [480, 900]) {
+      const res = await fetch(`/img/scenes/${n}-${w}.webp`);
+      if (!res.ok || !(res.headers.get('content-type') || '').includes('webp')) bad.push(`${n}-${w}`);
+    }
+    return bad;
+  });
+  expect(missing).toEqual([]);
 });
 
-test('theme: follows the OS, and an explicit choice persists across reloads', async ({ page }) => {
+test('things rotate on their own, and hold still for reduced motion', async ({ page }) => {
+  await load(page);
+  // Only what's on screen moves
+  const idea = page.locator('#shuffle');
+  const firstIdea = await idea.innerText();
+  await page.waitForTimeout(5500);
+  await expect(idea).toHaveText(firstIdea);
+  await page.mouse.move(0, 0);
+  await idea.scrollIntoViewIfNeeded();
+  await expect(idea).not.toHaveText(firstIdea, { timeout: 9000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator('.character .portrait')).not.toHaveAttribute('src', /running/, { timeout: 12_000 });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('.dock-item').first()).toBeVisible();
+  await page.waitForTimeout(9500);
+  await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
+  await expect(page.locator('.character .portrait')).toHaveAttribute('src', /running/);
+  await expect(idea).toHaveText('movie night');
+  // Popcorn becomes a quiet emoji
+  await page.locator('#helloText').click();
+  await expect(page.locator('.greetings .wave')).toHaveText('🍿');
+  expect(await page.locator('.popcorn-kernel').count()).toBe(0);
+  // A tap still changes the idea
+  await idea.click();
+  await expect(idea).not.toHaveText('movie night');
+});
+
+test('skyline: follows Seattle light, a tap explores, and it comes back', async ({ page }) => {
+  await load(page);
+  const canvas = page.locator('#skyline');
+  await expect(canvas).toHaveAttribute('data-phase', /^(sunrise|day|sunset|night)$/);
+  const live = await canvas.getAttribute('data-phase');
+  const painted = await canvas.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 64, 520, 64).data;
+    let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+    return n;
+  });
+  expect(painted).toBeGreaterThan(20_000);
+  await expect(page.locator('header .clock time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+  const order = ['sunrise', 'day', 'sunset', 'night'];
+  const next = order[(order.indexOf(live) + 1) % 4];
+  await page.locator('.viewSky').click();
+  await expect(canvas).toHaveAttribute('data-phase', next);
+  const back = page.locator('#connect .live');
+  await expect(back).toBeVisible();
+  await back.click();
+  await expect(canvas).toHaveAttribute('data-phase', live);
+  await expect(back).toBeHidden();
+
+  // The sky command closes the terminal and shows that time of day
+  await run(page, 'sky sunset');
+  await expect(page.locator('#shade')).toBeHidden();
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+  expect(await run(page, 'sky purple')).toContain('sky: try sky sunrise');
+  await run(page, 'sky live');
+  await expect(canvas).toHaveAttribute('data-phase', live);
+  // A theme change redraws it
+  const mode = await canvas.getAttribute('data-mode');
+  await page.locator('header .mode').click();
+  await expect(canvas).not.toHaveAttribute('data-mode', mode);
+});
+
+test('terminal drawer: opens from anywhere, traps focus, and gives it back', async ({ page }, testInfo) => {
+  await load(page);
+  const shade = page.locator('#shade');
+  const opener = page.locator('.starter .enter');
+  // (Safari doesn't focus a clicked button, so open it from the keyboard to check focus comes back)
+  if (isMobile(testInfo)) await opener.click();
+  else {
+    await opener.focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(shade).toBeVisible();
+  await expect(page.locator('#terminal-input')).toBeFocused();
+  expect(await page.locator('#site').evaluate((s) => s.inert)).toBe(true);
+  await expect(page.locator('#terminal .intro')).toContainText('This is my terminal.');
+  if (!isMobile(testInfo)) {
+    // Tab stays inside, both ways
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => document.querySelector('#console').contains(document.activeElement))).toBe(true);
+    }
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await page.evaluate(() => document.querySelector('#console').contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(shade).toBeHidden();
+    await expect(opener).toBeFocused();
+  } else {
+    await page.locator('[data-close-terminal]').click();
+    await expect(shade).toBeHidden();
+  }
+  expect(await page.locator('#site').evaluate((s) => s.inert)).toBe(false);
+
+  // "Try for fun" runs the command in the drawer
+  await page.locator('.starter .commands [data-run="cowsay"]').click();
+  await expect(shade).toBeVisible();
+  await expect(page.locator('#terminal-history')).toContainText('(oo)');
+  // Quick chips too, and cd keeps the drawer open while the page moves behind it
+  await page.locator('.quick [data-run="cd cycling"]').click();
+  await expect(shade).toBeVisible();
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
+  await expect(promptOf(page)).toHaveText(/~\/mubbie\/races\/cycling \$/);
+  // A click on the backdrop closes it
+  await page.mouse.click(5, 5);
+  await expect(shade).toBeHidden();
+  // Header help and clear
+  await page.locator('.starter .enter').click();
+  await page.locator('.termTop [data-run="help"]').click();
+  await expect(page.locator('#terminal-history')).toContainText('guestbook [sign]');
+  await page.locator('.termTop [data-run="clear"]').click();
+  await expect(page.locator('#terminal-history')).toHaveText('');
+});
+
+test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
+  await load(page);
+  await run(page, 'help');
+  await expect(page.locator('.terminal-help-row')).toHaveCount(38);
+  await expect(page.locator('#terminal-history')).toContainText('sky [time]');
+  const hint = page.locator('.terminal-help-hint');
+  if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
+  else await expect(hint).toContainText('to autocomplete');
+  expect(await run(page, 'officecat')).toContain('meow.');
+  expect(await run(page, 'man sky')).toContain('sky live');
+});
+
+test('guestbook: the page invites you, and the terminal does the signing', async ({ page }) => {
+  await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'love the dock', createdAt: '2026-10-28T12:00:00Z' }] });
+  await load(page);
+  await page.locator('#connect .guest').click();
+  await expect(page.locator('#shade')).toBeVisible();
+  await expect(page.locator('.editor-overlay')).toHaveCount(1);
+  await expect(page.locator('.editor-mode-line')).toContainText('guestbook');
+  await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
+  await expect(page.locator('.editor-overlay')).toHaveCount(0);
+  expect(await run(page, 'ls')).not.toContain('guestbook');
+  await run(page, 'guestbook');
+  await expect(page.locator('#terminal-history')).toContainText('"love the dock"');
+  await expect(page.locator('#terminal-history')).toContainText('1 note. add yours: guestbook sign');
+});
+
+test('theme: the header button and the terminal agree, and the choice persists', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await load(page);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await run(page, 'theme dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('header .mode')).toHaveAttribute('aria-label', 'Switch to dark theme');
+  await page.locator('header .mode').click();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await expect(page.locator('header .mode')).toHaveAttribute('aria-label', 'Switch to light theme');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
 
   // The 404 page follows the same choice, in both directions
   await page.goto('/missing-page');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   await page.goto('/');
   await run(page, 'theme light');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await page.goto('/missing-page');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(html).toHaveAttribute('data-theme', 'light');
 });
+
+test('every new-tab link is noopener, and no link points nowhere', async ({ page }) => {
+  await load(page);
+  const bad = await page.evaluate(() => [...document.querySelectorAll('a')]
+    .filter((a) => (a.hasAttribute('href') && ['', '#'].includes(a.getAttribute('href')))
+      || (a.target === '_blank' && !a.rel.includes('noopener')))
+    .map((a) => a.outerHTML.slice(0, 80)));
+  expect(bad).toEqual([]);
+  // Links without an href are only the plain-text values
+  const placeholders = await page.evaluate(() => [...document.querySelectorAll('a:not([href])')]
+    .filter((a) => !a.matches('.currently-value, #where a, .entry a')).length);
+  expect(placeholders).toBe(0);
+});
+
+test('no horizontal scrolling at any width, in either theme', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+  await load(page);
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+    for (const width of [320, 360, 390, 430, 600, 710, 711, 768, 900, 1024, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(over, `${theme} ${width}px`).toBeLessThanOrEqual(0);
+    }
+  }
+  // The drawer fits a short phone screen too
+  await page.setViewportSize({ width: 320, height: 480 });
+  await run(page, 'help');
+  const box = await page.locator('#console').boundingBox();
+  expect(box.width).toBeLessThanOrEqual(320);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+});
+
+test('the page shows its content even if JavaScript fails', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('h1')).toHaveText('I’m Mubbie');
+  await expect(page.locator('.punch')).toBeVisible();
+  await expect(page.locator('.character .portrait')).toBeVisible();
+  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.connect-link')).toHaveCount(8);
+  for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
+  await expect(page.locator('#shade')).toBeHidden();
+  await context.close();
+});
+
+test('page still works when localStorage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new DOMException('blocked', 'SecurityError'); },
+    });
+  });
+  const errors = await load(page);
+  await expect(page.locator('.bucket-item')).toHaveCount(12);
+  await page.locator('header .mode').click();
+  expect(await run(page, 'theme light')).toContain('theme: light');
+  expect(errors).toEqual([]);
+});
+
+test('keyboard: number keys jump to sections, and are left alone in the terminal', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'no physical keyboard on phones');
+  await load(page);
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('4');
+  await expect.poll(() => page.locator('#races').evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(200);
+  await expect(page.locator('#races')).toBeFocused();
+  const y = await scrollSettled(page);
+  const input = await openTerm(page);
+  await page.keyboard.press('2');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
+  await expect(input).toHaveValue('2');
+  await page.keyboard.press('Escape');
+  // Back to top goes to the top
+  await page.locator('#credit .top').click();
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(5);
+});
+
+// Stand-ins for the guestbook API and Cloudflare Turnstile (no outside calls in tests)
+async function mockGuestbook(page, { open = true, notes = [], onPost } = {}) {
+  await page.route('**/api/guestbook/config', (r) => r.fulfill({ json: { open, siteKey: open ? 'test-site-key' : null } }));
+  await page.route('**/api/guestbook', async (r) => {
+    if (r.request().method() === 'POST') {
+      const body = r.request().postDataJSON();
+      if (onPost) onPost(body);
+      await r.fulfill({ json: { ok: true, message: 'Thanks. Notes appear after a quick review.' } });
+    } else {
+      await r.fulfill({ json: notes });
+    }
+  });
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
+    contentType: 'text/javascript',
+    body: 'window.__turnstileRemoved = 0; window.turnstile = { render(el, o) { setTimeout(() => o.callback("test-token"), 50); return 1; }, reset() {}, remove() { window.__turnstileRemoved++; } };',
+  }));
+}
 
 // Type a command and wait for the next prompt; returns the terminal text
 const promptOf = (page) => page.locator('.terminal-input-line .terminal-prompt');
+
 
 test('shell: a real working directory (cd, pwd, ls, prompt)', async ({ page }) => {
   await load(page);
@@ -304,12 +682,12 @@ test('shell: a real working directory (cd, pwd, ls, prompt)', async ({ page }) =
   expect(ls).toContain('Hot Chocolate 15K');
   await run(page, 'cd cycling');
   await expect(promptOf(page)).toHaveText(/^~\/mubbie\/races\/cycling \$/);
-  await expect(page.locator('#tab-2027')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
   expect(await run(page, 'ls')).toContain('STP');
   await run(page, 'cd ..');
   expect(await run(page, 'pwd')).toContain('~/mubbie/races');
   expect(await run(page, 'cd -')).toContain('~/mubbie/races/cycling'); // cd - prints where it went
-  await run(page, 'cd ~/mubbie/currently');
+  await run(page, 'cd ~/mubbie/lately');
   expect(await run(page, 'cat reading')).toContain('Designing Data-Intensive Applications');
   await run(page, 'cd /');
   expect(await run(page, 'ls')).toContain('dev/  home/');
@@ -360,8 +738,7 @@ test('shell: history expansion and persistence', async ({ page }) => {
   expect(sudo).toContain('sudo ls'); // the expanded line is what's echoed
   expect(sudo).toContain('nice try');
   await page.reload();
-  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
-  await page.locator('#terminal-input').press('ArrowUp');
+  await (await openTerm(page)).press('ArrowUp');
   await expect(page.locator('#terminal-input')).toHaveValue('sudo ls');
   expect(await run(page, 'history -c && history')).toContain('no commands in history yet');
 });
@@ -371,8 +748,7 @@ test.describe('shell keys', () => {
 
   test('Ctrl+C cancels the line and stops running output', async ({ page }) => {
     await load(page);
-    const input = page.locator('#terminal-input');
-    await input.focus();
+    const input = await openTerm(page);
     await input.fill('half typed');
     await input.press('Control+c');
     await expect(input).toHaveValue('');
@@ -386,8 +762,7 @@ test.describe('shell keys', () => {
   test('Ctrl+R searches history; Enter runs the match, Esc restores', async ({ page }) => {
     await load(page);
     for (const c of ['pwd', 'echo needle in history', 'whoami']) await run(page, c);
-    const input = page.locator('#terminal-input');
-    await input.focus();
+    const input = await openTerm(page);
     await input.press('Control+r');
     await input.pressSequentially('needle');
     await expect(promptOf(page)).toContainText('(reverse-i-search)`needle\'');
@@ -402,8 +777,7 @@ test.describe('shell keys', () => {
 
   test('line editing: Ctrl+A/E/U/K/W, and the caret is drawn where it really is', async ({ page }) => {
     await load(page);
-    const input = page.locator('#terminal-input');
-    await input.focus();
+    const input = await openTerm(page);
     await input.fill('echo hello world');
     await input.press('Control+a');
     await expect(page.locator('#terminal-typed')).toHaveText('');
@@ -422,8 +796,7 @@ test.describe('shell keys', () => {
 
   test('Tab completes as far as matches agree; a second Tab lists them', async ({ page }) => {
     await load(page);
-    const input = page.locator('#terminal-input');
-    await input.focus();
+    const input = await openTerm(page);
     await input.fill('open s');
     await input.press('Tab');
     await expect(input).toHaveValue('open s');
@@ -499,38 +872,6 @@ test('editors on phones: chords are buttons', async ({ page }, testInfo) => {
   await run(page, 'vi');
   await page.locator('.editor-key', { hasText: ':q' }).tap();
   await expect(page.locator('#terminal-history')).toContainText('you escaped vim');
-});
-
-// Stand-ins for the guestbook API and Cloudflare Turnstile (no outside calls in tests)
-async function mockGuestbook(page, { open = true, notes = [], onPost } = {}) {
-  await page.route('**/api/guestbook/config', (r) => r.fulfill({ json: { open, siteKey: open ? 'test-site-key' : null } }));
-  await page.route('**/api/guestbook', async (r) => {
-    if (r.request().method() === 'POST') {
-      const body = r.request().postDataJSON();
-      if (onPost) onPost(body);
-      await r.fulfill({ json: { ok: true, message: 'Thanks! Notes appear after a quick review.' } });
-    } else {
-      await r.fulfill({ json: notes });
-    }
-  });
-  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
-    contentType: 'text/javascript',
-    body: 'window.__turnstileRemoved = 0; window.turnstile = { render(el, o) { setTimeout(() => o.callback("test-token"), 50); return 1; }, reset() {}, remove() { window.__turnstileRemoved++; } };',
-  }));
-}
-
-test('guestbook: terminal only (nothing on the page or in ls, listed in help)', async ({ page }) => {
-  await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'love the dock', createdAt: '2026-10-28T12:00:00Z' }] });
-  await load(page);
-  expect(await page.locator('body').innerText()).not.toMatch(/guestbook/i);
-  expect(await page.locator('#guestbook, .guestbook-note, #guestbook-sign').count()).toBe(0);
-  expect(await run(page, 'ls')).not.toContain('guestbook');
-  // …but the terminal knows it
-  expect(await run(page, 'help')).toContain('guestbook [sign]');
-  expect(await run(page, 'man guestbook')).toContain('guestbook sign');
-  await run(page, 'guestbook');
-  await expect(page.locator('#terminal-history')).toContainText('"love the dock"');
-  await expect(page.locator('#terminal-history')).toContainText('1 note. add yours: guestbook sign');
 });
 
 test('guestbook: empty, and closed until configured', async ({ page }) => {
@@ -639,8 +980,7 @@ test('shell hardening: what a session of trying to break it turned up', async ({
 test('shell hardening: Ctrl+R with no match gives your line back', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'hardware keyboard');
   await load(page);
-  const input = page.locator('#terminal-input');
-  await input.focus();
+  const input = await openTerm(page);
   await input.fill('my draft');
   await input.press('Control+r');
   await input.pressSequentially('zzznomatch');
@@ -655,7 +995,7 @@ test('editors: one at a time, and the page behind is unreachable while open', as
   await run(page, 'emacs');
   await expect(page.locator('.editor-overlay')).toHaveCount(1);
   // links behind the editor can't be reached by Tab
-  expect(await page.locator('.nav-pills a').first().evaluate((a) => a.closest('[inert]') !== null)).toBe(true);
+  expect(await page.locator('header nav a').first().evaluate((a) => a.closest('[inert]') !== null)).toBe(true);
   // and a second editor refuses to open on top
   await page.evaluate(async () => (await import('/js/guestbook.js')).signGuestbook());
   await page.waitForTimeout(300);
@@ -663,21 +1003,14 @@ test('editors: one at a time, and the page behind is unreachable while open', as
   // (on desktop the chord buttons are hidden unless there's something to send)
   await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
-  expect(await page.locator('[inert]').count()).toBe(0);
+  // only the page behind the terminal drawer stays out of reach
+  expect(await page.locator('[inert]').evaluateAll((els) => els.map((e) => e.id))).toEqual(['site']);
   expect(await page.evaluate(() => document.body.classList.contains('editor-open'))).toBe(false);
+  await page.keyboard.press('Escape');
+  expect(await page.locator('[inert]').count()).toBe(0);
 });
 
 // ─── Regressions from the production review ───
-
-test('review: the page shows its content even if JavaScript fails', async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
-  const page = await context.newPage();
-  await page.goto('/');
-  for (const id of ['projects', 'currently', 'races', 'connect']) {
-    await expect(page.locator(`#${id}`)).toHaveCSS('opacity', '1');
-  }
-  await context.close();
-});
 
 test('review: links from APIs only open over https; javascript: is refused', async ({ page }) => {
   await page.route('**/api/posts?limit=1', (r) => r.fulfill({ json: [{ title: 'evil', canonical_url: 'javascript:alert(1)' }] }));
@@ -716,11 +1049,10 @@ test('review: shell details (quotes, pipes, exit codes, man, history position)',
   // Up, Up, clear the line, Enter: the next Up starts from the newest entry again
   await run(page, 'whoami');
   await run(page, 'pwd');
-  const input = page.locator('#terminal-input');
+  const input = await openTerm(page);
   await input.press('ArrowUp');
   await input.press('ArrowUp');
   await input.press('Control+u');
-  await expect(page.locator('#terminal-hint')).toBeVisible(); // the hint comes back on an empty line
   await input.press('Enter');
   await input.press('ArrowUp');
   await expect(input).toHaveValue('pwd');
@@ -751,17 +1083,6 @@ test('review: emacs M-x prompt never traps you; closing the guestbook editor cle
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
   expect(await page.evaluate(() => window.__turnstileRemoved)).toBe(1);
   await expect(page.locator('#terminal-input')).toBeFocused();
-});
-
-test('review: back to top moves keyboard focus to the top too', async ({ page }, testInfo) => {
-  test.skip(isMobile(testInfo), 'keyboard focus');
-  await load(page);
-  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, document.body.scrollHeight); });
-  const btn = page.locator('.back-to-top');
-  await expect(btn).toHaveClass(/visible/);
-  await btn.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.skip-link')).toBeFocused();
 });
 
 test('terminal: every alias runs its command', async ({ page }) => {
@@ -824,44 +1145,6 @@ test('theme default: forgets the explicit choice and follows the device again', 
   expect(await run(page, 'theme auto')).toContain('theme: default');
 });
 
-test('bucket list: a checklist cat\'d in a terminal window', async ({ page }) => {
-  await load(page);
-  const items = await (await page.request.get('/data/bucketlist.json')).json();
-  await expect(page.locator('#bucketlist .term-cmd').first()).toContainText('cat bucketlist.md');
-  await expect(page.locator('.bucket-item.done .bucket-status')).toHaveText(items.filter((i) => i.done).map(() => '- [x]'));
-  await expect(page.locator('.bucket-item:not(.done) .bucket-status')).toHaveCount(items.filter((i) => !i.done).length);
-  await expect(page.locator('.bucket-note')).toHaveCount(items.filter((i) => i.note).length);
-  await expect(page.locator('.bucket-note').first()).toHaveText(/^# /);
-  // Done items stay legible: no strikethrough
-  expect(await page.locator('.bucket-item.done .bucket-text').first().evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
-});
-
-test('page still works when localStorage is blocked', async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      get() { throw new DOMException('blocked', 'SecurityError'); },
-    });
-  });
-  const errors = await load(page);
-  await expect(page.locator('.bucket-item')).toHaveCount(12);
-  for (const id of ['projects', 'races', 'connect']) {
-    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
-    await expect(page.locator(`#${id}`)).toHaveClass(/visible/);
-  }
-  expect(await run(page, 'theme light')).toContain('theme: light');
-  expect(errors).toEqual([]);
-});
-
-test('back-to-top is only tabbable when shown', async ({ page }) => {
-  await load(page);
-  const btn = page.locator('.back-to-top');
-  await expect(btn).toHaveAttribute('tabindex', '-1');
-  await page.evaluate(() => window.scrollTo(0, 2000));
-  await expect(btn).toHaveClass(/visible/);
-  await expect(btn).toHaveAttribute('tabindex', '0');
-});
-
 test('nested missing page shows the styled 404', async ({ page }) => {
   const res = await page.goto('/some/nested/missing-page');
   expect(res.status()).toBe(404);
@@ -876,12 +1159,13 @@ test('nested missing page shows the styled 404', async ({ page }) => {
 const COMMANDS = [
   ['whoami', 'mubbie idoko'],
   ['pwd', '~/mubbie'],
-  ['ls', 'projects/  writing/  currently/  races/  bucketlist/  connect/'],
+  ['ls', 'projects/  writing/  lately/  races/  bucketlist/  connect/'],
   ['ls -la', 'drwxr-xr-x  mubbie  staff  ./'],
   ['ll', 'drwxr-xr-x  mubbie  staff  projects/'],
   ['ls /dev', 'secrets.txt  fuel  goals  mood  about.txt'],
   ['ls -x', 'ls: unknown option: -x'],
-  ['ls currently', 'tools/  reading  playing  learning  watching  planning  listening'],
+  ['ls lately', 'tools/  reading  playing  learning  watching  planning  listening'],
+  ['ls currently', 'tools/  reading  playing  learning  watching  planning  listening'], // the old name still works
   ['ls tools', 'Heynote'],
   ['ls projects', 'gx  officecat'],
   ['ls nope', 'No such file or directory'],
@@ -946,15 +1230,6 @@ test('terminal: every command produces the expected output', async ({ page }) =>
   expect(await run(page, 'grep uncharted')).not.toContain('uncharted 4'); // /dev contents stay hidden
 });
 
-test('terminal: help lists all visible commands', async ({ page }, testInfo) => {
-  await load(page);
-  await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(37);
-  const hint = page.locator('.terminal-help-hint');
-  if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
-  else await expect(hint).toContainText('to autocomplete');
-});
-
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
   const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
@@ -972,7 +1247,7 @@ test('terminal: random, flip, uptime, date', async ({ page }) => {
   const fortunes = await (await page.request.get('/data/fortunes.json')).json();
   const out = await run(page, 'random');
   expect(fortunes.some((f) => out.includes(f))).toBe(true);
-  expect(await run(page, 'flip')).toMatch(/heads!|tails!/);
+  expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
 });
@@ -985,7 +1260,7 @@ test('terminal: cd scrolls to sections', async ({ page }) => {
     expect(await page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)), `cd ${arg}`)
       .toBeLessThan(200);
   }
-  await expect(page.locator('#tab-2027')).toHaveAttribute('aria-selected', 'true'); // cd cycling opened its tab
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true'); // cd cycling opened its tab
   await run(page, 'cd ~');
   expect(await scrollSettled(page)).toBeLessThan(50);
 });
@@ -1054,7 +1329,7 @@ test.describe('keyboard', () => {
 
   test('Tab completes commands and arguments', async ({ page }) => {
     await load(page);
-    const input = page.locator('#terminal-input');
+    const input = await openTerm(page);
     for (const [typed, expected] of [['neo', 'neofetch '], ['cd ra', 'cd races/'], ['open gi', 'open github'],
       ['cat /dev/s', 'cat /dev/secrets.txt'], ['theme l', 'theme light'], ['curl xkcd r', 'curl xkcd random']]) {
       await input.fill(typed);
@@ -1067,7 +1342,7 @@ test.describe('keyboard', () => {
     await load(page);
     await run(page, 'pwd');
     await run(page, 'whoami');
-    const input = page.locator('#terminal-input');
+    const input = await openTerm(page);
     await input.fill('draft');
     await input.press('ArrowUp');
     await expect(input).toHaveValue('whoami');
@@ -1085,72 +1360,184 @@ test.describe('keyboard', () => {
     await expect(page.locator('#terminal-history')).toHaveText('');
   });
 
-  test('"/" focuses the terminal; modifier combos are left to the browser', async ({ page }) => {
+  test('"/" opens the terminal; modifier combos are left to the browser', async ({ page }) => {
     await load(page);
     await page.locator('body').click({ position: { x: 5, y: 5 } });
     await page.keyboard.press('Control+/');
-    await expect(page.locator('#terminal-input')).not.toBeFocused();
+    await expect(page.locator('#shade')).toBeHidden();
     await page.keyboard.press('/');
+    await expect(page.locator('#shade')).toBeVisible();
     await expect(page.locator('#terminal-input')).toBeFocused();
   });
 
-  test('number keys jump to sections, but not while typing', async ({ page }) => {
-    await load(page);
-    await page.locator('body').click({ position: { x: 5, y: 5 } });
-    await page.keyboard.press('4');
-    await expect.poll(() => page.locator('#races').evaluate((el) => Math.abs(el.getBoundingClientRect().top)))
-      .toBeLessThan(200);
-
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await scrollSettled(page);
-    await page.locator('#terminal-input').focus();
-    const y = await scrollSettled(page);
-    await page.keyboard.press('2');
-    await page.waitForTimeout(800);
-    expect(await page.evaluate(() => window.scrollY)).toBe(y);
-    await expect(page.locator('#terminal-input')).toHaveValue('2'); // the key went to the input
-  });
 });
+
+// ─── Phones ───
 
 // ─── Phones ───
 
 test.describe('phones', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone-only');
 
-  test('tap hint replaces "press /" and focuses the terminal', async ({ page }) => {
+  test('"open terminal" opens the drawer ready to type', async ({ page }) => {
     await load(page);
-    const hint = page.locator('.shortcut-hint');
-    await expect(hint).toHaveText('tap here to start typing');
-    await hint.tap();
+    await page.locator('.starter .enter').tap();
+    await expect(page.locator('#shade')).toBeVisible();
     await expect(page.locator('#terminal-input')).toBeFocused();
+    // once it has slid up, it sits fully on screen
+    const viewport = page.viewportSize();
+    await expect.poll(async () => {
+      const box = await page.locator('#console').boundingBox();
+      return box.y >= 0 && box.y + box.height <= viewport.height + 1;
+    }).toBe(true);
+    // The quick chips scroll sideways inside the drawer, not the page
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.locator('[data-close-terminal]').tap();
+    await expect(page.locator('#shade')).toBeHidden();
   });
 
   test('dock: first tap explains an app, second tap opens it', async ({ page }) => {
     await load(page);
+    const tools = await (await page.request.get('/data/uses.json')).json();
+    // On touch the first app is explained before anyone taps
+    await expect(page.locator('#reason')).toHaveText(`${tools[0].name} · ${tools[0].note}`);
     const item = page.locator('.dock-item').nth(1);
     await item.scrollIntoViewIfNeeded();
-    // Count real link popups too: Android fires focus before click, which once let the first tap open the app
     let popups = 0;
     page.context().on('page', () => popups++);
     await item.tap();
-    await expect(page.locator('#dock-caption')).toContainText('coding agents');
+    await expect(page.locator('#reason')).toHaveText(`${tools[1].name} · ${tools[1].note} · Tap again to open`);
     await page.waitForTimeout(500);
     expect(popups, 'first tap should only explain').toBe(0);
-    expect(await page.evaluate(() => window.__opened.length + (location.href.includes('t3.codes') ? 1 : 0))).toBe(0);
     const [popup] = await Promise.all([page.waitForEvent('popup'), item.tap()]);
-    expect(popup.url()).toContain('t3.codes');
+    expect(popup.url()).toContain(new URL(tools[1].url).hostname);
   });
 
-  test('phone layout: location hidden, badges under the name, 2-column tiles and connect grid', async ({ page }) => {
+  test('a swipe on the picture changes the scene', async ({ page }) => {
     await load(page);
-    // A completed season has no next race. Check a real badge on the visible race tab.
-    await page.locator('#tab-2026').click();
-    await expect(page.locator('#panel-2026 .race-name').first()).toBeVisible();
-    await expect(page.locator('#panel-2026 .race-location').first()).toBeHidden();
-    const badges = page.locator('#panel-2026 .race-badges').filter({ has: page.locator('.race-badge') }).first();
-    await expect(badges).toBeVisible();
-    await expect(badges).toHaveCSS('grid-column-start', '3');
-    expect(await page.locator('.currently-list').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
-    expect(await page.locator('.connect-grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
+    const drawing = page.locator('.character .drawing');
+    await drawing.scrollIntoViewIfNeeded();
+    const box = await drawing.boundingBox();
+    const y = box.y + box.height / 2;
+    await drawing.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: box.x + box.width - 10, clientY: y }], changedTouches: [{ identifier: 1, clientX: box.x + box.width - 10, clientY: y }] });
+    await drawing.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: box.x + 10, clientY: y }] });
+    await expect(page.locator('.character .portrait')).toHaveAttribute('src', /karaoke/);
   });
+
+  test('a scroll that starts on the picture leaves the scene alone', async ({ page }) => {
+    await load(page);
+    const drawing = page.locator('.character .drawing');
+    const src = await page.locator('.character .portrait').getAttribute('src');
+    const box = await drawing.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    // mostly up, drifting 50px sideways: a scroll, not a swipe
+    await drawing.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y + 60 }], changedTouches: [{ identifier: 1, clientX: x, clientY: y + 60 }] });
+    await drawing.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x + 50, clientY: y - 140 }] });
+    await page.waitForTimeout(300);
+    await expect(page.locator('.character .portrait')).toHaveAttribute('src', src);
+  });
+});
+
+// ─── What the adversarial review turned up ───
+
+test('races: the first and last stops can be tapped at every width', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+  await load(page);
+  for (const width of [320, 390, 565, 810]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const y of [2027, 2026]) {
+      await page.locator(`#y${y}`).click();
+      const pins = page.locator(`#trail-${y} .pin`);
+      const n = await pins.count();
+      for (const [from, to] of [[n - 1, 0], [0, n - 1]]) {
+        await page.locator(`#trail-${y} .scrubber`).evaluate((s, v) => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, from);
+        await page.locator(`#trail-${y}`).scrollIntoViewIfNeeded();
+        const dot = await pins.nth(to).locator('span').boundingBox();
+        await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+        await expect(pins.nth(to), `${width}px ${y} stop ${to}`).toHaveAttribute('aria-pressed', 'true');
+      }
+    }
+  }
+});
+
+test('races: a malformed row is skipped, and the poster agrees with the page', async ({ page }) => {
+  const real = await (await page.request.get('/data/races-2027.json')).json();
+  const rows = [...real, { date: '2027-09-09', location: 'no name' }, { name: 'Array date', date: ['2027-07-01'] }, { name: 'Month only', date: '2027-08' }];
+  rows[0] = { ...rows[0], location: { city: 'nope' } };
+  await page.route('**/data/races-2027.json*', (r) => r.fulfill({ json: rows }));
+  const errors = await load(page);
+  await page.locator('#y2027').click();
+  await expect(page.locator('#race-rail .entry')).toHaveCount(real.length);
+  await expect(page.locator('#races')).not.toContainText('[object Object]');
+  await page.locator('#races .share').click();
+  await expect(page.locator('#poster .msg')).toHaveText(/px · PNG/, { timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#races .share')).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('share my year: Copy works even when the calendar check is slow', async ({ page, context, browserName }, testInfo) => {
+  test.skip(browserName === 'firefox' || testInfo.project.name === 'android', 'no clipboard permission to grant');
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await load(page);
+  await page.route('**/data/races-2027.json?*', async (r) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await r.fulfill({ response: await r.fetch() });
+  });
+  await page.locator('#races .share').click();
+  const dialog = page.locator('#poster');
+  await expect(dialog.locator('.msg')).toHaveText(/px · PNG/, { timeout: 15_000 });
+  await dialog.locator('#copy').click();
+  await expect(dialog.locator('.msg')).toHaveText('Copied. Paste it into your post.', { timeout: 15_000 });
+});
+
+test('terminal: typing before its code arrives shows, and Enter runs once it loads', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'hardware keyboard');
+  await page.route('**/js/terminal/index.js', async (r) => {
+    await new Promise((done) => setTimeout(done, 2500));
+    await r.fulfill({ response: await r.fetch() });
+  });
+  await page.goto('/');
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  await page.keyboard.press('/');
+  await expect(page.locator('#shade')).toBeVisible();
+  await page.keyboard.type('whoami');
+  await expect(page.locator('#terminal-typed')).toHaveText('whoami');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-history')).toContainText('mubbie idoko', { timeout: 10_000 });
+});
+
+test('terminal: if its code cannot load, the drawer says so', async ({ page }) => {
+  await page.route('**/js/terminal/index.js', (r) => r.abort());
+  await page.goto('/');
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  await page.locator('.starter [data-run]').first().click();
+  await expect(page.locator('#terminal-history')).toContainText('The terminal didn’t load. Refresh the page to try again.');
+});
+
+test('terminal: a new button stops the last one still animating', async ({ page }) => {
+  await load(page);
+  await page.locator('.starter [data-run="coffee"]').click();
+  await expect(page.locator('#terminal-history')).toContainText('grinding');
+  await page.locator('.quick [data-run="whoami"]').click();
+  await page.waitForTimeout(4000);
+  const lines = (await page.locator('#terminal-history').innerText()).split('\n').filter((l) => l.trim());
+  expect(lines.at(-1)).toBe('mubbie idoko');
+  expect(lines.join('\n')).not.toContain('brewing');
+});
+
+test('long unbroken words wrap instead of widening the page', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+  const word = 'https://www.strava.com/activities/1234567890';
+  await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: word, value: word, url: 'https://example.com' }] }));
+  await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: word, note: word, featured: 1 }] }));
+  const races = await (await page.request.get('/data/races-2027.json')).json();
+  await page.route('**/data/races-2027.json*', (r) => r.fulfill({ json: races.map((x) => ({ ...x, name: word, location: word })) }));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
+  await page.goto('/');
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  await page.locator('#y2027').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

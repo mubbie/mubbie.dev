@@ -1,56 +1,16 @@
-// ─── The input line: prompt, drawn caret, keys, Ctrl+R search, Tab, rotating hints ───
+// ─── The input line: prompt, drawn caret, keys, Ctrl+R search, Tab ───
 
-import { HINTS } from './commands.js';
 import { tabComplete } from './completer.js';
-
-const HINT_INTERVAL_MS = 5000;
-
-function createHints(inputLine) {
-  let el = document.getElementById('terminal-hint');
-  if (!el) {
-    el = document.createElement('span');
-    el.id = 'terminal-hint';
-    el.className = 'terminal-hint';
-    inputLine?.appendChild(el);
-  }
-  let index = Math.floor(Math.random() * HINTS.length);
-  let timer = null;
-
-  function show() {
-    el.textContent = HINTS[index];
-    el.style.display = '';
-    index = (index + 1) % HINTS.length;
-  }
-  return {
-    start() {
-      if (timer) return;
-      show();
-      timer = setInterval(show, HINT_INTERVAL_MS);
-    },
-    stop() {
-      clearInterval(timer);
-      timer = null;
-      el.style.display = 'none';
-    },
-  };
-}
 
 // els: { terminalEl, inputEl, typedEl, typedAfterEl, promptEl, inputLine }
 // onSubmit(line) runs Enter's line; onInterrupt(typed) handles Ctrl+C.
 export function createInput({ els, history, base, promptText, getCompletionContext, onSubmit, onInterrupt }) {
-  const { terminalEl, inputEl, typedEl, typedAfterEl, promptEl, inputLine } = els;
-  const hints = createHints(inputLine);
+  const { inputEl, typedEl, typedAfterEl, promptEl, inputLine } = els;
   let search = null; // { query, index, original } while in Ctrl+R mode
   let lastTab = null;
 
   function updatePrompt() {
     if (promptEl) promptEl.textContent = search ? `(reverse-i-search)\`${search.query}': ` : `${promptText()} `;
-  }
-
-  // The hint shows only on an empty line, outside search
-  function syncHints() {
-    if (!search && !inputEl.value) hints.start();
-    else hints.stop();
   }
 
   // Draw the typed text with the caret where the input's cursor really is
@@ -70,7 +30,6 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     inputEl.value = value;
     inputEl.setSelectionRange(caret, caret);
     render();
-    syncHints();
   }
 
   function startSearch() {
@@ -78,7 +37,6 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     inputEl.value = '';
     updatePrompt();
     render();
-    syncHints();
   }
 
   function endSearch(accept) {
@@ -161,6 +119,8 @@ export function createInput({ els, history, base, promptText, getCompletionConte
   function onKey(e) {
     // IME composition (e.g. Japanese input) owns Enter until it's done
     if (e.isComposing) return;
+    // Shift+Tab moves focus out, like everywhere else
+    if (e.key === 'Tab' && e.shiftKey) return;
     if (e.key !== 'Tab') lastTab = null;
     const ctrl = e.ctrlKey && !e.metaKey && !e.altKey;
     const key = (e.key || '').toLowerCase();
@@ -221,7 +181,8 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     }
   }
 
-  terminalEl.addEventListener('click', () => inputEl.focus());
+  // A click on the input line puts the caret there (clicks in the output leave text selectable)
+  inputLine?.addEventListener('click', () => inputEl.focus());
   inputEl.addEventListener('input', () => {
     if (search) {
       search.query = inputEl.value;
@@ -229,7 +190,6 @@ export function createInput({ els, history, base, promptText, getCompletionConte
       updatePrompt();
     }
     render();
-    syncHints();
   });
   // Keep the drawn caret in step with clicks and arrow keys
   ['keyup', 'click', 'select'].forEach((type) => inputEl.addEventListener(type, () => { if (!search) render(); }));
@@ -240,7 +200,6 @@ export function createInput({ els, history, base, promptText, getCompletionConte
 
   updatePrompt();
   render();
-  syncHints();
 
   return { updatePrompt, focus: () => inputEl.focus() };
 }

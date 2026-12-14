@@ -1,14 +1,13 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#000">
-  <title>Mubbie Idoko · Engineer, Builder, Writer</title>
-  <meta name="description" content="I am a software engineer at Microsoft Security. I enjoy building software, breaking systems, and writing about things that make me curious.">
-  <meta property="og:title" content="Mubbie Idoko - Engineer, Builder, Writer">
-  <meta property="og:description" content="I am a software engineer at Microsoft Security. I enjoy building software, breaking systems, and writing about things that make me curious.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fff">
+  <title>Mubbie Idoko · Software engineer in Seattle</title>
+  <meta name="description" content="I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious.">
+  <meta property="og:title" content="Mubbie Idoko · Software engineer in Seattle">
+  <meta property="og:description" content="I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mubbie.dev">
   <meta property="og:image" content="https://mubbie.dev/og-image.png">
@@ -17,245 +16,101 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:creator" content="@imubbiee">
   <meta name="twitter:image" content="https://mubbie.dev/og-image.png">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://mubbie.dev">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" href="/fonts/dm-sans-400-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
   <script>
     let saved = null;
     try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
-    const t = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme', t);
-    // sections fade in on scroll only when JS runs; without it they're simply visible
-    document.documentElement.classList.add('js');
   </script>
 </head>
-<body>
-
-<a href="#projects" class="skip-link">Skip to content</a>
-
-
-<div class="container">
-
-  <!-- ─── Hero ─── -->
-
-  <header>
-    <div class="terminal" id="terminal" role="region" aria-label="Interactive terminal. Type help for commands">
-      <div class="terminal-history" id="terminal-history" aria-live="polite" aria-relevant="additions"></div>
-      <div class="terminal-input-line">
-        <label for="terminal-input" class="terminal-prompt">~/mubbie $&nbsp;</label>
-        <span class="terminal-typed" id="terminal-typed" aria-hidden="true"></span>
-        <span class="cursor" aria-hidden="true"></span>
-        <span class="terminal-typed terminal-typed-after" id="terminal-typed-after" aria-hidden="true"></span>
-        <input type="text" id="terminal-input" class="terminal-hidden-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command input. Press / to focus">
-      </div>
-    </div>
-    <h1><span id="greeting-text">Hey</span>, I'm <span class="nowrap">Mubbie <button class="wave" aria-label="Wave hello. Click to cycle hand gestures">👋🏾</button></span></h1>
-    <p class="tagline">
-      I'm a software engineer at <strong>Microsoft Security</strong>. I enjoy building software,
-      breaking systems, and <strong>writing about things that make me curious</strong>.
-    </p>
-    <nav class="nav-pills" aria-label="Site sections">
-      <a href="#projects">projects</a>
-      <a href="#writing">writing</a>
-      <a href="#currently">currently</a>
-      <a href="#races">races</a>
-      <a href="#bucketlist">bucket list</a>
-      <a href="#connect">connect</a>
-      <a href="https://gx.mubbie.dev" target="_blank" rel="noopener noreferrer">gx docs ↗</a>
-    </nav>
-  </header>
-
-  <!-- ─── Projects ─── -->
-
-  <section id="projects" class="reveal">
-    <div class="section-label">// what I'm building</div>
-    <div class="projects-grid">
-
-  <a class="project-card" href="https://github.com/mubbie/gx-cli" target="_blank" rel="noopener noreferrer">
-    <div class="project-icon gx">gx</div>
-    <div class="project-info">
-      <h3>gx</h3>
-      <p>Git productivity toolkit that supercharges your workflow</p>
-    </div>
-    <div class="project-meta">
-      <span class="project-lang">Python → Go</span>
-      <span class="project-arrow">→</span>
-    </div>
-  </a>
-
-  <a class="project-card" href="https://github.com/mubbie/officecat" target="_blank" rel="noopener noreferrer">
-    <div class="project-icon officecat">oc</div>
-    <div class="project-info">
-      <h3>officecat</h3>
-      <p>View Office files right in your terminal</p>
-    </div>
-    <div class="project-meta">
-      <span class="project-lang">Python</span>
-      <span class="project-arrow">→</span>
-    </div>
-  </a>
-
-  <a class="project-card" href="https://github.com/mubbie/portctl" target="_blank" rel="noopener noreferrer">
-    <div class="project-icon portctl">pc</div>
-    <div class="project-info">
-      <h3>portctl</h3>
-      <p>Inspect & kill processes on TCP ports like a boss</p>
-    </div>
-    <div class="project-meta">
-      <span class="project-lang">Python</span>
-      <span class="project-arrow">→</span>
-    </div>
-  </a>
-
-  <a class="project-card" href="https://github.com/mubbie/chaos-pong" target="_blank" rel="noopener noreferrer">
-    <div class="project-icon chaos">cp</div>
-    <div class="project-info">
-      <h3>chaos-pong</h3>
-      <p>Pong, but make it chaos and play with friends</p>
-    </div>
-    <div class="project-meta">
-      <span class="project-lang">TypeScript</span>
-      <span class="project-arrow">→</span>
-    </div>
-  </a>
-
-  <a class="project-card" href="https://lena.africa" target="_blank" rel="noopener noreferrer">
-    <div class="project-icon lena">L</div>
-    <div class="project-info">
-      <h3>Lena</h3>
-      <p>LMS empowering teachers across Africa to bridge educational gaps</p>
-    </div>
-    <div class="project-meta">
-      <span class="project-arrow">→</span>
-    </div>
-  </a>
-
-</div>
-<div class="section-more">
-  <a href="https://github.com/mubbie" target="_blank" rel="noopener noreferrer">view more on github</a>
+<body class="home">
+<div id="site">
+<a class="skip" href="#main">Skip to content</a>
+<div id="page">
+<div class="wrap">
+<header>
+<a href="#page" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<nav aria-label="Sections"><a href="#projects">Projects</a><a href="#writing">Notebook</a><a class="secondary" href="#currently">Lately</a><a href="#races">Races</a><a class="secondary" href="#bucketlist">Bucket list</a><a href="#connect">Say hi</a></nav>
+<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></aside>
+</header>
 </div>
 
-  </section>
+<main id="main">
+<div class="wrap">
 
-  <!-- ─── Writing ─── -->
+<div class="hero">
+<div class="bio">
+<div class="welcomeText"><div class="greetings"><button id="helloText" type="button" aria-label="What’s poppin’ · pop some popcorn">What’s poppin’</button><button class="wave" type="button" aria-label="Change greeting and hand gesture">👋🏾</button></div><h1>I’m <em>Mubbie</em></h1></div>
+<p class="punch">I build software at <strong>Microsoft Security</strong>, break it before anyone else can, and <a href="#writing">write about what makes me curious</a>.</p>
+</div>
+<figure class="character"><button class="drawing" type="button" data-frame="0"><img class="portrait" src="/img/scenes/running-900.webp" srcset="/img/scenes/running-480.webp 480w, /img/scenes/running-900.webp 900w" sizes="(max-width: 710px) 50vw, 420px" width="900" height="900" fetchpriority="high" alt="Mubbie running the marathon with Officecat"></button><figcaption><span id="probably">Right now I’m probably</span> <button id="pose" type="button" aria-label="running one more mile. Show another activity">running one more mile</button></figcaption></figure>
+<div class="starter"><button class="enter" type="button" data-open-terminal><b>~/mubbie $</b><i></i>open terminal <kbd>/</kbd></button><div class="commands">Try for fun <button type="button" data-run="cowsay">cowsay</button><button type="button" data-run="sl">sl</button><button type="button" data-run="coffee">coffee</button></div></div>
+</div>
 
-  <section id="writing" class="reveal">
-    <div class="section-label">// things I've written</div>
-    <div class="writing-list" id="writing-list"></div>
-    <div class="section-more">
-      <a href="https://notebook.mubbie.dev" target="_blank" rel="noopener noreferrer">read more on substack</a>
-    </div>
-  </section>
+<div class="pair">
+<section id="projects" tabindex="-1"><h2>Things I make</h2>
+<a class="project project-card" href="https://github.com/mubbie/gx-cli"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M7 9v7m0 0a3 3 0 1 0 0 6a3 3 0 1 0 0-6M18 3a3 3 0 1 0 0 6a3 3 0 1 0 0-6M18 9q0 5-5 5t-6 3"/></svg><span><h3>gx</h3><p>Undo a Git mistake. Then undo the undo.</p></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<a class="project project-card" id="officecat" href="https://github.com/mubbie/officecat"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10 3 3l6 4q3-1 6 0l6-4-1 7q5 11-8 11T4 10ZM8 12v1m8-1v1m-5 2h2l-1 1zM1 15l5 1m12 0 5-1M2 19l4-1m12 0 4 1"/></svg><span><h3>officecat</h3><p>Read a Word doc without leaving the terminal.</p></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<a class="project project-card" href="https://github.com/mubbie/portctl"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14v4a7 7 0 0 1-14 0zM9 8V3m6 5V3m-3 16v4"/></svg><span><h3>portctl</h3><p>Find out who’s hogging port 3000.</p></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<a class="project project-card" href="https://github.com/mubbie/chaos-pong"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h3v10H2zM19 10h3v10h-3zM15 7a2 2 0 1 0 0 4 2 2 0 1 0 0-4M7 17l4-4m-2 5 3-3"/></svg><span><h3>chaos-pong</h3><p>Pong with friends and very few rules.</p></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<a class="project project-card" href="https://lena.africa"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9Q7 5 2 6v13q5-1 10 2 5-3 10-2V6q-5-1-10 3v12M12 2v2m5-1-1 2M7 3l1 2"/></svg><span><h3>Lena</h3><p>Software for teachers and schools in Africa.</p></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+<div class="outlinks"><a class="more" href="https://gx.mubbie.dev">gx docs ↗</a><a class="more" href="https://github.com/mubbie">More on GitHub ↗</a></div>
+</section>
+<section id="writing" tabindex="-1"><h2>My notebook</h2>
+<div class="outlinks"><a class="more" href="https://notebook.mubbie.dev">More on Substack ↗</a></div>
+</section>
+</div>
 
-  <!-- ─── Currently ─── -->
-  <section id="currently" class="reveal">
-    <div class="section-label">// what I'm up to</div>
-    <div class="currently-list" id="currently-list"></div>
-    <div class="section-label dock-label-heading" id="tools">// my fav tools atm<a class="footnote-ref" href="#credits" aria-label="credit">*</a></div>
-    <div class="dock" id="dock" role="group" aria-label="Favorite tools"></div>
-    <p class="dock-caption" id="dock-caption" aria-live="polite"></p>
-  </section>
+<section id="races" tabindex="-1">
+<div class="racebar" role="group" aria-label="Race season"><button id="y2027" type="button" data-year="2027" aria-pressed="false">2027 · Cycling</button><button id="y2026" type="button" data-year="2026" aria-pressed="false">2026 · Running</button><button class="share" type="button"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 12v9h16v-9"/></svg> <span>Share</span><span class="long"> my year</span></button></div>
+<div class="raceintro"><div><h2>Next stop, <em>Vancouver</em></h2><p>In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.</p><div id="totals"></div></div><button class="raceArt" type="button" aria-label="Ring the bell and ride to the next event"><img alt="" src="/img/scenes/cycling-480.webp" srcset="/img/scenes/cycling-480.webp 480w, /img/scenes/cycling-900.webp 900w" sizes="200px"><span></span></button></div>
+<div id="stop"><button type="button" data-step="-1" aria-label="Previous race">←</button><div id="where" aria-live="polite"></div><button type="button" data-step="1" aria-label="Next race">→</button></div>
+<details id="allEvents"><summary>All events</summary></details>
+</section>
 
-  <!-- ─── Races ─── -->
+<div class="pair">
+<section id="currently" tabindex="-1"><h2>Lately</h2></section>
+<section id="bucketlist" tabindex="-1"><h2>The bucket list</h2></section>
+</div>
 
-  <section id="races" class="reveal">
-    <div class="section-label" id="races-label">// 2026 running challenge: road to marathon</div>
-    <div class="race-tabs" role="tablist" aria-label="Challenges by year">
-      <!-- newest challenge first, so the current one stays in front as years are added -->
-      <button type="button" class="race-tab" role="tab" id="tab-2027" aria-controls="panel-2027" aria-selected="false" tabindex="-1" data-year="2027" data-label="// 2027 cycling challenge: road to vancouver">2027 · cycling</button>
-      <button type="button" class="race-tab" role="tab" id="tab-2026" aria-controls="panel-2026" aria-selected="true" data-year="2026" data-label="// 2026 running challenge: road to marathon">2026 · running</button>
-    </div>
-    <div class="race-panel" id="panel-2027" role="tabpanel" aria-labelledby="tab-2027" hidden>
-      <div class="race-rail" id="race-rail"></div>
-      <div class="race-stats" id="rail-stats"></div>
-    </div>
-    <div class="race-panel" id="panel-2026" role="tabpanel" aria-labelledby="tab-2026">
-      <div class="races-list" id="races-list"></div>
-      <div class="race-stats" id="race-stats"></div>
-    </div>
-
-  </section>
-
-  <!-- ─── Bucket List ─── -->
-  <section id="bucketlist" class="reveal">
-    <div class="section-label">// the bucket list</div>
-    <div class="term-window">
-      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>~/mubbie</span></div>
-      <div class="term-body">
-        <div class="term-cmd"><span class="terminal-prompt">~/mubbie $</span> cat bucketlist.md</div>
-        <div class="bucket-list" id="bucket-list"></div>
-        <div class="bucket-stats" id="bucket-stats"></div>
-        <div class="term-cmd" aria-hidden="true"><span class="terminal-prompt">~/mubbie $</span> <span class="cursor"></span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── Connect ─── -->
-  <section id="connect" class="reveal">
-    <div class="section-label">// say hello</div>
-    <div class="hangout-invite">
-      <p>
-        <strong>Want more friends in Seattle?</strong>
-        Join the Seattle Hangouters for the next
-        <span class="hangout-activity" id="hangout-activity">game night</span>.
-      </p>
-      <a class="hangout-join" id="hangout-join" href="https://chat.whatsapp.com/JDZW4Em5UyJEd7RS4leUNd" target="_blank" rel="noopener noreferrer">count me in →</a>
-    </div>
-    <div class="connect-grid">
-      <a class="connect-link" href="https://github.com/mubbie" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#github"/></svg>
-        GitHub
-      </a>
-      <a class="connect-link" href="https://twitter.com/imubbiee" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#x"/></svg>
-        @imubbiee
-      </a>
-      <a class="connect-link" href="https://www.linkedin.com/in/mubarak-idoko" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#linkedin"/></svg>
-        LinkedIn
-      </a>
-      <a class="connect-link" href="https://notebook.mubbie.dev" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#substack"/></svg>
-        Substack
-      </a>
-      <a class="connect-link" href="https://www.threads.net/@mubbiee" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#threads"/></svg>
-        Threads
-      </a>
-      <a class="connect-link" href="https://www.instagram.com/mubbiee" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#instagram"/></svg>
-        Instagram
-      </a>
-      <a class="connect-link" href="https://strava.app.link/ySjT1gEwn2b" target="_blank" rel="noopener noreferrer">
-        <svg aria-hidden="true"><use href="icons.svg#strava"/></svg>
-        Strava
-      </a>
-      <a class="connect-link" href="mailto:hi@mubbie.dev">
-        <svg aria-hidden="true"><use href="icons.svg#email"/></svg>
-        Email
-      </a>
-    </div>
-  </section>
-
-  <!-- ─── Footer ─── -->
-
-  <footer>
-    <div class="footer-status">
-      <span class="status-dot"></span>
-      building cool things in Seattle
-    </div>
-    <div class="footer-meta" id="footer-meta"></div>
-    <p>&copy; <span id="footer-year"></span> Mubbie Idoko</p>
-    <p class="footer-credit" id="credits">* dock inspired by <a href="https://www.vitorialima.com/" target="_blank" rel="noopener noreferrer">Vitoria Lima</a></p>
-  </footer>
+<section id="tools" tabindex="-1"><h2>My favorite tools</h2><div class="dock"></div><div id="reason" aria-live="polite"></div><div class="byline">Dock inspired by <a href="https://www.vitorialima.com/">Vitoria Lima</a></div></section>
 
 </div>
 
+<section id="connect" tabindex="-1">
+<div class="wrap">
+<div class="gather"><h2>Want more friends <span>in Seattle?</span></h2><p class="idea">Join the <strong>Seattle Hangouters</strong> for the next <button id="shuffle" type="button" aria-label="Show another hangout idea">movie night</button></p><a class="join" href="https://chat.whatsapp.com/JDZW4Em5UyJEd7RS4leUNd">Join us on WhatsApp ↗</a><button class="guest" type="button" data-run="guestbook sign">Sign my guestbook</button></div>
+<div class="social"><a class="connect-link" href="mailto:hi@mubbie.dev">hi@mubbie.dev</a><a class="connect-link" href="https://github.com/mubbie">GitHub</a><a class="connect-link" href="https://strava.app.link/ySjT1gEwn2b">Strava</a><a class="connect-link" href="https://www.linkedin.com/in/mubarak-idoko">LinkedIn</a><a class="connect-link" href="https://x.com/imubbiee">X</a><a class="connect-link" href="https://www.instagram.com/mubbiee">Instagram</a><a class="connect-link" href="https://www.threads.net/@mubbiee">Threads</a><a class="connect-link" href="https://notebook.mubbie.dev">Substack</a></div>
+<footer id="credit"><span>© <span id="copyright-year">2026</span> Mubbie Idoko</span> <a class="top" href="#page">Back to top ↑</a><button class="live" type="button" hidden>Back to Seattle time</button></footer>
+</div>
+<div class="panorama"><button class="viewSky" type="button" aria-label="Seattle waterfront. Show another time of day"><canvas id="skyline" width="520" height="128" role="img" aria-label="Seattle waterfront with a ferry and cyclist"></canvas></button><span class="sr" role="status" id="skyStatus"></span></div>
+</section>
+</main>
+</div>
+</div>
+
+<div id="shade" hidden><div id="console" role="dialog" aria-label="Mubbie’s terminal" aria-modal="true">
+<div class="termTop"><span>mubbie.dev</span><button type="button" data-run="help">help</button><button type="button" data-run="clear">clear</button><button type="button" aria-label="Close terminal" data-close-terminal>×</button></div>
+<div class="terminal" id="terminal" role="region" aria-label="Interactive terminal. Type help for commands">
+<div class="terminal-history" id="terminal-history" tabindex="0" role="log" aria-label="Session output" aria-live="polite" aria-relevant="additions"><div class="terminal-output intro">This is my terminal. Try <b>help</b> or <b>ls projects</b>.</div></div>
+<div class="quick"><button type="button" data-run="whoami">whoami</button><button type="button" data-run="ls">ls</button><button type="button" data-run="guestbook">guestbook</button><button type="button" data-run="cowsay">cowsay</button><button type="button" data-run="sl">sl</button><button type="button" data-run="coffee">coffee</button><button type="button" data-run="cd cycling">cd cycling</button></div>
+<div class="terminal-input-line">
+<label for="terminal-input" class="terminal-prompt">~/mubbie $&nbsp;</label>
+<span class="terminal-typed" id="terminal-typed" aria-hidden="true"></span>
+<span class="cursor" aria-hidden="true"></span>
+<span class="terminal-typed terminal-typed-after" id="terminal-typed-after" aria-hidden="true"></span>
+<input type="text" id="terminal-input" class="terminal-hidden-input" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command input. Press / to focus">
+</div>
+</div>
+</div></div>
 <canvas id="matrix-canvas" aria-hidden="true"></canvas>
-<script type="module" src="js/main.js"></script>
-
+<dialog id="poster" aria-label="Share my year"></dialog>
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>

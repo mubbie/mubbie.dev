@@ -17,7 +17,7 @@ function commonPrefix(words) {
   return prefix;
 }
 
-// Candidates for a path argument, e.g. "currently/t" → ["currently/tools/"]
+// Candidates for a path argument, e.g. "lately/t" → ["lately/tools/"]
 function pathCandidates(cwd, word, dirsOnly) {
   const slash = word.lastIndexOf('/');
   const dirPart = slash >= 0 ? word.slice(0, slash + 1) : '';

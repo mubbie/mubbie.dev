@@ -1,53 +1,93 @@
 // ─── Entry point ───
+//
+// Every part starts on its own: if one throws, the rest of the page still works.
 
-import { initTheme } from './theme.js';
+import { initTheme, toggleTheme } from './theme.js';
+import { q, ICONS, externalLinks } from './util.js';
+import { initGreeting, tickGreeting } from './greeting.js';
+import { initScenes, tickScenes, changePose } from './scenes.js';
 import { initSections } from './sections.js';
+import { initRaces, onRaceKey } from './races.js';
+import { initPoster } from './poster.js';
+import { initHangout, tickHangout } from './hangout.js';
+import { initSky } from './sky.js';
+import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
-import { scrollToEl } from './scroll.js';
 
-// ─── Init ───
-initTheme();
-initSections();
-// Loaded separately: a failure in the terminal (or its easter eggs) can't take the page down
-import('./terminal/index.js')
-  .then(({ initTerminal }) => initTerminal())
-  .catch((err) => console.error('terminal failed to load:', err));
+function safely(name, fn) {
+  try {
+    const result = fn();
+    if (result?.catch) result.catch((err) => console.error(`${name} failed:`, err));
+  } catch (err) {
+    console.error(`${name} failed:`, err);
+  }
+}
 
-// ─── Global keyboard shortcuts ───
-const NAV_SHORTCUTS = {
-  '1': 'projects',
-  '2': 'writing',
-  '3': 'currently',
-  '4': 'races',
-  '5': 'bucketlist',
-  '6': 'connect',
-};
+// The header button shows the theme you'd switch to
+function initThemeButton() {
+  const button = q('header .mode');
+  if (!button) return;
+  const sync = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    button.innerHTML = dark ? ICONS.sun : ICONS.moon;
+    button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  };
+  button.addEventListener('click', toggleTheme);
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  sync();
+}
 
-document.addEventListener('keydown', (e) => {
-  // Escape exits matrix
+const SECTION_KEYS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
+
+function onKey(e) {
+  if (e.defaultPrevented || e.isComposing) return;
+  if (document.querySelector('dialog[open], .editor-overlay')) return;
   if (e.key === 'Escape' && isMatrixActive()) {
+    e.preventDefault();
     stopMatrix();
     return;
   }
-
-  // Don't fire shortcuts when typing, or steal browser shortcuts like Cmd+/ or Ctrl+1
-  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-  // "/" to focus terminal
+  if (onDrawerKey(e)) return;
+  if (e.target.closest?.('input, select, textarea, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === '/') {
     e.preventDefault();
-    const termInput = document.getElementById('terminal-input');
-    if (termInput) {
-      scrollToEl(document.getElementById('terminal'));
-      setTimeout(() => termInput.focus(), 300);
+    openTerminal();
+    return;
+  }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    if (e.target.closest?.('.character')) {
+      e.preventDefault();
+      changePose(e.key === 'ArrowLeft' ? -1 : 1);
+    } else {
+      onRaceKey(e);
     }
     return;
   }
-
-  // Number keys to navigate sections
-  const section = NAV_SHORTCUTS[e.key];
-  if (section) {
-    scrollToEl(document.getElementById(section));
+  if (/^[1-6]$/.test(e.key)) {
+    const section = document.getElementById(SECTION_KEYS[Number(e.key) - 1]);
+    if (!section) return;
+    section.scrollIntoView();
+    section.focus({ preventScroll: true });
   }
-});
+}
+
+safely('theme', initTheme);
+safely('theme button', initThemeButton);
+safely('links', () => externalLinks());
+safely('greeting', initGreeting);
+safely('scenes', initScenes);
+safely('sections', initSections);
+safely('races', initRaces);
+safely('poster', initPoster);
+safely('hangout', initHangout);
+safely('sky', initSky);
+safely('drawer', initDrawer);
+document.addEventListener('keydown', onKey);
+document.getElementById('copyright-year')?.replaceChildren(String(new Date().getFullYear()));
+
+// One clock for everything that rotates on its own
+setInterval(() => {
+  tickGreeting();
+  tickScenes();
+  tickHangout();
+}, 250);

@@ -20,7 +20,7 @@ export function webCommands({ out, focusInput }) {
         const post = Array.isArray(posts) && posts[0];
         if (!post) throw new Error('no posts');
         const link = post.canonical_url || `https://notebook.mubbie.dev/p/${encodeURIComponent(post.slug)}`;
-        if (openUrl(out, link, `"${post.title}"`)) out.addOk(`→ opening "${post.title}"`);
+        if (openUrl(out, link, `"${post.title}"`)) out.addOk(`opening "${post.title}"`);
       }))
       .catch(out.guard(() => out.addLine(null, null, 'could not fetch latest post.', true)));
   }
@@ -42,7 +42,7 @@ export function webCommands({ out, focusInput }) {
       const matches = exact ? [exact] : OPENABLES.filter((x) => x.name.toLowerCase().includes(lower));
       if (matches.length === 1) {
         out.addLine('$', trimmed, null);
-        if (openUrl(out, matches[0].href, matches[0].name)) out.addOk(`→ opening ${matches[0].name}`);
+        if (openUrl(out, matches[0].href, matches[0].name)) out.addOk(`opening ${matches[0].name}`);
       } else if (matches.length > 1) {
         out.addLine('$', trimmed, `open: ambiguous '${target}'. did you mean: ${matches.map((m) => m.name).join(', ')}?`, true);
       } else {
@@ -52,7 +52,7 @@ export function webCommands({ out, focusInput }) {
 
     repo(trimmed) {
       out.addLine('$', trimmed, null);
-      if (openUrl(out, 'https://github.com/mubbie/mubbie.dev', 'mubbie/mubbie.dev')) out.addOk('→ opening mubbie/mubbie.dev');
+      if (openUrl(out, 'https://github.com/mubbie/mubbie.dev', 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');
     },
 
     weather(trimmed) {
