@@ -84,7 +84,9 @@
       {"title":"The Pacific","by":"2010","wiki":"The Pacific (miniseries)","url":"https://www.imdb.com/title/tt0374463/","img":"/img/favorites/tv-the-pacific.webp"},
       {"title":"Peaky Blinders","by":"2013","wiki":"Peaky Blinders (TV series)","url":"https://www.imdb.com/title/tt2442560/","img":"/img/favorites/tv-peaky-blinders.webp"},
       {"title":"Prison Break","by":"2005","wiki":"Prison Break","url":"https://www.imdb.com/title/tt0455275/","img":"/img/favorites/tv-prison-break.webp"},
-      {"title":"Ted","by":"Season 1","wiki":"Ted (TV series)","url":"https://www.imdb.com/title/tt14824792/","img":"/img/favorites/tv-ted.webp"}
+      {"title":"Ted","by":"Season 1","wiki":"Ted (TV series)","url":"https://www.imdb.com/title/tt14824792/","img":"/img/favorites/tv-ted.webp"},
+      {"title":"The Office","by":"2005","wiki":"The Office (American TV series)","url":"https://www.imdb.com/title/tt0386676/","img":"/img/favorites/tv-the-office.webp"},
+      {"title":"Parks and Recreation","by":"2009","wiki":"Parks and Recreation","url":"https://www.imdb.com/title/tt1266020/","img":"/img/favorites/tv-parks-and-recreation.webp"}
     ]},
     { "key": "documentaries", "label": "Documentaries", "kind": "doc", "items": [
       {"title":"World War II: From the Frontlines","by":"2023","url":"https://www.imdb.com/title/tt28756878/","img":"/img/favorites/documentaries-world-war-ii-from-the-frontlines.webp"},
@@ -105,15 +107,18 @@
       {"title":"Uncharted: Drake’s Fortune","by":"2007","wiki":"Uncharted: Drake's Fortune","url":"https://www.playstation.com/games/uncharted-the-nathan-drake-collection/","img":"/img/favorites/games-uncharted-drakes-fortune.webp"},
       {"title":"Uncharted 2: Among Thieves","by":"2009","wiki":"Uncharted 2: Among Thieves","url":"https://www.playstation.com/games/uncharted-the-nathan-drake-collection/","img":"/img/favorites/games-uncharted-2-among-thieves.webp"},
       {"title":"Uncharted 3: Drake’s Deception","by":"2011","wiki":"Uncharted 3: Drake's Deception","url":"https://www.playstation.com/games/uncharted-the-nathan-drake-collection/","img":"/img/favorites/games-uncharted-3-drakes-deception.webp"},
-      {"title":"Uncharted 4: A Thief’s End","by":"2016","wiki":"Uncharted 4: A Thief's End","url":"https://www.playstation.com/games/uncharted-4-a-thiefs-end/","img":"/img/favorites/games-uncharted-4-a-thiefs-end.webp"},
+      {"title":"Uncharted 4: A Thief’s End","by":"2016","note":"one of the greatest video games ever made","wiki":"Uncharted 4: A Thief's End","url":"https://www.playstation.com/games/uncharted-4-a-thiefs-end/","img":"/img/favorites/games-uncharted-4-a-thiefs-end.webp"},
       {"title":"Red Dead Redemption","by":"2010","wiki":"Red Dead Redemption","url":"https://www.rockstargames.com/reddeadredemption","img":"/img/favorites/games-red-dead-redemption.webp"},
-      {"title":"Red Dead Redemption 2","by":"2018","wiki":"Red Dead Redemption 2","url":"https://www.rockstargames.com/reddeadredemption2/","img":"/img/favorites/games-red-dead-redemption-2.webp"},
+      {"title":"Red Dead Redemption 2","by":"2018","note":"the best game ever made","wiki":"Red Dead Redemption 2","url":"https://www.rockstargames.com/reddeadredemption2/","img":"/img/favorites/games-red-dead-redemption-2.webp"},
       {"title":"Hi-Fi Rush","by":"2023","wiki":"Hi-Fi Rush","url":"https://bethesda.net/en-US/game/hifirush","img":"/img/favorites/games-hi-fi-rush.webp"},
+      {"title":"It Takes Two","by":"2021","url":"https://store.steampowered.com/app/1426210/","img":"/img/favorites/games-it-takes-two.webp"},
+      {"title":"A Way Out","by":"2018","url":"https://store.steampowered.com/app/1222700/","img":"/img/favorites/games-a-way-out.webp"},
       {"title":"FIFA 15","by":"2014","wiki":"FIFA 15","url":"https://en.wikipedia.org/wiki/FIFA_15","img":"/img/favorites/games-fifa-15.webp"},
       {"title":"FIFA 20","by":"2019","wiki":"FIFA 20","url":"https://www.ea.com/games/fifa/fifa-20","img":"/img/favorites/games-fifa-20.webp"},
       {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://www.ea.com/games/fifa/fifa-23","img":"/img/favorites/games-fifa-23.webp"}
     ]},
     { "key": "albums", "label": "Albums", "kind": "album", "items": [
+      {"title":"The Miseducation of Lauryn Hill","by":"Lauryn Hill","note":"the best album ever made","wiki":"The Miseducation of Lauryn Hill","url":"https://open.spotify.com/album/3KfWAE3Y0JDa7CNo8ovJWu","img":"/img/favorites/albums-the-miseducation-of-lauryn-hill.webp"},
       {"title":"Jiggy Forever","by":"Young Jonn","wiki":"Jiggy Forever","url":"https://open.spotify.com/album/6xr2tWr8pg5ndECtOD66lp","img":"/img/favorites/albums-jiggy-forever.webp"},
       {"title":"Hollywood’s Bleeding","by":"Post Malone","url":"https://open.spotify.com/album/3hcYCR2lbgpayA1Tjz7Q0c","img":"/img/favorites/albums-hollywoods-bleeding.webp"},
       {"title":"beerbongs & bentleys","by":"Post Malone","wiki":"Beerbongs & Bentleys","url":"https://open.spotify.com/album/6trNtQUgC8cgbWcqoMYkOR","img":"/img/favorites/albums-beerbongs-and-bentleys.webp"},
@@ -224,7 +229,14 @@
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [
-      {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever received","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"}
+      {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever received","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"},
+      {"title":"Steam Deck","by":"Valve","url":"https://store.steampowered.com/steamdeck","img":"/img/favorites/things-steam-deck.webp"},
+      {"title":"MX Mechanical","by":"Logitech","url":"https://www.logitech.com/en-us/shop/p/mx-mechanical","img":"/img/favorites/things-mx-mechanical.webp"},
+      {"title":"MX Master 4","by":"Logitech","url":"https://www.logitech.com/en-us/shop/p/mx-master-4.910-007558","img":"/img/favorites/things-mx-master-4.webp"},
+      {"title":"WH-1000XM6","by":"Sony","url":"https://electronics.sony.com/audio/headphones/headband/p/wh1000xm6-b","img":"/img/favorites/things-wh-1000xm6.webp"},
+      {"title":"Tiny 3","by":"OBSBOT","url":"https://www.obsbot.com/obsbot-tiny-3-series-4k-ptz-webcam","img":"/img/favorites/things-tiny-3.webp"},
+      {"title":"X6","by":"Insta360","url":"https://www.insta360.com/product/insta360-x6","img":"/img/favorites/things-x6.webp"},
+      {"title":"Edge 850","by":"Garmin","url":"https://www.garmin.com/en-US/p/1630197/","img":"/img/favorites/things-edge-850.webp"}
     ]}
   ],
   "list": [
@@ -322,8 +334,10 @@
       {"title":"Braveheart","by":"1995","wiki":"Braveheart","url":"https://letterboxd.com/film/braveheart/","img":"/img/favorites/next-movies-braveheart.webp"},
       {"title":"12 Years a Slave","by":"2013","wiki":"12 Years a Slave (film)","url":"https://letterboxd.com/film/12-years-a-slave/","img":"/img/favorites/next-movies-12-years-a-slave.webp"},
       {"title":"The Shape of Water","by":"2017","wiki":"The Shape of Water","url":"https://letterboxd.com/film/the-shape-of-water/","img":"/img/favorites/next-movies-the-shape-of-water.webp"},
-      {"title":"Titanic","by":"1997","wiki":"Titanic (1997 film)","url":"https://letterboxd.com/film/titanic-1997/","img":"/img/favorites/next-movies-titanic.webp"},
-      {"title":"Spartacus","by":"1960","wiki":"Spartacus (film)","url":"https://letterboxd.com/film/spartacus/","img":"/img/favorites/next-movies-spartacus.webp"}
+      {"title":"Titanic","by":"1997","wiki":"Titanic (1997 film)","url":"https://letterboxd.com/film/titanic-1997/","img":"/img/favorites/next-movies-titanic.webp"}
+    ]},
+    { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
+      {"title":"Spartacus","by":"2010","wiki":"Spartacus (TV series)","url":"https://www.imdb.com/title/tt1442449/","img":"/img/favorites/next-tv-spartacus.webp"}
     ]},
     { "key": "games", "label": "Video games", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
@@ -337,13 +351,17 @@
       {"title":"Tomb Raider","by":"2013","wiki":"Tomb Raider (2013 video game)","url":"https://store.steampowered.com/app/203160/","img":"/img/favorites/next-games-tomb-raider.webp"},
       {"title":"Rise of the Tomb Raider","by":"2015","wiki":"Rise of the Tomb Raider","url":"https://store.steampowered.com/app/391220/","img":"/img/favorites/next-games-rise-of-the-tomb-raider.webp"},
       {"title":"Shadow of the Tomb Raider","by":"2018","wiki":"Shadow of the Tomb Raider","url":"https://store.steampowered.com/app/750920/","img":"/img/favorites/next-games-shadow-of-the-tomb-raider.webp"},
-      {"title":"Tomb Raider I–III Remastered","by":"2024","wiki":"Tomb Raider I–III Remastered","url":"https://www.tombraider.com/products/games/tomb-raider-i-iii-remastered","img":"/img/favorites/next-games-tomb-raider-i-iii-remastered.webp"},
-      {"title":"Tomb Raider IV–VI Remastered","by":"2025","wiki":"Tomb Raider IV–VI Remastered","url":"https://www.tombraider.com/products/games/tomb-raider-iv-vi-remastered","img":"/img/favorites/next-games-tomb-raider-iv-vi-remastered.webp"},
-      {"title":"Tomb Raider: Legend","by":"2006","wiki":"Tomb Raider: Legend","url":"https://store.steampowered.com/app/7000/","img":"/img/favorites/next-games-tomb-raider-legend.webp"},
-      {"title":"Tomb Raider: Anniversary","by":"2007","wiki":"Tomb Raider: Anniversary","url":"https://store.steampowered.com/app/8000/","img":"/img/favorites/next-games-tomb-raider-anniversary.webp"},
-      {"title":"Tomb Raider: Underworld","by":"2008","wiki":"Tomb Raider: Underworld","url":"https://store.steampowered.com/app/8140/","img":"/img/favorites/next-games-tomb-raider-underworld.webp"},
-      {"title":"Lara Croft and the Guardian of Light","by":"2010","wiki":"Lara Croft and the Guardian of Light","url":"https://store.steampowered.com/app/35130/","img":"/img/favorites/next-games-lara-croft-and-the-guardian-of-light.webp"},
-      {"title":"Lara Croft and the Temple of Osiris","by":"2014","wiki":"Lara Croft and the Temple of Osiris","url":"https://store.steampowered.com/app/289690/","img":"/img/favorites/next-games-lara-croft-and-the-temple-of-osiris.webp"}
+      {"title":"Grand Theft Auto VI","wiki":"Grand Theft Auto VI","url":"https://www.rockstargames.com/VI","img":"/img/favorites/next-games-grand-theft-auto-vi.webp"},
+      {"title":"Split Fiction","by":"2025","url":"https://store.steampowered.com/app/2001120/","img":"/img/favorites/next-games-split-fiction.webp"},
+      {"title":"Dispatch","by":"2025","wiki":"Dispatch (video game)","url":"https://store.steampowered.com/app/2592160/","img":"/img/favorites/next-games-dispatch.webp"},
+      {"title":"Uncharted: The Lost Legacy","by":"2017","wiki":"Uncharted: The Lost Legacy","url":"https://www.playstation.com/games/uncharted-the-lost-legacy/","img":"/img/favorites/next-games-uncharted-the-lost-legacy.webp"},
+      {"title":"Call of Duty: WWII","by":"2017","url":"https://store.steampowered.com/app/476600/","img":"/img/favorites/next-games-call-of-duty-wwii.webp"},
+      {"title":"Stray","by":"2022","wiki":"Stray (video game)","url":"https://stray.game/","img":"/img/favorites/next-games-stray.webp"},
+      {"title":"Cyberpunk 2077","by":"2020","url":"https://store.steampowered.com/app/1091500/","img":"/img/favorites/next-games-cyberpunk-2077.webp"},
+      {"title":"A Plague Tale: Innocence","by":"2019","url":"https://store.steampowered.com/app/752590/","img":"/img/favorites/next-games-a-plague-tale-innocence.webp"},
+      {"title":"A Plague Tale: Requiem","by":"2022","url":"https://store.steampowered.com/app/1182900/","img":"/img/favorites/next-games-a-plague-tale-requiem.webp"},
+      {"title":"Grand Theft Auto V","by":"2013","wiki":"Grand Theft Auto V","url":"https://www.rockstargames.com/gta-v","img":"/img/favorites/next-games-grand-theft-auto-v.webp"},
+      {"title":"Indiana Jones and the Great Circle","by":"2024","url":"https://store.steampowered.com/app/2677660/","img":"/img/favorites/next-games-indiana-jones-and-the-great-circle.webp"}
     ]}
   ]
 }

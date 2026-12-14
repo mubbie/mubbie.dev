@@ -299,15 +299,25 @@ function linkFor(kind, item, w) {
   return wiki;
 }
 
-async function save(src, file, shape) {
+async function save(src, file, shape, thing = false) {
   const buf = await get(src, 'buffer');
   if (!buf || buf.length < 1000) return false;
   const [w, h] = SIZE[shape];
   // Tall covers keep their own proportions (books vary); the page crops them to 2:3
   const img = sharp(buf).rotate();
+  // A product cut out on a transparent background (a keyboard, a Steam Deck) would
+  // lose its ends to a square crop, so it sits whole on white, like a shop photo
+  if (thing && (await img.metadata()).hasAlpha) {
+    const pad = Math.round(w * 0.08);
+    const fit = img.trim().resize({ width: w - 2 * pad, height: h - 2 * pad, fit: 'contain', background: '#fff' })
+      .flatten({ background: '#fff' }).extend({ top: pad, bottom: pad, left: pad, right: pad, background: '#fff' });
+    await writeFile(new URL(file, OUT), await fit.webp({ quality: 80, effort: 6 }).toBuffer());
+    return true;
+  }
   const out = shape === 'tall'
     ? img.resize({ width: w, height: h, fit: 'outside', withoutEnlargement: true })
-    : img.resize({ width: w, height: h, fit: 'cover', position: 'attention', withoutEnlargement: true });
+    // Product photos are composed around the product, so crop from the middle
+    : img.resize({ width: w, height: h, fit: 'cover', position: thing ? 'centre' : 'attention', withoutEnlargement: true });
   await writeFile(new URL(file, OUT), await out.webp({ quality: 74, effort: 6 }).toBuffer());
   return true;
 }
@@ -384,7 +394,7 @@ async function main() {
 
       if (needUrl && url) { it.url = url; changed++; }
       if (picked) src = picked;
-      if (needImg && src && await save(src, file, shape)) { it.img = `/img/favorites/${file}`; changed++; }
+      if (needImg && src && await save(src, file, shape, kind === 'thing')) { it.img = `/img/favorites/${file}`; changed++; }
       console.log(`  ${it.img ? '■' : '□'} ${it.title}${it.url ? '' : '  (no link)'}`);
     }
   }
