@@ -6,6 +6,7 @@ import { isRmRf, openUrl, playSteps } from '../args.js';
 import { startMatrix } from '../../matrix.js';
 import { popPopcorn } from '../../popcorn.js';
 import { ACTIVITIES } from '../../hangout.js';
+import { skyCommand } from '../../sky.js';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -166,6 +167,21 @@ export function funCommands({ out }) {
       out.addLine('$', trimmed, null);
       out.addOk(`🎲 next hangout: ${pick(ACTIVITIES)}`);
       out.addLine(null, null, 'want in? try "open hangouters"');
+    },
+
+    // sky sunset: close the terminal and show the waterfront at that time of day
+    sky(trimmed, arg) {
+      if (!out.live) {
+        out.addLine('$', trimmed, 'sky: needs a screen, not a pipe', true);
+        return;
+      }
+      const result = skyCommand(arg);
+      if (result.error) out.addLine('$', trimmed, `sky: ${result.error}`, true);
+      else out.addLine('$', trimmed, result.text);
+    },
+
+    officecat(trimmed) {
+      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Office files in your terminal. Try “open officecat”.');
     },
 
     popcorn(trimmed) {

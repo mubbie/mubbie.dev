@@ -5,6 +5,6 @@
   { "icon": "img/tools/heynote.png", "name": "Heynote", "note": "scratch pad / half-formed thoughts", "url": "https://heynote.com" },
   { "icon": "img/tools/notion.png", "name": "Notion", "note": "runs my life / meetings, mostly", "url": "https://www.notion.com" },
   { "icon": "img/tools/listy.png", "name": "Listy", "note": "movies to watch, games to play, books to read", "url": "https://listy.is" },
-  { "icon": "img/tools/runna.png", "name": "Runna", "note": "coaching to get me to a marathon", "url": "https://www.runna.com" },
+  { "icon": "img/tools/runna.png", "name": "Runna", "note": "got me to my first marathon", "url": "https://www.runna.com" },
   { "icon": "img/tools/mywhoosh.png", "name": "MyWhoosh", "note": "indoor cycling for when seattle is rainy", "url": "https://mywhoosh.com" }
 ]

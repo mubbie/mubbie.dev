@@ -86,7 +86,7 @@ test('unknown /api route → JSON 404', async () => {
 
 test('static assets are served', async () => {
   const paths = [
-    '/', '/styles.css', '/favicon.svg', '/icons.svg', '/og-image.png',
+    '/', '/styles.css', '/pages.css', '/favicon.svg', '/icons.svg', '/og-image.png',
     '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
     '/js/main.js', '/js/terminal/index.js',
   ];
@@ -112,7 +112,7 @@ test('nested missing page → styled 404', async () => {
   const res = await get('/no/such/page');
   assert.equal(res.status, 404);
   const html = await res.text();
-  assert.match(html, /href="\/styles\.css"/);
+  assert.match(html, /href="\/pages\.css"/);
 });
 
 test('guestbook: config, public list, and a locked admin', async () => {

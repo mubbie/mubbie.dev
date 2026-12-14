@@ -1,11 +1,4 @@
-// ─── Shared DOM helpers ───
-
-export function span(cls, text) {
-  const s = document.createElement('span');
-  s.className = cls;
-  s.textContent = text;
-  return s;
-}
+// ─── Fetch helper shared by the page and the terminal ───
 
 export function fetchJSON(url) {
   return fetch(url).then((res) => {
@@ -14,13 +7,4 @@ export function fetchJSON(url) {
     if (!type.includes('json')) throw new Error(`${url}: unexpected content-type ${type}`);
     return res.json();
   });
-}
-
-export function showFallback(containerId, message) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  const fallback = document.createElement('div');
-  fallback.className = 'section-fallback';
-  fallback.textContent = message;
-  el.appendChild(fallback);
 }

@@ -91,6 +91,14 @@ export function stopMatrix() {
 
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // A click on the rain leaves focus nowhere: put it back in the open terminal
+  const shade = document.getElementById('shade');
+  if (shade && !shade.hidden && (!document.activeElement || document.activeElement === document.body)) {
+    const input = document.getElementById('terminal-input');
+    if (matchMedia('(pointer: coarse)').matches) shade.querySelector('.termTop button')?.focus({ preventScroll: true });
+    else input?.focus({ preventScroll: true });
+  }
 }
 
 export function isMatrixActive() {

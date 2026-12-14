@@ -13,22 +13,35 @@ For local dev, copy `.dev.vars.example` to `.dev.vars`. In production the posts
 refresh token is a Worker secret: `npx wrangler secret put REFRESH_TOKEN`.
 
 Deploy with `npm run deploy`. Content lives in `public/data/*.json` (currently, tools,
-races, bucket list, fortunes); edit those, no code changes needed.
+races, bucket list, fortunes); edit those, no code changes needed. In the bucket list,
+`"featured": 1` to `5` picks the items shown before "The rest of the list", in that order.
 
 ## Layout
 
 ```
 public/                 the site (static, no build step)
-  index.html, styles.css
-  js/main.js            entry: theme, sections, then the terminal (loaded separately)
-  js/sections.js        fetches public/data/*.json and renders each section
+  index.html            the page: header, hero, projects, races, connect, terminal drawer
+  styles.css            generated from the approved design study; edit it directly now
+  pages.css             the 404 and guestbook admin pages
+  fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
+  img/scenes/           the sixteen Officecat scenes, 480px and 900px WebP
+  js/main.js            entry: starts each part on its own, global keys
+  js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
+  js/races.js           season picker, trail, full list (data/races*.json)
+  js/poster.js          "Share year": a race poster drawn from freshly fetched data
+  js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
+  js/scenes.js          Officecat scenes, captions and tap tricks
+  js/hangout.js         the Seattle Hangouters invite
+  js/sky.js             the pixel Seattle waterfront, following real Seattle light
+  js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
+  js/drawer.js          the terminal drawer: open, close, focus trap
   js/terminal/          the terminal
-    index.js            wires it together
+    index.js            wires it together; returns run/stop for the drawer
     executor.js         runs a line: !-history, ; && ||, pipes, $?
-    input.js            keys, caret, Ctrl+R, Tab, hints
+    input.js            keys, caret, Ctrl+R, Tab
     router.js           where output goes (screen or the next pipe stage)
     commands/           the commands, by theme (files, search, builtins, web, editors, fun)
-    commands.js         command list, help, man pages, hints
+    commands.js         command list, help, man pages
   js/guestbook.js       signing the guestbook (opened from the terminal)
   admin/guestbook.html  the review page (served only through the Worker, after auth)
 workers/                the Cloudflare Worker
@@ -54,8 +67,8 @@ npm run test:browser        # Playwright: desktop Chrome/Safari/Firefox + iPhone
 
 ## Guestbook
 
-Terminal only: nothing on the page mentions it, but it's listed in `help`. Visitors
-read notes with `guestbook` and leave one with `guestbook sign` (or `emacs guestbook`).
+"Sign my guestbook" at the bottom of the page opens the terminal on `guestbook sign`.
+Visitors read notes with `guestbook` and leave one with `guestbook sign` (or `emacs guestbook`).
 Nothing is public until approved at `/admin/guestbook`. Each note is its own KV key
 (`gb:p:` pending, `gb:a:` published, `gb:r:` rejected), so no two writes ever collide.
 

@@ -102,6 +102,7 @@ export const COMMAND_DEFS = [
   { name: 'grep',                                       usage: 'grep <term>',       help: 'search site content' },
   { name: 'hangout',  aliases: ['hang'],                usage: 'hangout',           help: 'roll a seattle hangout idea' },
   { name: 'popcorn',                                     usage: 'popcorn',           help: "what's poppin'" },
+  { name: 'sky',                                        usage: 'sky [sunrise|day|sunset|night|live]', help: 'see seattle at another time of day' },
   { name: 'ssh',                                        usage: 'ssh',               help: 'connect to a remote host' },
   { name: 'tree',                                       usage: 'tree [path]',       help: 'the whole site as a tree' },
   { name: 'env',      aliases: ['printenv'],            usage: 'env',               help: 'environment variables ($USER, $PWD, …)' },
@@ -117,6 +118,7 @@ export const COMMAND_DEFS = [
   { name: 'uniq' },
   { name: 'export' },
   { name: 'sl' },
+  { name: 'officecat' },
   { name: 'vim',      aliases: ['vi'] },
   { name: 'nano' },
   { name: 'true' },
@@ -170,6 +172,8 @@ export const MAN_PAGES = {
   sort:     'Sort lines.\n\n  Usage: … | sort [-r] [-n] [-u]',
   uniq:     'Collapse repeated adjacent lines.\n\n  Usage: … | uniq [-c]',
   export:   'Set a variable for this visit.\n\n  Usage: export NAME=value, then echo $NAME',
+  sky:      'Show the Seattle waterfront at another time of day. It follows Seattle time on its own.\n\n  sky sunrise    (alias: dawn)\n  sky day        (alias: midday, noon)\n  sky sunset     (alias: dusk)\n  sky night\n  sky live       back to Seattle time (also: sky)\n\n  It goes back to Seattle time after 20 seconds. Tapping the skyline does the same.',
+  officecat: 'Say hi to Officecat. To read Office files in your terminal: open officecat',
   sl:       'You meant ls. Here is a train anyway. (Ctrl+C to stop it.)',
   vim:      'Opens vim. Getting out is your problem. (Hint: :q)\n\n  Alias: vi',
   emacs:    'Open Emacs. With no file you get *scratch*; with a file you get it read-only.\n\n  Keys (Meta is Alt, or Esc then the key):\n    C-x C-c        leave\n    C-x C-s        save (the filesystem is read-only, though)\n    M-x doctor     the built-in psychotherapist (RET twice to talk)\n    M-x butterfly  as seen in xkcd #378\n    C-a C-e C-n C-p C-f C-b C-k C-d   move and edit\n    C-g            quit whatever you started\n\n  On a phone, the chords are buttons at the bottom.',
@@ -182,50 +186,6 @@ export const MAN_PAGES = {
   exit:     'There is no escape.',
   quit:     'See: man exit',
 };
-
-// ─── MOTD hints ───
-
-export const HINTS = [
-  // useful
-  'try "curl xkcd" for a comic',
-  'type "man open" to see all you can open',
-  'try "open latest" to read my newest post',
-  '"theme" toggles dark/light mode',
-  '"theme default" goes back to your device\'s setting',
-  'press Tab to autocomplete commands',
-  'type "neofetch" for system info',
-  '"open linkedin" or "open github" to connect',
-  'try "grep marathon" to search the site',
-  '"history" shows your recent commands',
-  'some commands have secrets. explore.',
-  '"weather" for live seattle conditions',
-  'try "uptime" to see how long you\'ve been here',
-  // fun
-  'try "sudo hire-me" 👀',
-  'ask the oracle: "8ball is pineapple on pizza ok?"',
-  'try "curl xkcd random" for a surprise',
-  'try "ssh" and see what happens',
-  'try "matrix" if you dare',
-  'try "sudo rm -rf /". I dare you',
-  '"flip" when you can\'t decide',
-  'try "coffee", you look like you need one',
-  '"ping": just checking',
-  'this terminal has 30+ commands. find them all.',
-  'try "open strava" to see my runs',
-  'you found the secret terminal. congrats.',
-  '"random" for a fortune cookie',
-  'bored this weekend? try "hangout"',
-  'try "ls currently" to peek inside a section',
-  'type "help" if you\'re lost. no judgment.',
-  'press / from anywhere to jump here',
-  'pipes work: ls races | grep half | wc -l',
-  'cd into a section and the prompt follows you',
-  'Ctrl+R searches your history, !! reruns the last command',
-  'try "random | cowsay"',
-  'emacs, then M-x doctor, if you need to talk',
-  'typo? the terminal will suggest what you meant',
-  'there are hidden easter eggs. can you find them?',
-];
 
 // ─── Derived exports ───
 

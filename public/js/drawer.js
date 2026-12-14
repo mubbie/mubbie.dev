@@ -1,0 +1,172 @@
+// ─── The terminal drawer: slides up over the page, traps focus, Escape closes it ───
+
+import { q, coarsePointer } from './util.js';
+import { isMatrixActive, stopMatrix } from './matrix.js';
+
+let session = null; // Promise<{ run, stop }>
+let ready = false;
+let failNoted = false;
+let previous = null;
+let els = null;
+
+// The terminal is its own module: if it fails to load, the page carries on without it
+export function loadTerminal() {
+  session ??= import('./terminal/index.js')
+    .then(({ initTerminal }) => initTerminal())
+    .then((s) => {
+      if (!s) throw new Error('terminal markup missing');
+      ready = true;
+      return s;
+    })
+    .catch((err) => {
+      console.error('terminal failed to load:', err);
+      session = null;
+      noteFailure();
+      throw err;
+    });
+  return session;
+}
+
+// Say so in the drawer instead of leaving a prompt that does nothing
+function noteFailure() {
+  const history = q('#terminal-history');
+  if (!history || failNoted) return;
+  failNoted = true;
+  const line = document.createElement('div');
+  line.className = 'terminal-history-line';
+  line.innerHTML = '<span class="terminal-error">The terminal didn’t load. Refresh the page to try again.</span>';
+  history.append(line);
+  scrollHistoryToEnd();
+}
+
+const isOpen = () => Boolean(els && !els.shade.hidden);
+const editorOpen = () => Boolean(document.querySelector('.editor-overlay'));
+
+// Size the drawer to what's visible (phone keyboards shrink the viewport)
+function fitViewport() {
+  const vv = window.visualViewport;
+  if (!vv || !isOpen()) return;
+  els.shade.classList.toggle('short', vv.height < 550);
+  els.shade.style.height = `${vv.height}px`;
+  els.shade.style.top = `${vv.offsetTop}px`;
+}
+
+function scrollHistoryToEnd() {
+  const history = q('#terminal-history');
+  if (history) history.scrollTop = history.scrollHeight;
+}
+
+// Run a command in the open terminal; keep the keyboard on the input where there is one
+async function runShortcut(cmd) {
+  try {
+    const s = await loadTerminal();
+    failNoted = false;
+    s.run(cmd);
+  } catch {
+    return;
+  }
+  if (!coarsePointer.matches && !editorOpen() && isOpen()) els.input.focus({ preventScroll: true });
+  scrollHistoryToEnd();
+}
+
+export function openTerminal(cmd) {
+  if (!els) return;
+  if (cmd && isOpen()) {
+    runShortcut(cmd);
+    return;
+  }
+  if (!isOpen()) {
+    previous = document.activeElement;
+    els.shade.hidden = false;
+    els.site.inert = true;
+    document.body.classList.add('inShell');
+  }
+  fitViewport();
+  if (cmd) {
+    q('.termTop button', els.shade)?.focus({ preventScroll: true });
+    runShortcut(cmd);
+  } else {
+    els.input.focus({ preventScroll: true });
+    loadTerminal().catch(() => {});
+  }
+  scrollHistoryToEnd();
+}
+
+export function closeTerminal() {
+  if (!isOpen()) return;
+  if (isMatrixActive()) stopMatrix();
+  session?.then((s) => s.stop()).catch(() => {});
+  els.shade.hidden = true;
+  els.site.inert = false;
+  document.body.classList.remove('inShell');
+  els.shade.style.height = '';
+  els.shade.style.top = '';
+  if (previous?.isConnected) previous.focus({ preventScroll: true });
+  previous = null;
+}
+
+// Keys while the drawer is open. Returns true when it handled the key.
+export function onDrawerKey(e) {
+  if (!isOpen()) return false;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    closeTerminal();
+    return true;
+  }
+  if (e.key === 'Tab') {
+    const focusable = [...els.console.querySelectorAll('button, input, [tabindex="0"], a[href]')]
+      .filter((x) => x.getClientRects().length && !x.disabled);
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (!first) return true;
+    if (e.shiftKey && (document.activeElement === first || !els.console.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !els.console.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+  return true;
+}
+
+export function initDrawer() {
+  const shade = q('#shade');
+  const consoleBox = q('#console');
+  const site = q('#site');
+  const input = q('#terminal-input');
+  if (!shade || !consoleBox || !site || !input) return;
+  els = { shade, console: consoleBox, site, input };
+
+  shade.addEventListener('click', (e) => { if (e.target === shade) closeTerminal(); });
+  q('[data-close-terminal]', shade)?.addEventListener('click', closeTerminal);
+  // Buttons that run a command: in the drawer, the hero, the footer
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-run]');
+    if (button) openTerminal(button.dataset.run);
+    else if (e.target.closest('[data-open-terminal]')) openTerminal();
+  });
+  document.addEventListener('terminal:close', closeTerminal);
+
+  // Until the terminal's code arrives, show what's typed and hold Enter for it
+  const typed = q('#terminal-typed');
+  input.addEventListener('input', () => {
+    if (!ready && typed) typed.textContent = input.value;
+  });
+  input.addEventListener('keydown', (e) => {
+    if (ready || e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    const line = input.value.trim();
+    input.value = '';
+    if (typed) typed.textContent = '';
+    if (line) runShortcut(line);
+    else loadTerminal().catch(() => {});
+  });
+  window.visualViewport?.addEventListener('resize', fitViewport);
+  window.visualViewport?.addEventListener('scroll', fitViewport);
+
+  // Load it once the page is idle, so "/" opens a ready terminal
+  const warm = () => loadTerminal().catch(() => {});
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
+  else setTimeout(warm, 1500);
+}

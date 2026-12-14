@@ -1,0 +1,71 @@
+// ─── Small helpers shared by the page modules ───
+
+export const q = (selector, root = document) => root.querySelector(selector);
+export const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+export const coarsePointer = matchMedia('(pointer: coarse)');
+
+// Data from JSON goes into markup through this, never raw
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
+
+// Only http(s) and mailto links make it onto the page (kept as written)
+export function safeUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim(), location.href);
+    return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? value.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export const icon = (d, box = 24, width = 1.7) =>
+  `<svg aria-hidden="true" viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+
+export const ICONS = {
+  moon: icon('M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z'),
+  sun: icon('M17 12a5 5 0 1 1-10 0a5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4'),
+  arrow: icon('M6 18 18 6M6 6h12v12', 24, 2),
+  share: icon('M12 16V3m-5 5 5-5 5 5M4 12v9h16v-9'),
+};
+
+// Dates in the data are calendar days ("2026-11-29"); noon keeps them on that day in every time zone
+export function calendarDate(value) {
+  const day = String(value ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const date = new Date(`${day}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function shortDate(value) {
+  const date = calendarDate(value);
+  return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+}
+
+export function postDate(value) {
+  const date = calendarDate(value);
+  return date ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+}
+
+export const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// Links that leave the site open in a new tab
+export function externalLinks(root = document) {
+  qa('a[href^="http"]', root).forEach((a) => {
+    if (new URL(a.href).origin === location.origin) return;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  });
+}
+
+// Something worth animating on its own: on screen, not hovered or focused, no dialog or terminal up
+export function canRotate(el) {
+  if (!el || document.hidden || reducedMotion.matches) return false;
+  if (document.querySelector('dialog[open]') || document.body.classList.contains('inShell')) return false;
+  if (!coarsePointer.matches && el.matches(':hover')) return false;
+  if (el.matches(':focus-visible') || el.querySelector(':focus-visible')) return false;
+  const box = el.getBoundingClientRect();
+  return box.top < innerHeight && box.bottom > 0;
+}

@@ -4,7 +4,7 @@ import { HOME, displayPath, resolveDir, list, readFile, pageTarget } from '../fs
 import { FILTERS } from '../shell.js';
 import { parseArgs, rejectFlags } from '../args.js';
 import { scrollToTop, scrollToEl } from '../../scroll.js';
-import { selectRaceTab } from '../../race-tabs.js';
+import { selectRaceTab } from '../../races.js';
 
 // Names of things in a directory listing, laid out like ls does
 function formatListing(entries, flags) {

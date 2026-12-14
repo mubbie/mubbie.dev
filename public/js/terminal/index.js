@@ -37,7 +37,7 @@ export function initTerminal() {
     promptEl: document.querySelector('.terminal-input-line .terminal-prompt'),
     inputLine: document.querySelector('.terminal-input-line'),
   };
-  if (!els.terminalEl || !els.inputEl) return;
+  if (!els.terminalEl || !els.inputEl) return null;
 
   const sh = createShellState();
   const promptText = () => `${displayPath(sh.cwd)} $`;
@@ -46,7 +46,7 @@ export function initTerminal() {
   const router = createRouter(base);
 
   let fortunes = DEFAULT_FORTUNES;
-  fetchJSON('data/fortunes.json').then((data) => { fortunes = data; }).catch(() => {});
+  fetchJSON('/data/fortunes.json').then((data) => { fortunes = data; }).catch(() => {});
 
   const handlers = createHandlers({
     out: router.out,
@@ -61,7 +61,7 @@ export function initTerminal() {
 
   const run = createExecutor({ router, handlers, sh, history, base, promptText, commandNames });
 
-  createInput({
+  const input = createInput({
     els,
     history,
     base,
@@ -77,4 +77,18 @@ export function initTerminal() {
   });
   // the terminal loads after the page; this marks it ready for input (tests wait for it)
   els.terminalEl.dataset.ready = 'true';
+
+  return {
+    // run a command as if typed (the drawer's shortcut buttons)
+    run(line) {
+      // a new button press interrupts whatever is still animating
+      base.cancelPending();
+      if (isMatrixActive()) stopMatrix();
+      history.reset();
+      run(line);
+      input.updatePrompt();
+    },
+    // stop anything still animating when the drawer closes
+    stop: () => base.cancelPending(),
+  };
 }
