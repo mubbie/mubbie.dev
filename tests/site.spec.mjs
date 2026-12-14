@@ -83,11 +83,11 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
   await expect(page.locator('.dock-item')).toHaveCount(8);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
-  await expect(page.locator('.connect-link')).toHaveCount(8);
+  await expect(page.locator('.connect-link')).toHaveCount(9);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
-  await expect(page.locator('.punch')).toHaveText('I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious.');
+  await expect(page.locator('.punch')).toHaveText('I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious. Hiring? Here’s my résumé.');
   await expect(page.locator('#copyright-year')).toHaveText(String(new Date().getFullYear()));
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
@@ -429,6 +429,42 @@ test('Officecat: the footer says he isn’t a real cat and points to the project
   expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
 });
 
+test('recruiters: the intro links the résumé, and so do the footer and the terminal', async ({ page }) => {
+  await load(page);
+  await expect(page.locator('.bio p.punch')).toContainText('Hiring? Here’s my résumé.');
+  await expect(page.locator('.bio p.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
+  await expect(page.locator('#connect .social a', { hasText: 'Résumé' })).toHaveAttribute('href', '/resume');
+  await page.locator('.starter .commands [data-run="sudo hire-me"]').click();
+  await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
+});
+
+test('Try for fun: four commands in a 2×2 grid at every width', async ({ page }) => {
+  await load(page);
+  const chips = page.locator('.home .starter .commands button');
+  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site', 'sudo hire-me']);
+  for (const width of [320, 390, 711, 940, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const boxes = await chips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
+    const rows = new Set(boxes.map(([, top]) => top));
+    const cols = new Set(boxes.map(([left]) => left));
+    expect([rows.size, cols.size], `${width}px`).toEqual([2, 2]);
+  }
+});
+
+test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await load(page);
+  await page.locator('.starter .commands [data-run="make site"]').click();
+  const history = page.locator('#terminal-history');
+  await expect(history).toContainText('✓ prompt copied to your clipboard');
+  await expect(history).toContainText('1. Interview me');
+  await expect(history.locator('a', { hasText: 'portfolios.here' })).toHaveAttribute('href', 'https://portfolios.here/');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^Help me build a personal website/);
+  expect(copied).toContain('Expect this to take 20 to 40 questions.');
+});
+
 test('focus rings: a click leaves none behind, the keyboard still gets one', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'keyboard focus');
   await load(page);
@@ -565,7 +601,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(38);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(39);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -654,7 +690,7 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await expect(page.locator('.punch')).toBeVisible();
   await expect(page.locator('.character .portrait')).toBeVisible();
   await expect(page.locator('.project-card')).toHaveCount(5);
-  await expect(page.locator('.connect-link')).toHaveCount(8);
+  await expect(page.locator('.connect-link')).toHaveCount(9);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
   await expect(page.locator('#shade')).toBeHidden();
   await context.close();
@@ -1237,7 +1273,12 @@ const COMMANDS = [
   ['exit', 'no escape'],
   ['quit', 'no escape'],
   ['rm -rf /', 'permission denied'],
+  ['sudo hire-me', 'access granted'],
+  ['sudo hire-me', 'microsoft sentinel graph'],
   ['sudo hire-me', 'hi@mubbie.dev'],
+  ['cat resume.md', 'dartmouth'],
+  ['make', 'No targets specified'],
+  ['make coffee', "No rule to make target 'coffee'"],
   ['sudo ls', 'nice try'],
   ['sudo apt install -rf', 'nice try'],
   ['neofetch', 'os: human 1.0'],

@@ -1,6 +1,6 @@
 // ─── The fun stuff: sudo, matrix, coffee, cocktail, ssh, sl, cowsay, 8ball, … ───
 
-import { EIGHT_BALL_RESPONSES, NEOFETCH_LINES } from '../commands.js';
+import { EIGHT_BALL_RESPONSES, NEOFETCH_LINES, FILES, OPENABLES } from '../commands.js';
 import { cowsay, unquote } from '../shell.js';
 import { isRmRf, openUrl, playSteps } from '../args.js';
 import { startMatrix } from '../../matrix.js';
@@ -54,8 +54,10 @@ export function funCommands({ out }) {
       if (lower === 'hire-me' || lower === 'hire me') {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for recruiter: ••••••••');
-        out.addOk('authenticated. email queued for hi@mubbie.dev');
-        out.addLine(null, null, 'just kidding. drop a note at hi@mubbie.dev 👋🏾');
+        out.addOk('access granted. the short version:');
+        out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+the full one:.*$/, '')}\n`);
+        out.addLink('→ the full résumé', OPENABLES.find((o) => o.name === 'resume').href);
+        out.addLine(null, null, 'or say hi at hi@mubbie.dev 👋🏾');
       } else if (isRmRf(lower)) {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for root: ••••••••');

@@ -10,6 +10,7 @@ export const FILES = {
   '/dev/about.txt': 'software engineer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
   'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software, break it before anyone else can, and write about what makes me curious. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
+  'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow: microsoft sentinel graph, since 2024\n- designed dynamic expressions: data pipelines from config alone, ~470B records a day\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena: offline-first learning in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool: dartmouth, B.E. computer engineering, high honors\n\nthe full one: open resume',
   'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software, break it before anyone else can, and write about what makes me curious. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
 };
 
@@ -30,6 +31,7 @@ export const OPENABLES = [
   { name: 'threads', href: 'https://www.threads.net/@mubbiee' },
   { name: 'strava', href: 'https://strava.app.link/ySjT1gEwn2b' },
   { name: 'hangouters', href: 'https://chat.whatsapp.com/JDZW4Em5UyJEd7RS4leUNd' },
+  { name: 'resume', href: '/resume' },
 ];
 
 // ─── 8-ball responses ───
@@ -110,6 +112,7 @@ export const COMMAND_DEFS = [
   { name: 'cowsay',                                     usage: 'cowsay <text>',     help: 'a cow says it. try: random | cowsay' },
   { name: 'emacs',                                      usage: 'emacs [file]',      help: 'the one true editor. M-x doctor inside' },
   { name: 'guestbook',                                  usage: 'guestbook [sign]',  help: 'read the guestbook, or sign it' },
+  { name: 'make',                                       usage: 'make site',         help: 'make a site like this one' },
   // Pipe filters (documented in man pages; reachable via Tab)
   { name: 'head' },
   { name: 'tail' },
@@ -179,6 +182,7 @@ export const MAN_PAGES = {
   emacs:    'Open Emacs. With no file you get *scratch*; with a file you get it read-only.\n\n  Keys (Meta is Alt, or Esc then the key):\n    C-x C-c        leave\n    C-x C-s        save (the filesystem is read-only, though)\n    M-x doctor     the built-in psychotherapist (RET twice to talk)\n    M-x butterfly  as seen in xkcd #378\n    C-a C-e C-n C-p C-f C-b C-k C-d   move and edit\n    C-g            quit whatever you started\n\n  On a phone, the chords are buttons at the bottom.',
   nano:     'A text editor. Opinions available on request.',
   true:     'Do nothing, successfully. Handy with && and ||.',
+  make:     'Make a personal site of your own.\n\n  make site   copies a prompt for your AI agent and shows you where to find ideas\n\n  The prompt has your agent interview you first, then mock up a few directions\n  before it builds anything.',
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
   false:    'Do nothing, unsuccessfully. Try: false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
