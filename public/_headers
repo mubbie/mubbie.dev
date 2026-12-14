@@ -1,5 +1,7 @@
-# Response headers for static files (Workers static assets). Routes the Worker answers
-# (/api/*, /admin/*) set their own in workers/http.js.
+# Response headers for static files (Workers static assets). /api/* answers come from the
+# Worker and set their own in workers/http.js. /admin/guestbook is this site's asset, fetched
+# by the Worker after its sign-in check, so it gets these headers too; the Worker adds
+# Cache-Control: no-store and X-Frame-Options: DENY (workers/guestbook.js).
 #
 # Content-Security-Policy: each inline <script> is allowed by its sha256 hash, so editing
 # one means updating its hash here (npm test fails and prints the new one). Turnstile
