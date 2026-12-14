@@ -49,8 +49,10 @@ workers/                the Cloudflare Worker
   index.js              router
   posts.js              /api/posts (Substack) and /api/xkcd proxies
   guestbook.js          guestbook API and moderation
+  lookalikes.js         letters that pass for Latin ones, from Unicode's confusables.txt
   access.js             Cloudflare Access sign-in check
   http.js               shared response helpers
+scripts/lookalikes.mjs  rebuilds workers/lookalikes.js (npm run lookalikes)
 tests/                  worker unit, integration, and Playwright browser tests
 ```
 
@@ -81,9 +83,11 @@ spam phrases → Llama Guard (Workers AI) → the pending queue. Visitors are st
 salted hash, never a raw IP; IPv6 visitors count by their /64, since one person can use
 any address in it (IPv4-mapped addresses count as the IPv4 address). Invisible characters,
 direction overrides and stacked accents are stripped (emoji sequences and flags stay whole),
-and a name that passes for mine ("Мubbie" with a Cyrillic М) is marked "look closer" on the
-review page. Email alerts stop after five notes are waiting, until they're reviewed; the
-review page says when alerts are paused and when the queue is full. The code is in
+and a name that passes for mine ("Мubbie" with a Cyrillic М, "M u b b i e", "rnubbie") is
+marked "look closer" on the review page. Lookalike letters come from Unicode's
+confusables list; `npm run lookalikes` rebuilds `workers/lookalikes.js` from the latest one.
+Email alerts stop after five notes are waiting, until they're reviewed; the review page
+says when alerts are paused and when the queue is full. The code is in
 `workers/guestbook.js`.
 
 Setup (everything is optional and fails closed):

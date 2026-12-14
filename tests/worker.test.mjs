@@ -1122,3 +1122,23 @@ test('guestbook: cleaning is idempotent and its output is NFC', async () => {
     assert.ok(!/\p{Cs}/u.test(once), JSON.stringify(s));
   }
 });
+
+test('guestbook: owner lookalikes from Unicode\'s confusables list are flagged; other names that run into one are not', async () => {
+  const { looksLikeOwner } = await import('../workers/guestbook.js');
+  const lookalikes = [
+    'MՍBBIE', 'IDօKօ', 'IDՕKՕ', // Armenian
+    'IԀOKO', 'mubbiҽ', // Cyrillic Komi De, Abkhasian che
+    'MUBAᎡAK', 'mubaꮁak', 'ꮇubbie', // Cherokee, capital and small
+    'ꓟꓴꓐꓐꓲꓰ', 'ꓟꓴꓐꓮꓣꓮꓗ', 'ꓲꓓꓳꓗꓳ', // Lisu
+    'ⲘUⲂⲂIⲈ', 'IDⲞⲔⲞ', // Coptic
+    'mubɑrɑk', 'ǀdoko', // Latin alpha, dental click
+    '🅼🆄🅱🅱🅸🅴', '🅜🅤🅑🅑🅘🅔', '🇲🇺🇧🇧🇮🇪', // letters in boxes, regional indicators
+    'rnubbie', 'icloko', 'mubb!e', // letter pairs and symbols
+    'MuBbIe', 'Mu bb ie', 'M.u.b.b.i.e', 'TheRealMubbie', 'mubbie_dev', 'Mubbie 🎉',
+  ];
+  for (const name of lookalikes) assert.ok(looksLikeOwner(name), name);
+  // "davidokonkwo" contains "idoko", but not on word edges
+  for (const name of ['David Okonkwo', 'Khalid Okonkwo', 'Guido Koster', 'Aldo Koch', 'Heidi Dokoupil', 'Freddie Doko', 'Debbie', 'Bubbie', 'Mu Bie']) {
+    assert.ok(!looksLikeOwner(name), name);
+  }
+});

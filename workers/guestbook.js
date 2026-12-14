@@ -32,6 +32,7 @@
 
 import { json, methodNotAllowed, text, bearerMatches } from './http.js';
 import { verifyAccessJwt } from './access.js';
+import LOOKALIKES from './lookalikes.js';
 
 const MAX_NAME = 40;
 const MAX_MESSAGE = 500;
@@ -181,32 +182,57 @@ const isBlank = (s) => !VISIBLE.test(s);
 // Characters, as people count them: an emoji is one, not two
 const charCount = (s) => [...s].length;
 
-// Lookalike letters people use to pass as someone else: Cyrillic, Greek, Cherokee, small
-// capitals and other letters that draw like Latin ones (capitals too, since folding to
-// lowercase comes after), plus digits and symbols that stand in for letters.
-const CONFUSABLES = {
-  а: 'a', А: 'a', α: 'a', в: 'b', В: 'b', Ь: 'b', ь: 'b', Б: 'b', β: 'b', ß: 'b', Ꮟ: 'b', с: 'c', С: 'c', ϲ: 'c',
-  е: 'e', Е: 'e', ε: 'e', ё: 'e', Ε: 'e', і: 'i', І: 'i', ї: 'i', ı: 'i', ι: 'i', Ι: 'i', ӏ: 'i', Ӏ: 'i', ɪ: 'i', ꞁ: 'i',
-  к: 'k', К: 'k', κ: 'k', Κ: 'k', м: 'm', М: 'm', Μ: 'm', ʍ: 'm', ṃ: 'm', о: 'o', О: 'o', ο: 'o', Ο: 'o', σ: 'o',
-  р: 'p', Р: 'p', ρ: 'p', Ρ: 'p', υ: 'u', μ: 'u', ս: 'u', ц: 'u', ᴜ: 'u', ʊ: 'u', д: 'd', ԁ: 'd', Ꭰ: 'd', ɗ: 'd',
-  г: 'r', ʀ: 'r', ꭇ: 'r', ѕ: 's', Ѕ: 's', х: 'x', Х: 'x', у: 'y', У: 'y',
-  Α: 'a', Β: 'b', Ζ: 'z', Η: 'h', Ν: 'n', Τ: 't', Υ: 'y', Χ: 'x', Н: 'h', Т: 't', Ј: 'j', ј: 'j', Ү: 'y', ү: 'y',
-  ᴀ: 'a', ʙ: 'b', ᴅ: 'd', ᴇ: 'e', ᴋ: 'k', ᴍ: 'm', ᴏ: 'o',
-  Ꭺ: 'a', ꭺ: 'a', Ᏼ: 'b', ᏼ: 'b', Ꭼ: 'e', ꭼ: 'e', Ꮇ: 'm', ꮇ: 'm', Ꮶ: 'k', ꮶ: 'k', Ꭵ: 'i', ꭵ: 'i',
-  0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's',
-};
-const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'];
+// Characters that draw like Latin letters, as those letters: Unicode's confusables list
+// (lookalikes.js, made by scripts/lookalikes.mjs), plus lowercase Cherokee (the list has
+// the capitals), letters in boxes and regional indicators (🅼 🆄 🇲 🇺), and letters the list
+// leaves out because the likeness is loose or only in the other case (Cyrillic м for m,
+// Greek ε for e).
+const LOOSE_LOOKALIKES = { b: 'βßБбь', c: 'ς', d: 'дԀɗ', e: 'εЄ€Ⲉ', k: 'кκᴋ', m: 'мʍᴍ', u: 'μцʊ' };
+const LATIN = new Map();
+for (const [letters, chars] of Object.entries(LOOKALIKES)) for (const c of chars) LATIN.set(c, letters);
+for (const [c, letters] of [...LATIN]) {
+  if (/\p{Script=Cherokee}/u.test(c) && !LATIN.has(c.toLowerCase())) LATIN.set(c.toLowerCase(), letters);
+}
+for (let i = 0; i < 26; i++) {
+  // negative circled 🅐, negative squared 🅰, regional indicator 🇦
+  for (const a of [0x1F150, 0x1F170, 0x1F1E6]) LATIN.set(String.fromCodePoint(a + i), String.fromCharCode(97 + i));
+}
+for (const [letter, chars] of Object.entries(LOOSE_LOOKALIKES)) for (const c of chars) LATIN.set(c, letter);
+const MARKS_AND_BLANKS = new RegExp(`[\\p{M}${BLANK_SYMBOLS}]`, 'gu');
 
-// "Mubbie", "Мubbіe" (Cyrillic М and і), "mubb1e", "M u b b i e": names a reviewer could
-// mistake for the site owner's. Letters are folded to plain Latin, then compared.
+// Text as the Latin letters it passes for, in lowercase: compatibility forms unfolded
+// (ｗ → w, 𝐦 → m), accents and blank symbols dropped, lookalikes swapped ("сrурtо" → crypto).
+// Anything else is kept as it is.
+function latin(s) {
+  let out = '';
+  for (const c of s.normalize('NFKD').replace(MARKS_AND_BLANKS, '')) out += LATIN.get(c) ?? c;
+  return out.toLowerCase();
+}
+
+// For names only: digits and symbols that stand in for letters, letter pairs that draw like
+// one letter ("rn" for m, "cl" for d), and l, which draws like I in many fonts
+const STAND_INS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's', l: 'i' };
+const nameLetters = (s) => latin(s).replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/[013468!|@$l]/g, (c) => STAND_INS[c]);
+const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map(nameLetters);
+
+// "Mubbie", "Мubbіe" (Cyrillic М and і), "mubb1e", "M u b b i e", "TheRealMubbie": names a
+// reviewer could mistake for the site owner's. Letters are folded to plain Latin and split
+// into words at anything else. An owner name counts inside one word, or across several
+// when it starts and ends on word edges, so "David Okonkwo" and "Aldo Koch" (which run
+// together to "...idoko...") don't.
 export function looksLikeOwner(name) {
-  const folded = [...name.normalize('NFKD').replace(/\p{M}/gu, '')]
-    .map((c) => CONFUSABLES[c] ?? c)
-    .join('')
-    .toLowerCase()
-    .replace(/l/g, 'i') // l and I draw alike in many fonts
-    .replace(/[^a-z]/g, '');
-  return OWNER_NAMES.some((owner) => folded.includes(owner.replace(/l/g, 'i')));
+  const words = nameLetters(name).match(/[a-z]+/g) ?? [];
+  const joined = words.join('');
+  const edges = new Set([0]);
+  let at = 0;
+  for (const w of words) edges.add(at += w.length);
+  return OWNER_NAMES.some((owner) => {
+    if (words.some((w) => w.includes(owner))) return true;
+    for (let i = joined.indexOf(owner); i !== -1; i = joined.indexOf(owner, i + 1)) {
+      if (edges.has(i) && edges.has(i + owner.length)) return true;
+    }
+    return false;
+  });
 }
 
 // The hard rules. Returns a reason code, or null when the note may proceed. The patterns
