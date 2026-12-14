@@ -1090,3 +1090,35 @@ test('guestbook: half surrogate pairs are dropped, and blank symbols make no nam
   assert.equal((await queued({ message: 'hi 😀' })).message, 'hi 😀', 'real pairs stay');
   assert.equal((await queued({ name: 'Ada \u{1D159}' })).name, 'Ada \u{1D159}', 'kept next to a real name');
 });
+
+// Random strings built from pieces that interact in clean(): letters and the marks that
+// compose with them, Hangul jamo, two-part Tamil vowels, controls, line breaks, invisible
+// characters, emoji parts, tag characters, half surrogate pairs and blank symbols
+function* trickyStrings(count, seed = 1) {
+  const pieces = ['a', 'e', 'o', 'A', 'i', 'l', ' ', '  ', '\t', '\n', '\r', '\r\n', ' ', ' ', '\u0000', '\u0007', '\u007F', '\u0085',
+    '́', '̂', '̈', '̣', '⃣', 'ि', 'ெ', 'ா', 'ᄀ', 'ᅡ', 'ᆨ', '가',
+    '​', '‌', '‍', '⁠', '﻿', '­', '‮', '️', '︎', '\u{E0067}', '\u{E0062}', '\u{E0065}',
+    '\u{E006E}', '\u{E0073}', '\u{E0063}', '\u{E0074}', '\u{E007F}', '\u{E0041}', '🏴', '😀', '👩', '💻', '🏽', '1', '#',
+    '\uD800', '\uDC00', '\uD83D', '\uDE00', '⠀', '\u{1D159}', 'ㅤ', 'ᅟ', 'é', 'Å', '̈́', 'ཱི', 'ﬁ', 'ẛ'];
+  let state = seed;
+  const rand = (n) => Math.floor(((state = (Math.imul(state, 1103515245) + 12345) >>> 0) / 2 ** 32) * n);
+  for (let i = 0; i < count; i++) {
+    let s = '';
+    for (let len = 1 + rand(12); len > 0; len--) s += pieces[rand(pieces.length)];
+    yield s;
+  }
+}
+
+test('guestbook: cleaning is idempotent and its output is NFC', async () => {
+  const { clean } = await import('../workers/guestbook.js');
+  // a letter, a removed character, then an accent: NFC must run after the removal
+  assert.equal(clean('cafe​́'), 'café');
+  assert.equal(clean('cafe\u0007́'), 'café');
+  assert.equal(clean('ᄀ​ᅡ'), '가', 'Hangul jamo join too');
+  for (const s of trickyStrings(30_000)) {
+    const once = clean(s);
+    assert.equal(clean(once), once, JSON.stringify(s));
+    assert.equal(once.normalize('NFC'), once, JSON.stringify(s));
+    assert.ok(!/\p{Cs}/u.test(once), JSON.stringify(s));
+  }
+});

@@ -147,19 +147,21 @@ const INVISIBLE = new RegExp(
 // characters are gone, so one slipped between every few marks doesn't reset the count.
 const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
 
-// Drop half surrogate pairs (not characters at all), NFC, then drop control characters
-// (except newlines), invisible characters and excess combining marks. Line and paragraph separators become newlines; trailing spaces go and
-// runs of blank lines collapse. Runs on up to 16 KB of anyone's text, so every step is
-// linear: trailing spaces are trimmed line by line, not with a /[^\S\n]+\n/ pattern, which
-// rescans a long run of spaces once per space (16 KB of them took 115 ms in Node).
-// Exported for tests.
+// Drop half surrogate pairs (not characters at all), control characters (except newlines)
+// and invisible characters, then NFC, then cap combining marks. NFC comes after the
+// removals, since what's left may now combine ("e" + ZWSP + U+0301 becomes "é"): the
+// result is NFC, and cleaning it again changes nothing. Line and paragraph separators
+// become newlines; trailing spaces go and runs of blank lines collapse.
+// Runs on up to 16 KB of anyone's text, so every step is linear: trailing spaces are
+// trimmed line by line, not with a /[^\S\n]+\n/ pattern, which rescans a long run of
+// spaces once per space (16 KB of them took 115 ms in Node). Exported for tests.
 export function clean(input) {
   return String(input)
     .replace(/\p{Cs}/gu, '')
-    .normalize('NFC')
     .replace(/\r\n?|[\u2028\u2029]/g, '\n')
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, '')
     .replace(INVISIBLE, (_, keep) => keep ?? '')
+    .normalize('NFC')
     .replace(STACKED_MARKS, '$1')
     .split('\n')
     .map((line) => line.trimEnd())
