@@ -480,6 +480,25 @@ test('Try for fun: three commands on one line at every width', async ({ page }) 
   }
 });
 
+test('Say hi links: one row, or three rows of three, in page order', async ({ page }) => {
+  await load(page);
+  for (const width of [320, 356, 390, 711, 800, 841, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await page.locator('#connect .social a').evaluateAll((els) => {
+      const byTop = new Map();
+      for (const e of els) {
+        const r = e.getBoundingClientRect();
+        const top = Math.round(r.top);
+        if (!byTop.has(top)) byTop.set(top, []);
+        byTop.get(top).push([Math.round(r.left), e.textContent]);
+      }
+      return [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row.sort((a, b) => a[0] - b[0]).map(([, t]) => t));
+    });
+    expect(rows.map((r) => r.length).join('/'), `${width}px`).toMatch(/^(9|3\/3\/3)$/);
+    expect(rows.flat(), `${width}px`).toEqual(['hi@mubbie.dev', 'GitHub', 'Résumé', 'Strava', 'LinkedIn', 'X', 'Instagram', 'Threads', 'Substack']);
+  }
+});
+
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
