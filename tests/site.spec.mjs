@@ -329,7 +329,7 @@ test('lately, bucket list and dock render from data, and say so when they cannot
 
 test('data is text, never markup', async ({ page }) => {
   await page.route('**/data/uses.json', (r) => r.fulfill({ json: [
-    { icon: 'img/tools/notion.png', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
+    { icon: 'img/tools/notion.webp', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
     { icon: 'javascript:alert(1)', name: 'bad icon', note: 'n', url: 'javascript:alert(1)' },
   ] }));
   await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
