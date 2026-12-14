@@ -145,7 +145,7 @@ export function readFile(cwd, input) {
     return { text: lines.join('\n') };
   }
   if (parent === `${HOME}/lately`) {
-    // cat reading → "Designing Data-Intensive Applications"
+    // cat reading → "A Philosophy of Software Design"
     const tile = [...document.querySelectorAll('.currently-item')]
       .find((el) => el.querySelector('.currently-label')?.textContent.toLowerCase() === name);
     if (tile) return { text: tile.querySelector('.currently-value')?.textContent || '' };

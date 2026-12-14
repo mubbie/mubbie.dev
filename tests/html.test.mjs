@@ -27,3 +27,11 @@ for (const file of htmlFiles(PUBLIC)) {
     }
   });
 }
+
+// iOS draws ↗ (U+2197) as an emoji, so outbound arrows come from CSS instead
+test('no typed ↗ arrows in the pages or the Lately data', () => {
+  const files = [...htmlFiles(PUBLIC), new URL('data/currently.json', PUBLIC)];
+  const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('↗'))
+    .map((f) => f.pathname.slice(PUBLIC.pathname.length));
+  assert.deepEqual(offenders, []);
+});

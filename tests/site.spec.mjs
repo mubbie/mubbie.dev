@@ -731,7 +731,7 @@ test('shell: a real working directory (cd, pwd, ls, prompt)', async ({ page }) =
   expect(await run(page, 'pwd')).toContain('~/mubbie/races');
   expect(await run(page, 'cd -')).toContain('~/mubbie/races/cycling'); // cd - prints where it went
   await run(page, 'cd ~/mubbie/lately');
-  expect(await run(page, 'cat reading')).toContain('Designing Data-Intensive Applications');
+  expect(await run(page, 'cat reading')).toContain('A Philosophy of Software Design');
   await run(page, 'cd /');
   expect(await run(page, 'ls')).toContain('dev/  home/');
   await run(page, 'cd ~');
