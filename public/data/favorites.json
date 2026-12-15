@@ -3,6 +3,7 @@
     { "key": "books", "label": "Books", "kind": "book", "items": [
       {"title":"Never Split the Difference","by":"Chris Voss","img":"/img/favorites/books-never-split-the-difference.webp","url":"https://www.goodreads.com/book/show/123857637"},
       {"title":"The Field Guide to Understanding ‘Human Error’","by":"Sidney Dekker","img":"/img/favorites/books-the-field-guide-to-understanding-human-error.webp","url":"https://www.goodreads.com/book/show/376964"},
+      {"title":"The Unwritten Laws of Engineering","by":"W. J. King","url":"https://www.goodreads.com/book/show/18894457","img":"/img/favorites/books-the-unwritten-laws-of-engineering.webp"},
       {"title":"Poor Charlie’s Almanack","by":"Charlie Munger","img":"/img/favorites/books-poor-charlies-almanack.webp","url":"https://www.goodreads.com/book/show/944652"},
       {"title":"Surely You’re Joking, Mr. Feynman!","by":"Richard Feynman","note":"a reread","img":"/img/favorites/books-surely-youre-joking-mr-feynman.webp","url":"https://www.goodreads.com/book/show/35167685"},
       {"title":"Why Nations Fail","by":"Acemoğlu and Robinson","img":"/img/favorites/books-why-nations-fail.webp","url":"https://www.goodreads.com/book/show/12158480"},
