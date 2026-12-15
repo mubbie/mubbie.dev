@@ -107,17 +107,17 @@ function playScene() {
   const area = els.drawing;
   shownAt = Date.now();
   clearTimeout(quipTimer);
-  const { quip } = SCENES[pose];
+  const { file, quip } = SCENES[pose];
   els.probably.textContent = '';
   els.doing.textContent = quip;
   els.pose.setAttribute('aria-label', `${quip} Show another activity`);
   quipTimer = setTimeout(caption, QUIP_MS);
   area.querySelector('.trick')?.remove();
-  if (pose === 0) {
+  if (file === 'running') {
     prints(area);
     return;
   }
-  if (pose === 1) bell();
+  if (file === 'cycling') bell();
   if (reducedMotion.matches) return;
 
   const layer = document.createElement('div');
@@ -141,60 +141,64 @@ function playScene() {
   const stamp = (v, size = 10) => `<svg viewBox="0 0 44 44"><text x="22" y="30" font-size="${size}" fill="currentColor" stroke="none" text-anchor="middle" font-family="IBM Plex Mono" font-weight="600">${v}</text></svg>`;
   const svg = (d) => `<svg viewBox="0 0 40 40" fill="var(--bg)" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
   const toss = (v, x, y, w = 10, delay = 0) => fly(v, w, [[x, y, 0, 0.2], [x - 2, y - 6, -8], [x + 2, y - 13, 7], [x - 1, y - 20, -4]], 1150, delay);
-  const dash = (x, y, delay) => fly(svg('<path d="M2 12h33M14 19h25M4 26h23"/>'), 15, [[x, y, 0, 0.2], [x - 8, y], [x - 16, y], [x - 24, y, 0, 0.7]], 660, delay);
+  const dash = (x, y, delay) => fly(svg('<path d="M2 12h33M14 19h25M4 26h23"/>'), 15, [[x, y, 0, 0.2], [x - 8, y], [x - 16, y], [x - 19, y, 0, 0.7]], 660, delay);
 
-  switch (pose) {
-    case 1:
-      for (let j = 0; j < 2; j++) toss(svg('<path d="M8 22Q23 21 22 7M8 32Q33 30 32 7" fill="none"/>'), 81 + j * 6, 40, 10, j * 170);
+  // Coordinates are percentages of the square portrait, from its top left.
+  switch (file) {
+    case 'cycling':
+      for (let j = 0; j < 2; j++) toss(svg('<path d="M8 22Q23 21 22 7M8 32Q33 30 32 7" fill="none"/>'), 67 + j * 6, 38, 10, j * 170);
       break;
-    case 2:
-      fly(svg('<circle cx="20" cy="20" r="17"/><path d="M20 12l8 6-3 9H15l-3-9Z" fill="currentColor"/><path d="M20 12V3M28 18l8-4M25 27l5 6M15 27l-5 6M12 18l-8-4"/>'), 10, [[74, 83], [77, 54, 80], [78, 42, 150], [82, 52, 225], [87, 78, 290], [92, 65, 350]], 1100);
+    case 'soccer':
+      fly(svg('<circle cx="20" cy="20" r="17"/><path d="M20 12l8 6-3 9H15l-3-9Z" fill="currentColor"/><path d="M20 12V3M28 18l8-4M25 27l5 6M15 27l-5 6M12 18l-8-4"/>'), 10, [[62, 85], [72, 57, 80], [78, 41, 150], [85, 51, 225], [90, 77, 290], [90, 62, 350]], 1100);
       notes([[170, 55, 0, 0.14], [120, 45, 0.72, 0.12]]);
       break;
-    case 3:
-      fly(svg('<circle cx="20" cy="20" r="17"/><path d="M20 4v32M4 20h32M9 8q14 12 0 24M31 8Q17 20 31 32" fill="none"/>'), 10, [[21, 55], [13, 90, 70], [10, 48, 140], [11, 89, 210], [15, 67, 285], [19, 84, 340]], 1280, 0, 'var(--hot)');
+    case 'basketball':
+      fly(svg('<circle cx="20" cy="20" r="17"/><path d="M20 4v32M4 20h32M9 8q14 12 0 24M31 8Q17 20 31 32" fill="none"/>'), 10, [[12, 70], [37, 92, 70], [47, 73, 140], [63, 93, 210], [73, 58, 285], [70, 69, 340]], 1280, 0, 'var(--hot)');
       notes([[170, 45, 0.15, 0.17], [135, 45, 0.55, 0.14], [123, 55, 0.96, 0.14]]);
       break;
-    case 4:
-      fly(svg('<ellipse cx="20" cy="20" rx="18" ry="6"/><path d="M4 18q16 5 32 0"/>'), 16, [[87, 21, -20], [66, 5, 6], [26, 10, -10], [10, 46, -23], [33, 53, 6], [88, 23, -14]], 1450);
+    case 'frisbee':
+      fly(svg('<ellipse cx="20" cy="20" rx="18" ry="6"/><path d="M4 18q16 5 32 0"/>'), 16, [[86, 9, -16], [61, 7, 4], [26, 11, -9], [10, 31, -20], [28, 10, 7], [62, 7, 3], [86, 9, -16]], 1450);
       notes([[390, 830, 0, 0.3], [820, 230, 0.41, 0.41]]);
       break;
-    case 5:
-      for (let i = 0; i < 3; i++) toss(stamp(['&gt;_', '{}', '✓'][i], 25), 17 + i * 9, 33 - i * 4, 13, i * 140);
+    case 'coding':
+      for (let i = 0; i < 3; i++) toss(stamp(['&gt;_', '{}', '✓'][i], 25), 11 + i * 8, 23 - i * 2, 12, i * 140);
       notes([[490, 240, 0, 0.06], [690, 330, 0.14, 0.06], [874, 439, 0.28, 0.09]], 'triangle');
       break;
-    case 6:
-      fly(svg('<path d="M3 4l19 3 7 8-2 22-24-4Z"/><path d="m8 11 10 2m-10 5 14 2m-14 5 10 2" fill="none"/>'), 13, [[61, 65], [78, 45, 22], [83, 29, -16], [74, 18, 24], [89, 5, 65]], 1280);
+    case 'writing':
+      fly(svg('<path d="M3 4l19 3 7 8-2 22-24-4Z"/><path d="m8 11 10 2m-10 5 14 2m-14 5 10 2" fill="none"/>'), 13, [[94, 86, 0, 0.3], [91, 58, 22], [83, 37, -16], [74, 21, 24], [89, 9, 65]], 1280);
       break;
-    case 7:
-      for (let j = 0; j < 7; j++) fly(svg('<path d="M4 20q6-17 18-5t-4 15q-10-3-3-9" fill="none"/>'), 6 + (j % 3), [[65, 67], [74 + j * 2, 50 - j * 3, 85], [82 + j * 2, 49 - j * 2, 180], [89 + j, 75, 310]], 930, j * 72, 'var(--hot)');
+    case 'woodworking':
+      for (let j = 0; j < 7; j++) fly(svg('<path d="M4 20q6-17 18-5t-4 15q-10-3-3-9" fill="none"/>'), 6 + (j % 3), [[43, 72], [58 + j * 2, 53 - j * 2, 85], [72 + j * 2, 48 - j * 2, 180], [78 + j, 62, 310]], 930, j * 72, 'var(--hot)');
       break;
-    case 8:
-      for (let i = 0; i < 3; i++) toss(stamp(`+${i + 1}`, 22), 79, 41, 15, i * 300);
+    case 'lifting':
+      for (let i = 0; i < 3; i++) toss(stamp(`+${i + 1}`, 22), 68, 29, 15, i * 300);
       notes([[280, 280, 0, 0.12], [330, 330, 0.3, 0.12], [440, 440, 0.6, 0.2]]);
       break;
-    case 9:
-      for (let i = 0; i < 3; i++) toss(stamp(['1s', '2s', '3s'][i], 22), 76, 38, 15, i * 780);
+    case 'calisthenics':
+      for (let i = 0; i < 3; i++) toss(stamp(['1s', '2s', '3s'][i], 22), 80, 47, 15, i * 780);
       break;
-    case 10:
-      for (let i = 0; i < 5; i++) toss(stamp(i % 2 ? '♫' : '♪', 30), 63 + 7 * i, 49 - 9 * (i % 2), 12, i * 117);
+    case 'dancing':
+      for (let i = 0; i < 5; i++) toss(stamp(i % 2 ? '♫' : '♪', 30), 12 + 6 * i, 64 - 9 * (i % 2), 12, i * 117);
       notes([392, 490, 587, 493, 660].map((v, i) => [v, v, i * 0.128, 0.21]), 'triangle');
       break;
-    case 11:
-      for (let i = 0; i < 3; i++) toss(stamp('z', 23), 16 + 4 * i, 47, 8 + i * 2, 230 * i);
+    case 'reading':
+      // Start just above Officecat’s ears on the right armrest, drifting away from the chair.
+      for (let i = 0; i < 3; i++) {
+        fly(stamp('z', 26), 12, [[78, 43, 0, 0.35], [81, 37, -8, 0.72], [86, 29, 8], [91, 20, -5, 1.2]], 1250, i * 280);
+      }
       break;
-    case 12:
-      toss(stamp('1UP', 19), 90, 43, 18);
+    case 'gaming':
+      toss(stamp('1UP', 19), 83, 35, 18);
       notes([330, 415, 494, 660].map((v, i) => [v, v, i * 0.073, 0.15]), 'triangle');
       break;
-    case 13:
-      for (let j = 0; j < 5; j++) dash(34 + (j % 2) * 6, 60 + j * 6, j * 107);
+    case 'karting':
+      for (let j = 0; j < 5; j++) dash(25 + (j % 2) * 4, 37 + j * 5, j * 107);
       notes([[100, 360, 0, 0.65], [150, 280, 0.57, 0.3]], 'triangle');
       break;
-    case 14:
-      fly(svg('<path d="M2 18l14-3 9-13 4 1-4 12 11 1 3-4 1 1-1 14-2 1-3-5-10 1 4 13-4 1-9-14-13-3Z" fill="currentColor"/>'), 11, [[2, 42, -52], [7, 24, -55], [15, 13, -40], [23, 7, -25], [34, 1, -24], [48, -8, -27]], 1560);
+    case 'flying':
+      fly(svg('<path d="M2 18l14-3 9-13 4 1-4 12 11 1 3-4 1 1-1 14-2 1-3-5-10 1 4 13-4 1-9-14-13-3Z" fill="currentColor"/>'), 11, [[6, 34, -63, 0.5], [7, 23, -54], [13, 15, -40], [21, 9, -32], [29, 6, -21, 0.7], [37, 4, -12, 0.3]], 1560);
       break;
-    case 15: {
+    case 'karaoke': {
       const solo = svg('<ellipse cx="13" cy="30" rx="7" ry="5" fill="currentColor" transform="rotate(-20 13 30)"/><path d="M19 29V4q2 6 12 7l-1 5q-8-1-11-5Z" fill="currentColor"/>');
       for (let j = 0; j < 3; j++) {
         toss(solo, 24 - 7 * j, 34 + j * 2, 9, 140 * j);

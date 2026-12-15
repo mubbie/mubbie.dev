@@ -449,6 +449,53 @@ test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows s
   expect(missing).toEqual([]);
 });
 
+test('Officecat: each scene plays its own effect and the z’s rise from the right armrest', async ({ page }) => {
+  await load(page);
+  const { scenes, sleep } = await page.evaluate(async () => {
+    const drawing = document.querySelector('.character .drawing');
+    const img = drawing.querySelector('img');
+    const next = document.querySelector('#pose');
+    const scenes = [];
+    const sleep = [];
+    for (let i = 0; i < 16; i++) {
+      const name = img.src.match(/scenes\/([a-z]+)-/)[1];
+      // Let the browser select the new responsive source before asking it to decode.
+      while (!img.currentSrc.includes(`/scenes/${name}-`)) await new Promise(requestAnimationFrame);
+      await img.decode();
+      drawing.click();
+      const effect = drawing.querySelector('.trick, .prints');
+      if (!effect?.childElementCount) throw new Error(`No effect for ${name}`);
+      scenes.push(name);
+      if (name === 'reading') {
+        const frame = drawing.getBoundingClientRect();
+        for (const bit of effect.children) {
+          const [animation] = bit.getAnimations();
+          animation.pause();
+          animation.currentTime = 750;
+          const rect = bit.getBoundingClientRect();
+          sleep.push({
+            text: bit.textContent,
+            x: (rect.x + rect.width / 2 - frame.x) / frame.width,
+            y: (rect.y + rect.height / 2 - frame.y) / frame.height,
+          });
+        }
+      }
+      next.click();
+      if (drawing.querySelector('.trick, .prints')) throw new Error(`Stale effect after ${name}`);
+    }
+    return { scenes, sleep };
+  });
+  expect(new Set(scenes).size).toBe(16);
+  expect(sleep).toHaveLength(3);
+  for (const { text, x, y } of sleep) {
+    expect(text).toBe('z');
+    expect(x).toBeGreaterThan(0.74);
+    expect(x).toBeLessThan(0.97);
+    expect(y).toBeLessThan(0.45);
+    expect(y).toBeGreaterThan(0.1);
+  }
+});
+
 test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }) => {
   await load(page);
   const note = page.locator('.cat-note');
