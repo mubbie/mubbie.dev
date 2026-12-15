@@ -14,7 +14,7 @@ Cover all of these, in any order:
 - Visitors: who will land on the site and what I want them to do next (say hi, hire me, join something, read my writing).
 - Taste: two or three personal sites I love and why. If I have none, send me to https://portfolios.here/ to find some. Colors, type and things that annoy me on websites.
 - Material: photos, drawings, projects, links, and a résumé if I want one on there.
-- Practical: my domain, where it will be hosted, and how often I'll really update it.
+- Practical: my domain (if I don't have one, recommend buying it from Cloudflare, which sells domains at cost: https://www.cloudflare.com/domains/), where it will be hosted, and how often I'll really update it.
 
 This stage is done when you can write one paragraph about me that I'd forward to a friend. Write it, show me, and keep asking until I say it's right.
 
@@ -52,10 +52,12 @@ export function makeCommands({ out }) {
       out.addLine('$', trimmed, null);
       // Copy now, while the keypress or tap still counts as the visitor's own action (not inside a pipe)
       const copying = out.live ? navigator.clipboard?.writeText(SITE_PROMPT) : null;
-      out.addLine(null, null, "make: entering '~/your-site'");
+      out.addLine(null, null, "how to make your own site, like this one");
       out.addLine(null, null, '1. get ideas on');
       out.addLink('   portfolios.here', 'https://portfolios.here/');
-      out.addLine(null, null, '2. give your AI agent this prompt:');
+      out.addLine(null, null, '2. buy a domain. I recommend');
+      out.addLink('   Cloudflare, which sells them at cost', 'https://www.cloudflare.com/domains/');
+      out.addLine(null, null, '3. give your AI agent this prompt:');
       out.addLine(null, null, `\n${SITE_PROMPT}\n`);
       out.addLine(null, null, 'made one? tell me where: guestbook sign');
       if (!out.live) return;

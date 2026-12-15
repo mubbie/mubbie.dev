@@ -108,8 +108,8 @@ test('writing: titles, dates with the year, and read times', async ({ page }) =>
     await expect(items.nth(i)).toHaveAttribute('href', post.canonical_url);
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
-  // The "more" link stays after the posts
-  await expect(page.locator('#writing > :last-child')).toHaveClass('outlinks');
+  // The "more" link stays after the posts, then the plan
+  await expect(page.locator('#writing > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
 });
 
 test('races: opens on the right season and event, and every control walks it', async ({ page }, testInfo) => {
@@ -516,11 +516,13 @@ test('recruiters: the intro links the résumé, and so do the footer and the ter
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('Try for fun: three commands on one line at every width', async ({ page }) => {
+test('Try for fun, then make your own: one line each at every width', async ({ page }) => {
   await load(page);
-  const row = page.locator('.home .starter .commands');
+  const row = page.locator('.home .starter .commands').first();
+  const own = page.locator('.home .starter .own');
   const chips = row.locator('button');
-  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site']);
+  await expect(chips).toHaveText(['cowsay', 'coffee']);
+  await expect(own).toHaveText('Want a site like this?make your own');
   for (const width of [320, 360, 390, 711, 800, 940, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
@@ -528,7 +530,8 @@ test('Try for fun: three commands on one line at every width', async ({ page }) 
     const label = await row.locator('.try').boundingBox();
     const first = await chips.first().boundingBox();
     expect(label.y + label.height, `${width}px: label beside the chips`).toBeGreaterThan(first.y);
-    expect(await row.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+    for (const line of [row, own]) expect(await line.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+    expect((await own.boundingBox()).height, `${width}px: make your own`).toBeLessThan(50);
   }
 });
 
@@ -560,6 +563,7 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
   await expect(history.locator('a', { hasText: 'portfolios.here' })).toHaveAttribute('href', 'https://portfolios.here/');
+  await expect(history.locator('a', { hasText: 'Cloudflare' })).toHaveAttribute('href', 'https://www.cloudflare.com/domains/');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^Help me build a personal website/);
   expect(copied).toContain('Expect this to take 20 to 40 questions.');
@@ -1567,7 +1571,7 @@ test.describe('phones', () => {
     await load(page);
     const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
     const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
-    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands'];
+    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands:not(.own)', '.starter .own'];
     const tops = [];
     for (const sel of order) tops.push(await top(sel));
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -2031,7 +2035,11 @@ test.describe('plan', () => {
 
   test('my notebook and favorite things link here', async ({ page }) => {
     await load(page);
-    await page.locator('#writing .plan-link').click();
+    const link = page.locator('#writing .planLink');
+    await expect(link).toHaveText('Reading and writing');
+    await link.scrollIntoViewIfNeeded();
+    await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await link.click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.locator('h1')).toHaveText('Reading & writing');
     await page.goto('/favorites');
