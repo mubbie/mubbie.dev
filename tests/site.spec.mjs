@@ -398,13 +398,17 @@ test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
 test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
   await load(page);
   const img = page.locator('.character .portrait');
+  const initialSrc = await img.getAttribute('src');
+  const initialSrcset = await img.getAttribute('srcset');
+  await expect(img).toHaveAttribute('src', '/img/scenes/running-900.webp?v=2');
   const caption = page.locator('#pose');
   const doing = page.locator('#doing');
   // One line: "probably" in ink, then the activity
   await expect(caption).toHaveText('probably running one more mile');
   await expect(caption).toHaveAttribute('aria-label', 'Probably running one more mile. Show another activity');
   await caption.click();
-  await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp');
+  await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp?v=2');
+  await expect(img).toHaveAttribute('srcset', '/img/scenes/karaoke-480.webp?v=2 480w, /img/scenes/karaoke-900.webp?v=2 900w');
   await expect(doing).toHaveText('singing karaoke');
   await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
   await page.locator('.character .drawing').click();
@@ -429,14 +433,15 @@ test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows s
   if (!isMobile(testInfo)) {
     await page.locator('.character .drawing').focus();
     await page.keyboard.press('ArrowLeft');
-    await expect(img).toHaveAttribute('src', '/img/scenes/running-900.webp');
+    await expect(img).toHaveAttribute('src', initialSrc);
+    await expect(img).toHaveAttribute('srcset', initialSrcset);
   }
   // Every scene loads
   const missing = await page.evaluate(async () => {
     const names = ['running', 'cycling', 'soccer', 'basketball', 'frisbee', 'coding', 'writing', 'woodworking', 'lifting', 'calisthenics', 'dancing', 'reading', 'gaming', 'karting', 'flying', 'karaoke'];
     const bad = [];
     for (const n of names) for (const w of [480, 900]) {
-      const res = await fetch(`/img/scenes/${n}-${w}.webp`);
+      const res = await fetch(`/img/scenes/${n}-${w}.webp?v=2`);
       if (!res.ok || !(res.headers.get('content-type') || '').includes('webp')) bad.push(`${n}-${w}`);
     }
     return bad;

@@ -27,9 +27,10 @@ const ROTATION = [0, 15, ...SCENES.map((_, i) => i).slice(1, -1)];
 const ROTATE_MS = 8200;
 const QUIP_MS = 3900;
 
-export const sceneSrc = (index) => `/img/scenes/${SCENES[index].file}-900.webp`;
+// Images are cached for a month. Keep the version in sync with the two initial images in index.html.
+export const sceneSrc = (index, width = 900) => `/img/scenes/${SCENES[index].file}-${width}.webp?v=2`;
 export const sceneSrcset = (index) =>
-  `/img/scenes/${SCENES[index].file}-480.webp 480w, /img/scenes/${SCENES[index].file}-900.webp 900w`;
+  `${sceneSrc(index, 480)} 480w, ${sceneSrc(index)} 900w`;
 
 // Officecat's face, shared with the race trail
 export const CAT_SVG = '<svg viewBox="0 0 44 40"><path d="M5 16 4 2l12 8q6-2 12 0L40 2l-1 16q8 19-17 19T5 16" stroke="var(--ink)" stroke-width="2" fill="var(--ink)"/><path d="M11 26l11-8 11 8q-10 17-22 0" fill="var(--bg)"/><g fill="var(--bg)"><ellipse cx="13" cy="18" rx="2" ry="3"/><ellipse cx="31" cy="18" rx="2" ry="3"/></g><path d="M18 24h8l-4 4Z" fill="#fa8449"/></svg>';
