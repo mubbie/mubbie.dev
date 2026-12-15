@@ -2043,7 +2043,8 @@ test.describe('plan', () => {
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.locator('h1')).toHaveText('Reading & writing');
     await page.goto('/favorites');
-    await page.locator('.lede a').click();
+    await expect(page.locator('.planLink')).toHaveText('Reading and writing');
+    await page.locator('.planLink').click();
     await expect(page).toHaveURL(/\/plan$/);
   });
 });
