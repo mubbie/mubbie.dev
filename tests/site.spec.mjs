@@ -108,8 +108,8 @@ test('writing: titles, dates with the year, and read times', async ({ page }) =>
     await expect(items.nth(i)).toHaveAttribute('href', post.canonical_url);
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
-  // The "more" link stays after the posts
-  await expect(page.locator('#writing > :last-child')).toHaveClass('outlinks');
+  // The "more" link stays after the posts, then the plan
+  await expect(page.locator('#writing > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
 });
 
 test('races: opens on the right season and event, and every control walks it', async ({ page }, testInfo) => {
@@ -516,11 +516,13 @@ test('recruiters: the intro links the résumé, and so do the footer and the ter
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('Try for fun: three commands on one line at every width', async ({ page }) => {
+test('Try for fun, then make your own: one line each at every width', async ({ page }) => {
   await load(page);
-  const row = page.locator('.home .starter .commands');
+  const row = page.locator('.home .starter .commands').first();
+  const own = page.locator('.home .starter .own');
   const chips = row.locator('button');
-  await expect(chips).toHaveText(['cowsay', 'coffee', 'make site']);
+  await expect(chips).toHaveText(['cowsay', 'coffee']);
+  await expect(own).toHaveText('Want a site like this?make your own');
   for (const width of [320, 360, 390, 711, 800, 940, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
@@ -528,7 +530,8 @@ test('Try for fun: three commands on one line at every width', async ({ page }) 
     const label = await row.locator('.try').boundingBox();
     const first = await chips.first().boundingBox();
     expect(label.y + label.height, `${width}px: label beside the chips`).toBeGreaterThan(first.y);
-    expect(await row.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+    for (const line of [row, own]) expect(await line.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+    expect((await own.boundingBox()).height, `${width}px: make your own`).toBeLessThan(50);
   }
 });
 
@@ -560,6 +563,7 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
   await expect(history.locator('a', { hasText: 'portfolios.here' })).toHaveAttribute('href', 'https://portfolios.here/');
+  await expect(history.locator('a', { hasText: 'Cloudflare' })).toHaveAttribute('href', 'https://www.cloudflare.com/domains/');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^Help me build a personal website/);
   expect(copied).toContain('Expect this to take 20 to 40 questions.');
@@ -1567,7 +1571,7 @@ test.describe('phones', () => {
     await load(page);
     const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
     const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
-    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands'];
+    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands:not(.own)', '.starter .own'];
     const tops = [];
     for (const sel of order) tops.push(await top(sel));
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -1905,6 +1909,142 @@ test.describe('favorites', () => {
     await link.click();
     await expect(page).toHaveURL(/\/favorites$/);
     await expect(page.locator('h1')).toHaveText('Favorite things');
+  });
+});
+
+// ─── Reading and writing plan (/plan) ───
+
+test.describe('plan', () => {
+  const open = async (page, hash = '') => {
+    await page.goto('/plan' + hash);
+    await expect(page.locator('main:not([aria-busy])')).toBeAttached();
+  };
+  const pressed = (page) => page.locator('.stop[aria-pressed=true]');
+
+  test('every month shows its books, essay and dated posts, with totals for the year', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await open(page);
+    const { months } = await (await page.request.get('/data/plan.json')).json();
+    const year = months.filter((m) => m.month.startsWith('2027'));
+    await expect(page.locator('#stats')).toHaveText(
+      `${new Set(year.flatMap((m) => m.books.map((b) => b.title))).size} books${year.length} essays${year.flatMap((m) => m.posts).length} short posts`);
+    for (const m of year) {
+      await page.locator(`.stop[data-month="${m.month}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${m.month}$`));
+      await expect(page.locator('.topic')).toHaveText(m.topic);
+      await expect(page.locator('#content .book')).toHaveCount(m.books.length);
+      await expect(page.locator('.essay h4')).toHaveText(m.essay.title);
+      await expect(page.locator('.note > span')).toHaveText(m.posts.map((p) => p.title));
+      await expect.poll(() => page.locator('#content img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    }
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('arrows and arrow keys step through the year, and Officecat follows', async ({ page }, testInfo) => {
+    await open(page, '#2027-06');
+    await expect(page.locator('#month')).toHaveText('June');
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(page.locator('#month')).toHaveText('July');
+    await expect.poll(async () => {
+      const [cat, stop] = await Promise.all([page.locator('.marker').boundingBox(), pressed(page).boundingBox()]);
+      return Math.abs(cat.x + cat.width / 2 - stop.x - stop.width / 2) < 2 && cat.y < stop.y + stop.height;
+    }).toBe(true);
+    await page.goto('/plan#2027-12');
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(page.locator('#month')).toHaveText('January');
+    if (isMobile(testInfo)) return;
+    await pressed(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#month')).toHaveText('February');
+    await expect(pressed(page)).toBeFocused();
+  });
+
+  test('the full plan lists every month, opens one, and can be linked to', async ({ page }) => {
+    await open(page, '#all');
+    const { months, extras } = await (await page.request.get('/data/plan.json')).json();
+    await expect(page.locator('.yearrow')).toHaveCount(months.length);
+    const spares = [...months.map((m) => m.spares), ...Object.values(extras)].flat();
+    await page.locator('#yearview summary').click();
+    await expect(page.locator('#yearview .ideas li')).toHaveText(spares);
+    await page.locator('.yearrow[data-month="2027-08"]').click();
+    await expect(page.locator('#month')).toHaveText('August');
+    await expect(page.locator('#month')).toBeFocused();
+    await expect(page.locator('#yearview')).toBeHidden();
+    await page.locator('.view').click();
+    await page.getByRole('button', { name: 'Back to August' }).click();
+    await expect(page.locator('#month')).toHaveText('August');
+  });
+
+  test('2026 has one month, so there is no trail to pick from', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-year="2026"]').click();
+    await expect(page.locator('#month')).toHaveText('December');
+    await expect(page.locator('.route')).toBeHidden();
+    await expect(page.locator('.pager')).toBeHidden();
+    await page.locator('[data-year="2027"]').click();
+    await expect(page.locator('.route')).toBeVisible();
+  });
+
+  test('swiping the schedule changes the month; scrolling does not', async ({ page }) => {
+    await open(page, '#2027-03');
+    const swipe = (dx, dy) => page.evaluate(([x, y]) => {
+      const el = document.querySelector('#schedule');
+      const fire = (type, key, px, py) => {
+        const e = new Event(type, { bubbles: true });
+        Object.defineProperty(e, key, { value: [{ clientX: px, clientY: py }] });
+        el.dispatchEvent(e);
+      };
+      fire('touchstart', 'touches', 200, 400);
+      fire('touchend', 'changedTouches', 200 + x, 400 + y);
+    }, [dx, dy]);
+    await swipe(-120, 10);
+    await expect(page.locator('#month')).toHaveText('April');
+    await swipe(-80, 200);
+    await expect(page.locator('#month')).toHaveText('April');
+    await swipe(120, 0);
+    await expect(page.locator('#month')).toHaveText('March');
+  });
+
+  test('if the plan cannot load, the page says so', async ({ page }) => {
+    await page.route('**/data/plan.json', (r) => r.fulfill({ status: 503, body: 'down' }));
+    await open(page);
+    await expect(page.locator('#plan-status')).toContainText('Could not load my plan');
+    await expect(page.locator('.plan-bar')).toBeHidden();
+  });
+
+  test('no horizontal scrolling at any width, and months stay easy to tap', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    for (const hash of ['#2027-02', '#2027-09', '#2026-12', '#all']) {
+      await page.goto('/');
+      await open(page, hash);
+      for (const width of [320, 390, 610, 611, 710, 830, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(60);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${hash} ${width}px`).toBeLessThanOrEqual(0);
+        const small = await page.locator('.stop:visible').evaluateAll((a) => a.filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).length);
+        expect(small, `${hash} ${width}px`).toBe(0);
+      }
+    }
+  });
+
+  test('my notebook and favorite things link here', async ({ page }) => {
+    await load(page);
+    const link = page.locator('#writing .planLink');
+    await expect(link).toHaveText('Reading and writing');
+    await link.scrollIntoViewIfNeeded();
+    await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await link.click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator('h1')).toHaveText('Reading & writing');
+    await page.goto('/favorites');
+    await page.locator('.lede a').click();
+    await expect(page).toHaveURL(/\/plan$/);
   });
 });
 

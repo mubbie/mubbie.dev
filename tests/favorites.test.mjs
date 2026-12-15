@@ -1,4 +1,5 @@
 // The favorites data: every item is complete, links out over https, and points at a cover that exists.
+// The reading and writing plan (/plan) borrows those covers, so it is checked here too.
 // Run: npm test
 
 import { test } from 'node:test';
@@ -12,6 +13,8 @@ const data = JSON.parse(text);
 const KINDS = ['book', 'film', 'tv', 'doc', 'game', 'album', 'song', 'podcast', 'thing', 'app', 'video', 'article'];
 const shelves = [...data.favorites, ...data.list];
 const items = shelves.flatMap((s) => s.items);
+const planText = readFileSync(new URL('data/plan.json', PUBLIC), 'utf8');
+const plan = JSON.parse(planText);
 
 test('favorites: every shelf has a key, a label, a known kind, and items', () => {
   const keys = new Set();
@@ -34,7 +37,7 @@ test('favorites: covers are local webp files that exist, and every file is used'
     assert.match(it.img, /^\/img\/favorites\/[\w.-]+\.webp$/, it.title);
     assert.ok(existsSync(new URL(it.img.slice(1), PUBLIC)), `missing ${it.img}`);
   }
-  const used = new Set(items.map((i) => i.img?.split('/').pop()));
+  const used = new Set([...items, ...plan.months.flatMap((m) => m.books)].map((i) => i.img?.split('/').pop()));
   const unused = readdirSync(new URL('img/favorites/', PUBLIC)).filter((f) => !used.has(f));
   assert.deepEqual(unused, []);
 });
@@ -42,4 +45,35 @@ test('favorites: covers are local webp files that exist, and every file is used'
 test('favorites: house style (no em dashes), and one item per line', () => {
   assert.ok(!text.includes('—'));
   assert.equal(text, format(data), 'run npm run favorites to reformat');
+});
+
+test('plan: months run in order without gaps, each with a topic, books and an essay', () => {
+  let next = plan.months[0].month;
+  for (const m of plan.months) {
+    assert.equal(m.month, next);
+    const [y, mo] = m.month.split('-').map(Number);
+    next = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+    assert.ok(m.topic && m.books.length && Array.isArray(m.papers) && Array.isArray(m.spares), m.month);
+    // Everything goes out on a Sunday, short posts in date order
+    const days = m.posts.map((p) => p.day);
+    assert.deepEqual(days, [...days].sort((a, b) => a - b), m.month);
+    for (const p of [m.essay, ...m.posts]) {
+      const date = new Date(Date.UTC(y, mo - 1, p.day));
+      assert.ok(p.title.trim() && date.getUTCMonth() === mo - 1 && date.getUTCDay() === 0, `${m.month}-${p.day} ${p.title}`);
+    }
+  }
+});
+
+test('plan: books have an author, an https link and a cover that exists; favorites are marked as rereads', () => {
+  const read = new Set(data.favorites.find((s) => s.key === 'books').items.map((i) => i.title));
+  for (const m of plan.months) {
+    for (const b of m.books) {
+      assert.ok(b.title && b.by, m.month);
+      assert.match(b.url, /^https:\/\//, b.title);
+      assert.match(b.img, /^\/img\/(favorites|plan)\/[\w.-]+\.webp$/, b.title);
+      assert.ok(existsSync(new URL(b.img.slice(1), PUBLIC)), `missing ${b.img}`);
+      if (b.reread) assert.ok(read.has(b.title), `${b.title} is not in favorite books`);
+    }
+  }
+  assert.ok(!planText.includes('—'));
 });

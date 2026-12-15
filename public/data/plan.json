@@ -1,0 +1,293 @@
+{
+  "months": [
+    {
+      "month": "2026-12",
+      "topic": "Software design",
+      "books": [
+        {"title":"A Philosophy of Software Design","by":"John Ousterhout","url":"https://web.stanford.edu/~ouster/cgi-bin/book.php","img":"/img/plan/a-philosophy-of-software-design.webp"},
+        {"title":"If You Can","by":"William J. Bernstein","url":"https://efficientfrontier.com/ef/0adhoc/ifyoucan.pdf","img":"/img/favorites/next-books-if-you-can.webp","detail":"Read · free PDF"},
+        {"title":"The Little Book of Common Sense Investing","by":"John C. Bogle","url":"https://www.goodreads.com/book/show/171127","img":"/img/favorites/next-books-the-little-book-of-common-sense-investing.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":20,"title":"Making sense of pointers"},
+      "posts": [
+        {"day":27,"title":"How the file system works, and where file descriptors fit in"}
+      ],
+      "spares": []
+    },
+    {
+      "month": "2027-01",
+      "topic": "Storage engines",
+      "books": [
+        {"title":"Designing Data-Intensive Applications","by":"Martin Kleppmann and Chris Riccomini","url":"https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html","img":"/img/favorites/next-books-designing-data-intensive-applications.webp","detail":"2nd ed."},
+        {"title":"The Psychology of Money","by":"Morgan Housel","url":"https://www.goodreads.com/book/show/41881472","img":"/img/favorites/next-books-the-psychology-of-money.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":31,"title":"LSM trees, or why your database keeps a messy desk"},
+      "posts": [
+        {"day":10,"title":"Write-ahead logs, your database’s diary"},
+        {"day":24,"title":"Symbolic links vs. hard links"}
+      ],
+      "spares": [
+        "How disks schedule requests with FCFS, SSTF and LOOK",
+        "How ls works under the hood",
+        "Databases",
+        "Compaction, or spring cleaning for databases",
+        "RSUs, dilution and share classes"
+      ]
+    },
+    {
+      "month": "2027-02",
+      "topic": "Replication and consensus",
+      "books": [
+        {"title":"System Design Interview","by":"Alex Xu","url":"https://www.goodreads.com/book/show/54109255","img":"/img/favorites/next-books-system-design-interview.webp","detail":"Vols. 1 & 2 · reference"},
+        {"title":"Code","by":"Charles Petzold","url":"https://www.goodreads.com/book/show/1360513","img":"/img/favorites/next-books-code.webp","detail":"2nd ed.","reread":true},
+        {"title":"A Random Walk Down Wall Street","by":"Burton Malkiel","url":"https://www.goodreads.com/book/show/40242274","img":"/img/favorites/next-books-a-random-walk-down-wall-street.webp","detail":"Selected chapters"}
+      ],
+      "papers": [],
+      "essay": {"day":28,"title":"Docker, Kubernetes and the Raft log underneath"},
+      "posts": [
+        {"day":7,"title":"How play calls work in football"},
+        {"day":21,"title":"What actually happens when you git merge?"}
+      ],
+      "spares": [
+        "RPC and gRPC",
+        "Protocol Buffers",
+        "How IPOs work",
+        "Git",
+        "Options trading",
+        "Why index funds win, or betting on the whole league",
+        "Quorums, or how a group chat picks a restaurant"
+      ]
+    },
+    {
+      "month": "2027-03",
+      "topic": "Caching and the web",
+      "books": [
+        {"title":"Algorithms to Live By","by":"Brian Christian and Tom Griffiths","url":"https://www.goodreads.com/book/show/25666050","img":"/img/favorites/next-books-algorithms-to-live-by.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":28,"title":"What happens when you type a URL?"},
+      "posts": [
+        {"day":7,"title":"Rate limiters are nightclub bouncers"},
+        {"day":14,"title":"An introduction to Formula 1"},
+        {"day":21,"title":"What the Big Beautiful Bill means for investors"}
+      ],
+      "spares": [
+        "Why binary search is still worth mastering",
+        "How the TCP handshake works",
+        "Greedy and lazy algorithms",
+        "Bitwise operations",
+        "How DNS resolution works with dig and nslookup",
+        "What is a reverse proxy?",
+        "Pathfinding algorithms",
+        "Caches everywhere, from your CPU to the CDN",
+        "Sorting algorithms",
+        "Optimal stopping, or how to pick an apartment"
+      ]
+    },
+    {
+      "month": "2027-04",
+      "topic": "How LLMs work",
+      "books": [
+        {"title":"AI Engineering","by":"Chip Huyen","url":"https://www.goodreads.com/book/show/216848047","img":"/img/favorites/next-books-ai-engineering.webp"},
+        {"title":"The Man Who Solved the Market","by":"Gregory Zuckerman","url":"https://www.goodreads.com/book/show/43889703","img":"/img/favorites/next-books-the-man-who-solved-the-market.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":25,"title":"Tokenizers are lexers. How an LLM and miniC read code"},
+      "posts": [
+        {"day":4,"title":"Why compilers need lexers and parsers"},
+        {"day":11,"title":"Embeddings and the king minus man puzzle"},
+        {"day":18,"title":"How retrieval works in RAG"}
+      ],
+      "spares": [
+        "The role of the symbol table in compilation",
+        "Intermediate representation in compilers",
+        "Type inference in statically typed languages",
+        "How the world’s financial system works",
+        "Attention, explained like a group chat",
+        "Running with flat feet and bad knees"
+      ]
+    },
+    {
+      "month": "2027-05",
+      "topic": "Agents and tool use",
+      "books": [
+        {"title":"Build a Large Language Model (From Scratch)","by":"Sebastian Raschka","url":"https://www.goodreads.com/search?q=Build%20a%20Large%20Language%20Model%20(From%20Scratch)%20Sebastian%20Raschka","img":"/img/favorites/next-books-build-a-large-language-model-from-scratch.webp"},
+        {"title":"Chip War","by":"Chris Miller","url":"https://www.goodreads.com/book/show/60321447","img":"/img/favorites/next-books-chip-war.webp"}
+      ],
+      "optional": {"title":"Hands-On Machine Learning","url":"https://www.goodreads.com/book/show/32899495"},
+      "papers": [],
+      "essay": {"day":30,"title":"Building MCP servers, the style guide I wish I had"},
+      "posts": [
+        {"day":2,"title":"How Python decorators work"},
+        {"day":9,"title":"What happens when an agent calls a tool?"},
+        {"day":16,"title":"How agent skills work"},
+        {"day":23,"title":"Chip War in five minutes"}
+      ],
+      "spares": [
+        "How a shell parses your command line",
+        "System calls vs. library calls",
+        "Python t-strings",
+        "Fork, exec and clone",
+        "What Python’s __init__.py does"
+      ]
+    },
+    {
+      "month": "2027-06",
+      "topic": "Evaluating AI agents",
+      "books": [
+        {"title":"AI Agents: The Definitive Guide","by":"Nicole Koenigstein","url":"https://www.goodreads.com/book/show/250253802","img":"/img/favorites/next-books-ai-agents-the-definitive-guide.webp"},
+        {"title":"How to Lie with Statistics","by":"Darrell Huff","url":"https://www.goodreads.com/book/show/51291","img":"/img/favorites/books-how-to-lie-with-statistics.webp","reread":true}
+      ],
+      "papers": [],
+      "essay": {"day":27,"title":"Why your agent fails on the weird 5%"},
+      "posts": [
+        {"day":6,"title":"Evals are unit tests for vibes"},
+        {"day":13,"title":"Lies, benchmarks and statistics"},
+        {"day":20,"title":"Profiling vs. debugging"}
+      ],
+      "spares": [
+        "What debug symbols tell you",
+        "Lazy vs. eager execution",
+        "Lazy loading in memory management",
+        "How a debugger works"
+      ]
+    },
+    {
+      "month": "2027-07",
+      "topic": "Threat modeling",
+      "books": [
+        {"title":"Threat Modeling","by":"Adam Shostack","url":"https://www.goodreads.com/book/show/18379732","img":"/img/favorites/next-books-threat-modeling.webp"},
+        {"title":"Never Split the Difference","by":"Chris Voss","url":"https://www.goodreads.com/book/show/123857637","img":"/img/favorites/books-never-split-the-difference.webp","reread":true}
+      ],
+      "papers": [],
+      "essay": {"day":25,"title":"What are you hiding when you browse incognito?"},
+      "posts": [
+        {"day":4,"title":"STRIDE, or how to rob your own house"},
+        {"day":11,"title":"A closer look at a PHP vulnerability"},
+        {"day":18,"title":"What’s inside a JWT?"}
+      ],
+      "spares": [
+        "Audio and video for online media",
+        "The same-origin policy and CORS",
+        "Passkeys, or a key nobody can copy"
+      ]
+    },
+    {
+      "month": "2027-08",
+      "topic": "Cryptography in practice",
+      "books": [
+        {"title":"Serious Cryptography","by":"Jean-Philippe Aumasson","url":"https://www.goodreads.com/book/show/36265193","img":"/img/favorites/next-books-serious-cryptography.webp","detail":"2nd ed."},
+        {"title":"1984","by":"George Orwell","url":"https://www.goodreads.com/book/show/61439040","img":"/img/favorites/next-books-1984.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":29,"title":"The TLS handshake is a secret knock"},
+      "posts": [
+        {"day":1,"title":"HTTP and HTTPS under the hood"},
+        {"day":8,"title":"Public-key cryptography with padlocks"},
+        {"day":15,"title":"How OAuth 2.0 works"},
+        {"day":22,"title":"Why you shouldn’t roll your own crypto"}
+      ],
+      "spares": [
+        "Internet protocols and IP addresses"
+      ]
+    },
+    {
+      "month": "2027-09",
+      "topic": "AI security",
+      "books": [
+        {"title":"Brave New World","by":"Aldous Huxley","url":"https://www.goodreads.com/book/show/5129","img":"/img/favorites/next-books-brave-new-world.webp"}
+      ],
+      "other": [
+        "OWASP Top 10 for LLM Applications",
+        "Microsoft AI Red Team write-ups"
+      ],
+      "papers": [],
+      "essay": {"day":26,"title":"Prompt injection, or when your email talks to your assistant"},
+      "posts": [
+        {"day":5,"title":"How polyglot files work"},
+        {"day":12,"title":"1984 or Brave New World? Who got surveillance right?"},
+        {"day":19,"title":"What makes a regex engine slow?"}
+      ],
+      "spares": [
+        "The Open Cybersecurity Schema Framework"
+      ]
+    },
+    {
+      "month": "2027-10",
+      "topic": "Reliability",
+      "books": [
+        {"title":"The Staff Engineer’s Path","by":"Tanya Reilly","url":"https://www.goodreads.com/book/show/61058107","img":"/img/favorites/next-books-the-staff-engineers-path.webp"},
+        {"title":"The Culture Code","by":"Daniel Coyle","url":"https://www.goodreads.com/book/show/33517721","img":"/img/favorites/next-books-the-culture-code.webp"}
+      ],
+      "papers": [],
+      "essay": {"day":31,"title":"My home Linux server and the promises it makes"},
+      "posts": [
+        {"day":3,"title":"What I found testing my own agent"},
+        {"day":10,"title":"What 150 LeetCode problems taught me about patterns"},
+        {"day":17,"title":"SLOs, or how late is too late for a pizza?"},
+        {"day":24,"title":"What cron can and can’t do"}
+      ],
+      "spares": [
+        "Virtual memory",
+        "The stack and the heap in plain English",
+        "Unix signals, with examples",
+        "Paging vs. segmentation"
+      ]
+    },
+    {
+      "month": "2027-11",
+      "topic": "Influence",
+      "books": [
+        {"title":"Crucial Conversations","by":"Kerry Patterson et al.","url":"https://www.goodreads.com/book/show/15014","img":"/img/favorites/next-books-crucial-conversations.webp"},
+        {"title":"Poor Charlie’s Almanack","by":"Charlie Munger","url":"https://www.goodreads.com/book/show/944652","img":"/img/favorites/books-poor-charlies-almanack.webp","reread":true}
+      ],
+      "papers": [],
+      "essay": {"day":28,"title":"The case for low-tech in African countries"},
+      "posts": [
+        {"day":7,"title":"Writing design docs people actually read"},
+        {"day":14,"title":"How Lena syncs without the internet"},
+        {"day":21,"title":"Does going faster save time?"}
+      ],
+      "spares": [
+        "How Makefiles work and why they still matter",
+        "How emulators work",
+        "CultureInfo in C# and .NET",
+        "Lexical vs. dynamic scoping",
+        "Procedural, functional and object-oriented programming"
+      ]
+    },
+    {
+      "month": "2027-12",
+      "topic": "Year in review",
+      "books": [
+        {"title":"Site Reliability Engineering","by":"Google","url":"https://www.goodreads.com/book/show/27968891","img":"/img/favorites/next-books-site-reliability-engineering.webp","detail":"Selected chapters"},
+        {"title":"The Hitchhiker’s Guide to the Galaxy","by":"Douglas Adams","url":"https://www.goodreads.com/book/show/11","img":"/img/favorites/next-books-the-hitchhikers-guide-to-the-galaxy.webp","reread":true}
+      ],
+      "papers": [],
+      "essay": {"day":26,"title":"What a year of learning in public taught me"},
+      "posts": [
+        {"day":5,"title":"Learning to swim as an adult"},
+        {"day":12,"title":"Threads vs. processes"},
+        {"day":19,"title":"My 2027 in books, one line each"}
+      ],
+      "spares": [
+        "How an interpreter executes code, step by step",
+        "How context switching works",
+        "The life of a variable, from source to machine code",
+        "How recursion works under the hood"
+      ]
+    }
+  ],
+  "extras": {
+    "Seasonal": [
+      "What happens when you’re born and when you die",
+      "A review of the Apple Health ecosystem"
+    ],
+    "Later": [
+      "The history of the Olympics",
+      "Skydiving"
+    ]
+  }
+}

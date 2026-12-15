@@ -1,7 +1,7 @@
 // ─── Favorite things: cover shelves drawn from /data/favorites.json ───
 
-import { initTheme, toggleTheme } from './theme.js';
-import { q, esc, safeUrl, ICONS, externalLinks } from './util.js';
+import { initHeader } from './page-header.js';
+import { q, esc, safeUrl, externalLinks } from './util.js';
 
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
@@ -149,27 +149,6 @@ function render(data) {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
-function initHeader() {
-  const button = q('header .mode');
-  const sync = () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    button.innerHTML = dark ? ICONS.sun : ICONS.moon;
-    button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
-  };
-  button.addEventListener('click', toggleTheme);
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  sync();
-  const time = q('header .clock time');
-  const tick = () => {
-    const now = new Date();
-    time.textContent = now.toLocaleTimeString('en-GB', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-    time.dateTime = now.toISOString();
-  };
-  tick();
-  setInterval(tick, 15000);
-}
-
-initTheme();
 initHeader();
 fetch('/data/favorites.json')
   .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
