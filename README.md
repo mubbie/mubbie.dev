@@ -13,7 +13,7 @@ For local dev, copy `.dev.vars.example` to `.dev.vars`. In production the posts
 refresh token is a Worker secret: `npx wrangler secret put REFRESH_TOKEN`.
 
 Deploy with `npm run deploy`. Content lives in `public/data/*.json` (currently, tools,
-races, bucket list, fortunes); edit those, no code changes needed. In the bucket list,
+races, bucket list, fortunes, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
 `"featured": 1` to `5` picks the items shown before "The rest of the list", in that order.
 
 ## Layout
@@ -22,6 +22,8 @@ races, bucket list, fortunes); edit those, no code changes needed. In the bucket
 public/                 the site (static, no build step)
   index.html            the page: header, hero, projects, races, connect, terminal drawer
   styles.css            generated from the approved design study; edit it directly now
+  favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
+  plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
@@ -29,6 +31,9 @@ public/                 the site (static, no build step)
   js/main.js            entry: starts each part on its own, global keys
   js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
   js/races.js           season picker, trail, full list (data/races*.json)
+  js/favorites.js       the cover shelves
+  js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
+  js/page-header.js     clock and theme button for /favorites and /plan
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/scenes.js          Officecat scenes, captions and tap tricks

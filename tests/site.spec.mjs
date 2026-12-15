@@ -1908,6 +1908,138 @@ test.describe('favorites', () => {
   });
 });
 
+// ─── Reading and writing plan (/plan) ───
+
+test.describe('plan', () => {
+  const open = async (page, hash = '') => {
+    await page.goto('/plan' + hash);
+    await expect(page.locator('main:not([aria-busy])')).toBeAttached();
+  };
+  const pressed = (page) => page.locator('.stop[aria-pressed=true]');
+
+  test('every month shows its books, essay and dated posts, with totals for the year', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await open(page);
+    const { months } = await (await page.request.get('/data/plan.json')).json();
+    const year = months.filter((m) => m.month.startsWith('2027'));
+    await expect(page.locator('#stats')).toHaveText(
+      `${new Set(year.flatMap((m) => m.books.map((b) => b.title))).size} books${year.length} essays${year.flatMap((m) => m.posts).length} short posts`);
+    for (const m of year) {
+      await page.locator(`.stop[data-month="${m.month}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${m.month}$`));
+      await expect(page.locator('.topic')).toHaveText(m.topic);
+      await expect(page.locator('#content .book')).toHaveCount(m.books.length);
+      await expect(page.locator('.essay h4')).toHaveText(m.essay.title);
+      await expect(page.locator('.note > span')).toHaveText(m.posts.map((p) => p.title));
+      await expect.poll(() => page.locator('#content img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    }
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('arrows and arrow keys step through the year, and Officecat follows', async ({ page }, testInfo) => {
+    await open(page, '#2027-06');
+    await expect(page.locator('#month')).toHaveText('June');
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(page.locator('#month')).toHaveText('July');
+    await expect.poll(async () => {
+      const [cat, stop] = await Promise.all([page.locator('.marker').boundingBox(), pressed(page).boundingBox()]);
+      return Math.abs(cat.x + cat.width / 2 - stop.x - stop.width / 2) < 2 && cat.y < stop.y + stop.height;
+    }).toBe(true);
+    await page.goto('/plan#2027-12');
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await expect(page.locator('#month')).toHaveText('January');
+    if (isMobile(testInfo)) return;
+    await pressed(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#month')).toHaveText('February');
+    await expect(pressed(page)).toBeFocused();
+  });
+
+  test('the full plan lists every month, opens one, and can be linked to', async ({ page }) => {
+    await open(page, '#all');
+    const { months, extras } = await (await page.request.get('/data/plan.json')).json();
+    await expect(page.locator('.yearrow')).toHaveCount(months.length);
+    const spares = [...months.map((m) => m.spares), ...Object.values(extras)].flat();
+    await page.locator('#yearview summary').click();
+    await expect(page.locator('#yearview .ideas li')).toHaveText(spares);
+    await page.locator('.yearrow[data-month="2027-08"]').click();
+    await expect(page.locator('#month')).toHaveText('August');
+    await expect(page.locator('#month')).toBeFocused();
+    await expect(page.locator('#yearview')).toBeHidden();
+    await page.locator('.view').click();
+    await page.getByRole('button', { name: 'Back to August' }).click();
+    await expect(page.locator('#month')).toHaveText('August');
+  });
+
+  test('2026 has one month, so there is no trail to pick from', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-year="2026"]').click();
+    await expect(page.locator('#month')).toHaveText('December');
+    await expect(page.locator('.route')).toBeHidden();
+    await expect(page.locator('.pager')).toBeHidden();
+    await page.locator('[data-year="2027"]').click();
+    await expect(page.locator('.route')).toBeVisible();
+  });
+
+  test('swiping the schedule changes the month; scrolling does not', async ({ page }) => {
+    await open(page, '#2027-03');
+    const swipe = (dx, dy) => page.evaluate(([x, y]) => {
+      const el = document.querySelector('#schedule');
+      const fire = (type, key, px, py) => {
+        const e = new Event(type, { bubbles: true });
+        Object.defineProperty(e, key, { value: [{ clientX: px, clientY: py }] });
+        el.dispatchEvent(e);
+      };
+      fire('touchstart', 'touches', 200, 400);
+      fire('touchend', 'changedTouches', 200 + x, 400 + y);
+    }, [dx, dy]);
+    await swipe(-120, 10);
+    await expect(page.locator('#month')).toHaveText('April');
+    await swipe(-80, 200);
+    await expect(page.locator('#month')).toHaveText('April');
+    await swipe(120, 0);
+    await expect(page.locator('#month')).toHaveText('March');
+  });
+
+  test('if the plan cannot load, the page says so', async ({ page }) => {
+    await page.route('**/data/plan.json', (r) => r.fulfill({ status: 503, body: 'down' }));
+    await open(page);
+    await expect(page.locator('#plan-status')).toContainText('Could not load my plan');
+    await expect(page.locator('.plan-bar')).toBeHidden();
+  });
+
+  test('no horizontal scrolling at any width, and months stay easy to tap', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    for (const hash of ['#2027-02', '#2027-09', '#2026-12', '#all']) {
+      await page.goto('/');
+      await open(page, hash);
+      for (const width of [320, 390, 610, 611, 710, 830, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.waitForTimeout(60);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${hash} ${width}px`).toBeLessThanOrEqual(0);
+        const small = await page.locator('.stop:visible').evaluateAll((a) => a.filter((b) => b.offsetWidth < 44 || b.offsetHeight < 44).length);
+        expect(small, `${hash} ${width}px`).toBe(0);
+      }
+    }
+  });
+
+  test('my notebook and favorite things link here', async ({ page }) => {
+    await load(page);
+    await page.locator('#writing .plan-link').click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator('h1')).toHaveText('Reading & writing');
+    await page.goto('/favorites');
+    await page.locator('.lede a').click();
+    await expect(page).toHaveURL(/\/plan$/);
+  });
+});
+
 // ─── Security headers ───
 
 test('security headers: the page, terminal, guestbook and poster run without a single policy violation', async ({ page }) => {

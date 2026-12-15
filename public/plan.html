@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Reading &amp; writing · Mubbie Idoko</title>
+  <meta name="description" content="My month-by-month reading and writing plan, from the books on my desk to the essays and short posts I’m working on.">
+  <meta property="og:title" content="Mubbie’s reading and writing plan">
+  <meta property="og:description" content="My month-by-month reading and writing plan, from the books on my desk to the essays and short posts I’m working on.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/plan">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=2">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Software engineer Mubbie Idoko codes at his laptop with Officecat, a tuxedo kitten, perched on his shoulder.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=2">
+  <meta name="twitter:image:alt" content="Software engineer Mubbie Idoko codes at his laptop with Officecat, a tuxedo kitten, perched on his shoulder.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/plan">
+  <link rel="preload" href="/fonts/dm-sans-400-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/data/plan.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/plan.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="plan">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header>
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap" aria-busy="true">
+  <div class="plan-bar" hidden>
+    <div class="years" role="group" aria-label="Year"></div>
+    <button class="view" type="button" aria-expanded="false" aria-controls="yearview"></button>
+  </div>
+  <div class="mast">
+    <div>
+      <h1>Reading &amp; <em>writing</em></h1>
+      <p id="subtitle">I read on my commute. On Sundays, I try to explain what stuck.</p>
+      <div id="stats" class="features"></div>
+    </div>
+    <button class="art" type="button" aria-label="Switch between reading and writing illustrations">
+      <img alt="Reading with Officecat asleep on the armchair" src="/img/scenes/reading-480.webp?v=2" width="480" height="480">
+      <img alt="Writing while Officecat knocks a draft off the desk" src="/img/scenes/writing-480.webp?v=2" width="480" height="480" hidden>
+      <span class="quip" aria-live="polite"></span>
+    </button>
+  </div>
+  <div id="monthly" hidden>
+    <div class="route" role="group" aria-label="Choose a month">
+      <div id="legs"></div>
+      <div class="marker" aria-hidden="true"></div>
+    </div>
+    <div id="schedule">
+      <div class="monthhead">
+        <h2 id="month" tabindex="-1"></h2>
+        <span class="topic"></span>
+        <div class="pager">
+          <button type="button" aria-label="Previous month" data-step="-1"></button>
+          <button type="button" aria-label="Next month" data-step="1"></button>
+        </div>
+      </div>
+      <div id="content" aria-live="polite"></div>
+    </div>
+    <div class="bottom"><button type="button" aria-controls="yearview">Full plan</button></div>
+  </div>
+  <div id="yearview" hidden></div>
+  <p id="plan-status" role="status">Loading the plan…</p>
+  <noscript>Turn on JavaScript to browse the calendar.</noscript>
+  <footer class="plan-footer"><a href="/#writing">My notebook</a><a href="/favorites#books">Favorite books</a></footer>
+</main>
+<script type="module" src="/js/plan.js"></script>
+</body>
+</html>

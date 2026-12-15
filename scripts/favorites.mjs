@@ -28,6 +28,7 @@ import sharp from 'sharp';
 
 const ROOT = new URL('../public/', import.meta.url);
 const DATA = new URL('data/favorites.json', ROOT);
+const PLAN = new URL('data/plan.json', ROOT);
 const OUT = new URL('img/favorites/', ROOT);
 const FORCE = process.argv.includes('--force');
 // A plain client name; nothing that identifies the site or its owner
@@ -399,8 +400,9 @@ async function main() {
     }
   }
 
-  // Covers nothing points at anymore (a renamed or removed favorite) go too
-  const used = new Set(shelves.flatMap(([s]) => s.items.map((it) => it.img?.split('/').pop())));
+  // Covers nothing points at anymore (a renamed or removed favorite) go too. /plan borrows some.
+  const planned = JSON.parse(await readFile(PLAN, 'utf8')).months.flatMap((m) => m.books);
+  const used = new Set([...shelves.flatMap(([s]) => s.items), ...planned].map((it) => it.img?.split('/').pop()));
   for (const f of await readdir(OUT)) {
     if (f.endsWith('.webp') && !used.has(f)) { await unlink(new URL(f, OUT)); console.log(`  - removed ${f}`); }
   }
