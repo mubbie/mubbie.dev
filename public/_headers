@@ -23,3 +23,8 @@
   Cache-Control: public, max-age=2592000
 /img/*
   Cache-Control: public, max-age=2592000
+
+# The résumé opens in the browser and saves under this name. Keep it the same as the PDF's
+# own title, which shows in the browser tab (the integration tests check they match).
+/resume.pdf
+  Content-Disposition: inline; filename="Mubarak.Idoko.Resume.08.14.2026.pdf"
