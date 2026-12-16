@@ -1,0 +1,303 @@
+// /lena: the three demos. Everything here is pretend, except the two load times in the race.
+import { q, qa, esc, reducedMotion, externalLinks } from './util.js';
+import { initHeader } from './page-header.js';
+
+const calm = () => reducedMotion.matches;
+
+// Run something once, when it comes into view
+function whenSeen(el, run, threshold = 0.35) {
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    run();
+  }, { threshold }).observe(el);
+}
+
+// ─── Offline: Officecat carries the essay as far as the network allows ───
+
+function initRoute() {
+  const route = q('.route');
+  const path = q('.footpath path');
+  const cat = q('.courier');
+  const status = q('.status');
+  const dataSwitch = q('.switch.data');
+  const powerSwitch = q('.switch.power');
+  let data = false;
+  let power = true;
+  let stops = [0, 0.5, 1]; // the phone, the edge inbox, the server, as shares of the path
+  let stop = 0;
+  let at = 0;
+  let frame;
+
+  const put = (share) => {
+    at = share;
+    const { x, y } = path.getPointAtLength(share * path.getTotalLength());
+    cat.style.transform = `translate(${x}px, ${y}px)`;
+  };
+
+  // The path joins three things that move with the width, so it's drawn from where they are
+  const layOut = () => {
+    const box = (selector) => {
+      const el = q(selector);
+      return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    };
+    const phone = box('.handset');
+    const inbox = box('.inbox');
+    const server = box('.server');
+    const screen = q('.server .screen').offsetHeight;
+    const edge = phone.x + phone.w;
+    const small = matchMedia('(max-width: 710px)').matches; // the stacked layout in lena.css
+    const from = small ? [edge + 26, phone.h - 16] : [edge + 46, phone.y + phone.h - 84];
+    const via = small ? [edge + 26, inbox.y + 80] : [inbox.x + inbox.w / 2, inbox.y + inbox.h + 76];
+    const to = small ? [(edge + server.x - 13) / 2, server.y + 94] : [server.x - 64, server.y + screen + 14];
+    const first = small
+      ? `M${from}Q${from[0] + 10} ${(from[1] + via[1]) / 2} ${via}`
+      : `M${from}C${from[0] + 80} ${from[1] + 30} ${via[0] - 80} ${via[1] + 6} ${via}`;
+    const second = small
+      ? `Q${via[0] - 8} ${(via[1] + to[1]) / 2} ${to}`
+      : `C${via[0] + (to[0] - via[0]) * 0.5} ${via[1] - 4} ${to[0] - (to[0] - via[0]) * 0.45} ${to[1] + 14} ${to}`;
+    path.setAttribute('d', first);
+    const half = path.getTotalLength();
+    path.setAttribute('d', first + second);
+    stops = [0, half / path.getTotalLength(), 1];
+    cancelAnimationFrame(frame);
+    put(stops[stop]);
+    arrive();
+  };
+
+  function arrive() {
+    route.classList.toggle('held', stop === 1);
+    route.classList.toggle('done', stop === 2);
+    if (stop === 0) status.textContent = 'saved on the phone, for now';
+    else if (stop === 1) status.textContent = 'server’s down, but it’s in by 23:58';
+    else status.textContent = power ? 'handed in, right on time' : 'too late, it’s already in';
+  }
+
+  const walk = (to) => {
+    cancelAnimationFrame(frame);
+    const from = at;
+    const start = performance.now();
+    const duration = Math.max(350, Math.abs(to - from) * 1700);
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+      put(from + (to - from) * eased);
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else arrive();
+    };
+    frame = requestAnimationFrame(tick);
+  };
+
+  const update = () => {
+    // Once the server has it, unplugging the server can't take it back
+    const delivered = route.classList.contains('done');
+    route.classList.toggle('on', data);
+    route.classList.toggle('down', !power);
+    route.classList.remove('held', 'done');
+    q('.signal').textContent = data ? '3G' : 'No data';
+    q('.face').textContent = power ? '^_^' : 'x_x';
+    dataSwitch.setAttribute('aria-checked', String(data));
+    powerSwitch.setAttribute('aria-checked', String(power));
+    stop = !data ? 0 : power || delivered ? 2 : 1;
+    if (calm() || at === stops[stop]) {
+      put(stops[stop]);
+      arrive();
+    } else {
+      walk(stops[stop]);
+    }
+  };
+
+  dataSwitch.addEventListener('click', () => { data = !data; update(); });
+  powerSwitch.addEventListener('click', () => { power = !power; update(); });
+  addEventListener('resize', layOut);
+  document.fonts?.ready.then(layOut);
+  layOut();
+}
+
+// ─── The race: both loads at their measured speed ───
+
+function initRace() {
+  const MS = [1417, 110];
+  const lanes = qa('.lane').map((lane) => ({ bar: q('.track i', lane), clock: q('.time span', lane) }));
+  let frame;
+  const race = () => {
+    cancelAnimationFrame(frame);
+    const start = performance.now();
+    const tick = (now) => {
+      const elapsed = calm() ? MS[0] : Math.max(0, now - start);
+      lanes.forEach(({ bar, clock }, i) => {
+        const ms = Math.min(MS[i], elapsed);
+        bar.style.transform = `scaleX(${ms / MS[0]})`;
+        clock.textContent = `${(ms / 1000).toFixed(2)} s`;
+      });
+      if (elapsed < MS[0]) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  q('.race .action').addEventListener('click', race);
+  if (!calm()) whenSeen(q('.race'), race);
+}
+
+// ─── The agent: it fills in three papers, then waits for you ───
+
+const graded = (name, [argument, evidence, grammar], query) => ({
+  name,
+  rows: [['Argument', `${argument}/5`], ['Evidence', `${evidence}/5`], ['Grammar', `${grammar}/5`, Boolean(query)]],
+  query,
+  stamp: `${argument + evidence + grammar}/15`,
+});
+const week = (name, topic) => ({ name, rows: [['Topic', topic], ['Notes', 'done'], ['Quiz', '10 qs']], stamp: 'live' });
+const missing = (name) => ({ name, rows: [['Essay 2', 'missing', true], ['Due', '23:59'], ['Quiz 4', 'done']], stamp: 'sent' });
+
+// Each job: three papers, then the steps you approve (button, what the agent says, papers it stamps)
+const JOBS = [
+  {
+    papers: [graded('Adébáyọ̀', [5, 4, 4]), graded('Chidinma', [4, 5, 5]), graded('Fatima', [5, 5, 3], 'is this slang ok?')],
+    steps: [['Approve 2', 'it’s sure about these', [0, 1]], ['Slang’s fine', 'one needs your eyes', [2]]],
+    end: 'class graded, go home',
+  },
+  {
+    papers: [week('Week 1', 'Cells'), week('Week 2', 'Genes'), week('Week 3', 'Evolution')],
+    steps: [['Publish', 'only you can see it', [0, 1, 2]]],
+    end: 'that was your Sunday',
+  },
+  {
+    papers: [missing('Tunde'), missing('Ngọzi'), missing('Musa')],
+    steps: [['Remind them', 'three people forgot', [0, 1, 2]]],
+    end: 'nobody had to shout',
+  },
+];
+
+function initDesk() {
+  const papers = qa('.desk .paper');
+  const button = q('.desk .action');
+  const hint = q('.desk .hint');
+  const asks = qa('.ask');
+  let job = 0;
+  let step = 0;
+  let run = 0; // a newer job cancels whatever the last one still had to do
+
+  const later = (action, ms) => {
+    const mine = run;
+    if (calm()) action();
+    else setTimeout(() => { if (mine === run) action(); }, ms);
+  };
+
+  const askTeacher = () => {
+    const next = JOBS[job].steps[step];
+    button.textContent = next ? next[0] : 'Again';
+    hint.textContent = next ? next[1] : JOBS[job].end;
+    button.style.visibility = '';
+  };
+
+  const layOut = (index) => {
+    run++;
+    job = index;
+    step = 0;
+    asks.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)));
+    button.style.visibility = 'hidden';
+    hint.textContent = '';
+    papers.forEach((paper, i) => {
+      const { name, rows, query, stamp } = JOBS[index].papers[i];
+      paper.classList.remove('ok');
+      paper.innerHTML = `<strong>${esc(name)}</strong>
+        <dl>${rows.map(([label, value, unsure]) => `<div><dt>${esc(label)}</dt><dd class="${unsure ? 'unsure' : ''}">${esc(value)}</dd></div>`).join('')}</dl>
+        ${query ? `<p class="query">${esc(query)}</p>` : ''}<span class="stamp">${esc(stamp)}</span>`;
+    });
+  };
+
+  const fillIn = () => {
+    const marks = qa('.desk dd, .desk .query');
+    marks.forEach((mark, i) => later(() => mark.classList.add('in'), 200 + 140 * i));
+    later(askTeacher, 300 + 140 * marks.length);
+  };
+
+  button.addEventListener('click', () => {
+    const next = JOBS[job].steps[step];
+    if (!next) {
+      layOut(job);
+      fillIn();
+      return;
+    }
+    next[2].forEach((i, n) => later(() => {
+      const unsure = q('.query', papers[i]) && q('.unsure', papers[i]);
+      if (unsure) {
+        // You said the slang is fine, so the grammar mark goes up
+        unsure.textContent = '5/5';
+        unsure.classList.remove('unsure');
+        q('.stamp', papers[i]).textContent = '15/15';
+      }
+      papers[i].classList.add('ok');
+    }, 180 * n));
+    step++;
+    askTeacher();
+  });
+  asks.forEach((b, i) => b.addEventListener('click', () => { layOut(i); fillIn(); }));
+
+  layOut(0);
+  if (calm()) fillIn();
+  else whenSeen(q('.desk .papers'), () => { if (run === 1) fillIn(); });
+}
+
+// ─── Search: accents, spaces and small typos don't matter ───
+// (The font has a dot to put under an s, but no ready-made ṣ, so that name spells it as two characters.)
+
+const CLASS = [
+  ['Adébáyọ̀ Ọláwálé', 'Student'], ['Chidinma Ezeh', 'Student'], ['Olúwas\u0323eun Bákàrè', 'Student'], ['Ngọzi Adébáyọ̀', 'Teacher'],
+  ['Fatima Bello', 'Student'], ['ENG 101', 'Course'], ['Essay 2', 'Assignment'], ['MTH 204', 'Course'],
+];
+const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s/g, '');
+
+// How many edits apart two words are; swapped neighbors count as one
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+function find(query) {
+  if (!query) return [];
+  const slack = query.length > 6 ? 2 : query.length > 3 ? 1 : 0;
+  return CLASS.filter(([name]) => fold(name).includes(query)
+    || (slack && name.split(' ').some((word) => distance(fold(word), query) <= slack)));
+}
+
+function initFinder() {
+  const input = q('.finder input');
+  const list = q('.finder ul');
+  let typing = 0;
+
+  const look = () => {
+    const query = fold(input.value);
+    const found = find(query).slice(0, 2);
+    list.innerHTML = found.map(([name, kind]) => `<li>${esc(name)}<span>${esc(kind)}</span></li>`).join('')
+      || (query ? '<li><span>Nobody by that name in my pretend class</span></li>' : '');
+  };
+  const type = async (word) => {
+    const mine = ++typing;
+    for (let n = calm() ? word.length : 0; n <= word.length; n++) {
+      if (mine !== typing) return;
+      input.value = word.slice(0, n);
+      look();
+      await new Promise((done) => { setTimeout(done, 95); });
+    }
+  };
+  input.addEventListener('input', () => { typing++; look(); });
+  input.addEventListener('focus', () => { typing++; });
+  for (const b of qa('.tries button')) b.addEventListener('click', () => type(b.textContent));
+  look();
+  if (!calm()) whenSeen(q('.finder'), () => { if (!typing) type('adebayo'); }, 0.6);
+}
+
+initHeader();
+externalLinks();
+initRoute();
+initRace();
+initDesk();
+initFinder();

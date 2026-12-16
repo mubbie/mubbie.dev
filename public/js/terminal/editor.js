@@ -179,6 +179,7 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     document.removeEventListener('keydown', onKey, true);
     closeFrame(frame);
     onExit(why);
+    document.dispatchEvent(new Event('editor:exit'));
   }
 
   // ─── Minibuffer (M-x, yes/no questions) ───
@@ -369,7 +370,10 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
   if (widget) frame.keys.appendChild(widget);
 
   setBuffer({ text });
-  if (caret !== null) buffer.setSelectionRange(caret, caret);
+  if (caret !== null) {
+    buffer.setSelectionRange(caret, caret);
+    updateModeLine();
+  }
   message(onSubmit ? `C-c C-c to ${submitLabel}, C-x C-c to leave` : 'C-x C-c to leave. M-x doctor if you need to talk.', { sticky: true });
   buffer.focus();
   return { message, exit, buffer };

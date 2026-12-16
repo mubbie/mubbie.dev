@@ -1,5 +1,5 @@
-// ─── Guestbook (visitor side), terminal only. Read notes with `guestbook`, sign with
-// `guestbook sign` or `emacs guestbook`. Nothing on the page mentions it.
+// ─── Guestbook (visitor side). Read notes in the terminal with `guestbook`; sign from the
+// page's "Sign my guestbook", `guestbook sign` or `emacs guestbook`.
 //
 // Notes are written in the Emacs editor and sent with C-c C-c (or the send button).
 // Cloudflare Turnstile checks for bots; the server reviews everything before it's public.
@@ -43,8 +43,9 @@ function loadTurnstile() {
 
 // Built with explicit spaces: editors strip trailing whitespace from template literals
 const TEMPLATE = [
-  ';; Sign the guestbook. Write below, then press C-c C-c or the send button.',
-  ';; I review every note before it shows up. No links, emails, or phone numbers.',
+  ';; I learned Emacs in CS50 and loved it. Now I just talk to agents, lol.',
+  ';; So humor me and write this one by hand. C-c C-c or the button sends it.',
+  ';; I read every note before it shows up. No links, emails or phone numbers.',
   ';; Up to 500 characters. C-x C-c to leave without sending.',
   '',
   'Name: ',

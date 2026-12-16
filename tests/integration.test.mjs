@@ -88,7 +88,7 @@ test('static assets are served', async () => {
   const paths = [
     '/', '/styles.css', '/pages.css', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons.svg', '/og-image.png',
     '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
-    '/js/main.js', '/js/terminal/index.js',
+    '/lena', '/lena.css', '/js/lena.js', '/js/main.js', '/js/terminal/index.js',
   ];
   for (const p of paths) {
     const res = await get(p);

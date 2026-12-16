@@ -33,22 +33,25 @@ function link(item, content = esc(item.title), cls = '') {
   return url ? `<a class="${cls}" href="${esc(url)}">${content}</a>` : `<span class="${cls}">${content}</span>`;
 }
 
+// Keep the outbound arrow with the last word, even on narrow screens.
+function titled(item) {
+  const split = item.title.lastIndexOf(' ') + 1;
+  return esc(item.title.slice(0, split)) + `<span class="last-word">${esc(item.title.slice(split))}${safeUrl(item.url) ? ICONS.arrow : ''}</span>`;
+}
+
 function book(item) {
   const detail = [item.detail, item.reread && 'Reread'].filter(Boolean).join(' · ');
-  // Keep the outbound arrow with the last word, even on narrow screens.
-  const split = item.title.lastIndexOf(' ') + 1;
-  const title = esc(item.title.slice(0, split)) + `<span class="last-word">${esc(item.title.slice(split))}${safeUrl(item.url) ? ICONS.arrow : ''}</span>`;
-  return link(item, `${cover(item)}<span><b>${title}</b>
+  return link(item, `${cover(item)}<span><b>${titled(item)}</b>
     <small>${esc(item.by)}</small>${detail ? `<span class="detail">${esc(detail)}</span>` : ''}</span>`, 'book');
 }
 
 function reading(m) {
-  const papers = m.papers.map(p => link(p)).join('') || '<span>None picked yet</span>';
+  const papers = m.papers.map(p => `<p>${link(p, titled(p))}<small>${esc(p.by)}</small></p>`).join('') || '<span>None picked yet</span>';
   return `<section class="column"><h3 class="colhead">${read}Reading</h3>
     ${m.books.map(book).join('')}
     ${m.other?.length ? `<div class="other">Also reading · ${m.other.map(esc).join(' and ')}</div>` : ''}
-    ${m.optional ? `<div class="alt">Optional · ${link(m.optional)}</div>` : ''}
-    <div class="papers">${paper}<strong>Papers</strong>${papers}</div>
+    ${m.optional ? `<div class="alt">Optional · ${link(m.optional, titled(m.optional))}</div>` : ''}
+    <div class="papers">${paper}<strong>Paper${m.papers.length === 1 ? '' : 's'}</strong>${papers}</div>
   </section>`;
 }
 

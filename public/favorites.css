@@ -34,6 +34,22 @@
   margin-bottom: 18px;
   text-wrap: pretty;
 }
+/* Under the intro on phones, across from the title where there's room */
+.planLink {
+  margin: -8px 0 14px;
+  font-size: 17px;
+}
+@media (min-width: 860px) {
+  main {
+    position: relative;
+  }
+  .planLink {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    margin: 0;
+  }
+}
 /* Until the shelves arrive, hold their space so the footer doesn't flash up and jump away */
 #shelves[aria-busy] {
   min-height: 100vh;
@@ -59,6 +75,13 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  position: relative;
+}
+/* Short names like "tv" reach into the gap, so they're easy to tap */
+.jump a::after {
+  content: "";
+  position: absolute;
+  inset: 0 -9px;
 }
 .jump a[aria-current],
 .pinmenu a[aria-current] {
@@ -284,13 +307,12 @@ a.cover:hover .t {
   border-top: 1px solid var(--line);
   margin-top: 40px;
   padding-top: 8px;
-  font-size: 15px;
+  font-size: 14px;
 }
 .favfoot a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 4px;
 }

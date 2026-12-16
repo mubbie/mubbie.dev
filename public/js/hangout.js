@@ -1,6 +1,7 @@
-// ─── Seattle Hangouters invite: "for the next {activity}", typed out every few seconds ───
+// ─── Seattle Hangouters invite: "for the next {activity}", typed out every few seconds,
+//     beside a group chat that plays once when it comes into view ───
 
-import { q, reducedMotion, canRotate } from './util.js';
+import { q, qa, reducedMotion, canRotate } from './util.js';
 
 // Ideas pulled from past Hangouters outings (the terminal's `hangout` rolls from these too)
 export const ACTIVITIES = [
@@ -23,9 +24,19 @@ const PHRASING = {
   'jollof wars': 'jollof cook-off', 'escape room': 'escape room night', 'bowling hangout': 'bowling night',
   oktoberfest: 'Oktoberfest outing', friendsgiving: 'Friendsgiving dinner',
 };
-const FIRST = ['movie night', 'karaoke night', 'game night', 'snow weekend', 'watch party', 'skate jam', 'field day',
-  'road trip', 'corn maze', 'potluck', 'escape room', 'hike', 'indoor skydiving night'];
+const FIRST = ['game night', 'movie night', 'karaoke night', 'snow weekend', 'watch party', 'skate jam', 'field day',
+  'road trip', 'corn maze', 'potluck', 'escape room'];
 export const IDEAS = [...new Set([...FIRST, ...ACTIVITIES].map((s) => PHRASING[s] || s))];
+
+// Game night first, to match the chat; the rest in a new order each visit, since the whole list takes minutes
+function shuffled([first, ...rest]) {
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [first, ...rest];
+}
+const order = shuffled(IDEAS);
 
 const ROTATE_MS = 4800;
 const TYPE_MS = 40;
@@ -35,17 +46,13 @@ let shownAt = Date.now();
 let typing = null;
 let els = null;
 
-function nextIdea(auto = false) {
+function nextIdea() {
   clearInterval(typing);
-  idea = (idea + 1) % IDEAS.length;
+  idea = (idea + 1) % order.length;
   const { word } = els;
   const from = word.textContent;
-  const to = IDEAS[idea];
+  const to = order[idea];
   shownAt = Date.now();
-  if (!auto || reducedMotion.matches) {
-    word.textContent = to;
-    return;
-  }
   // Backspace the old idea, then type the new one
   let n = 0;
   typing = setInterval(() => {
@@ -54,6 +61,33 @@ function nextIdea(auto = false) {
     word.textContent = n < from.length ? from.slice(0, -n) : to.slice(0, n - from.length + 1);
     if (word.textContent === to) clearInterval(typing);
   }, TYPE_MS);
+}
+
+// The messages are in the page; hold them back, then let them land one at a time
+function initChat() {
+  const chat = q('#connect .chat ul');
+  if (!chat || reducedMotion.matches || !('IntersectionObserver' in window)) return;
+  const lines = qa('li', chat);
+  for (const line of lines) line.classList.add('waiting');
+  const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+  const play = async () => {
+    for (const line of lines) {
+      if (!line.matches('.mine')) {
+        line.insertAdjacentHTML('beforeend', '<span class="dots"><i></i><i></i><i></i></span>');
+        await wait(900);
+        line.querySelector('.dots').remove();
+      }
+      line.classList.replace('waiting', 'arrived');
+      await wait(600);
+    }
+    // Then it's your turn: the cursor in the reply blinks a few times
+    chat.parentElement.classList.add('played');
+  };
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    play();
+  }, { threshold: 0.4 }).observe(chat);
 }
 
 // Ideas wrap to different line counts; reserve the tallest so nothing below jumps
@@ -71,12 +105,12 @@ function reserveHeight() {
 }
 
 export function initHangout() {
-  const word = q('#shuffle');
-  const pitch = word?.closest('.idea');
+  initChat();
+  const word = q('#activity');
+  const pitch = word?.closest('.invite');
   if (!word || !pitch) return;
   els = { word, pitch };
-  word.textContent = IDEAS[0];
-  word.addEventListener('click', () => nextIdea());
+  word.textContent = order[0];
   reserveHeight();
   document.fonts?.ready.then(reserveHeight).catch(() => {});
   let lastWidth = innerWidth;
@@ -91,5 +125,5 @@ export function initHangout() {
 }
 
 export function tickHangout() {
-  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.pitch)) nextIdea(true);
+  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.pitch)) nextIdea();
 }

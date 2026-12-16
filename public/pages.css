@@ -72,6 +72,10 @@ body {
   text-rendering: optimizeLegibility;
   font-feature-settings: "kern", "liga";
 }
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
 .cursor {
   display: inline-block;
   width: 2px;
@@ -79,7 +83,7 @@ body {
   background: var(--accent);
   margin-left: 1px;
   vertical-align: text-bottom;
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 10;
 }
 .section-label {
   font-family: var(--mono);
@@ -140,7 +144,6 @@ body {
 }
 .terminal-line .comment {
   color: var(--text-dim);
-  font-style: italic;
 }
 .home-link {
   font-family: var(--mono);
@@ -150,7 +153,9 @@ body {
   padding: 10px 24px;
   border: 1px solid var(--border);
   border-radius: 100px;
-  transition: all 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 .home-link:hover {
   border-color: var(--accent);

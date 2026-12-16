@@ -7,6 +7,7 @@ let session = null; // Promise<{ run, stop }>
 let ready = false;
 let failNoted = false;
 let previous = null;
+let forEditor = false; // opened by the page only to write in the guestbook
 let els = null;
 
 // The terminal is its own module: if it fails to load, the page carries on without it
@@ -103,6 +104,7 @@ export function closeTerminal() {
   els.shade.style.top = '';
   if (previous?.isConnected) previous.focus({ preventScroll: true });
   previous = null;
+  forEditor = false;
 }
 
 // Keys while the drawer is open. Returns true when it handled the key.
@@ -143,10 +145,15 @@ export function initDrawer() {
   // Buttons that run a command: in the drawer, the hero, the footer
   document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-run]');
-    if (button) openTerminal(button.dataset.run);
+    if (button) {
+      forEditor = !isOpen() && button.matches('.guest');
+      openTerminal(button.dataset.run);
+    }
     else if (e.target.closest('[data-open-terminal]')) openTerminal();
   });
   document.addEventListener('terminal:close', closeTerminal);
+  // Signing the guestbook from the page ends back on the page, not in a terminal you didn't open
+  document.addEventListener('editor:exit', () => { if (forEditor) closeTerminal(); });
 
   // Until the terminal's code arrives, show what's typed and hold Enter for it
   const typed = q('#terminal-typed');

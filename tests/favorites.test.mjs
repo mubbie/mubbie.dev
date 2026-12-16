@@ -64,6 +64,15 @@ test('plan: months run in order without gaps, each with a topic, books and an es
   }
 });
 
+test('plan: papers have a title, an author and an https link', () => {
+  for (const m of plan.months) {
+    for (const p of m.papers) {
+      assert.ok(p.title && p.by, m.month);
+      assert.match(p.url, /^https:\/\//, p.title);
+    }
+  }
+});
+
 test('plan: books have an author, an https link and a cover that exists; favorites are marked as rereads', () => {
   const read = new Set(data.favorites.find((s) => s.key === 'books').items.map((i) => i.title));
   for (const m of plan.months) {

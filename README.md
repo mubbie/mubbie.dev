@@ -24,6 +24,7 @@ public/                 the site (static, no build step)
   styles.css            generated from the approved design study; edit it directly now
   favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
   plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
+  lena.html/.css        /lena, three demos of what I build at Lena
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
@@ -33,11 +34,12 @@ public/                 the site (static, no build step)
   js/races.js           season picker, trail, full list (data/races*.json)
   js/favorites.js       the cover shelves
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
-  js/page-header.js     clock and theme button for /favorites and /plan
+  js/lena.js            the demos: offline hand-in, load race, agent, search
+  js/page-header.js     clock and theme button for /favorites, /plan and /lena
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/scenes.js          Officecat scenes, captions and tap tricks
-  js/hangout.js         the Seattle Hangouters invite
+  js/hangout.js         the Seattle Hangouters invite and its group chat
   js/sky.js             the pixel Seattle waterfront, following real Seattle light
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
   js/drawer.js          the terminal drawer: open, close, focus trap
