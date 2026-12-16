@@ -12,6 +12,8 @@ const SHAPE = {
 const SHORT = { tv: 'tv', documentaries: 'docs', games: 'games', videos: 'talks' };
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
+// My On Repeat on Spotify. Spotify keeps the songs up to date
+const PLAYLIST = '37i9dQZF1EpkYE3fczIg2Z';
 const phone = matchMedia('(max-width: 710px)');
 const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ? src : '');
 
@@ -36,6 +38,31 @@ function shelf(s, group, first) {
 <div class="row" id="${esc(id)}-row">${items.map((it, i) => cover(it, first && i < 4)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
 <button class="fewer" type="button" hidden>Fewer</button>
 </section>`;
+}
+
+// On repeat: Spotify's own player, loaded as you get near it, next to Officecat and me.
+// The drawing is there twice, cut in two, so we can each dance our own moves.
+function onRepeat() {
+  const drawing = '<img src="/img/scenes/dancing-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async">';
+  return `<section class="songs" id="songs" aria-labelledby="songs-h">
+<div class="say"><h2 id="songs-h">On repeat</h2><p><a href="https://open.spotify.com/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
+<div class="dancers" role="img" aria-label="Mubbie and Officecat dancing"><span>${drawing}</span><span>${drawing}</span></div>
+<iframe src="https://open.spotify.com/embed/playlist/${PLAYLIST}" title="On repeat, on Spotify" height="152" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen"></iframe>
+</section>`;
+}
+
+// Spotify's player reports about once a second while a song plays: dance until it pauses or goes quiet
+function initDancing() {
+  const section = q('#songs');
+  const player = section.querySelector('iframe');
+  let quiet;
+  addEventListener('message', (e) => {
+    if (e.source !== player.contentWindow || e.origin !== 'https://open.spotify.com' || e.data?.type !== 'playback_update') return;
+    const playing = e.data.payload?.isPaused === false;
+    section.classList.toggle('playing', playing);
+    clearTimeout(quiet);
+    if (playing) quiet = setTimeout(() => section.classList.remove('playing'), 4000);
+  });
 }
 
 // How many covers a shelf shows before "All n": a row's worth on phones, one full grid row above
@@ -108,7 +135,7 @@ function initNav(items) {
   }).observe(q('.jump'));
 
   // Mark the shelf you're on, in the links and the bar: the last one whose top has passed under the bar
-  const marks = [...document.querySelectorAll('.shelf:not(.later), .listhead')];
+  const marks = [...document.querySelectorAll('.shelf:not(.later), .songs, .listhead')];
   let current = null;
   let queued = false;
   const mark = () => {
@@ -132,7 +159,7 @@ function initNav(items) {
 function render(data) {
   const favs = data.favorites ?? [];
   const list = data.list ?? [];
-  q('#shelves').innerHTML = favs.map((s, i) => shelf(s, 'fav', i === 0)).join('')
+  q('#shelves').innerHTML = favs.map((s, i) => (s.key === 'albums' ? onRepeat() : '') + shelf(s, 'fav', i === 0)).join('')
     + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2><p>Next up, in no particular order.</p></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
   q('#shelves').removeAttribute('aria-busy');
   externalLinks(q('#shelves'));
@@ -143,7 +170,9 @@ function render(data) {
     const button = e.target.closest('.all, .rest, .fewer');
     if (button) toggle(button.closest('.shelf'), e.detail === 0);
   });
-  initNav(favs.map((s) => [s.key, s.label, SHORT[s.key] ?? s.label.toLowerCase()])
+  const songs = q('#songs') ? [['songs', 'On repeat', 'songs']] : [];
+  if (songs.length) initDancing();
+  initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label.toLowerCase()]])
     .concat(list.length ? [['list', 'On my list', 'list']] : []));
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
