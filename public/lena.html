@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>What I build at Lena · Mubbie Idoko</title>
+  <meta name="description" content="Lena keeps classes and schools going with no internet and gives teachers an AI agent. Here are three things I shipped recently.">
+  <meta property="og:title" content="After hours, Mubbie builds Lena">
+  <meta property="og:description" content="Lena keeps classes and schools going with no internet and gives teachers an AI agent. Here are three things I shipped recently.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/lena">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=3">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mubbie Idoko, full-time engineer, part-time athlete. Mubbie codes at a laptop with Officecat, a tuxedo kitten, perched on one shoulder.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=3">
+  <meta name="twitter:image:alt" content="Mubbie Idoko, full-time engineer, part-time athlete. Mubbie codes at a laptop with Officecat, a tuxedo kitten, perched on one shoulder.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/lena">
+  <link rel="preload" href="/fonts/dm-sans-400-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/lena.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="lena">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header>
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main">
+<div class="wrap">
+  <div class="opening">
+    <div>
+      <h1>After hours, <span>I build <em>Lena</em></span></h1>
+      <p class="lede">Schools run on <a href="https://lena.africa">Lena</a>, even when the internet is down. Here are three things I shipped recently. Go on, press them.</p>
+    </div>
+    <img src="/img/scenes/coding-900.webp?v=2" srcset="/img/scenes/coding-480.webp?v=2 480w, /img/scenes/coding-900.webp?v=2 900w" sizes="(max-width: 710px) 310px, 400px" width="900" height="900" alt="Mubbie coding with Officecat on one shoulder">
+  </div>
+</div>
+
+<section class="feature">
+<div class="wrap">
+  <div class="words">
+    <h2><span>No signal?</span> <span>Hand it in anyway</span></h2>
+    <p>Essay due at midnight and no data? With Lena that’s not a problem. The <b>sync engine</b> keeps your classes and all the information you need on your phone, and your work waits in an outbox until you’re back online. If our server is the one that’s down, an edge inbox takes it and stamps the time. I pulled the plug more than 95 times in testing. Nothing got lost or sent twice.</p>
+  </div>
+  <div class="route">
+    <svg class="footpath" aria-hidden="true"><path fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 8"/></svg>
+    <div class="handset">
+      <div class="bar"><span>23:58</span><span class="signal">No data</span></div>
+      <small>Due 23:59</small>
+      <strong>Essay 2</strong>
+      <div class="essay"><div class="sheet" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="sent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 13 5 5L20 6"/></svg></div></div>
+      <button class="switch data" type="button" role="switch" aria-checked="false">Mobile data<u></u></button>
+    </div>
+    <div class="tower" aria-hidden="true"><svg viewBox="0 0 130 170" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M65 46 42 164M65 46l23 118M57 88h16M51 118h28M46 144h38M57 88l22 30M73 88 51 118M51 118l33 26M79 118l-33 26"/><circle cx="65" cy="40" r="5" fill="currentColor"/><g class="ripple"><path d="M50 52a19 19 0 0 1 0-24M80 52a19 19 0 0 0 0-24"/></g><g class="ripple second"><path d="M37 62a36 36 0 0 1 0-44M93 62a36 36 0 0 0 0-44"/></g><g class="ripple third"><path d="M24 72a53 53 0 0 1 0-64M106 72a53 53 0 0 0 0-64"/></g></svg></div>
+    <div class="inbox"><svg aria-hidden="true" viewBox="0 0 92 92" fill="var(--bg)" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M46 62v28"/><path d="M8 62V40q0-16 16-16h44q16 0 16 16v22Z"/><path d="M8 62V40q0-16 16-16t16 16v22Z"/><path d="M17 43h14"/><g class="flag"><path d="M66 43V13" stroke="var(--hot)"/><path d="M66 13h16v11H66Z" fill="var(--hot)" stroke="var(--hot)"/></g></svg><span class="label">edge inbox</span></div>
+    <div class="server">
+      <span class="label">Lena’s server</span>
+      <div class="screen"><span class="face" aria-hidden="true">^_^</span></div>
+      <button class="switch power" type="button" role="switch" aria-checked="true">Server<u></u></button>
+    </div>
+    <div class="courier" aria-hidden="true"><svg viewBox="0 0 44 40"><path d="M5 16 4 2l12 8q6-2 12 0L40 2l-1 16q8 19-17 19T5 16" stroke="var(--ink)" stroke-width="2" fill="var(--ink)"/><path d="M11 26l11-8 11 8q-10 17-22 0" fill="var(--bg)"/><g fill="var(--bg)"><ellipse cx="13" cy="18" rx="2" ry="3"/><ellipse cx="31" cy="18" rx="2" ry="3"/></g><path d="M18 24h8l-4 4Z" fill="#fa8449"/></svg><i class="carry"></i></div>
+    <p class="status" aria-live="polite">saved on the phone, for now</p>
+  </div>
+  <div class="race">
+    <div class="lane"><div class="time">Asking the server<span>1.42 s</span></div><div class="track"><i></i></div></div>
+    <div class="lane ours"><div class="time">Reading from the phone<span>0.11 s</span></div><div class="track"><i></i></div></div>
+    <div class="again"><button class="action" type="button">Race again</button><p>Same page, same slow 3G. That’s what <b>local-first</b> buys you.</p></div>
+  </div>
+</div>
+</section>
+
+<section class="feature green">
+<div class="wrap">
+  <div class="words">
+    <h2><span>The agent grades.</span> <span>The teacher decides</span></h2>
+    <p>I recently built rubrics and AI grading into Lena. Teachers can ask the <b>Lena Agent</b> to grade a class, write a quiz or post an announcement. When it grades, it uses their own rubric, and when it isn’t sure, it just says so. No grade reaches a student until the teacher says yes. I run evals on it before every release.</p>
+  </div>
+  <div class="desk">
+    <div class="asks" role="group" aria-label="Ask the agent">
+      <button class="ask" type="button" aria-pressed="true">Grade Essay 2 for me</button>
+      <button class="ask" type="button" aria-pressed="false">Build a course from my outline</button>
+      <button class="ask" type="button" aria-pressed="false">Who hasn’t handed in?</button>
+    </div>
+    <div class="papers">
+      <article class="paper">
+        <strong>Adébáyọ̀</strong>
+        <dl><div><dt>Argument</dt><dd class="in">5/5</dd></div><div><dt>Evidence</dt><dd class="in">4/5</dd></div><div><dt>Grammar</dt><dd class="in">4/5</dd></div></dl>
+        <span class="stamp">13/15</span>
+      </article>
+      <article class="paper">
+        <strong>Chidinma</strong>
+        <dl><div><dt>Argument</dt><dd class="in">4/5</dd></div><div><dt>Evidence</dt><dd class="in">5/5</dd></div><div><dt>Grammar</dt><dd class="in">5/5</dd></div></dl>
+        <span class="stamp">14/15</span>
+      </article>
+      <article class="paper">
+        <strong>Fatima</strong>
+        <dl><div><dt>Argument</dt><dd class="in">5/5</dd></div><div><dt>Evidence</dt><dd class="in">5/5</dd></div><div><dt>Grammar</dt><dd class="in unsure">3/5</dd></div></dl>
+        <p class="query in">is this slang ok?</p>
+        <span class="stamp">13/15</span>
+      </article>
+    </div>
+    <div class="decide"><button class="action" type="button">Approve 2</button><span class="hint" aria-live="polite">it’s sure about these</span></div>
+  </div>
+</div>
+</section>
+
+<section class="feature">
+<div class="wrap">
+  <div class="words">
+    <h2><span>Type adebayo,</span> <span>find Adébáyọ̀</span></h2>
+    <p>You shouldn’t need the right accents to find someone. <b>Fuzzy search</b> knows Yoruba, Igbo and Hausa names, forgives typos, and looks on your phone first, so it’s quick and it works offline.</p>
+  </div>
+  <div class="finder">
+    <label><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><input aria-label="Search a pretend class" value="adebayo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <ul><li>Adébáyọ̀ Ọláwálé<span>Student</span></li><li>Ngọzi Adébáyọ̀<span>Teacher</span></li></ul>
+    <p class="tries">Try<button type="button">chidinam</button><button type="button">oluwaseun</button><button type="button">eng101</button></p>
+  </div>
+</div>
+</section>
+
+<section class="ending">
+<div class="wrap">
+  <h2>Building something like this?</h2>
+  <p>Here’s <a href="/resume">my résumé</a>, or <a href="mailto:hi@mubbie.dev">say hi</a></p>
+  <nav aria-label="Lena links"><a class="more" href="https://lena.africa">Visit Lena</a><a class="more" href="https://lena.africa/changelog">What’s new in Lena</a></nav>
+</div>
+</section>
+</main>
+<script type="module" src="/js/lena.js"></script>
+</body>
+</html>

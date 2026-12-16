@@ -295,7 +295,7 @@ h1 em {
   font-size: 16px;
   text-wrap: pretty;
 }
-.book .last-word {
+.last-word {
   white-space: nowrap;
 }
 .book small,
@@ -313,7 +313,7 @@ h1 em {
   font-size: 11px;
   margin-top: 6px;
 }
-.book svg {
+.last-word svg {
   display: inline-block;
   vertical-align: -0.08em;
   margin-left: 0.28em;
@@ -372,16 +372,32 @@ h1 em {
   color: var(--ink);
   font-weight: 550;
 }
+.papers p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.alt a,
+.papers a {
+  color: var(--ink);
+  font-weight: 550;
+  text-decoration: none;
+}
+.alt a:hover,
+.papers a:hover {
+  color: var(--hot);
+}
+.papers small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+}
 
 .alt,
 .other {
   margin-top: 14px;
-}
-.alt a,
-.papers a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .bottom {
   display: flex;

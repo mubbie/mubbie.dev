@@ -79,7 +79,7 @@ const seattleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 
 test('homepage renders every section with no script errors', async ({ page }) => {
   const errors = await load(page);
-  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.project-card')).toHaveCount(4);
   await expect(page.locator('.writing-item')).toHaveCount(4);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
@@ -89,7 +89,12 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
-  await expect(page.locator('.punch')).toHaveText('I build software at Microsoft Security, break it before anyone else can, and write about what makes me curious. Hiring? Here’s my résumé.');
+  await expect(page.locator('.punch p')).toHaveText([
+    'At Microsoft Security, I build software to catch cyberattacks.',
+    'After hours, I write and work on Lena, which keeps schools running offline and gives teachers an AI agent.',
+    'Hiring? Here’s my résumé.',
+  ]);
+  await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#writing');
   await expect(page.locator('#copyright-year')).toHaveText(String(new Date().getFullYear()));
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
@@ -139,7 +144,7 @@ test('races: opens on the right season and event, and every control walks it', a
     const next = events.findIndex((x) => x.completed === undefined && (x.endDate || x.date) >= today);
     const start = next >= 0 ? next : Math.max(0, events.findIndex((x) => x.goal));
     const where = page.locator('#where');
-    await expect(where.locator('time')).toContainText(`${String(start + 1).padStart(2, '0')} / ${events.length}`);
+    await expect(where.locator('time')).toContainText(`${start + 1} of ${events.length}`);
     await expect(where.locator('a')).toContainText(events[start].name);
     // → and ← step, wrapping around
     await page.locator('#stop [data-step="1"]').click();
@@ -496,21 +501,22 @@ test('Officecat: each scene plays its own effect and the z’s rise from the rig
   }
 });
 
-test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }) => {
+test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }, testInfo) => {
   await load(page);
   const note = page.locator('.cat-note');
   await expect(note).toHaveText('I’d get a real cat if I weren’t allergic. Officecat is the next best thing.');
   await expect(note.locator('a')).toHaveAttribute('href', 'https://github.com/mubbie/officecat');
-  // Just above the copyright line
+  // Beside the copyright line, or above it on phones; never on top of it
   const noteBox = await note.boundingBox();
   const footerBox = await page.locator('#credit').boundingBox();
-  expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+  if (isMobile(testInfo)) expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
+  else expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(footerBox.x + 1);
 });
 
 test('recruiters: the intro links the résumé, and so do the footer and the terminal', async ({ page }) => {
   await load(page);
-  await expect(page.locator('.bio p.punch')).toContainText('Hiring? Here’s my résumé.');
-  await expect(page.locator('.bio p.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
+  await expect(page.locator('.punch')).toContainText('Hiring? Here’s my résumé.');
+  await expect(page.locator('.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
   await expect(page.locator('#connect .social a', { hasText: 'Résumé' })).toHaveAttribute('href', '/resume');
   await run(page, 'sudo hire-me');
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
@@ -586,7 +592,7 @@ test('focus rings: a click leaves none behind, the keyboard still gets one', asy
 test('things rotate on their own, and hold still for reduced motion', async ({ page }) => {
   await load(page);
   // Only what's on screen moves
-  const idea = page.locator('#shuffle');
+  const idea = page.locator('#activity');
   const firstIdea = await idea.innerText();
   await page.waitForTimeout(5500);
   await expect(idea).toHaveText(firstIdea);
@@ -602,14 +608,33 @@ test('things rotate on their own, and hold still for reduced motion', async ({ p
   await page.waitForTimeout(9500);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('.character .portrait')).toHaveAttribute('src', /running/);
-  await expect(idea).toHaveText('movie night');
+  await expect(idea).toHaveText('game night');
   // Popcorn becomes a quiet emoji
   await page.locator('#helloText').click();
   await expect(page.locator('.greetings .wave')).toHaveText('🍿');
   expect(await page.locator('.popcorn-kernel').count()).toBe(0);
-  // A tap still changes the idea
-  await idea.click();
-  await expect(idea).not.toHaveText('movie night');
+  // It's text, not a control
+  expect(await idea.evaluate((el) => Boolean(el.closest('a, button')))).toBe(false);
+  // The chat is simply there
+  await expect(page.locator('.chat .waiting')).toHaveCount(0);
+});
+
+test('the invite: a group chat arrives line by line, and your reply opens WhatsApp', async ({ page }) => {
+  await load(page);
+  const lines = page.locator('.chat li');
+  await expect(lines).toHaveCount(4);
+  await expect(page.locator('.chat .waiting')).toHaveCount(4);
+  const height = () => page.locator('.chat').evaluate((el) => el.offsetHeight);
+  const before = await height();
+  await page.locator('.chat').scrollIntoViewIfNeeded();
+  await expect(page.locator('.chat .waiting')).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator('.chat .dots')).toHaveCount(0);
+  await expect(lines.last()).toContainText('so 9');
+  // Nothing below moved while it played
+  expect(await height()).toBe(before);
+  const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });
+  await expect(reply).toHaveAttribute('target', '_blank');
+  expect((await reply.boundingBox()).height).toBeGreaterThanOrEqual(44);
 });
 
 test('skyline: follows Seattle light, a tap explores, and it comes back', async ({ page }) => {
@@ -718,11 +743,15 @@ test('guestbook: the page invites you, and the terminal does the signing', async
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'love the dock', createdAt: '2026-10-28T12:00:00Z' }] });
   await load(page);
   await page.locator('#connect .guest').click();
+  await expect(page.locator('.editor-overlay textarea')).toHaveValue(/^;; I learned Emacs in CS50 and loved it\./);
   await expect(page.locator('#shade')).toBeVisible();
   await expect(page.locator('.editor-overlay')).toHaveCount(1);
   await expect(page.locator('.editor-mode-line')).toContainText('guestbook');
   await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
+  // You came from the page, so leaving takes you back to it
+  await expect(page.locator('#shade')).toBeHidden();
+  await expect(page.locator('#connect .guest')).toBeInViewport();
   expect(await run(page, 'ls')).not.toContain('guestbook');
   await run(page, 'guestbook');
   await expect(page.locator('#terminal-history')).toContainText('"love the dock"');
@@ -793,10 +822,14 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toBeVisible();
   await expect(page.locator('.character .portrait')).toBeVisible();
-  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.project-card')).toHaveCount(4);
+  await expect(page.locator('.chat li').last()).toBeVisible();
   await expect(page.locator('.connect-link')).toHaveCount(9);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
   await expect(page.locator('#shade')).toBeHidden();
+  await page.goto('/lena');
+  await expect(page.locator('.desk .paper')).toContainText(['Adébáyọ̀', 'Chidinma', 'Fatima']);
+  await expect(page.locator('.finder li')).toHaveCount(2);
   await context.close();
 });
 
@@ -1571,7 +1604,7 @@ test.describe('phones', () => {
     await load(page);
     const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
     const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
-    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.bio p.punch', '.starter .enter', '.starter .commands:not(.own)', '.starter .own'];
+    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.punch p:first-child', '.punch p:last-child', '.starter .enter', '.starter .commands:not(.own)', '.starter .own'];
     const tops = [];
     for (const sel of order) tops.push(await top(sel));
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -1581,8 +1614,8 @@ test.describe('phones', () => {
     expect((await h1.boundingBox()).height).toBeLessThan(lineHeight * 1.5);
     // The caption hugs the drawing; the intro and the terminal each get air
     expect(await top('.character figcaption') - await bottom('.character .drawing')).toBeLessThan(16);
-    expect(await top('.bio p.punch') - await bottom('.character figcaption')).toBeGreaterThanOrEqual(24);
-    expect(await top('.starter .enter') - await bottom('.bio p.punch')).toBeGreaterThanOrEqual(24);
+    expect(await top('.punch') - await bottom('.character figcaption')).toBeGreaterThanOrEqual(24);
+    expect(await top('.starter .enter') - await bottom('.punch')).toBeGreaterThanOrEqual(24);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
@@ -1912,6 +1945,118 @@ test.describe('favorites', () => {
   });
 });
 
+// ─── What I build at Lena (/lena) ───
+
+test.describe('lena', () => {
+  const open = async (page) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await page.goto('/lena');
+    await page.evaluate(() => document.fonts.ready);
+    return errors;
+  };
+
+  test('both ways in from the homepage, and the way back', async ({ page }) => {
+    await load(page);
+    await expect(page.locator('.punch a', { hasText: 'Lena' })).toHaveAttribute('href', '/lena');
+    const fan = page.locator('#projects .lenaLink');
+    await expect(fan).toHaveText(/What I build at Lena$/);
+    await fan.click();
+    await expect(page).toHaveURL(/\/lena$/);
+    await expect(page.locator('h1')).toHaveText('After hours, I build Lena');
+    await page.locator('.brand').click();
+    await expect(page.locator('h1')).toHaveText('I’m Mubbie');
+  });
+
+  test('the essay gets in with no data, a dead server, or both', async ({ page }) => {
+    const errors = await open(page);
+    const status = page.locator('.status');
+    const data = page.getByRole('switch', { name: 'Mobile data' });
+    const server = page.getByRole('switch', { name: 'Server' });
+    await expect(status).toHaveText('saved on the phone, for now');
+    await server.click();
+    await data.click();
+    await expect(data).toHaveAttribute('aria-checked', 'true');
+    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await server.click();
+    await expect(status).toHaveText('handed in, right on time');
+    await server.click();
+    await expect(status).toHaveText('too late, it’s already in');
+    await data.click();
+    await expect(status).toHaveText('saved on the phone, for now');
+    // Pulling the plug while Officecat is still on the way sends the essay to the inbox instead
+    await server.click();
+    await data.click();
+    await page.waitForTimeout(150);
+    await server.click();
+    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('the agent fills in the papers, and nothing is stamped until you approve it', async ({ page }) => {
+    await open(page);
+    const button = page.locator('.desk .action');
+    const stamped = page.locator('.desk .paper.ok');
+    await page.locator('.desk .papers').scrollIntoViewIfNeeded();
+    await expect(button).toBeVisible({ timeout: 8000 });
+    await expect(button).toHaveText('Approve 2');
+    await expect(stamped).toHaveCount(0);
+    await button.click();
+    await expect(stamped).toHaveCount(2);
+    await expect(button).toHaveText('Slang’s fine');
+    await button.click();
+    await expect(stamped).toHaveCount(3);
+    await expect(page.locator('.paper').last()).toContainText('15/15');
+    // Changing your mind halfway leaves nothing from the last job behind
+    await page.getByRole('button', { name: 'Build a course from my outline' }).click();
+    await page.getByRole('button', { name: 'Who hasn’t handed in?' }).click();
+    await expect(page.locator('.paper strong')).toHaveText(['Tunde', 'Ngọzi', 'Musa']);
+    await expect(button).toHaveText('Remind them');
+    await button.click();
+    await expect(page.locator('.hint')).toHaveText('nobody had to shout');
+  });
+
+  test('search forgives accents, spaces and typos', async ({ page }) => {
+    await open(page);
+    const input = page.getByRole('textbox', { name: 'Search a pretend class' });
+    const found = page.locator('.finder li');
+    for (const [typed, name] of [['adebayo', 'Adébáyọ̀ Ọláwálé'], ['chidinam', 'Chidinma Ezeh'], ['oluwaseun', 'Olúwas\u0323eun Bákàrè'], ['eng101', 'ENG 101']]) {
+      await input.fill(typed);
+      await expect(found.first(), typed).toContainText(name);
+    }
+    await input.fill('<img src=x>');
+    await expect(found).toHaveText('Nobody by that name in my pretend class');
+    await input.fill('');
+    await expect(found).toHaveCount(0);
+  });
+
+  test('reduced motion: everything is already in place', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.locator('.desk dd.in')).toHaveCount(9);
+    await expect(page.locator('.lane .time span')).toHaveText(['1.42 s', '0.11 s']);
+    await page.getByRole('switch', { name: 'Mobile data' }).click();
+    await expect(page.locator('.status')).toHaveText('handed in, right on time');
+  });
+
+  test('no sideways scroll, and the path stays on its stage', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    await open(page);
+    for (const width of [320, 375, 390, 680, 710, 711, 820, 1000, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(60);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+      const [cat, stage] = await Promise.all([page.locator('.courier').boundingBox(), page.locator('.route').boundingBox()]);
+      expect(cat.x >= stage.x && cat.x + cat.width <= stage.x + stage.width, `${width}px`).toBe(true);
+    }
+  });
+});
+
 // ─── Reading and writing plan (/plan) ───
 
 test.describe('plan', () => {
@@ -1939,6 +2084,9 @@ test.describe('plan', () => {
       await expect(page.locator('.topic')).toHaveText(m.topic);
       await expect(page.locator('#content .book')).toHaveCount(m.books.length);
       await expect(page.locator('.essay h4')).toHaveText(m.essay.title);
+      const papers = page.locator('#content .papers a');
+      await expect(papers).toHaveText(m.papers.map((p) => p.title));
+      for (const [i, p] of m.papers.entries()) await expect(papers.nth(i)).toHaveAttribute('href', p.url);
       await expect(page.locator('.note > span')).toHaveText(m.posts.map((p) => p.title));
       await expect.poll(() => page.locator('#content img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
     }

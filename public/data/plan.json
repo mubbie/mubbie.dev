@@ -44,7 +44,9 @@
         {"title":"Code","by":"Charles Petzold","url":"https://www.goodreads.com/book/show/1360513","img":"/img/favorites/next-books-code.webp","detail":"2nd ed.","reread":true},
         {"title":"A Random Walk Down Wall Street","by":"Burton Malkiel","url":"https://www.goodreads.com/book/show/40242274","img":"/img/favorites/next-books-a-random-walk-down-wall-street.webp","detail":"Selected chapters"}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"Lost in the Middle: How Language Models Use Long Contexts","by":"Nelson F. Liu et al.","url":"https://arxiv.org/abs/2307.03172"}
+      ],
       "essay": {"day":28,"title":"Docker, Kubernetes and the Raft log underneath"},
       "posts": [
         {"day":7,"title":"How play calls work in football"},
@@ -66,7 +68,9 @@
       "books": [
         {"title":"Algorithms to Live By","by":"Brian Christian and Tom Griffiths","url":"https://www.goodreads.com/book/show/25666050","img":"/img/favorites/next-books-algorithms-to-live-by.webp"}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"Spectre Attacks: Exploiting Speculative Execution","by":"Paul Kocher et al.","url":"https://arxiv.org/abs/1801.01203"}
+      ],
       "essay": {"day":28,"title":"What happens when you type a URL?"},
       "posts": [
         {"day":7,"title":"Rate limiters are nightclub bouncers"},
@@ -93,7 +97,9 @@
         {"title":"AI Engineering","by":"Chip Huyen","url":"https://www.goodreads.com/book/show/216848047","img":"/img/favorites/next-books-ai-engineering.webp"},
         {"title":"The Man Who Solved the Market","by":"Gregory Zuckerman","url":"https://www.goodreads.com/book/show/43889703","img":"/img/favorites/next-books-the-man-who-solved-the-market.webp"}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning","by":"DeepSeek-AI","url":"https://arxiv.org/abs/2501.12948"}
+      ],
       "essay": {"day":25,"title":"Tokenizers are lexers. How an LLM and miniC read code"},
       "posts": [
         {"day":4,"title":"Why compilers need lexers and parsers"},
@@ -117,7 +123,9 @@
         {"title":"Chip War","by":"Chris Miller","url":"https://www.goodreads.com/book/show/60321447","img":"/img/favorites/next-books-chip-war.webp"}
       ],
       "optional": {"title":"Hands-On Machine Learning","url":"https://www.goodreads.com/book/show/32899495"},
-      "papers": [],
+      "papers": [
+        {"title":"SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering","by":"John Yang et al.","url":"https://arxiv.org/abs/2405.15793"}
+      ],
       "essay": {"day":30,"title":"Building MCP servers, the style guide I wish I had"},
       "posts": [
         {"day":2,"title":"How Python decorators work"},
@@ -140,7 +148,9 @@
         {"title":"AI Agents: The Definitive Guide","by":"Nicole Koenigstein","url":"https://www.goodreads.com/book/show/250253802","img":"/img/favorites/next-books-ai-agents-the-definitive-guide.webp"},
         {"title":"How to Lie with Statistics","by":"Darrell Huff","url":"https://www.goodreads.com/book/show/51291","img":"/img/favorites/books-how-to-lie-with-statistics.webp","reread":true}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"Why Do Multi-Agent LLM Systems Fail?","by":"Mert Cemri et al.","url":"https://arxiv.org/abs/2503.13657"}
+      ],
       "essay": {"day":27,"title":"Why your agent fails on the weird 5%"},
       "posts": [
         {"day":6,"title":"Evals are unit tests for vibes"},
@@ -161,7 +171,9 @@
         {"title":"Threat Modeling","by":"Adam Shostack","url":"https://www.goodreads.com/book/show/18379732","img":"/img/favorites/next-books-threat-modeling.webp"},
         {"title":"Never Split the Difference","by":"Chris Voss","url":"https://www.goodreads.com/book/show/123857637","img":"/img/favorites/books-never-split-the-difference.webp","reread":true}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"Taxonomy of Attacks on Open-Source Software Supply Chains","by":"Piergiorgio Ladisa et al.","url":"https://arxiv.org/abs/2204.04008"}
+      ],
       "essay": {"day":25,"title":"What are you hiding when you browse incognito?"},
       "posts": [
         {"day":4,"title":"STRIDE, or how to rob your own house"},
@@ -181,7 +193,9 @@
         {"title":"Serious Cryptography","by":"Jean-Philippe Aumasson","url":"https://www.goodreads.com/book/show/36265193","img":"/img/favorites/next-books-serious-cryptography.webp","detail":"2nd ed."},
         {"title":"1984","by":"George Orwell","url":"https://www.goodreads.com/book/show/61439040","img":"/img/favorites/next-books-1984.webp"}
       ],
-      "papers": [],
+      "papers": [
+        {"title":"Design Patterns for Securing LLM Agents against Prompt Injections","by":"Luca Beurer-Kellner et al.","url":"https://arxiv.org/abs/2506.08837"}
+      ],
       "essay": {"day":29,"title":"The TLS handshake is a secret knock"},
       "posts": [
         {"day":1,"title":"HTTP and HTTPS under the hood"},
@@ -203,7 +217,9 @@
         "OWASP Top 10 for LLM Applications",
         "Microsoft AI Red Team write-ups"
       ],
-      "papers": [],
+      "papers": [
+        {"title":"The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections","by":"Milad Nasr et al.","url":"https://arxiv.org/abs/2510.09023"}
+      ],
       "essay": {"day":26,"title":"Prompt injection, or when your email talks to your assistant"},
       "posts": [
         {"day":5,"title":"How polyglot files work"},
