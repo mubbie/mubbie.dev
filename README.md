@@ -32,7 +32,7 @@ public/                 the site (static, no build step)
   js/main.js            entry: starts each part on its own, global keys
   js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
   js/races.js           season picker, trail, full list (data/races*.json)
-  js/favorites.js       the cover shelves
+  js/favorites.js       the cover shelves, and On repeat: Spotify’s player with us dancing to it
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/lena.js            the demos: offline hand-in, load race, agent, search
   js/page-header.js     clock and theme button for /favorites, /plan and /lena

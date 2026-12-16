@@ -1785,6 +1785,16 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
 // ─── Favorite things (/favorites) ───
 
 test.describe('favorites', () => {
+  // A stand-in for Spotify's player: its buttons send the messages the real one does
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><button>play</button><button>pause</button><button>other</button>
+<script>const tell = (type, isPaused) => parent.postMessage({ type, payload: { isPaused } }, '*');
+const [play, pause, other] = document.querySelectorAll('button');
+play.onclick = () => tell('playback_update', false);
+pause.onclick = () => tell('playback_update', true);
+other.onclick = () => tell('ready', false);</script>` }));
+  });
+
   test('every shelf renders from the data, and every cover links out', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -1797,7 +1807,7 @@ test.describe('favorites', () => {
     const shelves = [...data.favorites, ...data.list];
     await expect(page.locator('.shelf')).toHaveCount(shelves.length);
     await expect(page.locator('.cover')).toHaveCount(shelves.reduce((n, s) => n + s.items.length, 0));
-    await expect(page.locator('.jump a')).toHaveCount(data.favorites.length + 1);
+    await expect(page.locator('.jump a')).toHaveCount(data.favorites.length + 2); // and On repeat, and the list
     await expect(page.locator('#list h2')).toHaveText('On my list');
     // Each cover is a link to the thing, opening in a new tab, with art or a title card
     const bad = await page.evaluate(() => [...document.querySelectorAll('.cover')].filter((c) =>
@@ -1896,6 +1906,40 @@ test.describe('favorites', () => {
     }
   });
 
+  test('on repeat: Spotify’s player, and we dance only while a song plays', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await page.goto('/favorites#songs');
+    const songs = page.locator('#songs');
+    await expect(songs.locator('h2')).toHaveText('On repeat');
+    await expect(songs.getByRole('link', { name: 'Songs I can’t get enough of right now' })).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\/\w+$/);
+    await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
+    expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
+    const player = songs.frameLocator('iframe');
+    const moves = () => songs.locator('.dancers span').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+    await player.getByText('other').click();
+    expect(await moves()).toEqual(['none', 'none']);
+    await player.getByText('play').click();
+    await expect.poll(moves).toEqual(['sway', 'hop']);
+    await player.getByText('pause').click();
+    await expect.poll(moves).toEqual(['none', 'none']);
+    // The player going quiet stops us too
+    await player.getByText('play').click();
+    await expect(songs).toHaveClass(/playing/);
+    await expect(songs).not.toHaveClass(/playing/, { timeout: 6000 });
+    // Only the player can start the dancing
+    await page.evaluate(() => postMessage({ type: 'playback_update', payload: { isPaused: false } }, '*'));
+    await page.waitForTimeout(100);
+    await expect(songs).not.toHaveClass(/playing/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await player.getByText('play').click();
+    await expect(songs).toHaveClass(/playing/);
+    expect(await moves()).toEqual(['none', 'none']);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
   test('covers load, and a missing cover shows the title instead', async ({ page }) => {
     await page.goto('/favorites');
     const first = page.locator('#books .art img').first();
@@ -1925,10 +1969,12 @@ test.describe('favorites', () => {
     test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
     await page.goto('/favorites');
     await expect(page.locator('.cover').first()).toBeVisible();
-    for (const width of [320, 390, 710, 711, 900, 1280]) {
+    for (const width of [320, 390, 710, 711, 820, 899, 900, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+      // The links that stay at the top keep to one line
+      if (width > 710) expect(await page.locator('.jump').evaluate((el) => el.offsetHeight), `${width}px`).toBeLessThan(50);
     }
   });
 
