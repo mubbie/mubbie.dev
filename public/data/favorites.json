@@ -113,12 +113,12 @@
       {"title":"Uncharted 4: A Thief’s End","by":"2016","note":"one of the greatest video games ever made","wiki":"Uncharted 4: A Thief's End","url":"https://www.playstation.com/games/uncharted-4-a-thiefs-end/","img":"/img/favorites/games-uncharted-4-a-thiefs-end.webp"},
       {"title":"Red Dead Redemption","by":"2010","wiki":"Red Dead Redemption","url":"https://www.rockstargames.com/reddeadredemption","img":"/img/favorites/games-red-dead-redemption.webp"},
       {"title":"Red Dead Redemption 2","by":"2018","note":"the best game ever made","wiki":"Red Dead Redemption 2","url":"https://www.rockstargames.com/reddeadredemption2/","img":"/img/favorites/games-red-dead-redemption-2.webp"},
-      {"title":"Hi-Fi Rush","by":"2023","wiki":"Hi-Fi Rush","url":"https://bethesda.net/en-US/game/hifirush","img":"/img/favorites/games-hi-fi-rush.webp"},
+      {"title":"Hi-Fi Rush","by":"2023","wiki":"Hi-Fi Rush","url":"https://store.steampowered.com/app/1817230/","img":"/img/favorites/games-hi-fi-rush.webp"},
       {"title":"It Takes Two","by":"2021","url":"https://store.steampowered.com/app/1426210/","img":"/img/favorites/games-it-takes-two.webp"},
       {"title":"A Way Out","by":"2018","url":"https://store.steampowered.com/app/1222700/","img":"/img/favorites/games-a-way-out.webp"},
       {"title":"FIFA 15","by":"2014","wiki":"FIFA 15","url":"https://en.wikipedia.org/wiki/FIFA_15","img":"/img/favorites/games-fifa-15.webp"},
-      {"title":"FIFA 20","by":"2019","wiki":"FIFA 20","url":"https://www.ea.com/games/fifa/fifa-20","img":"/img/favorites/games-fifa-20.webp"},
-      {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://www.ea.com/games/fifa/fifa-23","img":"/img/favorites/games-fifa-23.webp"}
+      {"title":"FIFA 20","by":"2019","wiki":"FIFA 20","url":"https://en.wikipedia.org/wiki/FIFA_20","img":"/img/favorites/games-fifa-20.webp"},
+      {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://en.wikipedia.org/wiki/FIFA_23","img":"/img/favorites/games-fifa-23.webp"}
     ]},
     { "key": "albums", "label": "Albums", "kind": "album", "items": [
       {"title":"The Miseducation of Lauryn Hill","by":"Lauryn Hill","note":"the best album ever made","wiki":"The Miseducation of Lauryn Hill","url":"https://open.spotify.com/album/3KfWAE3Y0JDa7CNo8ovJWu","img":"/img/favorites/albums-the-miseducation-of-lauryn-hill.webp"},
@@ -141,6 +141,7 @@
       {"title":"To Pimp a Butterfly","by":"Kendrick Lamar","wiki":"To Pimp a Butterfly","url":"https://open.spotify.com/album/7ycBtnsMtyVbbwTfJwRjSP","img":"/img/favorites/albums-to-pimp-a-butterfly.webp"},
       {"title":"Work of Art","by":"Asake","wiki":"Work of Art (album)","url":"https://open.spotify.com/album/2O9VJaLSnwjZ2HPpMaVoPU","img":"/img/favorites/albums-work-of-art.webp"},
       {"title":"Mr. Money with the Vibe","by":"Asake","wiki":"Mr. Money with the Vibe","url":"https://open.spotify.com/album/0lzPMIAYhhUSD2BPT0VQWI","img":"/img/favorites/albums-mr-money-with-the-vibe.webp"},
+      {"title":"Carpe Diem","by":"Olamide","wiki":"Carpe Diem (Olamide album)","url":"https://open.spotify.com/album/6fG2eFCgUmytQWL6umtsCh","img":"/img/favorites/albums-carpe-diem.webp"},
       {"title":"Fire of Zamani","by":"Ice Prince","wiki":"Fire of Zamani","url":"https://open.spotify.com/album/2T5FkvRTF5GA9iKVD0nm8H","img":"/img/favorites/albums-fire-of-zamani.webp"},
       {"title":"The Stranger","by":"Billy Joel","wiki":"The Stranger (album)","url":"https://open.spotify.com/album/3IILMjMMnoN2sKzgesX8KV","img":"/img/favorites/albums-the-stranger.webp"},
       {"title":"Wondaland","by":"Teni","url":"https://open.spotify.com/album/2a4aRlgreoL2pMyh0fLczw","img":"/img/favorites/albums-wondaland.webp"},
