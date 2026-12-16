@@ -124,6 +124,10 @@ test('résumé: /resume points at the PDF the site hosts', async () => {
   const pdf = await get('/resume.pdf');
   assert.equal(pdf.status, 200);
   assert.match(pdf.headers.get('content-type'), /application\/pdf/);
+  // It saves under a real name, the same one the browser tab shows
+  const name = pdf.headers.get('content-disposition').match(/^inline; filename="(.+)\.pdf"$/)[1];
+  const title = Buffer.from(await pdf.arrayBuffer()).toString('latin1').match(/\/Title \(([^)]*)\)/)[1];
+  assert.equal(title, name);
 });
 
 test('the bike is sold, so its sale page and photos are gone', async () => {
