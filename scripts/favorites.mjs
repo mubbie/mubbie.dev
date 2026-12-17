@@ -269,7 +269,7 @@ async function letterboxdPoster(url) {
   if (!/^https:\/\/letterboxd\.com\/film\//.test(url ?? '')) return null;
   const html = await get(url, 'text');
   await sleep(800);
-  return html?.match(/"image":"(https:\/\/a\.ltrbxd\.com\/resized\/film-poster\/[^"]+)"/)?.[1] ?? null;
+  return html?.match(/"image":"(https:\/\/a\.ltrbxd\.com\/resized\/(?:film-poster|sm\/upload)\/[^"]+)"/)?.[1] ?? null;
 }
 
 // ---- og:image for articles ----
@@ -348,7 +348,9 @@ async function main() {
     const shape = SHAPE[kind];
     console.log(`${group}/${shelf.key}`);
     for (const it of shelf.items) {
-      const file = `${group === 'list' ? 'next-' : ''}${shelf.key}-${slug(it.title)}.webp`;
+      // Two with the same name (War Machine, 2026 and 2017): the later one adds its year
+      const twin = shelf.items.find((x) => slug(x.title) === slug(it.title)) !== it;
+      const file = `${group === 'list' ? 'next-' : ''}${shelf.key}-${slug(twin ? `${it.title} ${it.by}` : it.title)}.webp`;
       // An "img" that's a web address is a hand-picked cover: download it and use that
       const picked = /^https?:/.test(it.img ?? '') ? it.img : null;
       const needImg = !!picked || FORCE || !it.img || !(await exists(new URL(it.img.replace(/^\//, ''), ROOT)));
