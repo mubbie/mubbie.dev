@@ -120,7 +120,7 @@
   height: 500px;
   border: 2.5px solid var(--ink);
   border-radius: 38px;
-  padding: 18px 19px 14px;
+  padding: 18px 20px 14px;
   background: var(--bg);
   display: flex;
   flex-direction: column;
@@ -168,7 +168,7 @@
   height: 4px;
   border-radius: 2px;
   background: #cfcabb;
-  margin: 0 0 11px;
+  margin: 0 0 12px;
 }
 .sheet i:nth-child(3n) {
   width: 66%;
@@ -183,7 +183,7 @@
   display: grid;
   place-content: center;
   opacity: 0;
-  transition: 0.3s 0.25s;
+  transition: opacity 0.3s 0.25s;
   color: var(--accent);
 }
 .on .sent {
@@ -212,7 +212,7 @@
   border-radius: 20px;
   background: color-mix(in srgb, var(--ink) 28%, var(--bg));
   position: relative;
-  transition: 0.25s;
+  transition: background-color 0.25s;
   flex: none;
 }
 .switch u::after {
@@ -224,13 +224,13 @@
   top: 3px;
   border-radius: 50%;
   background: #fff;
-  transition: 0.25s;
+  transition: transform 0.25s;
 }
 .switch[aria-checked="true"] u {
   background: var(--accent);
 }
 .switch[aria-checked="true"] u::after {
-  left: 27px;
+  transform: translateX(24px);
 }
 .tower {
   position: absolute;
@@ -353,7 +353,7 @@
   transform: rotate(9deg);
   background-image: repeating-linear-gradient(#0000 0 6px, #cfcabb 6px 8px);
   background-clip: content-box;
-  padding: 4px 5px;
+  padding: 4px 4px;
   transition: opacity 0.3s;
 }
 .done .carry {
@@ -503,7 +503,7 @@
   font: 500 34px/1.1 var(--news);
   letter-spacing: -0.03em;
   border-bottom: 2px solid #1a1a1a;
-  padding-bottom: 13px;
+  padding-bottom: 12px;
 }
 .paper dl {
   margin: 0;
@@ -521,7 +521,9 @@
   color: #137a38;
   opacity: 0;
   transform: scale(1.6) rotate(-8deg);
-  transition: 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
 .paper dd.in {
   opacity: 1;
@@ -535,7 +537,7 @@
   color: #b9460b;
   margin: 20px 0 0;
   opacity: 0;
-  transition: 0.2s;
+  transition: opacity 0.2s;
 }
 .paper .query.in {
   opacity: 1;
@@ -549,12 +551,12 @@
   color: #137a38;
   border: 3.5px solid;
   border-radius: 10px;
-  padding: 11px 13px;
+  padding: 12px 12px;
   transform: rotate(-9deg) scale(1.9);
   opacity: 0;
   transition:
-    0.16s cubic-bezier(0.6, 0, 1,
-    0.6);
+    opacity 0.16s cubic-bezier(0.6, 0, 1, 0.6),
+    transform 0.16s cubic-bezier(0.6, 0, 1, 0.6);
 }
 .paper.ok .stamp {
   opacity: 1;
@@ -650,7 +652,25 @@
 
 .ending {
   border-top: 1px solid var(--line);
-  padding: 80px 0 96px;
+  padding: 80px 0 48px;
+}
+/* The same footer as the other pages */
+.lena-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0 32px;
+  font: 14px var(--mono);
+}
+.lena-footer a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .ending p {
   font-size: 20px;
@@ -709,7 +729,7 @@
     top: 16px;
   }
   .paper {
-    padding: 20px 17px;
+    padding: 20px 16px;
     font-size: 15.5px;
     height: 350px;
   }
@@ -779,12 +799,12 @@
     top: 0;
     border-width: 2px;
     border-radius: 28px;
-    padding: 13px 13px 10px;
+    padding: 12px 12px 10px;
     font-size: 13px;
   }
   .handset .bar {
     font-size: 11px;
-    padding: 2px 5px 16px;
+    padding: 2px 4px 16px;
   }
   .handset strong {
     font-size: 25px;
@@ -794,7 +814,7 @@
     font-size: 12.5px;
   }
   .sheet {
-    padding: 13px;
+    padding: 12px;
     inset: 3px 12px 6px;
   }
   .sheet i {
@@ -814,7 +834,7 @@
     height: 20px;
   }
   .switch[aria-checked="true"] u::after {
-    left: 21px;
+    transform: translateX(18px);
   }
   .server {
     right: 13px;
@@ -836,7 +856,7 @@
     font-size: 25px;
   }
   .server .switch {
-    margin-top: 13px;
+    margin-top: 12px;
   }
   .inbox {
     left: auto;
@@ -905,12 +925,12 @@
   .paper {
     width: 86%;
     height: 284px;
-    padding: 19px 20px;
+    padding: 20px 20px;
     font-size: 16.5px;
   }
   .paper strong {
     font-size: 27px;
-    padding-bottom: 9px;
+    padding-bottom: 8px;
   }
   .paper dl div {
     height: 45px;
@@ -972,7 +992,7 @@
   }
   .handset {
     width: 136px;
-    padding-inline: 9px;
+    padding-inline: 8px;
   }
   .server {
     width: 86px;

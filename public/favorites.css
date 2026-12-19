@@ -225,10 +225,7 @@
   color: var(--ink);
   text-wrap: balance;
   border: 1px solid var(--line);
-  background: linear-gradient(160deg, #dcefe2, var(--surface) 70%);
-}
-[data-theme="dark"] .art.none {
-  background: linear-gradient(160deg, #10331f, var(--surface) 70%);
+  background: var(--surface);
 }
 .wide .art.none {
   font-size: 22px;
@@ -562,12 +559,9 @@ a.cover:hover .t {
     aspect-ratio: 1 / var(--ar);
     border: 1px solid var(--line);
     border-radius: 6px;
-    background: linear-gradient(160deg, #dcefe2, var(--surface) 70%);
+    background: var(--surface);
     font: 500 20px/1.1 var(--news);
     color: var(--accent);
-  }
-  [data-theme="dark"] .rest {
-    background: linear-gradient(160deg, #10331f, var(--surface) 70%);
   }
   /* Opened, the row becomes a grid in place */
   .open .row {
