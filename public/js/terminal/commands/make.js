@@ -59,7 +59,7 @@ export function makeCommands({ out }) {
       out.addLink('   Cloudflare, which sells them at cost', 'https://www.cloudflare.com/domains/');
       out.addLine(null, null, '3. give your AI agent this prompt:');
       out.addLine(null, null, `\n${SITE_PROMPT}\n`);
-      out.addLine(null, null, 'made one? tell me where: guestbook sign');
+      out.addLine(null, null, 'made one? send me the link: hi@mubbie.dev');
       if (!out.live) return;
       const report = out.guard((ok) => {
         if (ok) out.addOk('✓ prompt copied to your clipboard');

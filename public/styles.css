@@ -1115,7 +1115,7 @@ section:focus {
   bottom: 108%;
   left: 50%;
   transform: translateX(-50%);
-  font: 500 10px var(--sans);
+  font: 500 12px var(--sans);
   padding: 4px 8px;
   color: var(--bg);
   background: var(--ink);
@@ -3251,6 +3251,24 @@ header nav a:last-child {
   background: var(--surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 10px center/14px;
+}
+/* Phones: the three pickers share one row, so the year gets the most room and tighter padding */
+@media (max-width: 710px) {
+  #poster .posterset {
+    grid-template-columns: 1.3fr 1fr 0.8fr;
+  }
+  #poster .posterset select {
+    padding: 0 26px 0 10px;
+    background-position: right 8px center;
+  }
+}
+@media (max-width: 360px) {
+  #poster .posterset select {
+    font-size: 13px;
+    padding: 0 20px 0 8px;
+    background-position: right 5px center;
+    background-size: 12px;
+  }
 }
 #page #where a {
   font-size: 21px;

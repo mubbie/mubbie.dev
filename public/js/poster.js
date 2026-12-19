@@ -112,11 +112,15 @@ async function renderRows(events, y, id) {
   canvas.height = h;
   g.fillStyle = bg;
   g.fillRect(0, 0, canvas.width, h);
+  // Text that runs long gets a smaller font, never squeezed letters
   const say = (t, x, top, font, color = ink, max = 980, side = 'left') => {
     g.fillStyle = color;
     g.font = font;
+    const wide = g.measureText(t).width;
+    if (wide > max) g.font = font.replace(/(\d+(?:\.\d+)?)px/, (_, px) => `${Math.floor(px * max / wide)}px`);
     g.textAlign = side;
     g.fillText(t, x, top, max);
+    return Math.min(wide, max);
   };
   const rule = (at, color = line) => {
     g.fillStyle = color;
@@ -164,13 +168,14 @@ async function renderRows(events, y, id) {
     rule(ty);
     const base = ty + row / 2 + 10;
     say(dateLabel(x), 60, base, mono, x.goal ? accent : muted, 166);
-    say(x.name, 239, base, `600 ${tall ? 35 : 32}px "DM Sans"`, col, 560);
+    const named = say(x.name, 239, base, `600 ${tall ? 35 : 32}px "DM Sans"`, col, 560);
     const status = x.completed === false
       ? 'Missed'
       : x.goal
         ? [x.distance || (marathon ? '26.2 mi' : ''), x.pr ? 'PR' : x.completed ? '✓' : 'goal'].filter(Boolean).join(' · ')
         : x.completed ? `✓${x.pr ? ' PR' : ''}` : (x.distance || '');
-    say(status, 1020, base, mono, x.pr || x.goal ? accent : x.completed === false ? orange : muted, 204, 'right');
+    // The distance can use whatever room the name leaves
+    say(status, 1020, base, mono, x.pr || x.goal ? accent : x.completed === false ? orange : muted, Math.max(204, 1020 - 239 - named - 32), 'right');
   });
   rule(bottom, accent);
   say('Mubbie Idoko', 60, bottom + 58, '600 31px "DM Sans"', ink, 290);
@@ -296,7 +301,7 @@ export function sharePoster() {
   const years = Object.keys(SEASONS).map(Number).sort((a, b) => b - a)
     .filter((y) => !q(`#y${y}`)?.hidden);
   dialog.innerHTML = `<div class="posterhead"><strong>Share my year</strong><button type="button" aria-label="Close" data-close>×</button></div>
-  <div class="posterset"><select id="yr" aria-label="Poster year">${years.map((y) => `<option value="${y}">${y} ${SEASONS[y].plan ? 'race plans' : 'running year'}</option>`).join('')}</select>
+  <div class="posterset"><select id="yr" aria-label="Poster year">${years.map((y) => `<option value="${y}">${y} · ${SEASONS[y].plan ? 'Cycling' : 'Running'}</option>`).join('')}</select>
   <select id="format" aria-label="Image shape"><option value="1350">Feed · 4:5</option><option value="1920">Story · 9:16</option></select>
   <select id="tone" aria-label="Image color"><option value="light">Light</option><option value="dark">Dark</option></select></div>
   <canvas aria-label="Poster preview" hidden></canvas>
