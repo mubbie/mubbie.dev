@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff">
   <title>Places to go · Mubbie Idoko</title>
-  <meta name="description" content="The places friends told me to go next, from a Seattle road trip to Kilimanjaro, with a stamp for each one.">
+  <meta name="description" content="37 places friends told me to visit, each with a stamp that gets postmarked when I go.">
   <meta property="og:title" content="Places Mubbie wants to go">
-  <meta property="og:description" content="The places friends told me to go next, from a Seattle road trip to Kilimanjaro, with a stamp for each one.">
+  <meta property="og:description" content="37 places friends told me to visit, each with a stamp that gets postmarked when I go.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mubbie.dev/places">
   <meta property="og:image" content="https://mubbie.dev/og-image.png?v=3">
@@ -47,31 +47,30 @@
 </header>
 </div>
 <main id="main" class="wrap" aria-busy="true">
-    <div class="places-bar" role="region" aria-label="Filter and tools">
+    <div class="places-bar">
       <nav class="filters" id="filters" aria-label="Groups"></nav>
-      <div class="bar-tools">
-        <button type="button" class="tool-btn" id="spin-btn">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.2-5.2 2.2 2.2-5.2Z"/></svg>
-          <span>Spin compass</span>
-        </button>
-      </div>
     </div>
 
     <section class="mast" aria-labelledby="page-title">
       <div class="mast-copy">
         <p class="eyebrow">From Seattle</p>
         <h1 id="page-title">Places <em>to go</em></h1>
-        <p class="lede">Asked friends where I should go next. Here is the list so far.</p>
+        <p class="lede">Asked friends where I should go next. Here’s the list so far.</p>
         <div class="stats" id="stats" aria-live="polite"></div>
       </div>
 
       <div class="compass-stage">
         <div class="compass-shell" id="compass-shell"></div>
-        <div class="telemetry" id="telemetry" aria-live="polite">
-          <span class="tele-route" id="tele-route"></span>
-          <span class="tele-detail" id="tele-detail"></span>
+        <div class="compass-foot">
+          <button type="button" class="telemetry" id="telemetry" aria-live="polite">
+            <span class="tele-route" id="tele-route"></span>
+            <span class="tele-detail" id="tele-detail"></span>
+          </button>
+          <button type="button" class="tool-btn" id="spin-btn">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.2-5.2 2.2 2.2-5.2Z"/></svg>
+            <span>Pick one for me</span>
+          </button>
         </div>
-        <div class="spin-result" id="spin-result" aria-live="polite"></div>
       </div>
     </section>
 
@@ -82,10 +81,10 @@
     <section class="band invite-band" aria-labelledby="invite-heading">
       <div class="invite-inner">
         <div>
-          <h2 id="invite-heading">Where else should I <em>go</em>?</h2>
-          <p class="invite-copy">Most of this list came from friends. If I missed your favorite spot, send it to <a class="email-link" href="mailto:hi@mubbie.dev">hi@mubbie.dev</a>.</p>
+          <h2 id="invite-heading">Where else should I go?</h2>
+          <p class="invite-copy">Send it to <a class="email-link" href="mailto:hi@mubbie.dev">hi@mubbie.dev</a> and I’ll add it.</p>
           <div class="invite-actions">
-            <button type="button" class="copy-email" id="copy-email">Copy hi@mubbie.dev</button>
+            <button type="button" class="copy-email" id="copy-email">Copy email</button>
             <span class="copy-quip" id="copy-quip" aria-live="polite"></span>
           </div>
         </div>
@@ -104,7 +103,6 @@
 
     <footer class="places-footer">
       <div class="foot-links">
-        <a href="/">Back to mubbie.dev</a>
         <a href="/#bucketlist">The bucket list</a>
       </div>
       <a href="#main" class="top-link">Back to top ↑</a>

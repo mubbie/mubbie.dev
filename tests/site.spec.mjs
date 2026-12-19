@@ -2269,16 +2269,64 @@ test.describe('places', () => {
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
-  test('the tabs show one group at a time', async ({ page }) => {
+  test('the tabs show one group at a time and jump to it', async ({ page }) => {
     await open(page);
     await page.locator('#filters [data-filter="africa"]').click();
     await expect(page.locator('#filters [data-filter="africa"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('section[data-group]:visible')).toHaveCount(1);
+    await expect(page.locator('#sec-africa h2')).toBeInViewport();
     await expect(page.locator('[data-place="kenya"]')).toBeVisible();
     await expect(page.locator('[data-place="bahamas"]')).toBeHidden();
     await page.locator('#filters [data-filter="all"]').click();
     await expect(page.locator('[data-place="bahamas"]')).toBeAttached();
     await expect(page.locator('section[data-group][hidden]')).toHaveCount(0);
+  });
+
+  test('the car drives the coast once on its own, then goes where you tap', async ({ page }) => {
+    await open(page);
+    const stops = page.locator('.road-stop');
+    const drive = page.locator('#drive-btn');
+    await expect(drive).toHaveText('Drive it');
+    await expect(stops.first()).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.pch-band').scrollIntoViewIfNeeded();
+    await expect(drive).toHaveText('Pause');
+    await expect(stops.last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(drive).toHaveText('Drive it again');
+    await expect(page.locator('.road-stop.is-passed')).toHaveCount(await stops.count());
+    // The car sits on the last dot
+    const [car, dot] = await Promise.all([page.locator('.road-car').boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
+    expect(Math.hypot(car.x + car.width / 2 - dot.x - dot.width / 2, car.y + car.height / 2 - dot.y - dot.height / 2)).toBeLessThan(6);
+    await stops.nth(3).click();
+    await expect(stops.nth(3)).toHaveAttribute('aria-pressed', 'true');
+    await expect(drive).toHaveText('Keep driving');
+    await expect(page.locator('.road-stop.is-passed')).toHaveCount(4);
+  });
+
+  test('pausing mid-drive leaves the car on the road, and it carries on from there', async ({ page }) => {
+    await open(page);
+    const drive = page.locator('#drive-btn');
+    await page.locator('.pch-band').scrollIntoViewIfNeeded();
+    await expect(drive).toHaveText('Pause');
+    await page.waitForTimeout(1500);
+    await drive.click();
+    await expect(drive).toHaveText('Keep driving');
+    const parked = await page.locator('.road-car').boundingBox();
+    await page.waitForTimeout(700);
+    expect(await page.locator('.road-car').boundingBox()).toEqual(parked);
+    await drive.click();
+    await expect(page.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(drive).toHaveText('Drive it again');
+  });
+
+  test('pick one for me points the compass somewhere new, and the chip jumps there', async ({ page }) => {
+    await open(page);
+    const chip = page.locator('#telemetry');
+    await expect(chip).toContainText('Vancouver');
+    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await expect(chip).not.toContainText('Vancouver');
+    const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
+    await chip.click();
+    await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
   });
 
   test('the Bahamas record plays my favorite song, and the ticket closes', async ({ page }) => {
