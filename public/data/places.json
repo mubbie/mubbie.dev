@@ -1,16 +1,16 @@
 {
   "home": {"city": "Seattle", "code": "SEA", "lat": 47.6062, "lng": -122.3321},
   "groups": [
-    {"id": "road-trip", "label": "Road trip", "kicker": "ROAD TRIP · ABOUT 1,200 MI", "title": "Seattle to LA", "italic": "LA", "layout": "pch"},
-    {"id": "close-by", "label": "Close by", "title": "Close by", "italic": "by", "layout": "close"},
-    {"id": "around-the-us", "label": "Around the US", "title": "Around the US", "italic": "US", "layout": "ledger"},
-    {"id": "warm-water", "label": "Warm water", "title": "Warm water", "italic": "water", "layout": "ledger"},
-    {"id": "europe", "label": "Europe", "title": "Across Europe", "italic": "Europe", "layout": "ledger"},
-    {"id": "long-haul", "label": "Long haul", "title": "Long haul", "italic": "haul", "layout": "ledger"},
-    {"id": "africa", "label": "Africa", "title": "Across Africa", "italic": "Africa", "layout": "ledger"}
+    {"id": "road-trip", "label": "Road trip", "title": "Seattle to LA", "layout": "pch"},
+    {"id": "close-by", "label": "Close by", "title": "Close by", "layout": "close"},
+    {"id": "around-the-us", "label": "Around the US", "title": "Around the US", "layout": "ledger"},
+    {"id": "warm-water", "label": "Warm water", "title": "Warm water", "layout": "ledger"},
+    {"id": "europe", "label": "Europe", "title": "Across Europe", "layout": "ledger"},
+    {"id": "long-haul", "label": "Long haul", "title": "Long haul", "layout": "ledger"},
+    {"id": "africa", "label": "Africa", "title": "Across Africa", "layout": "ledger"}
   ],
   "places": [
-    {"id": "pch", "name": "Seattle to LA, down the Pacific Coast Highway", "shortName": "Seattle to LA", "subtitle": "Down the Pacific Coast Highway.", "group": "road-trip", "code": null, "compassLabel": "PCH", "distanceLabel": "about 1,200 mi", "lat": 34.0522, "lng": -118.2437, "note": "", "stops": ["Seattle", "Oregon coast", "San Francisco", "Santa Cruz", "Monterey", "Big Sur", "San Luis Obispo", "Santa Barbara", "Los Angeles"], "visits": []},
+    {"id": "pch", "name": "Seattle to LA, down the Pacific Coast Highway", "shortName": "Seattle to LA", "subtitle": "Down the Pacific Coast Highway, about 1,200 mi", "group": "road-trip", "code": null, "compassLabel": "PCH", "distanceLabel": "about 1,200 mi", "lat": 34.0522, "lng": -118.2437, "note": "", "stops": ["Seattle", "Oregon coast", "San Francisco", "Santa Cruz", "Monterey", "Big Sur", "San Luis Obispo", "Santa Barbara", "Los Angeles"], "visits": []},
     {"id": "vancouver", "name": "Vancouver", "group": "close-by", "code": "YVR", "lat": 49.2827, "lng": -123.1207, "note": "maybe by bike", "bikeTrack": true, "visits": []},
     {"id": "bellingham", "name": "Bellingham", "group": "close-by", "code": "BLI", "lat": 48.7519, "lng": -122.4787, "note": "", "visits": []},
     {"id": "theme-towns", "name": "Washington's theme towns", "group": "close-by", "code": null, "note": "all four", "visits": [], "towns": [{"id": "leavenworth", "name": "Leavenworth", "theme": "Bavarian village", "lat": 47.5962, "lng": -120.6615, "visits": []}, {"id": "winthrop", "name": "Winthrop", "theme": "Old West town", "lat": 48.4779, "lng": -120.1862, "visits": []}, {"id": "poulsbo", "name": "Poulsbo", "theme": "\"Little Norway\"", "lat": 47.7359, "lng": -122.6465, "visits": []}, {"id": "lynden", "name": "Lynden", "theme": "Dutch town", "lat": 48.9465, "lng": -122.4521, "visits": []}]},

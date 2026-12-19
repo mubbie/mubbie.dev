@@ -10,57 +10,19 @@ import './bahamas.js';
 
 const Stamps = window.Stamps;
 
-// Canonical dataset (mirrors places.json). Adding a place = adding one object to `places`.
-// Only `id`, `name`, and `group` are required; everything else is optional.
-
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const q = (sel, root = document) => root.querySelector(sel);
 const qa = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const TOWN_EMBLEMS = {
-  leavenworth: `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M6 44l10-20 8 11 10-16 16 25" stroke="var(--muted)" opacity="0.5"/>
-    <path d="M13 44V28l15-11 15 11v16H13Z" fill="var(--bg)"/>
-    <path d="M10 30l18-13 18 13" stroke="var(--hot)" stroke-width="2"/>
-    <path d="M19 31h18M28 24v20M22 44v-7h12v7" opacity="0.8"/>
-    <path d="M19 31l9 6 9-6" opacity="0.45"/>
-  </svg>`,
-  winthrop: `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M10 44V21h6v-5h24v5h6v23H10Z"/>
-    <path d="M10 28h36" stroke="var(--hot)"/>
-    <path d="M22 44v-9h12v9M28 35v9"/>
-    <path d="m28 19 1.2 2.7 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3Z" stroke="var(--hot)" fill="var(--hot)" opacity="0.85"/>
-  </svg>`,
-  poulsbo: `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M8 34c6 7 34 7 40 0H8Z"/>
-    <path d="M8 34c-2-4-1-8 2-10m38 10c2-4 1-8-2-10"/>
-    <path d="M28 34V12"/>
-    <path d="M16 16c8-3 16-3 24 0-3 6-3 10 0 14-8-2-16-2-24 0 3-4 3-8 0-14Z" stroke="var(--blue)"/>
-    <path d="M7 45c5-3 9 3 14 0s9 3 14 0 9 3 14 0" stroke="var(--blue)" opacity="0.75"/>
-  </svg>`,
-  lynden: `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M19 46l5-24h8l5 24H19Z"/>
-    <path d="M25 46v-7a3 3 0 0 1 6 0v7"/>
-    <circle cx="28" cy="20" r="2.2" fill="var(--accent)" stroke="var(--accent)"/>
-    <g class="windmill-blades" stroke="var(--accent)" stroke-width="1.7">
-      <path d="M28 20L14 6l4-2 10 16"/>
-      <path d="M28 20l14-14 2 4-16 10"/>
-      <path d="M28 20l14 14-4 2-10-16"/>
-      <path d="M28 20L14 34l-2-4 16-10"/>
-    </g>
-  </svg>`,
-  default: `<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 44V24l16-12 16 12v20H12Z"/>
-    <path d="M23 44v-10h10v10" stroke="var(--accent)"/>
-  </svg>`
-};
-
-const CAR_SVG = `<svg viewBox="0 0 40 22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M4 15h32v-4l-5-1-5-6H13l-4 6-5 1Z" fill="var(--bg)"/>
-  <path d="M14 6h10l3 4H11Z" opacity="0.45"/>
-  <circle cx="11" cy="16.5" r="3" fill="var(--bg)"/>
-  <circle cx="29" cy="16.5" r="3" fill="var(--bg)"/>
+const CAR_SVG = `<svg viewBox="0 0 32 18">
+  <rect x="7" y="0.5" width="5" height="17" rx="1.6" fill="var(--ink)"/>
+  <rect x="21" y="0.5" width="5" height="17" rx="1.6" fill="var(--ink)"/>
+  <rect x="1" y="2" width="30" height="14" rx="5" fill="currentColor"/>
+  <path d="M19.5 4.2h3.2c1.6 0 2.4 2.2 2.4 4.8s-.8 4.8-2.4 4.8h-3.2c.6-1.6.9-3.2.9-4.8s-.3-3.2-.9-4.8Z" fill="var(--bg)" opacity=".9"/>
+  <path d="M6.5 4.6h2.2c-.4 1.5-.6 2.9-.6 4.4s.2 2.9.6 4.4H6.5c-.6-1.4-.9-2.9-.9-4.4s.3-3 .9-4.4Z" fill="var(--bg)" opacity=".7"/>
+  <rect x="29.2" y="3.6" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
+  <rect x="29.2" y="11.8" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
 </svg>`;
 
 const BIKE_SVG = `<svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -70,18 +32,6 @@ const BIKE_SVG = `<svg viewBox="0 0 32 22" fill="none" stroke="currentColor" str
   <circle cx="16.5" cy="4" r="2" fill="currentColor" stroke="none"/>
 </svg>`;
 
-const PCH_Y_BASE = [34, 48, 30, 44, 52, 35, 48, 37, 30];
-
-const GROUP_INK = {
-  'road-trip': 'hot',
-  'close-by': 'accent',
-  'around-the-us': 'blue',
-  'warm-water': 'blue',
-  europe: 'blue',
-  'long-haul': 'accent',
-  africa: 'hot'
-};
-
 const state = {
   data: null,
   groups: [],
@@ -89,9 +39,7 @@ const state = {
   compassNodes: [],
   filter: 'all',
   activeCompassId: null,
-  activePchStop: 0,
-  pchStops: [],
-  driveTimer: null
+  road: null
 };
 
 // ── Math helpers (computed from Seattle lat/lng) ──
@@ -126,21 +74,6 @@ function bearingCardinal(deg) {
   return dirs[Math.round(((deg % 360) / 22.5)) % 16];
 }
 
-function hashId(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function inkForPlace(place) {
-  if (GROUP_INK[place.group]) return GROUP_INK[place.group];
-  const inks = ['accent', 'blue', 'hot'];
-  return inks[hashId(place.id) % inks.length];
-}
-
 function polarToXY(angleDeg, radius) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
   return [190 + Math.cos(rad) * radius, 190 + Math.sin(rad) * radius];
@@ -162,21 +95,11 @@ function formatGroupLabel(slug) {
     .join(' ');
 }
 
-function formatHeadingHTML(title, italicWord) {
-  if (!italicWord) return esc(title);
-  const idx = title.toLowerCase().lastIndexOf(italicWord.toLowerCase());
-  if (idx === -1) return esc(title);
-  const before = title.slice(0, idx);
-  const match = title.slice(idx, idx + italicWord.length);
-  const after = title.slice(idx + italicWord.length);
-  return `${esc(before)}<em>${esc(match)}</em>${esc(after)}`;
-}
-
 function distanceText(place) {
   if (place.distanceLabel) return place.distanceLabel;
   if (!hasCoords(place)) return '';
   const mi = haversineMiles(state.data.home.lat, state.data.home.lng, place.lat, place.lng);
-  return `${mi.toLocaleString()} mi from Seattle`;
+  return `${mi.toLocaleString()} mi`;
 }
 
 function isPlaceDone(place) {
@@ -207,9 +130,7 @@ function normalizeData() {
       groupMap.set(place.group, {
         id: place.group,
         label,
-        kicker: label.toUpperCase(),
         title: label,
-        italic: label.split(' ').pop(),
         layout: 'ledger',
         places: []
       });
@@ -236,7 +157,7 @@ function normalizeData() {
 function renderFilters() {
   const total = (state.data.places || []).length;
   const buttons = [
-    `<button type="button" data-filter="all" aria-pressed="true">All ${total}</button>`,
+    `<button type="button" data-filter="all" aria-pressed="true">All</button>`,
     ...state.groups.map(
       (g) => `<button type="button" data-filter="${esc(g.id)}" aria-pressed="false">${esc(g.label)}</button>`
     )
@@ -245,11 +166,13 @@ function renderFilters() {
 
   q('#filters').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-filter]');
-    if (btn) setFilter(btn.dataset.filter);
+    if (!btn) return;
+    setFilter(btn.dataset.filter, { scroll: true });
+    btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 }
 
-function setFilter(groupId) {
+function setFilter(groupId, { scroll = false } = {}) {
   state.filter = groupId;
   for (const btn of qa('#filters button')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.filter === groupId));
@@ -257,6 +180,8 @@ function setFilter(groupId) {
   for (const band of qa('section[data-group]')) {
     band.hidden = groupId !== 'all' && band.dataset.group !== groupId;
   }
+  // Show what changed: on a phone the groups sit below the compass
+  if (scroll && groupId !== 'all') q(`#sec-${CSS.escape(groupId)}`).scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
 }
 
 // ── Compute Compass Dots algorithmically from lat/lng ──
@@ -275,7 +200,7 @@ function buildCompassNodes() {
     const t = Math.max(0, Math.min(1, (Math.log10(Math.max(miles, 40) + 20) - minLog) / (maxLog - minLog)));
     const trueR = 46 + t * 108;
     const label = place.code || place.compassLabel || (place.shortName || place.name).slice(0, 5).toUpperCase();
-    const distStr = place.distanceLabel || `${miles.toLocaleString()} mi from Seattle`;
+    const distStr = place.distanceLabel || `${miles.toLocaleString()} mi`;
 
     nodes.push({
       id: place.id,
@@ -286,9 +211,9 @@ function buildCompassNodes() {
       angle: trueBearing,
       trueR,
       r: trueR,
-      ink: inkForPlace(place),
+      code: place.code || '',
       detail: `${place.shortName || place.name} · ${distStr}`,
-      ariaDetail: `${place.shortName || place.name}, ${distStr}, ${Math.round(trueBearing)} degrees ${bearingCardinal(trueBearing)}`
+      ariaDetail: `${place.shortName || place.name}, ${miles.toLocaleString()} miles ${bearingCardinal(trueBearing)} of Seattle`
     });
   }
 
@@ -402,36 +327,18 @@ function renderCompass() {
     const bend = i % 2 === 0 ? 0.16 : -0.16;
     const d = curvedArc(190, 190, node.x, node.y, bend);
     const delay = (0.04 + i * 0.032).toFixed(3);
-    return `<path class="compass-arc arc-${node.ink}" data-arc-id="${esc(node.id)}" id="arc-${esc(node.id)}" d="${d}" style="--arc-len:260;--arc-delay:${delay}s"/>`;
+    return `<path class="compass-arc" data-arc-id="${esc(node.id)}" id="arc-${esc(node.id)}" d="${d}" style="--arc-len:260;--arc-delay:${delay}s"/>`;
   }).join('');
 
   const nodesHtml = state.compassNodes.map((node) => `
-    <g class="compass-node ink-${node.ink}${node.labelQuiet ? ' label-quiet' : ''}" data-node-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(node.ariaDetail)}">
+    <g class="compass-node${node.labelQuiet ? ' label-quiet' : ''}" data-node-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(node.ariaDetail)}">
       <circle class="node-hit" cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="11"/>
       <circle class="node-dot" cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="3.4"/>
       <text class="node-label" x="${node.lx.toFixed(1)}" y="${node.ly.toFixed(1)}" text-anchor="${node.anchor}">${esc(node.label)}</text>
     </g>
   `).join('');
 
-  const planeArc1 = state.compassNodes.find((n) => n.id === 'london') || state.compassNodes[0];
-  const planeArc2 = state.compassNodes.find((n) => n.id === 'kenya') || state.compassNodes.find((n) => n.id === 'hawaii') || state.compassNodes[1];
-
-  const planeMotion = reducedMotion.matches || !planeArc1
-    ? ''
-    : `<g class="cruising-plane" fill="var(--accent)" opacity="0" aria-hidden="true">
-        <path d="M5 0 L-3 -3.2 L-1.4 0 L-3 3.2 Z"/>
-        <animateMotion dur="6.8s" repeatCount="indefinite" rotate="auto" begin="0.8s">
-          <mpath href="#arc-${esc(planeArc1.id)}"/>
-        </animateMotion>
-        <animate attributeName="opacity" values="0;0.95;0.95;0" keyTimes="0;0.08;0.88;1" dur="6.8s" begin="0.8s" repeatCount="indefinite"/>
-      </g>
-      ${planeArc2 ? `<g class="cruising-plane" fill="var(--hot)" opacity="0" aria-hidden="true">
-        <path d="M4.5 0 L-2.8 -2.8 L-1.2 0 L-2.8 2.8 Z"/>
-        <animateMotion dur="8.4s" repeatCount="indefinite" rotate="auto" begin="2.4s">
-          <mpath href="#arc-${esc(planeArc2.id)}"/>
-        </animateMotion>
-        <animate attributeName="opacity" values="0;0.85;0.85;0" keyTimes="0;0.08;0.88;1" dur="8.4s" begin="2.4s" repeatCount="indefinite"/>
-      </g>` : ''}`;
+  const planeMotion = `<g id="compass-plane" class="compass-plane" style="opacity:0" aria-hidden="true"><path d="M6 0 L-4 -4.2 L-1.8 0 L-4 4.2 Z"/></g>`;
 
   const [r1x, r1y] = polarToXY(286, 58);
   const [r2x, r2y] = polarToXY(286, 108);
@@ -462,8 +369,7 @@ function renderCompass() {
 
     <g class="compass-nodes">${nodesHtml}</g>
 
-    <g class="compass-sea-btn" id="sea-hub" tabindex="0" role="button" aria-label="Seattle home base. Click to spin compass">
-      <circle class="sea-pulse" cx="190" cy="190" r="10"/>
+    <g class="compass-sea-btn" id="sea-hub" tabindex="0" role="button" aria-label="Seattle. Pick a place for me">
       <circle cx="190" cy="190" r="12" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
       <path d="M184 186l-1-5 4.5 2.5q2.5-.8 5 0L197 181l-1 5q2.5 6.5-6 6.5t-6-6.5Z" fill="var(--ink)"/>
       <circle cx="187.8" cy="186.6" r="0.9" fill="var(--bg)"/>
@@ -479,7 +385,7 @@ function renderCompass() {
     el.addEventListener('mouseenter', () => focusCompass(id));
     el.addEventListener('focus', () => focusCompass(id));
     el.addEventListener('click', () => {
-      focusCompass(id);
+      focusCompass(id, { fly: true });
       scrollToPlace(id);
     });
     el.addEventListener('keydown', (e) => {
@@ -506,9 +412,10 @@ function renderCompass() {
   }
 }
 
-function focusCompass(id) {
+function focusCompass(id, { fly = false } = {}) {
   const node = state.compassNodes.find((n) => n.id === id);
   if (!node) return;
+  if (fly && node.id !== state.activeCompassId) flyTo(node);
   state.activeCompassId = node.id;
   const needle = q('#compass-needle');
   if (needle) needle.style.transform = `rotate(${node.angle.toFixed(1)}deg)`;
@@ -520,8 +427,32 @@ function focusCompass(id) {
     el.classList.toggle('is-active', el.dataset.nodeId === node.id);
   }
 
-  q('#tele-route').textContent = `${state.data.home.code} → ${node.label}`;
-  q('#tele-detail').textContent = node.detail;
+  q('#tele-route').textContent = node.code;
+  q('#tele-route').hidden = !node.code;
+  q('#tele-detail').textContent = `${node.detail} ↓`;
+}
+
+// A plane flies out along the arc once, so a pick feels like a departure
+function flyTo(node) {
+  if (reducedMotion.matches) return;
+  const plane = q('#compass-plane');
+  const arc = q(`#arc-${CSS.escape(node.id)}`);
+  if (!plane || !arc) return;
+  const len = arc.getTotalLength();
+  const start = performance.now();
+  const run = (state.flight = (state.flight || 0) + 1);
+  const tick = (now) => {
+    if (state.flight !== run) return;
+    const t = Math.min(1, (now - start) / 1100);
+    const e = 1 - (1 - t) ** 3;
+    const p = arc.getPointAtLength(len * e);
+    const ahead = arc.getPointAtLength(Math.min(len, len * e + 1));
+    const angle = Math.atan2(ahead.y - p.y, ahead.x - p.x) * 180 / Math.PI;
+    plane.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+    plane.style.opacity = t < 0.85 ? '1' : String((1 - t) / 0.15);
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 function scrollToPlace(id) {
@@ -537,73 +468,21 @@ function spinCompass() {
   const btn = q('#spin-btn');
   btn.classList.add('spinning');
   setTimeout(() => btn.classList.remove('spinning'), 420);
-
-  const allPlaces = state.data.places || [];
-  const pool = allPlaces.filter((p) => p.id !== state.activeCompassId);
-  const pick = pool[Math.floor(Math.random() * pool.length)] || allPlaces[0];
-  if (!pick) return;
-
-  if (state.compassNodes.some((n) => n.id === pick.id)) {
-    focusCompass(pick.id);
-  } else {
-    state.activeCompassId = pick.id;
-    q('#tele-route').textContent = `${state.data.home.code} → ${pick.shortName || pick.name}`;
-    q('#tele-detail').textContent = pick.note || formatGroupLabel(pick.group);
-  }
-
-  const resEl = q('#spin-result');
-  resEl.innerHTML = `<button type="button" class="spin-jump" data-jump-id="${esc(pick.id)}">${esc(pick.shortName || pick.name)} ↓</button>`;
-  q('.spin-jump', resEl).addEventListener('click', () => scrollToPlace(pick.id));
-}
-
-// ── Fallback placeholder stamp (used ONLY when Stamps is absent) ──
-function placeholderStampHTML(place) {
-  const tintMap = { accent: 'var(--accent)', blue: 'var(--blue)', hot: 'var(--hot)' };
-  const ink = inkForPlace(place);
-  const tint = tintMap[ink] || 'var(--accent)';
-  const tilt = ((hashId(place.id) % 7) - 3) * 0.9;
-  const code = place.code || (place.shortName || place.name).slice(0, 3).toUpperCase();
-  const label = place.shortName || place.name;
-  const round1 = place.again ? `<span class="ph-round1" aria-hidden="true">round 1</span>` : '';
-
-  return `
-    <div class="ph-stack" style="--ph-tint:${tint};--ph-tilt:${tilt.toFixed(1)}deg">
-      ${round1}
-      <div class="ph-stamp">
-        <div class="ph-stamp-inner">
-          <span class="ph-code">${esc(code)}</span>
-          <span class="ph-name">${esc(label)}</span>
-        </div>
-        <div class="ph-postmark" aria-hidden="true">
-          <svg viewBox="0 0 140 100" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="44" cy="50" r="24" stroke-dasharray="3 2"/>
-            <circle cx="44" cy="50" r="18" opacity="0.7"/>
-            <text x="44" y="53" text-anchor="middle" fill="currentColor" stroke="none" font-family="IBM Plex Mono, monospace" font-size="9" font-weight="600">DONE</text>
-            <path d="M72 34c10-6 20 6 30 0s20 6 30 0"/>
-            <path d="M72 48c10-6 20 6 30 0s20 6 30 0"/>
-            <path d="M72 62c10-6 20 6 30 0s20 6 30 0"/>
-          </svg>
-        </div>
-      </div>
-    </div>
-  `;
+  const pool = state.compassNodes.filter((n) => n.id !== state.activeCompassId);
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick) focusCompass(pick.id, { fly: true });
 }
 
 function populateStampSlots() {
-  const hasKit = Stamps && typeof Stamps.html === 'function';
   for (const slot of qa('.stamp-slot[data-stamp]')) {
     const id = slot.dataset.stamp;
     const place = state.placeById.get(id);
     if (!place) continue;
-    if (hasKit) {
-      slot.innerHTML = Stamps.html(id, place);
-    } else {
-      slot.innerHTML = placeholderStampHTML(place);
-    }
+    slot.innerHTML = Stamps.html(id, place);
   }
 }
 
-// ── Render Sections (100% driven by PLACES_DATA) ──
+// ── Sections, all rendered from places.json ──
 function renderLedgerRowHTML(place) {
   const dist = distanceText(place);
   const hasLeft = Boolean(place.code || dist);
@@ -647,9 +526,8 @@ function renderPchSectionHTML(group) {
     <section class="band pch-band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" data-place="${esc(pchPlace.id)}" aria-labelledby="head-${esc(group.id)}">
       <div class="band-head">
         <div class="band-title-wrap">
-          <p class="band-kicker">${esc(group.kicker || 'ROAD TRIP')}</p>
           <div class="title-quip">
-            <h2 id="head-${esc(group.id)}"><span class="place-strike">${formatHeadingHTML(headingTitle, group.italic)}</span></h2>
+            <h2 id="head-${esc(group.id)}"><span class="place-strike">${esc(headingTitle)}</span></h2>
             ${pchPlace.note ? `<span class="row-quip">${esc(pchPlace.note)}</span>` : ''}
             <span class="done-note" data-done-for="${esc(pchPlace.id)}" hidden></span>
           </div>
@@ -663,9 +541,7 @@ function renderPchSectionHTML(group) {
           <div class="stamp-slot" data-stamp="${esc(pchPlace.id)}"></div>
         </div>
       </div>
-      <div class="coast-desktop" id="coast-desktop"></div>
-      <div class="stop-readout" id="stop-readout" aria-live="polite"></div>
-      <div class="coast-mobile" id="coast-mobile"></div>
+      <div class="road" id="road"></div>
       ${extraHtml}
     </section>
   `;
@@ -679,14 +555,13 @@ function renderCloseSectionHTML(group) {
     const dist = distanceText(p);
     const codeLine = [p.code ? esc(p.code) : '', dist ? `<span>${esc(dist)}</span>` : ''].filter(Boolean).join(' · ');
     const bikeTrack = p.bikeTrack ? `
-      <button type="button" class="bike-track" id="bike-track" aria-label="Animate cycling from Seattle to ${esc(p.name)}">
+      <button type="button" class="bike-track" id="bike-track" aria-label="Ride from Seattle to ${esc(p.name)}">
         <span class="end-tag">${esc(state.data.home.code)}</span>
         <span class="bike-rail">
           <span class="bike-rail-line"></span>
           <span class="bike-rider" aria-hidden="true">${BIKE_SVG}</span>
         </span>
         <span class="end-tag">${esc(p.code || p.name)}</span>
-        <span class="bike-caption">by bike</span>
       </button>` : '';
 
     return `
@@ -699,7 +574,6 @@ function renderCloseSectionHTML(group) {
               ${p.note ? `<span class="row-quip">${esc(p.note)}</span>` : ''}
               <span class="done-note" data-done-for="${esc(p.id)}" hidden></span>
             </div>
-            ${p.bucketTieIn ? `<p class="pnw-tiein">${esc(p.bucketTieIn)}</p>` : ''}
           </div>
           <div class="stamp-slot" data-stamp="${esc(p.id)}"></div>
         </div>
@@ -711,10 +585,8 @@ function renderCloseSectionHTML(group) {
   const townsBlocksHtml = townGroups.map((tg) => {
     const signsHtml = tg.towns.map((t, i) => {
       const dist = distanceText(t);
-      const emblem = TOWN_EMBLEMS[t.id] || TOWN_EMBLEMS.default;
       return `
         <article class="sign" data-place="${esc(t.id)}" style="--d:${i * 110}ms">
-          <div class="sign-emblem" aria-hidden="true">${emblem}</div>
           <h4><span class="place-strike">${esc(t.name)}</span></h4>
           ${t.theme ? `<p class="sign-theme">${esc(t.theme)}</p>` : ''}
           ${dist ? `<span class="sign-dist">${esc(dist)}</span>` : ''}
@@ -734,7 +606,6 @@ function renderCloseSectionHTML(group) {
           </div>
           <div class="stamp-slot" data-stamp="${esc(tg.id)}"></div>
         </div>
-        <div class="signs-rail" aria-hidden="true"></div>
         <div class="towns-grid">${signsHtml}</div>
       </div>
     `;
@@ -744,8 +615,7 @@ function renderCloseSectionHTML(group) {
     <section class="band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" aria-labelledby="head-${esc(group.id)}">
       <div class="band-head">
         <div class="band-title-wrap">
-          <p class="band-kicker">${group.places.length} place${group.places.length === 1 ? '' : 's'}</p>
-          <h2 id="head-${esc(group.id)}">${formatHeadingHTML(group.title || group.label, group.italic)}</h2>
+          <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
       </div>
       ${leadPlaces.length ? `<div class="pnw-lead">${leadHtml}</div>` : ''}
@@ -760,8 +630,7 @@ function renderLedgerSectionHTML(group) {
     <section class="band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" aria-labelledby="head-${esc(group.id)}">
       <div class="band-head">
         <div class="band-title-wrap">
-          <p class="band-kicker">${group.places.length} place${group.places.length === 1 ? '' : 's'}</p>
-          <h2 id="head-${esc(group.id)}">${formatHeadingHTML(group.title || group.label, group.italic)}</h2>
+          <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
       </div>
       <div class="ledger">${group.places.map(renderLedgerRowHTML).join('')}</div>
@@ -788,165 +657,235 @@ function renderAllSections() {
   }
 }
 
-// ── PCH Road Trip Widget (curve + car + stop name readout + Drive route) ──
-function pchYForIndex(i, total) {
-  if (total === PCH_Y_BASE.length) return PCH_Y_BASE[i];
-  return 36 + Math.sin((i / Math.max(1, total - 1)) * Math.PI * 3) * 10;
+// ── The road trip: one road through every stop, and a car that drives it ──
+// The same road runs across the page on wide screens and down the list on phones.
+// JS measures where each stop's dot sits, draws a smooth road through them, and moves the car along it.
+const STOP_WIGGLE = [34, 52, 30, 46, 56, 34, 50, 38, 30];
+const SEGMENT_MS = 560;
+const PAUSE_MS = 240;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function roadPathThrough(pts) {
+  if (!pts.length) return '';
+  let d = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
 }
 
 function initPchWidget(pchPlace) {
   const stops = pchPlace.stops;
-  state.pchStops = stops;
-  const count = stops.length;
-  const width = count * 100;
-  const h = 150;
+  const road = {
+    stops,
+    lens: [],
+    total: 0,
+    pos: 0,
+    at: 0,
+    run: 0,
+    driving: false,
+    driven: false
+  };
+  state.road = road;
 
-  const buildPath = (yOffset = 0, startLead = 0) =>
-    stops.map((_, i) => {
-      const x = i * 100 + 50;
-      const y = (pchYForIndex(i, count) / 100) * h + yOffset;
-      if (i === 0) return `M${x - startLead} ${y}`;
-      const prevY = (pchYForIndex(i - 1, count) / 100) * h + yOffset;
-      const cx = i * 100;
-      return `C${cx} ${prevY} ${cx} ${y} ${x} ${y}`;
-    }).join(' ');
-
-  const roadPath = buildPath(0, 0);
-  const wave1 = buildPath(22, 20);
-  const wave2 = buildPath(35, 10);
-
-  const stopButtons = stops.map((name, i) => {
-    const short = name === 'San Luis Obispo' ? 'SLO' : name;
-    return `
-      <button type="button" class="coast-stop" data-pch-idx="${i}" style="--y:${pchYForIndex(i, count)}%" aria-pressed="${i === 0 ? 'true' : 'false'}">
-        <span class="stop-label">${esc(short)}</span>
+  const stopsHtml = stops.map((name, i) => `
+    <li style="--y:${STOP_WIGGLE[i % STOP_WIGGLE.length]}px;--x:${[0, 8, 3, 10, 5, 12, 4, 9, 2][i % 9]}px">
+      <button type="button" class="road-stop" data-pch-idx="${i}" aria-pressed="${i === 0}">
+        <span class="road-dot" aria-hidden="true"></span>
+        <span class="road-name">${esc(name)}</span>${name === 'San Luis Obispo' ? '<span class="road-short" aria-hidden="true">SLO</span>' : ''}
       </button>
-    `;
-  }).join('');
+    </li>`).join('');
 
-  q('#coast-desktop').innerHTML = `
-    <div class="coast-stage" id="coast-stage">
-      <svg class="coast-svg" viewBox="0 0 ${width} ${h}" preserveAspectRatio="none" aria-hidden="true">
-        <path class="coast-wave" d="${wave1}" vector-effect="non-scaling-stroke"/>
-        <path class="coast-wave" d="${wave2}" vector-effect="non-scaling-stroke"/>
-        <path class="coast-road-bg" d="${roadPath}" vector-effect="non-scaling-stroke"/>
-        <path class="coast-road-draw" id="pch-road-path" d="${roadPath}" vector-effect="non-scaling-stroke"/>
-      </svg>
-      <div class="car-marker" id="car-marker" aria-hidden="true">${CAR_SVG}</div>
-      <div class="coast-stops" style="--stop-count:${count}" role="group" aria-label="Pacific Coast Highway stops">${stopButtons}</div>
-    </div>
-  `;
-
-  const roadPathEl = q('#pch-road-path');
-  if (roadPathEl && typeof roadPathEl.getTotalLength === 'function') {
-    roadPathEl.style.setProperty('--road-len', String(Math.ceil(roadPathEl.getTotalLength())));
-  }
-
-  const mobileStops = stops.map((name, i) => `
-    <button type="button" class="mobile-stop" data-pch-idx="${i}" aria-pressed="${i === 0 ? 'true' : 'false'}">
-      <span class="m-stop-name">${esc(name)}</span>
-      <span class="m-stop-num">${String(i + 1).padStart(2, '0')} / ${String(count).padStart(2, '0')}</span>
-    </button>
-  `).join('');
-
-  q('#coast-mobile').innerHTML = `
-    <div class="mobile-spine" aria-hidden="true">
-      <svg viewBox="0 0 14 400" preserveAspectRatio="none">
-        <path d="M7 0 C9 50 5 100 7 150 C9 200 5 250 7 300 C9 350 6 375 7 400" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
-      </svg>
-    </div>
-    ${mobileStops}
+  q('#road').innerHTML = `
+    <svg class="road-svg" aria-hidden="true">
+      <path class="road-base"/>
+      <path class="road-done"/>
+    </svg>
+    <span class="road-car" aria-hidden="true">${CAR_SVG}</span>
+    <ol class="road-stops" aria-label="Stops on the way">${stopsHtml}</ol>
   `;
 
   const sec = q('.pch-band');
   sec.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pch-idx]');
-    if (!btn) return;
-    stopDriving();
-    selectPchStop(Number(btn.dataset.pchIdx));
+    if (btn) driveTo(Number(btn.dataset.pchIdx));
   });
-
-  sec.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      stopDriving();
-      selectPchStop(state.activePchStop + 1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      stopDriving();
-      selectPchStop(state.activePchStop - 1);
-    }
+  q('#road').addEventListener('keydown', (e) => {
+    const btn = e.target.closest('[data-pch-idx]');
+    if (!btn || (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp')) return;
+    e.preventDefault();
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+    const next = Math.max(0, Math.min(stops.length - 1, Number(btn.dataset.pchIdx) + step));
+    qa('.road-stop')[next].focus();
+    driveTo(next);
   });
-
   q('#drive-btn').addEventListener('click', () => {
-    if (state.driveTimer) stopDriving();
-    else startDriving();
+    if (road.driving) stopDriving();
+    else driveAll();
   });
 
-  selectPchStop(0);
+  measureRoad();
+  new ResizeObserver(() => measureRoad()).observe(q('#road'));
+  setDriveLabel();
 }
 
-function selectPchStop(index) {
-  const stops = state.pchStops;
-  if (!stops.length) return;
-  const idx = ((index % stops.length) + stops.length) % stops.length;
-  state.activePchStop = idx;
+function measureRoad() {
+  const road = state.road;
+  const box = q('#road').getBoundingClientRect();
+  if (!box.width) return;
+  const pts = qa('.road-dot').map((dot) => {
+    const r = dot.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
+  });
+  const svg = q('.road-svg');
+  svg.setAttribute('viewBox', `0 0 ${box.width.toFixed(1)} ${box.height.toFixed(1)}`);
+  const d = roadPathThrough(pts);
+  q('.road-base').setAttribute('d', d);
+  const done = q('.road-done');
+  done.setAttribute('d', d);
 
-  for (const btn of qa('[data-pch-idx]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.pchIdx) === idx));
-  }
-
-  const car = q('#car-marker');
-  if (car) {
-    car.style.left = `${((idx + 0.5) / stops.length) * 100}%`;
-    car.style.top = `${pchYForIndex(idx, stops.length)}%`;
-  }
-
-  const stopNum = String(idx + 1).padStart(2, '0');
-  const totalNum = String(stops.length).padStart(2, '0');
-  q('#stop-readout').innerHTML = `
-    <div class="stop-info">
-      <span class="stop-meta">STOP ${stopNum} / ${totalNum}</span>
-      <h3>${esc(stops[idx])}</h3>
-    </div>
-    <div class="stop-pager">
-      <button type="button" id="pch-prev" aria-label="Previous stop">←</button>
-      <button type="button" id="pch-next" aria-label="Next stop">→</button>
-    </div>
-  `;
-
-  q('#pch-prev').addEventListener('click', () => { stopDriving(); selectPchStop(state.activePchStop - 1); });
-  q('#pch-next').addEventListener('click', () => { stopDriving(); selectPchStop(state.activePchStop + 1); });
+  // Length along the road at each stop, so the car can stop exactly on the dots
+  const probe = document.createElementNS(SVG_NS, 'path');
+  svg.appendChild(probe);
+  road.lens = pts.map((_, i) => {
+    if (i === 0) return 0;
+    probe.setAttribute('d', roadPathThrough(pts.slice(0, i + 1)));
+    return probe.getTotalLength();
+  });
+  probe.remove();
+  road.total = done.getTotalLength();
+  done.style.strokeDasharray = `${road.total} ${road.total}`;
+  placeCar(lengthAt(road.at));
 }
 
-function startDriving() {
-  const btn = q('#drive-btn');
-  btn.classList.add('is-driving');
-  btn.querySelector('span').textContent = 'Driving...';
-  const next = state.activePchStop >= state.pchStops.length - 1 ? 0 : state.activePchStop + 1;
-  selectPchStop(next);
-  state.driveTimer = setInterval(() => {
-    if (state.activePchStop >= state.pchStops.length - 1) {
-      stopDriving();
-      return;
+function lengthAt(at) {
+  const { lens } = state.road;
+  const i = Math.floor(at);
+  if (i >= lens.length - 1) return lens[lens.length - 1];
+  return lens[i] + (lens[i + 1] - lens[i]) * (at - i);
+}
+
+function placeCar(len) {
+  const road = state.road;
+  const path = q('.road-done');
+  road.pos = len;
+  const p = path.getPointAtLength(len);
+  const a = path.getPointAtLength(Math.max(0, len - 2));
+  const b = path.getPointAtLength(Math.min(road.total, len + 2));
+  const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  q('.road-car').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`;
+  path.style.strokeDashoffset = String(road.total - len);
+  qa('.road-stop').forEach((btn, i) => btn.classList.toggle('is-passed', road.lens[i] <= len + 0.5));
+}
+
+function markStop(idx) {
+  if (idx >= 0) state.road.at = idx;
+  qa('.road-stop').forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === idx)));
+}
+
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+// Animate the car from one stop index to another; resolves false if something else took over
+function animateLeg(fromAt, toAt, ms, run) {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const tick = (now) => {
+      if (state.road.run !== run) return resolve(false);
+      const t = Math.min(1, (now - start) / ms);
+      const at = fromAt + (toAt - fromAt) * easeInOut(t);
+      state.road.at = at;
+      placeCar(lengthAt(at));
+      if (t < 1) requestAnimationFrame(tick);
+      else resolve(true);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function driveAll() {
+  const road = state.road;
+  const run = ++road.run;
+  road.driving = true;
+  road.driven = true;
+  setDriveLabel();
+  if (road.at >= road.stops.length - 1) {
+    markStop(0);
+    placeCar(0);
+    await wait(260);
+  }
+  // Pick up from wherever the car is, even between two stops after a pause
+  let from = road.at;
+  for (let i = Math.floor(road.at + 1e-6); i < road.stops.length - 1; i++) {
+    const to = i + 1;
+    if (reducedMotion.matches) {
+      markStop(to);
+      placeCar(lengthAt(to));
+      await wait(500);
+      if (road.run !== run) return;
+      continue;
     }
-    selectPchStop(state.activePchStop + 1);
-  }, 620);
+    markStop(-1); // nothing is lit while the car is between stops
+    const ok = await animateLeg(from, to, SEGMENT_MS * (to - from), run);
+    if (!ok) return;
+    markStop(to);
+    from = to;
+    await wait(PAUSE_MS);
+    if (road.run !== run) return;
+  }
+  road.driving = false;
+  setDriveLabel();
+}
+
+async function driveTo(idx) {
+  const road = state.road;
+  const run = ++road.run;
+  road.driving = false;
+  road.driven = true;
+  setDriveLabel();
+  const from = road.at;
+  markStop(idx);
+  if (reducedMotion.matches) {
+    placeCar(lengthAt(idx));
+    return;
+  }
+  const ms = Math.min(900, 260 + Math.abs(idx - from) * 140);
+  await animateLeg(from, idx, ms, run);
+  if (road.run === run) setDriveLabel();
 }
 
 function stopDriving() {
-  if (state.driveTimer) {
-    clearInterval(state.driveTimer);
-    state.driveTimer = null;
-  }
-  const btn = q('#drive-btn');
-  if (btn) {
-    btn.classList.remove('is-driving');
-    btn.querySelector('span').textContent = 'Drive route';
-  }
+  const road = state.road;
+  if (!road) return;
+  road.run++;
+  road.driving = false;
+  // Paused between stops: the car waits on the road and no stop is lit
+  markStop(Number.isInteger(road.at) ? road.at : -1);
+  setDriveLabel();
 }
 
-// ── Visited state & Mockup-only "Preview stamped" control ──
+function setDriveLabel() {
+  const road = state.road;
+  const btn = q('#drive-btn');
+  const atEnd = road.at >= road.stops.length - 1;
+  const label = road.driving ? 'Pause' : atEnd ? 'Drive it again' : road.at > 0 ? 'Keep driving' : 'Drive it';
+  btn.classList.toggle('is-driving', road.driving);
+  btn.querySelector('span').textContent = label;
+  btn.querySelector('svg').innerHTML = road.driving
+    ? '<path d="M8 5v14M16 5v14"/>'
+    : atEnd ? '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>';
+}
+
+// ── Visited places get their stamp postmarked ──
 function applyPlaceVisitedUI(id, visited, noteText = '') {
   const root = q(`[data-place="${CSS.escape(id)}"]`);
   if (root) root.classList.toggle('is-visited', visited);
@@ -982,24 +921,23 @@ function updateStats() {
 
   const parts = [`<span>${total} places</span>`];
   if (roundTwos > 0) {
-    parts.push(`<span>${roundTwos} round ${roundTwos === 1 ? 'two' : 'twos'}</span>`);
+    parts.push(`<span>${roundTwos} going back</span>`);
   }
-  parts.push(`<span${realDone > 0 ? ' class="stat-live"' : ''}>${realDone} visited${realDone === 0 ? ' yet' : ''}</span>`);
+  parts.push(`<span${realDone > 0 ? ' class="stat-live"' : ''}>${realDone} visited</span>`);
   q('#stats').innerHTML = parts.join('');
 }
 
 // ── Scroll observers (PCH draw-on, Vancouver bike ride, swinging theme signs, visited postmark thunk) ──
 function initObservers() {
-  const coast = q('#coast-desktop');
+  const coast = q('#road');
   const bike = q('#bike-track');
   const towns = q('#towns-block');
 
   if (reducedMotion.matches || !('IntersectionObserver' in window)) {
-    if (coast) coast.classList.add('in-view');
     if (towns) towns.classList.add('in-view');
     for (const [id, place] of state.placeById.entries()) {
       const visit = latestDoneVisit(place);
-      if (visit && Stamps && typeof Stamps.postmark === 'function') {
+      if (visit) {
         const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]`);
         if (slot) Stamps.postmark(slot, visit);
       }
@@ -1012,13 +950,15 @@ function initObservers() {
       if (!entry.isIntersecting) continue;
       const el = entry.target;
       el.classList.add('in-view');
+      // The first time the road trip comes into view, the car drives it once on its own
+      if (el === coast && !state.road.driven) setTimeout(() => { if (!state.road.driven) driveAll(); }, 350);
       if (el === bike) {
         bike.classList.add('is-riding');
         setTimeout(() => bike.classList.remove('is-riding'), 2100);
       }
       io.unobserve(el);
     }
-  }, { threshold: 0.2 });
+  }, { threshold: 0.45 });
 
   if (coast) io.observe(coast);
   if (bike) io.observe(bike);
@@ -1032,7 +972,7 @@ function initObservers() {
       const id = slot.dataset.stamp;
       const place = state.placeById.get(id);
       const visit = place && latestDoneVisit(place);
-      if (visit && Stamps && typeof Stamps.postmark === 'function') {
+      if (visit) {
         Stamps.postmark(slot, visit);
       }
       visitObserver.unobserve(slot);
@@ -1057,6 +997,7 @@ function bindRowHoverSync() {
 
 function initTools() {
   q('#spin-btn').addEventListener('click', spinCompass);
+  q('#telemetry').addEventListener('click', () => { if (state.activeCompassId) scrollToPlace(state.activeCompassId); });
 
   const copyBtn = q('#copy-email');
   copyBtn.addEventListener('click', async () => {
