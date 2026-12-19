@@ -11,7 +11,8 @@
       "papers": [],
       "essay": {"day":20,"title":"Making sense of pointers"},
       "posts": [
-        {"day":27,"title":"How the file system works, and where file descriptors fit in"}
+        {"day":27,"title":"How the file system works, and where file descriptors fit in"},
+        {"day":30,"title":"Staying lean after GTA 6"}
       ],
       "spares": []
     },
