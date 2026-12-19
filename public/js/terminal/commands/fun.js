@@ -123,7 +123,7 @@ export function funCommands({ out }) {
         ['🧙 consulting the apothecary...', 0],
         ['🌿 gathering rare ingredients...', 700],
         ['⚗️ mixing the elixir...', 1400],
-        ['✨ channeling flavor spirits...', 2100],
+        ['channeling flavor spirits...', 2100],
         ['🔮 divining the perfect concoction...', 2800],
       ], { text: '🍸 your elixir awaits. opening sorcery...', delay: 3500 });
       out.later(() => openUrl(out, url, 'sorcery'), 4100);
