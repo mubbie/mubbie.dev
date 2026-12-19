@@ -2245,7 +2245,7 @@ test.describe('plan', () => {
     await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
     await link.click();
     await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.locator('h1')).toHaveText('Reading & writing');
+    await expect(page.locator('h1')).toHaveText('Reading and writing');
     await page.goto('/favorites');
     await expect(page.locator('.planLink')).toHaveText('Reading and writing');
     await page.locator('.planLink').click();
@@ -2294,29 +2294,31 @@ test.describe('places', () => {
 
   test('the car drives the coast once on its own, then goes where you tap', async ({ page }) => {
     await open(page);
-    const stops = page.locator('.road-stop');
-    const drive = page.locator('#drive-btn');
+    const pch = page.locator('[data-road="pch"]');
+    const stops = pch.locator('.road-stop');
+    const drive = pch.locator('.drive-btn');
     await expect(drive).toHaveText('Drive it');
     await expect(stops.first()).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('.pch-band').scrollIntoViewIfNeeded();
+    await pch.locator('.road').scrollIntoViewIfNeeded();
     await expect(drive).toHaveText('Pause');
     await expect(stops.last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
     await expect(drive).toHaveText('Drive it again');
-    await expect(page.locator('.road-stop.is-passed')).toHaveCount(await stops.count());
+    await expect(pch.locator('.road-stop.is-passed')).toHaveCount(await stops.count());
     // The car sits on the last dot
-    const [car, dot] = await Promise.all([page.locator('.road-car').boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
+    const [car, dot] = await Promise.all([pch.locator('.road-car').boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
     expect(Math.hypot(car.x + car.width / 2 - dot.x - dot.width / 2, car.y + car.height / 2 - dot.y - dot.height / 2)).toBeLessThan(6);
     await stops.nth(3).click();
     await expect(stops.nth(3)).toHaveAttribute('aria-pressed', 'true');
     await expect(drive).toHaveText('Keep driving');
-    await expect(page.locator('.road-stop.is-passed')).toHaveCount(4);
+    await expect(pch.locator('.road-stop.is-passed')).toHaveCount(4);
   });
 
   test('reduced motion: the car jumps to the stop you tap and the button keeps up', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
-    const stops = page.locator('.road-stop');
-    const drive = page.locator('#drive-btn');
+    const pch = page.locator('[data-road="pch"]');
+    const stops = pch.locator('.road-stop');
+    const drive = pch.locator('.drive-btn');
     await stops.last().click();
     await expect(drive).toHaveText('Drive it again');
     await stops.nth(2).click();
@@ -2325,18 +2327,34 @@ test.describe('places', () => {
 
   test('pausing mid-drive leaves the car on the road, and it carries on from there', async ({ page }) => {
     await open(page);
-    const drive = page.locator('#drive-btn');
-    await page.locator('.pch-band').scrollIntoViewIfNeeded();
+    const pch = page.locator('[data-road="pch"]');
+    const drive = pch.locator('.drive-btn');
+    await pch.locator('.road').scrollIntoViewIfNeeded();
     await expect(drive).toHaveText('Pause');
     await page.waitForTimeout(1500);
     await drive.click();
     await expect(drive).toHaveText('Keep driving');
-    const parked = await page.locator('.road-car').boundingBox();
+    const parked = await pch.locator('.road-car').boundingBox();
     await page.waitForTimeout(700);
-    expect(await page.locator('.road-car').boundingBox()).toEqual(parked);
+    expect(await pch.locator('.road-car').boundingBox()).toEqual(parked);
     await drive.click();
-    await expect(page.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(pch.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
     await expect(drive).toHaveText('Drive it again');
+  });
+
+  test('the cross-country trip has its own road, car and button', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const i90 = page.locator('[data-road="boston-seattle"]');
+    await expect(i90.locator('h2')).toHaveText('Boston to Seattle');
+    const stops = i90.locator('.road-stop');
+    await expect(stops).toHaveCount(12);
+    await expect(stops.first()).toContainText('Boston');
+    await expect(stops.last()).toContainText('Seattle');
+    await stops.last().click();
+    await expect(i90.locator('.drive-btn')).toHaveText('Drive it again');
+    // The coast road is left alone
+    await expect(page.locator('[data-road="pch"] .drive-btn')).toHaveText('Drive it');
   });
 
   test('pick one for me points the compass somewhere new, and the chip jumps there', async ({ page }) => {

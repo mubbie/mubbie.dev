@@ -39,7 +39,7 @@ const state = {
   compassNodes: [],
   filter: 'all',
   activeCompassId: null,
-  road: null
+  roads: []
 };
 
 // ── Math helpers (computed from Seattle lat/lng) ──
@@ -509,39 +509,43 @@ function renderLedgerRowHTML(place) {
   `;
 }
 
-function renderPchSectionHTML(group) {
-  const pchPlace = group.places.find((p) => Array.isArray(p.stops) && p.stops.length > 0);
-  const extraPlaces = group.places.filter((p) => p !== pchPlace);
-
-  if (!pchPlace) {
-    return renderLedgerSectionHTML(group);
-  }
-
-  const headingTitle = pchPlace.shortName || group.title || pchPlace.name;
-  const extraHtml = extraPlaces.length
-    ? `<div class="ledger" style="margin-top:28px">${extraPlaces.map(renderLedgerRowHTML).join('')}</div>`
-    : '';
-
+// Each road trip gets a road of its own, with its stops, a drive button and a stamp
+function renderRoadTripHTML(place) {
+  const id = esc(place.id);
   return `
-    <section class="band pch-band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" data-place="${esc(pchPlace.id)}" aria-labelledby="head-${esc(group.id)}">
+    <div class="road-trip" data-place="${id}" data-road="${id}">
       <div class="band-head">
         <div class="band-title-wrap">
           <div class="title-quip">
-            <h2 id="head-${esc(group.id)}"><span class="place-strike">${esc(headingTitle)}</span></h2>
-            ${pchPlace.note ? `<span class="row-quip">${esc(pchPlace.note)}</span>` : ''}
-            <span class="done-note" data-done-for="${esc(pchPlace.id)}" hidden></span>
+            <h2 id="head-${id}"><span class="place-strike">${esc(place.shortName || place.name)}</span></h2>
+            ${place.note ? `<span class="row-quip">${esc(place.note)}</span>` : ''}
+            <span class="done-note" data-done-for="${id}" hidden></span>
           </div>
-          ${pchPlace.subtitle ? `<p class="band-sub">${esc(pchPlace.subtitle)}</p>` : ''}
+          ${place.subtitle ? `<p class="band-sub">${esc(place.subtitle)}</p>` : ''}
         </div>
         <div class="pch-actions">
-          <button type="button" class="drive-btn" id="drive-btn">
+          <button type="button" class="drive-btn" id="drive-${id}" aria-describedby="head-${id}">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span>Drive route</span>
+            <span>Drive it</span>
           </button>
-          <div class="stamp-slot" data-stamp="${esc(pchPlace.id)}"></div>
+          <div class="stamp-slot" data-stamp="${id}"></div>
         </div>
       </div>
-      <div class="road" id="road"></div>
+      <div class="road"></div>
+    </div>
+  `;
+}
+
+const isRoadTrip = (p) => Array.isArray(p.stops) && p.stops.length > 1;
+
+function renderPchSectionHTML(group) {
+  const trips = group.places.filter(isRoadTrip);
+  if (!trips.length) return renderLedgerSectionHTML(group);
+  const others = group.places.filter((p) => !isRoadTrip(p));
+  const extraHtml = others.length ? `<div class="ledger" style="margin-top:28px">${others.map(renderLedgerRowHTML).join('')}</div>` : '';
+  return `
+    <section class="band pch-band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" aria-label="${esc(group.title)}">
+      ${trips.map(renderRoadTripHTML).join('')}
       ${extraHtml}
     </section>
   `;
@@ -646,9 +650,8 @@ function renderAllSections() {
   }).join('');
   q('#places-sections').innerHTML = html;
 
-  // Wire up PCH road trip widget if present
-  const pchPlace = (state.data.places || []).find((p) => Array.isArray(p.stops) && p.stops.length > 0);
-  if (pchPlace) initPchWidget(pchPlace);
+  // Wire up every road trip
+  state.roads = (state.data.places || []).filter(isRoadTrip).map(initRoad).filter(Boolean);
 
   // Wire up Vancouver bike track click toggle
   const bikeBtn = q('#bike-track');
@@ -682,74 +685,73 @@ function roadPathThrough(pts) {
   return d;
 }
 
-function initPchWidget(pchPlace) {
-  const stops = pchPlace.stops;
-  const road = {
-    stops,
-    lens: [],
-    total: 0,
-    pos: 0,
-    at: 0,
-    run: 0,
-    driving: false,
-    driven: false
-  };
-  state.road = road;
+// A stop is a name, or { name, short } when the name is too long for the desktop road
+const stopName = (stop) => (typeof stop === 'string' ? stop : stop.name);
 
-  const stopsHtml = stops.map((name, i) => `
+function initRoad(place) {
+  const el = q(`[data-road="${CSS.escape(place.id)}"]`);
+  if (!el) return null;
+  const stops = place.stops;
+  const road = { el, stops, lens: [], total: 0, pos: 0, at: 0, run: 0, driving: false, driven: false };
+  const find = (sel) => el.querySelector(sel);
+  const findAll = (sel) => [...el.querySelectorAll(sel)];
+  road.find = find;
+  road.findAll = findAll;
+
+  const stopsHtml = stops.map((stop, i) => `
     <li style="--y:${STOP_WIGGLE[i % STOP_WIGGLE.length]}px;--x:${[0, 8, 3, 10, 5, 12, 4, 9, 2][i % 9]}px">
-      <button type="button" class="road-stop" data-pch-idx="${i}" aria-pressed="${i === 0}">
+      <button type="button" class="road-stop" data-stop="${i}" aria-pressed="${i === 0}">
         <span class="road-dot" aria-hidden="true"></span>
-        <span class="road-name">${esc(name)}</span>${name === 'San Luis Obispo' ? '<span class="road-short" aria-hidden="true">SLO</span>' : ''}
+        <span class="road-name">${esc(stopName(stop))}</span>${stop.short ? `<span class="road-short" aria-hidden="true">${esc(stop.short)}</span>` : ''}
       </button>
     </li>`).join('');
 
-  q('#road').innerHTML = `
+  const box = find('.road');
+  box.innerHTML = `
     <svg class="road-svg" aria-hidden="true">
       <path class="road-base"/>
       <path class="road-done"/>
     </svg>
     <span class="road-car" aria-hidden="true">${CAR_SVG}</span>
-    <ol class="road-stops" aria-label="Stops on the way">${stopsHtml}</ol>
+    <ol class="road-stops" aria-label="Stops on the way" style="--n:${stops.length}">${stopsHtml}</ol>
   `;
 
-  const sec = q('.pch-band');
-  sec.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-pch-idx]');
-    if (btn) driveTo(Number(btn.dataset.pchIdx));
+  box.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-stop]');
+    if (btn) driveTo(road, Number(btn.dataset.stop));
   });
-  q('#road').addEventListener('keydown', (e) => {
-    const btn = e.target.closest('[data-pch-idx]');
+  box.addEventListener('keydown', (e) => {
+    const btn = e.target.closest('[data-stop]');
     if (!btn || (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp')) return;
     e.preventDefault();
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
-    const next = Math.max(0, Math.min(stops.length - 1, Number(btn.dataset.pchIdx) + step));
-    qa('.road-stop')[next].focus();
-    driveTo(next);
+    const next = Math.max(0, Math.min(stops.length - 1, Number(btn.dataset.stop) + step));
+    findAll('.road-stop')[next].focus();
+    driveTo(road, next);
   });
-  q('#drive-btn').addEventListener('click', () => {
-    if (road.driving) stopDriving();
-    else driveAll();
+  find('.drive-btn').addEventListener('click', () => {
+    if (road.driving) stopDriving(road);
+    else driveAll(road);
   });
 
-  measureRoad();
-  new ResizeObserver(() => measureRoad()).observe(q('#road'));
-  setDriveLabel();
+  measureRoad(road);
+  new ResizeObserver(() => measureRoad(road)).observe(box);
+  setDriveLabel(road);
+  return road;
 }
 
-function measureRoad() {
-  const road = state.road;
-  const box = q('#road').getBoundingClientRect();
+function measureRoad(road) {
+  const box = road.find('.road').getBoundingClientRect();
   if (!box.width) return;
-  const pts = qa('.road-dot').map((dot) => {
+  const pts = road.findAll('.road-dot').map((dot) => {
     const r = dot.getBoundingClientRect();
     return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
   });
-  const svg = q('.road-svg');
+  const svg = road.find('.road-svg');
   svg.setAttribute('viewBox', `0 0 ${box.width.toFixed(1)} ${box.height.toFixed(1)}`);
   const d = roadPathThrough(pts);
-  q('.road-base').setAttribute('d', d);
-  const done = q('.road-done');
+  road.find('.road-base').setAttribute('d', d);
+  const done = road.find('.road-done');
   done.setAttribute('d', d);
 
   // Length along the road at each stop, so the car can stop exactly on the dots
@@ -763,46 +765,45 @@ function measureRoad() {
   probe.remove();
   road.total = done.getTotalLength();
   done.style.strokeDasharray = `${road.total} ${road.total}`;
-  placeCar(lengthAt(road.at));
+  placeCar(road, lengthAt(road, road.at));
 }
 
-function lengthAt(at) {
-  const { lens } = state.road;
+function lengthAt(road, at) {
+  const { lens } = road;
   const i = Math.floor(at);
   if (i >= lens.length - 1) return lens[lens.length - 1];
   return lens[i] + (lens[i + 1] - lens[i]) * (at - i);
 }
 
-function placeCar(len) {
-  const road = state.road;
-  const path = q('.road-done');
+function placeCar(road, len) {
+  const path = road.find('.road-done');
   road.pos = len;
   const p = path.getPointAtLength(len);
   const a = path.getPointAtLength(Math.max(0, len - 2));
   const b = path.getPointAtLength(Math.min(road.total, len + 2));
   const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-  q('.road-car').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`;
+  road.find('.road-car').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`;
   path.style.strokeDashoffset = String(road.total - len);
-  qa('.road-stop').forEach((btn, i) => btn.classList.toggle('is-passed', road.lens[i] <= len + 0.5));
+  road.findAll('.road-stop').forEach((btn, i) => btn.classList.toggle('is-passed', road.lens[i] <= len + 0.5));
 }
 
-function markStop(idx) {
-  if (idx >= 0) state.road.at = idx;
-  qa('.road-stop').forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === idx)));
+function markStop(road, idx) {
+  if (idx >= 0) road.at = idx;
+  road.findAll('.road-stop').forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === idx)));
 }
 
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 // Animate the car from one stop index to another; resolves false if something else took over
-function animateLeg(fromAt, toAt, ms, run) {
+function animateLeg(road, fromAt, toAt, ms, run) {
   return new Promise((resolve) => {
     const start = performance.now();
     const tick = (now) => {
-      if (state.road.run !== run) return resolve(false);
+      if (road.run !== run) return resolve(false);
       const t = Math.min(1, (now - start) / ms);
       const at = fromAt + (toAt - fromAt) * easeInOut(t);
-      state.road.at = at;
-      placeCar(lengthAt(at));
+      road.at = at;
+      placeCar(road, lengthAt(road, at));
       if (t < 1) requestAnimationFrame(tick);
       else resolve(true);
     };
@@ -812,15 +813,14 @@ function animateLeg(fromAt, toAt, ms, run) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function driveAll() {
-  const road = state.road;
+async function driveAll(road) {
   const run = ++road.run;
   road.driving = true;
   road.driven = true;
-  setDriveLabel();
+  setDriveLabel(road);
   if (road.at >= road.stops.length - 1) {
-    markStop(0);
-    placeCar(0);
+    markStop(road, 0);
+    placeCar(road, 0);
     await wait(260);
   }
   // Pick up from wherever the car is, even between two stops after a pause
@@ -828,55 +828,51 @@ async function driveAll() {
   for (let i = Math.floor(road.at + 1e-6); i < road.stops.length - 1; i++) {
     const to = i + 1;
     if (reducedMotion.matches) {
-      markStop(to);
-      placeCar(lengthAt(to));
+      markStop(road, to);
+      placeCar(road, lengthAt(road, to));
       await wait(500);
       if (road.run !== run) return;
       continue;
     }
-    markStop(-1); // nothing is lit while the car is between stops
-    const ok = await animateLeg(from, to, SEGMENT_MS * (to - from), run);
+    markStop(road, -1); // nothing is lit while the car is between stops
+    const ok = await animateLeg(road, from, to, SEGMENT_MS * (to - from), run);
     if (!ok) return;
-    markStop(to);
+    markStop(road, to);
     from = to;
     await wait(PAUSE_MS);
     if (road.run !== run) return;
   }
   road.driving = false;
-  setDriveLabel();
+  setDriveLabel(road);
 }
 
-async function driveTo(idx) {
-  const road = state.road;
+async function driveTo(road, idx) {
   const run = ++road.run;
   road.driving = false;
   road.driven = true;
-  setDriveLabel();
+  setDriveLabel(road);
   const from = road.at;
-  markStop(idx);
+  markStop(road, idx);
   if (reducedMotion.matches) {
-    placeCar(lengthAt(idx));
-    setDriveLabel();
+    placeCar(road, lengthAt(road, idx));
+    setDriveLabel(road);
     return;
   }
   const ms = Math.min(900, 260 + Math.abs(idx - from) * 140);
-  await animateLeg(from, idx, ms, run);
-  if (road.run === run) setDriveLabel();
+  await animateLeg(road, from, idx, ms, run);
+  if (road.run === run) setDriveLabel(road);
 }
 
-function stopDriving() {
-  const road = state.road;
-  if (!road) return;
+function stopDriving(road) {
   road.run++;
   road.driving = false;
   // Paused between stops: the car waits on the road and no stop is lit
-  markStop(Number.isInteger(road.at) ? road.at : -1);
-  setDriveLabel();
+  markStop(road, Number.isInteger(road.at) ? road.at : -1);
+  setDriveLabel(road);
 }
 
-function setDriveLabel() {
-  const road = state.road;
-  const btn = q('#drive-btn');
+function setDriveLabel(road) {
+  const btn = road.find('.drive-btn');
   const atEnd = road.at >= road.stops.length - 1;
   const label = road.driving ? 'Pause' : atEnd ? 'Drive it again' : road.at > 0 ? 'Keep driving' : 'Drive it';
   btn.classList.toggle('is-driving', road.driving);
@@ -930,7 +926,6 @@ function updateStats() {
 
 // ── Scroll observers (PCH draw-on, Vancouver bike ride, swinging theme signs, visited postmark thunk) ──
 function initObservers() {
-  const coast = q('#road');
   const bike = q('#bike-track');
   const towns = q('#towns-block');
 
@@ -951,8 +946,9 @@ function initObservers() {
       if (!entry.isIntersecting) continue;
       const el = entry.target;
       el.classList.add('in-view');
-      // The first time the road trip comes into view, the car drives it once on its own
-      if (el === coast && !state.road.driven) setTimeout(() => { if (!state.road.driven) driveAll(); }, 350);
+      // The first time a road trip comes into view, its car drives it once on its own
+      const road = state.roads.find((r) => r.find('.road') === el);
+      if (road && !road.driven) setTimeout(() => { if (!road.driven) driveAll(road); }, 350);
       if (el === bike) {
         bike.classList.add('is-riding');
         setTimeout(() => bike.classList.remove('is-riding'), 2100);
@@ -961,7 +957,7 @@ function initObservers() {
     }
   }, { threshold: 0.45 });
 
-  if (coast) io.observe(coast);
+  for (const road of state.roads) io.observe(road.find('.road'));
   if (bike) io.observe(bike);
   if (towns) io.observe(towns);
 
