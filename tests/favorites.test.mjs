@@ -54,12 +54,13 @@ test('plan: months run in order without gaps, each with a topic, books and an es
     const [y, mo] = m.month.split('-').map(Number);
     next = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
     assert.ok(m.topic && m.books.length && Array.isArray(m.papers) && Array.isArray(m.spares), m.month);
-    // Everything goes out on a Sunday, short posts in date order
+    // Essays go out on a Sunday; short posts mostly do (GTA 6 gets a Wednesday). Short posts in date order
     const days = m.posts.map((p) => p.day);
     assert.deepEqual(days, [...days].sort((a, b) => a - b), m.month);
     for (const p of [m.essay, ...m.posts]) {
       const date = new Date(Date.UTC(y, mo - 1, p.day));
-      assert.ok(p.title.trim() && date.getUTCMonth() === mo - 1 && date.getUTCDay() === 0, `${m.month}-${p.day} ${p.title}`);
+      assert.ok(p.title.trim() && date.getUTCMonth() === mo - 1, `${m.month}-${p.day} ${p.title}`);
+      if (p === m.essay) assert.equal(date.getUTCDay(), 0, `${m.month}-${p.day} ${p.title}`);
     }
   }
 });
