@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Places to go · Mubbie Idoko</title>
+  <meta name="description" content="The places friends told me to go next, from a Seattle road trip to Kilimanjaro, with a stamp for each one.">
+  <meta property="og:title" content="Places Mubbie wants to go">
+  <meta property="og:description" content="The places friends told me to go next, from a Seattle road trip to Kilimanjaro, with a stamp for each one.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/places">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=3">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mubbie Idoko, full-time engineer, part-time athlete. Mubbie codes at a laptop with Officecat, a tuxedo kitten, perched on one shoulder.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=3">
+  <meta name="twitter:image:alt" content="Mubbie Idoko, full-time engineer, part-time athlete. Mubbie codes at a laptop with Officecat, a tuxedo kitten, perched on one shoulder.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/places">
+  <link rel="preload" href="/fonts/dm-sans-400-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/newsreader-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/data/places.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/places.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="places">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header>
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap" aria-busy="true">
+    <div class="places-bar" role="region" aria-label="Filter and tools">
+      <nav class="filters" id="filters" aria-label="Groups"></nav>
+      <div class="bar-tools">
+        <button type="button" class="tool-btn" id="spin-btn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5.2-5.2 2.2 2.2-5.2Z"/></svg>
+          <span>Spin compass</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="mast" aria-labelledby="page-title">
+      <div class="mast-copy">
+        <p class="eyebrow">From Seattle</p>
+        <h1 id="page-title">Places <em>to go</em></h1>
+        <p class="lede">Asked friends where I should go next. Here is the list so far.</p>
+        <div class="stats" id="stats" aria-live="polite"></div>
+      </div>
+
+      <div class="compass-stage">
+        <div class="compass-shell" id="compass-shell"></div>
+        <div class="telemetry" id="telemetry" aria-live="polite">
+          <span class="tele-route" id="tele-route"></span>
+          <span class="tele-detail" id="tele-detail"></span>
+        </div>
+        <div class="spin-result" id="spin-result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <p id="places-status" role="status">Loading the places…</p>
+    <noscript>Turn on JavaScript to see the places.</noscript>
+    <div id="places-sections"></div>
+
+    <section class="band invite-band" aria-labelledby="invite-heading">
+      <div class="invite-inner">
+        <div>
+          <h2 id="invite-heading">Where else should I <em>go</em>?</h2>
+          <p class="invite-copy">Most of this list came from friends. If I missed your favorite spot, send it to <a class="email-link" href="mailto:hi@mubbie.dev">hi@mubbie.dev</a>.</p>
+          <div class="invite-actions">
+            <button type="button" class="copy-email" id="copy-email">Copy hi@mubbie.dev</button>
+            <span class="copy-quip" id="copy-quip" aria-live="polite"></span>
+          </div>
+        </div>
+        <div class="airmail" aria-hidden="true">
+          <svg viewBox="0 0 116 84" fill="none">
+            <rect x="3" y="3" width="110" height="78" rx="4" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <rect x="76" y="13" width="24" height="28" rx="2" stroke="var(--hot)" stroke-width="1.5"/>
+            <path d="M81 29c3-4 5-8 7-11 2 3 4 7 7 11" stroke="var(--hot)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="88" cy="20" r="1.5" fill="var(--hot)"/>
+            <path d="M16 54h46M16 64h34M16 26h28" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.45"/>
+            <path d="M56 26c6-3 11 3 17 0M56 32c6-3 11 3 17 0" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <footer class="places-footer">
+      <div class="foot-links">
+        <a href="/">Back to mubbie.dev</a>
+        <a href="/#bucketlist">The bucket list</a>
+      </div>
+      <a href="#main" class="top-link">Back to top ↑</a>
+    </footer>
+  </main>
+<script type="module" src="/js/places.js"></script>
+</body>
+</html>

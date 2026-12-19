@@ -1252,6 +1252,43 @@ section:focus {
 .planLink:focus-visible .page {
   transform: translateX(24px) rotate(16deg);
 }
+/* The same fan for /places, dealt from three postage stamps */
+.placesLink {
+  width: fit-content;
+  margin: 18px 0 0;
+}
+.placesLink .fan {
+  width: 86px;
+}
+.placesLink .fan img {
+  height: 36px;
+  margin-left: -23px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.placesLink .fan img:nth-child(1) {
+  transform: translateX(-16px) rotate(-12deg);
+}
+.placesLink .fan img:nth-child(2) {
+  height: 40px;
+  margin-left: -26px;
+  transform: translateY(-3px) rotate(-2deg);
+}
+.placesLink .fan img:nth-child(3) {
+  transform: translateX(16px) rotate(10deg);
+}
+.placesLink:hover .fan img:nth-child(1),
+.placesLink:focus-visible .fan img:nth-child(1) {
+  transform: translateX(-22px) rotate(-18deg);
+}
+.placesLink:hover .fan img:nth-child(2),
+.placesLink:focus-visible .fan img:nth-child(2) {
+  transform: translateY(-8px) rotate(-2deg);
+}
+.placesLink:hover .fan img:nth-child(3),
+.placesLink:focus-visible .fan img:nth-child(3) {
+  transform: translateX(22px) rotate(16deg);
+}
 @media (prefers-reduced-motion: reduce) {
   .fan img,
   .fan .page {

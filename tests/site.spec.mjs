@@ -2243,6 +2243,88 @@ test.describe('plan', () => {
   });
 });
 
+// ─── Places to go (/places) ───
+
+test.describe('places', () => {
+  const open = async (page) => {
+    await page.goto('/places');
+    await expect(page.locator('main:not([aria-busy])')).toBeAttached();
+  };
+
+  test('every place, town and stamp shows, with no errors or policy violations', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      window.__violations = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    await open(page);
+    const { places, groups } = await (await page.request.get('/data/places.json')).json();
+    const ids = [...places, ...places.flatMap((p) => p.towns || [])].map((p) => p.id);
+    for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
+    await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
+    await expect(page.locator('.ps-kit')).toHaveCount(ids.length);
+    await expect(page.locator('#stats')).toContainText(`${places.length} places`);
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('the tabs show one group at a time', async ({ page }) => {
+    await open(page);
+    await page.locator('#filters [data-filter="africa"]').click();
+    await expect(page.locator('#filters [data-filter="africa"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('section[data-group]:visible')).toHaveCount(1);
+    await expect(page.locator('[data-place="kenya"]')).toBeVisible();
+    await expect(page.locator('[data-place="bahamas"]')).toBeHidden();
+    await page.locator('#filters [data-filter="all"]').click();
+    await expect(page.locator('[data-place="bahamas"]')).toBeAttached();
+    await expect(page.locator('section[data-group][hidden]')).toHaveCount(0);
+  });
+
+  test('the Bahamas record plays my favorite song, and the ticket closes', async ({ page }) => {
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+    await open(page);
+    const sleeve = page.getByRole('button', { name: /Play Bahamas by Young Jonn/ });
+    await sleeve.scrollIntoViewIfNeeded();
+    await sleeve.click();
+    await expect(sleeve).toHaveAttribute('aria-pressed', 'true');
+    const ticket = page.locator('.bh-ticket');
+    await expect(ticket).toHaveClass(/open/);
+    await expect(ticket.locator('iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/75c5cm8y5Fzb6aTZM3MOpN/);
+    await page.getByRole('button', { name: 'Close the player' }).click();
+    await expect(sleeve).toHaveAttribute('aria-pressed', 'false');
+    await expect(ticket).not.toHaveClass(/open/);
+  });
+
+  test('if the places cannot load, the page says so', async ({ page }) => {
+    await page.route('**/data/places.json', (r) => r.fulfill({ status: 503, body: 'down' }));
+    await open(page);
+    await expect(page.locator('#places-status')).toContainText('Could not load the places');
+    await expect(page.locator('.places-bar')).toBeHidden();
+  });
+
+  test('no horizontal scrolling at any width', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
+    await open(page);
+    for (const width of [320, 390, 640, 641, 900, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(80);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('the bucket list links here', async ({ page }) => {
+    await load(page);
+    const link = page.locator('#bucketlist .placesLink');
+    await expect(link).toHaveText('Places to go');
+    await link.scrollIntoViewIfNeeded();
+    await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+    await link.click();
+    await expect(page).toHaveURL(/\/places$/);
+    await expect(page.locator('h1')).toHaveText('Places to go');
+  });
+});
+
 // ─── Security headers ───
 
 test('security headers: the page, terminal, guestbook and poster run without a single policy violation', async ({ page }) => {
