@@ -856,6 +856,7 @@ async function driveTo(idx) {
   markStop(idx);
   if (reducedMotion.matches) {
     placeCar(lengthAt(idx));
+    setDriveLabel();
     return;
   }
   const ms = Math.min(900, 260 + Math.abs(idx - from) * 140);
@@ -1001,10 +1002,12 @@ function initTools() {
 
   const copyBtn = q('#copy-email');
   copyBtn.addEventListener('click', async () => {
+    let copied = false;
     try {
-      await navigator.clipboard?.writeText('hi@mubbie.dev');
-    } catch (_) {}
-    q('#copy-quip').textContent = 'copied';
+      await navigator.clipboard.writeText('hi@mubbie.dev');
+      copied = true;
+    } catch (_) { /* no clipboard here */ }
+    q('#copy-quip').textContent = copied ? 'copied' : 'couldn’t copy, sorry';
     setTimeout(() => { q('#copy-quip').textContent = ''; }, 2400);
   });
 }

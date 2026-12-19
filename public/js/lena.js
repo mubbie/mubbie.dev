@@ -271,13 +271,19 @@ function find(query) {
 function initFinder() {
   const input = q('.finder input');
   const list = q('.finder ul');
+  const status = q('.finder [role="status"]');
   let typing = 0;
+  let settle = 0;
 
   const look = () => {
     const query = fold(input.value);
     const found = find(query).slice(0, 2);
     list.innerHTML = found.map(([name, kind]) => `<li>${esc(name)}<span>${esc(kind)}</span></li>`).join('')
-      || (query ? '<li><span>Nobody by that name in my pretend class</span></li>' : '');
+      || (query ? '<li><span>No matches in my pretend class</span></li>' : '');
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      status.textContent = !query ? '' : found.length ? found.map(([name, kind]) => `${name}, ${kind}`).join('. ') : 'No matches';
+    }, 400);
   };
   const type = async (word) => {
     const mine = ++typing;

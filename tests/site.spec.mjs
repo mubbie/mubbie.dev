@@ -1884,6 +1884,11 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(bar.locator('.pinmenu')).toBeHidden();
     await expect.poll(() => page.locator('#things').evaluate((el) => Math.abs(el.getBoundingClientRect().top - 60) < 30)).toBe(true);
     await expect(bar.locator('.cur')).toHaveText('Things');
+    // Tabbing out of the open menu closes it, so focus never hides behind it
+    await bar.locator('.pinbtn').click();
+    await bar.locator('.pinmenu a').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(bar.locator('.pinmenu')).toBeHidden();
   });
 
   test('phones: two covers and part of the next show at every width, and notes never stretch a row', async ({ page }, testInfo) => {
@@ -2076,7 +2081,12 @@ test.describe('lena', () => {
       await expect(found.first(), typed).toContainText(name);
     }
     await input.fill('<img src=x>');
-    await expect(found).toHaveText('Nobody by that name in my pretend class');
+    await expect(found).toHaveText('No matches in my pretend class');
+    // Screen readers hear the result once typing settles
+    const status = page.locator('.finder [role="status"]');
+    await expect(status).toHaveText('No matches');
+    await input.fill('eng101');
+    await expect(status).toContainText('ENG 101');
     await input.fill('');
     await expect(found).toHaveCount(0);
   });
@@ -2300,6 +2310,17 @@ test.describe('places', () => {
     await expect(stops.nth(3)).toHaveAttribute('aria-pressed', 'true');
     await expect(drive).toHaveText('Keep driving');
     await expect(page.locator('.road-stop.is-passed')).toHaveCount(4);
+  });
+
+  test('reduced motion: the car jumps to the stop you tap and the button keeps up', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const stops = page.locator('.road-stop');
+    const drive = page.locator('#drive-btn');
+    await stops.last().click();
+    await expect(drive).toHaveText('Drive it again');
+    await stops.nth(2).click();
+    await expect(drive).toHaveText('Keep driving');
   });
 
   test('pausing mid-drive leaves the car on the road, and it carries on from there', async ({ page }) => {

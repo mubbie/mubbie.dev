@@ -29,6 +29,7 @@
 }
 .lena h2 {
   font: 500 clamp(36px, 4.4vw, 54px) / 1.05 var(--news);
+  text-wrap: balance;
   letter-spacing: -0.045em;
   margin: 0;
 }

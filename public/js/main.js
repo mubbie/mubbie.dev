@@ -95,8 +95,14 @@ document.addEventListener('keydown', (e) => {
 }, true);
 document.getElementById('copyright-year')?.replaceChildren(String(new Date().getFullYear()));
 
-// One clock for everything that rotates on its own
-setInterval(() => {
-  tickScenes();
-  tickHangout();
-}, 250);
+// One clock for everything that rotates on its own, paused while the tab is hidden
+let clock = 0;
+const runClock = () => {
+  clearInterval(clock);
+  clock = document.hidden ? 0 : setInterval(() => {
+    tickScenes();
+    tickHangout();
+  }, 250);
+};
+document.addEventListener('visibilitychange', runClock);
+runClock();

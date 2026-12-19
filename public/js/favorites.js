@@ -126,6 +126,7 @@ function initNav(items) {
     if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); }
   });
   document.addEventListener('click', (e) => !bar.contains(e.target) && setOpen(false));
+  bar.addEventListener('focusout', (e) => !bar.contains(e.relatedTarget) && setOpen(false));
 
   new IntersectionObserver(([e]) => {
     const on = !e.isIntersecting && e.boundingClientRect.top < 0;
