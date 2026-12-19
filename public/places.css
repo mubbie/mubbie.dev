@@ -1,0 +1,1670 @@
+/* /places: shares fonts, colors and the header with styles.css */
+.places {
+  --hand: "Caveat", cursive;
+  --stamp-size: 128px;
+  font-size: 16px;
+  overflow-x: clip;
+}
+html:has(.places) {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+.places a {
+  text-decoration: none;
+}
+.places main button {
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.places main :is(h1, h2, h3, h4, p, ul) {
+  margin: 0;
+}
+.places main ul {
+  padding: 0;
+  list-style: none;
+}
+
+/* Top utility bar */
+.places-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 2px 0;
+  font: 500 13px var(--mono);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 2px 14px;
+  flex-wrap: wrap;
+}
+
+.filters button {
+  min-height: 42px;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.16s, border-color 0.16s;
+}
+
+.filters button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  font: 500 12.5px var(--mono);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tool-btn svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tool-btn[aria-pressed="true"] {
+  color: var(--hot);
+}
+.tool-btn[aria-pressed="true"] svg {
+  color: var(--hot);
+}
+.tool-btn.spinning svg {
+  transform: rotate(360deg);
+}
+
+.mockup-tag {
+  font: 500 9.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 3px 6px;
+}
+.tool-btn[aria-pressed="true"] .mockup-tag {
+  border-color: color-mix(in srgb, var(--hot) 55%, var(--line));
+  color: var(--hot);
+}
+
+/* Hero + Polar Departure Compass */
+.mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  align-items: center;
+  gap: 24px 44px;
+  padding: 28px 0 44px;
+}
+
+.eyebrow {
+  font: 500 12px/1.4 var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.mast h1 {
+  font: 500 clamp(50px, 7.6vw, 78px) / 0.96 var(--news);
+  letter-spacing: -0.048em;
+  margin-left: -0.03em;
+}
+
+.mast h1 em,
+.band h2 em,
+.invite-band h2 em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.lede {
+  margin-top: 16px;
+  font-size: clamp(17px, 2.2vw, 20px);
+  line-height: 1.45;
+  letter-spacing: -0.018em;
+  max-width: 420px;
+  text-wrap: pretty;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 18px;
+  font: 500 13px/1.5 var(--mono);
+  color: var(--muted);
+}
+.stats span + span::before {
+  content: "·";
+  padding-right: 10px;
+  color: var(--muted);
+  opacity: 0.65;
+}
+.stats .stat-live {
+  color: var(--hot);
+}
+
+/* Polar Departure Compass */
+.compass-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.compass-shell {
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 1;
+  position: relative;
+}
+
+.compass-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.compass-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.compass-ring.dashed {
+  stroke-dasharray: 3 5;
+}
+.compass-tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.compass-tick.major {
+  stroke: var(--muted);
+  stroke-width: 1.3;
+  opacity: 0.65;
+}
+.compass-cardinal {
+  font: 600 10.5px var(--mono);
+  fill: var(--muted);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.compass-ring-label {
+  font: 500 8px var(--mono);
+  fill: var(--muted);
+  opacity: 0.78;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.compass-arc {
+  fill: none;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  opacity: 0.34;
+  transition: opacity 0.22s, stroke-width 0.22s;
+  stroke-dasharray: var(--arc-len, 220);
+  stroke-dashoffset: var(--arc-len, 220);
+  animation: drawArc 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: var(--arc-delay, 0.1s);
+}
+.compass-arc.arc-accent { stroke: var(--accent); }
+.compass-arc.arc-hot { stroke: var(--hot); }
+.compass-arc.arc-blue { stroke: var(--blue); }
+
+.compass-arc.is-active {
+  opacity: 0.96;
+  stroke-width: 2.3;
+}
+
+@keyframes drawArc {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.compass-needle {
+  transform-origin: 190px 190px;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sea-pulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  transform-origin: 190px 190px;
+  animation: seaPulse 2.8s ease-out infinite;
+}
+
+@keyframes seaPulse {
+  0% { transform: scale(0.7); opacity: 0.8; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+.compass-node {
+  cursor: pointer;
+  outline: none;
+}
+.compass-node .node-hit {
+  fill: transparent;
+}
+.compass-node .node-dot {
+  transition: r 0.18s, fill 0.2s, stroke 0.2s;
+  stroke-width: 1.7;
+  fill: var(--bg);
+}
+.compass-node.ink-accent .node-dot { stroke: var(--accent); }
+.compass-node.ink-hot .node-dot { stroke: var(--hot); }
+.compass-node.ink-blue .node-dot { stroke: var(--blue); }
+
+.compass-node.is-visited .node-dot,
+.compass-node.is-active .node-dot {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.compass-node.ink-hot.is-active .node-dot {
+  fill: var(--hot);
+  stroke: var(--hot);
+}
+.compass-node.ink-blue.is-active .node-dot {
+  fill: var(--blue);
+  stroke: var(--blue);
+}
+
+.compass-node .node-label {
+  font: 600 8.2px var(--mono);
+  fill: var(--muted);
+  transition: fill 0.18s;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.compass-node.label-quiet .node-label {
+  opacity: 0;
+  transition: opacity 0.16s, fill 0.18s;
+}
+.compass-node.is-active .node-label,
+.compass-node:hover .node-label,
+.compass-node:focus-visible .node-label {
+  opacity: 1;
+  fill: var(--ink);
+}
+.compass-node.is-visited .node-label {
+  fill: var(--accent);
+}
+.compass-node:focus-visible .node-dot {
+  stroke: var(--hot);
+  stroke-width: 3;
+}
+
+.compass-sea-btn {
+  cursor: pointer;
+}
+
+.telemetry {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font: 500 12px var(--mono);
+  max-width: 100%;
+}
+.tele-route {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tele-detail {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spin-result {
+  min-height: 26px;
+  margin-top: 8px;
+  text-align: center;
+}
+.spin-jump {
+  font: 500 21px/1.1 var(--hand);
+  color: var(--hot);
+  transform: rotate(-2deg);
+  display: inline-block;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Bands & Section Headers */
+.band {
+  border-top: 1px solid var(--line);
+  padding: 40px 0 48px;
+  scroll-margin-top: 72px;
+}
+[data-place] {
+  scroll-margin-top: 84px;
+}
+
+.band-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 26px;
+  flex-wrap: wrap;
+}
+
+.band-title-wrap {
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.band-kicker {
+  font: 500 12px/1.35 var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.title-quip,
+.title-inline,
+.row-title-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.band h2 {
+  font: 500 clamp(34px, 5vw, 46px) / 1.06 var(--news);
+  letter-spacing: -0.042em;
+}
+
+.band-sub {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+/* PCH Road Trip Section */
+.pch-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: none;
+}
+
+.drive-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 999px;
+  font: 500 13px var(--mono);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg));
+  transition: border-color 0.18s, color 0.18s, background-color 0.18s;
+}
+.drive-btn svg {
+  width: 13px;
+  height: 13px;
+}
+.drive-btn.is-driving {
+  border-color: var(--hot);
+  color: var(--hot);
+  background: color-mix(in srgb, var(--hot) 8%, var(--bg));
+}
+@media (hover: hover) {
+  .drive-btn:hover {
+    border-color: var(--hot);
+    color: var(--hot);
+  }
+}
+
+.coast-desktop {
+  position: relative;
+  padding: 6px 0 10px;
+}
+
+.coast-stage {
+  position: relative;
+  height: 150px;
+}
+
+.coast-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.coast-wave {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.1;
+  opacity: 0.22;
+  stroke-dasharray: 5 7;
+}
+[data-theme="dark"] .coast-wave {
+  opacity: 0.34;
+}
+
+.coast-road-bg {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.coast-road-draw {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: var(--road-len, 1100);
+  stroke-dashoffset: var(--road-len, 1100);
+  transition: stroke-dashoffset 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.coast-desktop.in-view .coast-road-draw {
+  stroke-dashoffset: 0;
+}
+
+.coast-stops {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--stop-count, 9), minmax(0, 1fr));
+  height: 100%;
+  z-index: 2;
+}
+
+.coast-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 3px 4px;
+  text-align: center;
+  min-height: 44px;
+  color: var(--muted);
+  transition: color 0.16s;
+}
+
+.coast-stop::before {
+  content: "";
+  position: absolute;
+  top: var(--y);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  transition: background-color 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.coast-stop .stop-label {
+  font: 500 11.5px/1.2 var(--mono);
+  letter-spacing: -0.02em;
+  display: block;
+}
+
+.coast-stop[aria-pressed="true"] {
+  color: var(--ink);
+}
+.coast-stop[aria-pressed="true"] .stop-label {
+  color: var(--accent);
+  font-weight: 600;
+}
+.coast-stop[aria-pressed="true"]::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+@media (hover: hover) {
+  .coast-stop:hover {
+    color: var(--hot);
+  }
+  .coast-stop:hover::before {
+    border-color: var(--hot);
+  }
+}
+
+.car-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34px;
+  height: 20px;
+  pointer-events: none;
+  z-index: 3;
+  color: var(--hot);
+  transform: translate(-50%, calc(-100% - 10px));
+  transition: left 0.52s cubic-bezier(0.22, 1, 0.36, 1), top 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.car-marker svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stop-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 13px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.stop-info {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.stop-meta {
+  font: 500 12px var(--mono);
+  color: var(--accent);
+  letter-spacing: 0.03em;
+}
+.stop-info h3 {
+  font: 500 24px/1.15 var(--news);
+  letter-spacing: -0.025em;
+}
+
+.stop-pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.stop-pager button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  font: 500 16px var(--mono);
+}
+@media (hover: hover) {
+  .stop-pager button:hover {
+    border-color: var(--hot);
+    color: var(--hot);
+  }
+}
+
+.coast-mobile {
+  display: none;
+}
+
+/* Close by: Vancouver + Bellingham + Swinging Hanging Signs */
+.pnw-lead {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 36px;
+  padding-bottom: 34px;
+}
+
+.pnw-card {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.pnw-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pnw-info {
+  min-width: 0;
+}
+
+.place-code {
+  font: 600 12px var(--mono);
+  color: var(--accent);
+  letter-spacing: 0.03em;
+}
+.place-code span {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.pnw-card h3 {
+  font: 500 clamp(28px, 3.8vw, 34px) / 1.08 var(--news);
+  letter-spacing: -0.03em;
+  margin-top: 6px;
+}
+
+.pnw-tiein {
+  margin-top: 6px;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+/* Vancouver bike mini-track */
+.bike-track {
+  margin-top: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+}
+.bike-track .end-tag {
+  font: 600 11.5px var(--mono);
+  color: var(--ink);
+  flex: none;
+}
+.bike-rail {
+  flex: 1;
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+}
+.bike-rail-line {
+  width: 100%;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--accent) 0 5px,
+    transparent 5px 10px
+  );
+  opacity: 0.65;
+}
+.bike-rider {
+  position: absolute;
+  left: 8%;
+  top: 50%;
+  transform: translate(-50%, -58%);
+  width: 28px;
+  height: 20px;
+  color: var(--accent);
+  transition: left 1.25s cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+.bike-track:hover .bike-rider,
+.bike-track.is-riding .bike-rider {
+  left: 90%;
+}
+.bike-caption {
+  font: 500 11px var(--mono);
+  color: var(--muted);
+  flex: none;
+}
+
+/* Washington's 4 theme towns: swinging hanging signs */
+.towns-block {
+  border-top: 1px solid var(--line);
+  padding-top: 26px;
+}
+
+.towns-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 18px;
+}
+
+.towns-head h3 {
+  font: 500 clamp(26px, 3.6vw, 33px) / 1.1 var(--news);
+  letter-spacing: -0.03em;
+}
+
+.signs-rail {
+  height: 2px;
+  background: var(--line);
+  border-radius: 1px;
+}
+
+.towns-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.sign {
+  position: relative;
+  margin-top: 30px;
+  padding: 18px 14px 16px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 75%, var(--line));
+  border-radius: 8px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  transform-origin: 50% -30px;
+  opacity: 0;
+  transition: border-color 0.2s;
+}
+
+.sign::before,
+.sign::after {
+  content: "";
+  position: absolute;
+  top: -31px;
+  width: 2px;
+  height: 30px;
+  background: var(--muted);
+  opacity: 0.7;
+}
+.sign::before { left: 22%; }
+.sign::after { right: 22%; }
+
+.towns-block.in-view .sign {
+  opacity: 1;
+  animation: signSwing 1.85s var(--d, 0ms) cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+@media (hover: hover) {
+  .sign:hover {
+    border-color: var(--accent);
+    animation: signSwingHover 1.35s cubic-bezier(0.3, 0, 0.3, 1);
+  }
+}
+
+@keyframes signSwing {
+  0% { transform: rotate(13deg); opacity: 0; }
+  16% { opacity: 1; }
+  36% { transform: rotate(-7deg); }
+  60% { transform: rotate(3.5deg); }
+  80% { transform: rotate(-1.4deg); }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes signSwingHover {
+  0% { transform: rotate(0deg); }
+  25% { transform: rotate(5deg); }
+  55% { transform: rotate(-3.5deg); }
+  80% { transform: rotate(1.5deg); }
+  100% { transform: none; }
+}
+
+.sign-emblem {
+  width: 52px;
+  height: 52px;
+  color: var(--ink);
+  flex: none;
+  margin-bottom: 2px;
+}
+.sign-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Spinning windmill blades on Lynden */
+.windmill-blades {
+  transform-origin: 28px 20px;
+}
+.towns-block.in-view .windmill-blades,
+.sign:hover .windmill-blades {
+  animation: spinMill 9s linear infinite;
+}
+@keyframes spinMill {
+  to { transform: rotate(360deg); }
+}
+
+.sign h4 {
+  font: 500 23px/1.08 var(--news);
+  letter-spacing: -0.025em;
+}
+.sign-theme {
+  font: 500 12.5px/1.3 var(--mono);
+  color: var(--accent);
+}
+.sign-dist {
+  font: 400 11px/1.3 var(--mono);
+  color: var(--muted);
+}
+
+.sign .stamp-slot {
+  --stamp-size: 106px;
+  margin-top: 8px;
+}
+
+/* Ledger Rows (Warm water, Long haul, Africa, any custom group) */
+.ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 28px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  transition: background-color 0.2s;
+}
+.ledger-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.is-spotlight {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.row-code-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.row-airport {
+  font: 600 18px/1.1 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.row-dist {
+  font: 500 11.5px/1.35 var(--mono);
+  color: var(--muted);
+}
+
+.row-body {
+  min-width: 0;
+}
+
+.row-body h3 {
+  font: 500 clamp(28px, 3.8vw, 35px) / 1.08 var(--news);
+  letter-spacing: -0.032em;
+}
+
+.row-quip {
+  font: 500 22px/1 var(--hand);
+  color: var(--accent);
+  transform: rotate(-2deg);
+  display: inline-block;
+}
+
+/* Bahamas slot owned by bahamas/bahamas.js */
+.bahamas-slot {
+  grid-column: 2;
+  grid-row: 2;
+}
+[data-place="bahamas"] > .stamp-slot {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+.bahamas-slot:empty {
+  display: none;
+}
+.bahamas-slot:not(:empty) {
+  margin-top: 4px;
+}
+[data-place="bahamas"]:has(.bahamas-slot:not(:empty)) .row-quip {
+  display: none;
+}
+
+/* Stamp slot container (sized via --stamp-size for GPT's stamp kit & fallback) */
+.stamp-slot {
+  --stamp-size: 128px;
+  width: var(--stamp-size);
+  min-width: var(--stamp-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  position: relative;
+}
+
+/* Fallback placeholder postage stamps (used ONLY when window.Stamps is not loaded) */
+.ph-stack {
+  position: relative;
+  width: var(--stamp-size);
+  height: calc(var(--stamp-size) * 0.78);
+  display: grid;
+  place-items: center;
+}
+
+.ph-round1 {
+  position: absolute;
+  width: 78%;
+  height: 78%;
+  left: -10%;
+  top: -10%;
+  border-radius: 3px;
+  border: 1.5px dashed color-mix(in srgb, var(--hot) 45%, var(--line));
+  background: var(--surface);
+  transform: rotate(-11deg);
+  opacity: 0.72;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 5px 6px;
+  font: 600 8.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--hot);
+  text-transform: uppercase;
+}
+
+.ph-stamp {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  background: color-mix(in srgb, var(--ph-tint, var(--accent)) 14%, var(--bg));
+  border: 2px dotted color-mix(in srgb, var(--ph-tint, var(--accent)) 60%, var(--line));
+  border-radius: 3px;
+  transform: rotate(var(--ph-tilt, -2deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: visible;
+}
+
+.ph-stamp-inner {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid color-mix(in srgb, var(--ph-tint, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--ph-tint, var(--accent)) 9%, var(--bg));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+  text-align: center;
+}
+
+.ph-code {
+  font: 600 15px/1 var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--ph-tint, var(--accent));
+}
+
+.ph-name {
+  font: 500 9.5px/1.15 var(--mono);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .ph-stack:hover .ph-stamp {
+    transform: rotate(0deg) translateY(-3px);
+  }
+}
+
+.ph-postmark {
+  position: absolute;
+  inset: -10px -12px;
+  pointer-events: none;
+  color: var(--hot);
+  opacity: 0;
+  transform: scale(1.6) rotate(-14deg);
+}
+.ph-postmark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.is-visited .ph-postmark {
+  opacity: 0.9;
+  transform: scale(1) rotate(-6deg);
+  animation: phThunk 0.44s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+@keyframes phThunk {
+  0% { transform: scale(1.75) rotate(-18deg); opacity: 0; }
+  65% { transform: scale(0.94) rotate(-4deg); opacity: 0.95; }
+  100% { transform: scale(1) rotate(-6deg); opacity: 0.9; }
+}
+
+/* Visited bucket-list strike-through + green Caveat note */
+.is-visited > .band-head .place-strike,
+.is-visited > .pnw-top .place-strike,
+.is-visited > .towns-head .place-strike,
+.is-visited > .row-body .place-strike,
+.sign.is-visited .place-strike {
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  color: color-mix(in srgb, var(--ink) 56%, var(--muted));
+}
+
+.done-note {
+  font: 500 22px/1.05 var(--hand);
+  color: var(--accent);
+  transform: rotate(-2.5deg);
+  display: inline-block;
+}
+.sign .done-note {
+  font-size: 19px;
+}
+
+/* Invite Band & Footer */
+.invite-band {
+  padding: 44px 0 40px;
+}
+
+.invite-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+}
+
+.invite-band h2 {
+  font: 500 clamp(32px, 4.6vw, 44px) / 1.08 var(--news);
+  letter-spacing: -0.04em;
+}
+
+.invite-copy {
+  margin-top: 10px;
+  font-size: 17px;
+  color: var(--muted);
+  max-width: 480px;
+  text-wrap: pretty;
+}
+
+.email-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+@media (hover: hover) {
+  .email-link:hover {
+    color: var(--hot);
+  }
+}
+
+.invite-actions {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.copy-email {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 500 13px var(--mono);
+  color: var(--ink);
+  background: var(--surface);
+  transition: border-color 0.16s, color 0.16s;
+}
+@media (hover: hover) {
+  .copy-email:hover {
+    border-color: var(--hot);
+    color: var(--hot);
+  }
+}
+
+.copy-quip {
+  font: 500 21px/1 var(--hand);
+  color: var(--accent);
+  transform: rotate(-3deg);
+}
+
+.airmail {
+  width: 116px;
+  flex: none;
+  color: var(--ink);
+  transform: rotate(3deg);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.invite-inner:hover .airmail {
+  transform: rotate(-3deg) translateY(-3px);
+}
+.airmail svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.places-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 36px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.foot-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.places-footer a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Tablet */
+@media (max-width: 860px) {
+  .mast {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px 28px;
+  }
+  .towns-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .ledger-row {
+    grid-template-columns: 126px minmax(0, 1fr) auto;
+    gap: 14px 18px;
+  }
+  .stamp-slot {
+    --stamp-size: 114px;
+  }
+}
+
+/* Phone (390px and below 710px) */
+@media (max-width: 710px) {
+  .wrap {
+    width: calc(100% - 40px);
+  }
+
+  .site-header {
+    padding: 14px 0 10px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .brand svg {
+    width: 22px;
+    height: 22px;
+  }
+  .clock {
+    font-size: 12px;
+  }
+
+  .places-bar {
+    display: block;
+    padding: 0;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    max-width: calc(100% + 40px);
+  }
+  .filters {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    gap: 0 16px;
+    font-size: 12.5px;
+    padding-right: 12px;
+  }
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .bar-tools {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+    justify-content: space-between;
+    gap: 4px 8px;
+  }
+  .tool-btn {
+    min-height: 38px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .mockup-tag {
+    font-size: 8.5px;
+    padding: 2px 5px;
+  }
+
+  .mast {
+    grid-template-columns: 1fr;
+    padding: 20px 0 32px;
+    gap: 18px;
+  }
+  .mast h1 {
+    font-size: clamp(44px, 12.5vw, 56px);
+  }
+  .lede {
+    font-size: 16.5px;
+    margin-top: 12px;
+  }
+  .stats {
+    font-size: 12px;
+    margin-top: 14px;
+  }
+  .compass-shell {
+    max-width: 320px;
+  }
+  .telemetry {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .band {
+    padding: 26px 0 32px;
+    scroll-margin-top: 90px;
+  }
+  [data-place] {
+    scroll-margin-top: 96px;
+  }
+  .band-head {
+    margin-bottom: 14px;
+  }
+  .band h2 {
+    font-size: 32px;
+  }
+
+  .stamp-slot {
+    --stamp-size: 86px;
+  }
+
+  /* PCH vertical coastal spine on phone */
+  .coast-desktop,
+  .stop-readout {
+    display: none;
+  }
+  .coast-mobile {
+    display: block;
+    position: relative;
+    padding-left: 34px;
+    margin-top: 8px;
+  }
+
+  .mobile-spine {
+    position: absolute;
+    left: 6px;
+    top: 12px;
+    bottom: 18px;
+    width: 14px;
+    pointer-events: none;
+  }
+  .mobile-spine svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .mobile-stop {
+    position: relative;
+    width: 100%;
+    text-align: left;
+    padding: 10px 0 10px 6px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .mobile-stop:first-of-type {
+    border-top: 0;
+    padding-top: 4px;
+  }
+  .mobile-stop::before {
+    content: "";
+    position: absolute;
+    left: -21px;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .mobile-stop[aria-pressed="true"]::before {
+    background: var(--hot);
+    border-color: var(--hot);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 22%, transparent);
+  }
+  .m-stop-name {
+    font: 500 20px/1.15 var(--news);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .mobile-stop[aria-pressed="true"] .m-stop-name {
+    color: var(--accent);
+  }
+  .m-stop-num {
+    font: 500 11px var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .pch-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .pnw-lead {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-bottom: 24px;
+  }
+
+  .towns-head {
+    align-items: center;
+  }
+  .towns-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sign {
+    margin-top: 24px;
+    padding: 14px 10px 12px;
+    transform-origin: 50% -24px;
+  }
+  .sign::before,
+  .sign::after {
+    top: -25px;
+    height: 24px;
+  }
+  .sign-emblem {
+    width: 44px;
+    height: 44px;
+  }
+  .sign h4 {
+    font-size: 20px;
+  }
+  .sign-theme {
+    font-size: 11px;
+  }
+  .sign .stamp-slot {
+    --stamp-size: 86px;
+  }
+
+  .ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 2px 14px;
+    padding: 13px 0;
+  }
+  .ledger-row.ledger-row-nocode {
+    grid-template-rows: auto;
+  }
+  .ledger-row.ledger-row-nocode .row-code-col {
+    display: none;
+  }
+  .ledger-row.ledger-row-nocode .row-body {
+    grid-row: 1;
+  }
+  .ledger-row.ledger-row-nocode .stamp-slot {
+    grid-row: 1;
+  }
+  .row-code-col {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .row-airport {
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .row-dist {
+    font-size: 11px;
+  }
+  .row-body {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .row-body h3 {
+    font-size: 24px;
+  }
+  .row-quip {
+    font-size: 19px;
+  }
+  .ledger-row > .stamp-slot {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin-right: 4px;
+  }
+  .ledger-row > .bahamas-slot {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .ledger-row > .bahamas-slot:not(:empty) {
+    margin-top: 10px;
+  }
+
+  .invite-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .airmail {
+    width: 92px;
+  }
+  .places-footer {
+    gap: 0 16px;
+    padding: 8px 0 28px;
+  }
+}
+
+@media (max-width: 365px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .compass-arc {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .sea-pulse,
+  .windmill-blades,
+  .sign,
+  .ph-postmark {
+    animation: none !important;
+  }
+  .sign {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .coast-road-draw {
+    transition: none;
+    stroke-dashoffset: 0;
+  }
+  .compass-needle,
+  .car-marker,
+  .bike-rider,
+  .ph-stamp,
+  .tool-btn svg,
+  .airmail {
+    transition: none !important;
+  }
+}
+
+/* merge pass: the compass shows airport codes on hover/focus only where dots crowd; ring labels off */
+.compass-ring-label { display: none; }
+.compass-node .node-label { opacity: 0; transition: opacity .2s; }
+.compass-node:hover .node-label, .compass-node:focus-visible .node-label, .compass-node.is-active .node-label { opacity: 1; }
+
+/* Stamps */
+.ps-kit,.ps-kit *{box-sizing:border-box}
+.ps-kit{display:inline-block;position:relative;width:var(--stamp-size,126px);aspect-ratio:22/17;vertical-align:middle;transform:rotate(var(--ps-angle));transition:transform .24s;isolation:isolate}
+.ps-kit:hover{transform:translateY(-4px) rotate(0) scale(1.06)}
+.ps-front,.ps-old,.ps-paper,.ps-mark{position:absolute;inset:0;width:100%;height:100%}
+.ps-front,.ps-old{filter:drop-shadow(0 2px 2px #16233c38)}
+.ps-old{transform:translate(19%,-17%) rotate(15deg) scale(.83);opacity:.74}
+.ps-paper{display:block;padding:4.55%;color:var(--ps-ink);background:#fffdf4;mask:radial-gradient(circle at top,transparent 19%,black 22%) top/7.142857% 8% repeat-x,radial-gradient(circle at bottom,transparent 19%,black 22%) bottom/7.142857% 8% repeat-x,radial-gradient(circle at left,transparent 19%,black 22%) left/6% 9.091% repeat-y,radial-gradient(circle at right,transparent 19%,black 22%) right/6% 9.091% repeat-y,linear-gradient(black,black) center/90% 86% no-repeat}
+.ps-paper svg{display:block;width:100%;height:100%;overflow:hidden}
+.ps-mark{color:var(--hot,#b9460b);transform:rotate(-13deg);filter:drop-shadow(0 0 1px #fff);mask:radial-gradient(circle,transparent 8%,black 22%) 0 0/3.7px 4.3px}
+.ps-mark circle:first-of-type{fill:#fffaf0;fill-opacity:.83}
+[data-theme=dark] .ps-paper{background:#dddcd3}
+[data-theme=dark] .ps-mark circle:first-of-type{fill:#171819}
+[data-theme=dark] .ps-mark{color:var(--hot,#ff9856);filter:drop-shadow(0 0 1px #141414)}
+@media(prefers-reduced-motion:no-preference){
+.ps-kit:not(.ps-in){opacity:0}
+.ps-in{animation:ps-land .48s backwards}
+.ps-in .ps-front .ps-mark{animation:ps-thunk .4s .24s both}
+@keyframes ps-land{from{opacity:0;transform:translateY(-14px) rotate(13deg) scale(1.32)}65%{opacity:1;transform:rotate(var(--ps-angle)) scale(.94)}}
+@keyframes ps-thunk{from{opacity:0;transform:rotate(-28deg) scale(2)}55%{opacity:1;transform:rotate(-13deg) scale(.91)}75%{transform:rotate(-13deg) scale(1.06)}}
+}
+@media(prefers-reduced-motion:reduce){.ps-kit,.ps-kit:hover{transition:none;transform:rotate(var(--ps-angle))}}
+
+/* Bahamas */
+/* Bahamas: record sleeve, spinning vinyl, floating notes, and a "now boarding" player */
+.bahamas-slot { position: relative; display: inline-flex; align-items: center; gap: 18px; margin: 10px 0 4px; }
+
+.bh-sleeve { --w: 92px; position: relative; width: var(--w); height: var(--w); padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
+.bh-cover { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 9px; border-radius: 4px; color: #fff; text-align: left; overflow: hidden;
+  background: #0e7c86; box-shadow: 0 1px 0 rgb(0 0 0 / .08), 0 6px 14px -8px rgb(0 0 0 / .45); transform: rotate(-3deg); transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.bh-cover::before { content: ""; position: absolute; width: 34px; height: 34px; right: 10px; top: 10px; border-radius: 50%; background: #ffd36b; }
+.bh-cover::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 34px; height: 18px; border-radius: 50%; border-top: 3px solid rgb(255 255 255 / .75); }
+.bh-cover b { position: relative; font: 500 19px/1 var(--news, Georgia, serif); letter-spacing: -.02em; }
+.bh-cover small { position: relative; white-space: nowrap; font: 500 9px/1.4 var(--mono, monospace); text-transform: uppercase; letter-spacing: .08em; opacity: .9; }
+
+.bh-record { position: absolute; z-index: 1; top: 4%; left: 4%; width: 92%; height: 92%; transform: translateX(14%); transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+.bh-disc { width: 100%; height: 100%; display: block; }
+.bh-vinyl { fill: #111; }
+.bh-groove { fill: none; stroke: #3a3a3a; stroke-width: 1; }
+.bh-shine { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 3; stroke-linecap: round; }
+.bh-label { fill: var(--hot, #b9460b); }
+.bh-wave, .bh-palm { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+.bh-hole { fill: #f5f5f6; }
+
+.bh-sleeve:hover .bh-record, .bh-sleeve:focus-visible .bh-record { transform: translateX(32%); }
+.bh-sleeve:hover .bh-cover { transform: rotate(-5deg) translateY(-2px); }
+.bh-sleeve[aria-pressed="true"] .bh-record { transform: translateX(58%); }
+.bh-sleeve[aria-pressed="true"] .bh-disc { animation: bh-spin 1.8s linear infinite; }
+.bh-sleeve[aria-pressed="true"] .bh-cover { transform: rotate(2deg); }
+.bh-sleeve:focus-visible { outline: 2px solid var(--accent, #137a38); outline-offset: 6px; border-radius: 6px; }
+@keyframes bh-spin { to { transform: rotate(360deg); } }
+
+.bh-scribble { display: inline-flex; align-items: flex-start; gap: 4px; margin-left: calc(var(--w, 92px) * .5); font: 500 24px/1 var(--hand, cursive); color: var(--accent, #137a38); transform: rotate(-4deg); white-space: nowrap; }
+.bh-scribble svg { order: -1; width: 40px; height: 22px; transform: scaleX(-1) rotate(10deg) translateY(10px); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bh-playing .bh-scribble { animation: bh-nod .65s ease-in-out infinite alternate; }
+
+.bh-notes { position: absolute; left: calc(var(--w, 92px) * .95); top: 0; width: 1px; height: 1px; pointer-events: none; }
+.bh-notes i { position: absolute; font: 700 22px/1 var(--sans, sans-serif); font-style: normal; color: var(--hot, #b9460b); animation: bh-float 2.2s cubic-bezier(.2, .7, .3, 1) forwards; }
+.bh-notes i:nth-child(3n) { color: var(--accent, #137a38); }
+.bh-notes i:nth-child(3n + 1) { color: #0e7c86; }
+@keyframes bh-float {
+  0% { transform: translate(0, 10px) scale(.4); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(var(--x), -110px) rotate(var(--r)) scale(var(--s)); opacity: 0; }
+}
+
+/* The Bahamas stamp dances while the song plays */
+.bh-playing .stamp-slot { animation: bh-bob .65s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes bh-bob { from { transform: rotate(-3deg) translateY(0); } to { transform: rotate(3deg) translateY(-4px); } }
+@keyframes bh-nod { from { transform: rotate(-4deg); } to { transform: rotate(-1deg) translateY(-2px); } }
+
+/* Now boarding: the player docks at the bottom like a boarding pass */
+.bh-ticket { position: fixed; z-index: 50; left: 50%; bottom: 16px; width: min(560px, calc(100vw - 24px)); display: grid; grid-template-columns: 74px 1fr 40px; align-items: stretch;
+  background: var(--bg, #fff); color: var(--ink, #1a1a1a); border: 2px solid var(--ink, #1a1a1a); border-radius: 16px; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .5);
+  transform: translate(-50%, 160%) rotate(-2deg); transition: transform .55s cubic-bezier(.3, 1.35, .5, 1); }
+.bh-ticket.open { transform: translate(-50%, 0) rotate(0); }
+.bh-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-right: 2px dashed var(--line, #e2e2e5); font: 600 12px var(--mono, monospace); letter-spacing: .04em; }
+.bh-stub small { font: inherit; }
+.bh-plane { display: inline-block; font-size: 18px; color: #0e7c86; transform: rotate(90deg); }
+.bh-ticket.open .bh-plane { animation: bh-hop 1.3s ease-in-out infinite; }
+@keyframes bh-hop { 50% { transform: rotate(90deg) translateX(5px); } }
+.bh-body { padding: 8px 8px 8px 12px; min-width: 0; }
+.bh-board { margin: 0 0 4px; font: 500 11px var(--mono, monospace); text-transform: uppercase; letter-spacing: .1em; color: var(--muted, #5c5c5c); }
+.bh-body iframe { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; background: var(--surface, #f5f5f6); }
+.bh-close { border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 26px/1 var(--sans, sans-serif); cursor: pointer; align-self: start; padding: 8px 0; }
+.bh-close:hover { color: var(--ink, #1a1a1a); }
+
+@media (max-width: 640px) {
+  .bh-sleeve { --w: 76px; }
+  .bahamas-slot { gap: 12px; }
+  .bh-scribble { font-size: 21px; margin-left: 34px; }
+  .bh-cover { padding: 7px; }
+  .bh-cover::before { width: 26px; height: 26px; right: 8px; top: 8px; }
+  .bh-cover::after { bottom: 28px; }
+  .bh-cover b { font-size: 15px; }
+  .bh-cover small { font-size: 8px; letter-spacing: .05em; }
+  .bh-ticket { grid-template-columns: 56px 1fr 34px; bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-record, .bh-cover, .bh-ticket { transition: none; }
+  .bh-sleeve[aria-pressed="true"] .bh-disc, .bh-playing .stamp-slot, .bh-playing .bh-scribble, .bh-ticket.open .bh-plane { animation: none; }
+}
