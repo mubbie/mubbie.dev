@@ -227,6 +227,33 @@
   border: 1px solid var(--line);
   background: var(--surface);
 }
+/* A link to a whole list: a cream card with the count, what it's of, and whose list */
+.art.list {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  place-items: stretch;
+  padding: 11% 11% 9%;
+  text-align: left;
+  color: #1d1d1b;
+  background: #f7f1e3;
+  border: 1px solid rgb(0 0 0 / 0.08);
+}
+.art.list .n {
+  font: 500 58cqw/0.85 var(--news);
+  letter-spacing: -0.04em;
+}
+.art.list .of {
+  flex: 1;
+  margin-top: 6cqw;
+  font: 500 17cqw/1.02 var(--news);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.art.list .from {
+  font: 8cqw/1.2 var(--mono);
+  color: #5c5c5c;
+}
 .wide .art.none {
   font-size: 22px;
   padding: 18px 24px;
