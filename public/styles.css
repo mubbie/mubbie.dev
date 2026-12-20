@@ -269,6 +269,20 @@ time {
   grid-template-columns: 1fr 1fr;
   gap: 8%;
 }
+/* Side by side, Lately spreads its rows so it ends level with the bucket list */
+@media (min-width: 711px) {
+  #currently {
+    display: flex;
+    flex-direction: column;
+  }
+  #currently > .currently-item + .currently-item {
+    margin-top: auto;
+  }
+  /* With the rest of the bucket list open, Lately keeps its usual spacing */
+  .pair:has(#bucketlist details[open]) #currently > .currently-item + .currently-item {
+    margin-top: 0;
+  }
+}
 section {
   border-top: 1px solid var(--line);
   padding: 40px 0 60px;
