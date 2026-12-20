@@ -285,5 +285,3 @@ export function initRaces() {
       chooseYear(pendingYear && data[pendingYear]?.length ? pendingYear : defaultYear(seasons));
     });
 }
-
-export const seasonData = (y) => data[y];

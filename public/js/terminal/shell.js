@@ -1,62 +1,65 @@
 // ─── Shell plumbing: parsing, expansion, pipe filters, suggestions ───
 
-// Split a line into a sequence of pipelines joined by ;, && or ||.
-// Quotes are respected, so `echo "a|b"` stays one command.
-//   "ls | wc -l && pwd"  →  [{ op: null, stages: ['ls', 'wc -l'] }, { op: '&&', stages: ['pwd'] }]
-export function parseLine(line) {
-  const sequence = [];
-  let stages = [];
+// Operators, longest first, so "||" is never read as two pipes
+const OPERATORS = ['&&', '||', '|', ';'];
+
+// Split a line into the text between operators and the operators themselves.
+// Quotes are respected, so `echo "a|b"` stays one piece. parts has one more entry than ops.
+function tokenize(line) {
+  const parts = [];
+  const ops = [];
   let current = '';
   let quote = null;
-  let op = null;
-
-  const endStage = () => { stages.push(current.trim()); current = ''; };
-  const endPipeline = (nextOp) => {
-    endStage();
-    sequence.push({ op, stages });
-    stages = [];
-    op = nextOp;
-  };
-
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    const next = line[i + 1];
     if (quote) {
       if (ch === quote) quote = null;
       current += ch;
-    } else if (ch === '"' || ch === "'") {
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
       quote = ch;
       current += ch;
-    } else if (ch === '&' && next === '&') {
-      endPipeline('&&');
-      i++;
-    } else if (ch === '|' && next === '|') {
-      endPipeline('||');
-      i++;
-    } else if (ch === '|') {
-      endStage();
-    } else if (ch === ';') {
-      endPipeline(';');
+      continue;
+    }
+    const op = OPERATORS.find((o) => line.startsWith(o, i));
+    if (op) {
+      parts.push(current.trim());
+      ops.push(op);
+      current = '';
+      i += op.length - 1;
     } else {
       current += ch;
     }
   }
-  endPipeline(null);
+  parts.push(current.trim());
+  return { parts, ops };
+}
+
+// Split a line into a sequence of pipelines joined by ;, && or ||.
+//   "ls | wc -l && pwd"  →  [{ op: null, stages: ['ls', 'wc -l'] }, { op: '&&', stages: ['pwd'] }]
+export function parseLine(line) {
+  const { parts, ops } = tokenize(line);
+  const sequence = [];
+  let stages = [];
+  let op = null;
+  parts.forEach((part, i) => {
+    stages.push(part);
+    const next = ops[i];
+    if (next === '|') return;
+    sequence.push({ op, stages });
+    stages = [];
+    op = next ?? null;
+  });
   return sequence.filter((p) => p.stages.some(Boolean));
 }
 
 // Empty commands next to an operator are syntax errors, like bash:
-// "ls |", "| wc", "&& ls", "a && && b", a bare ";" or "|"
+// "ls |", "| wc", "&& ls", "a && && b", a bare ";" or "|". A trailing ";" is fine.
 export function syntaxError(line) {
-  const m = /(^|&&|\|\||[|;])\s*(&&|\|\||[|;])/.exec(stripQuoted(line));
-  if (m) return `syntax error near unexpected token \`${m[2]}'`;
-  if (/(&&|\|\||\|)\s*$/.test(stripQuoted(line).trim())) return `syntax error near unexpected token \`${/(&&|\|\||\|)\s*$/.exec(stripQuoted(line).trim())[1]}'`;
-  return null;
-}
-
-// Blank out quoted text so operators inside quotes don't count
-function stripQuoted(line) {
-  return line.replace(/"[^"]*"|'[^']*'/g, (q) => 'x'.repeat(q.length));
+  const { parts, ops } = tokenize(line);
+  const bad = ops.findIndex((op, i) => !parts[i] || (!parts[i + 1] && i === ops.length - 1 && op !== ';'));
+  return bad >= 0 ? `syntax error near unexpected token \`${ops[bad]}'` : null;
 }
 
 // Bash history expansion: !! (last), !n (nth, 1-based oldest first), !-n, !prefix.

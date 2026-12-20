@@ -5,7 +5,6 @@ import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
 import { applyTheme, toggleTheme, setThemePreference, useSystemTheme } from '../../theme.js';
 
-const PAGE_LOAD_TIME = Date.now();
 const READ_ONLY_VARS = ['PWD', 'HOME', 'USER'];
 const MAX_VAR_LENGTH = 10000; // $A$A doubling would otherwise grow until the tab freezes
 
@@ -25,9 +24,11 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
     out.addLine('$', trimmed, shown.map(([k, v]) => `${k}=${v}`).join('\n'));
   }
 
+  // The joke stays as a farewell, then the drawer closes (not from inside a pipe)
   const exitMessage = (trimmed) => {
     out.addLine('$', trimmed, null);
     out.addLine(null, null, 'there is no escape. you live here now. 🏠');
+    if (out.live) document.dispatchEvent(new CustomEvent('terminal:close'));
   };
 
   return {
@@ -49,11 +50,13 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
     },
 
     uptime(trimmed) {
-      const seconds = Math.floor((Date.now() - PAGE_LOAD_TIME) / 1000);
+      // time since the page started loading, not since this code arrived
+      const elapsed = performance.now();
+      const seconds = Math.floor(elapsed / 1000);
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
       const parts = [h && `${h}h`, m && `${m}m`, `${seconds % 60}s`].filter(Boolean);
-      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(PAGE_LOAD_TIME).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
+      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(Date.now() - elapsed).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
     },
 
     random(trimmed) {

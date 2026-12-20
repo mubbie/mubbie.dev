@@ -856,14 +856,21 @@ function initObservers() {
 
 function initTools() {
   q('#spin-btn').addEventListener('click', spinCompass);
-  // The link at the top goes down to the compass and spins it once it gets there
+  // The link at the top goes down to the compass and spins it once it gets there.
+  // A new tap cancels the last one, so only one spin happens.
+  let cancelPick = null;
   q('#pick-link').addEventListener('click', (e) => {
     e.preventDefault();
+    cancelPick?.();
     const stage = q('.compass-stage');
-    let done = false;
+    let timer = 0;
+    const finish = () => {
+      removeEventListener('scrollend', arrive);
+      clearTimeout(timer);
+      cancelPick = null;
+    };
     const arrive = () => {
-      if (done) return;
-      done = true;
+      finish();
       spinCompass();
       q('#spin-btn').focus({ preventScroll: true });
     };
@@ -872,8 +879,9 @@ function initTools() {
     stage.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
     if (reducedMotion.matches) return arrive();
     // scrollend never fires if the page was already there, so a timer backs it up
-    addEventListener('scrollend', arrive, { once: true });
-    setTimeout(arrive, 900);
+    addEventListener('scrollend', arrive);
+    timer = setTimeout(arrive, 900);
+    cancelPick = finish;
   });
   q('#telemetry').addEventListener('click', () => { if (state.activeCompassId) scrollToPlace(state.activeCompassId); });
 }

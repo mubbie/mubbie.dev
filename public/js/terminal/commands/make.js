@@ -65,8 +65,8 @@ export function makeCommands({ out }) {
         if (ok) out.addOk('✓ prompt copied to your clipboard');
         else out.addLine(null, null, 'select the prompt above to copy it');
       });
-      if (copying) copying.then(() => report(true), () => report(false));
-      else report(false);
+      if (!copying) return report(false);
+      return copying.then(() => report(true), () => report(false));
     },
   };
 }

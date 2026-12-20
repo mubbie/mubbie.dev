@@ -7,6 +7,8 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
   const pending = new Set();
   // Bumped by Ctrl+C and clear, so a network reply that lands afterwards is dropped
   let generation = 0;
+  // The welcome line and its suggestions come back after clear
+  const intro = historyEl.querySelector('.intro')?.cloneNode(true);
 
   function later(fn, delay) {
     const id = setTimeout(() => {
@@ -131,9 +133,13 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     pending.clear();
   }
 
+  // Clears the screen only. Saved commands stay until history -c.
   function clear() {
     cancelPending();
-    historyEl.innerHTML = '';
+    // a focused suggestion is about to go, so keep focus in the log instead of the page
+    const hadFocus = historyEl.contains(document.activeElement) && document.activeElement !== historyEl;
+    historyEl.replaceChildren(...(intro ? [intro.cloneNode(true)] : []));
+    if (hadFocus) historyEl.focus({ preventScroll: true });
   }
 
   return { addLine, addOk, addHelpTable, addImage, addLink, later, cancelPending, clear, generation: () => generation };

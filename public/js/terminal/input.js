@@ -51,8 +51,10 @@ export function createInput({ els, history, base, promptText, getCompletionConte
   function submit(line) {
     history.reset(); // Up starts from the newest entry again, whatever happened to this line
     setInput('');
-    onSubmit(line);
+    const done = onSubmit(line);
     updatePrompt();
+    // a cd after a network command changes the prompt later
+    done?.then(updatePrompt);
   }
 
   // Ctrl+C: abandon the line (and stop anything running), like a real terminal
@@ -65,22 +67,28 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     updatePrompt();
   }
 
-  // Tab: complete; a second Tab with nothing new to add lists the options
+  // Tab: complete the word at the caret; a second Tab with nothing new to add lists the options.
+  // Returns false when there's nothing to do, so Tab moves focus as usual.
   function complete() {
-    const result = tabComplete(inputEl.value, getCompletionContext());
+    const { value } = inputEl;
+    const caret = inputEl.selectionStart ?? value.length;
+    const before = value.slice(0, caret);
+    const result = tabComplete(before, getCompletionContext());
     if (!result) return false;
-    if (result.value !== inputEl.value) {
-      setInput(result.value);
+    if (result.value !== before) {
+      // text after the caret stays, without doubling the space a completed command adds
+      const after = value.slice(caret);
+      const rest = result.value.endsWith(' ') && after.startsWith(' ') ? after.slice(1) : after;
+      setInput(result.value + rest, result.value.length);
       lastTab = null;
       return true;
     }
-    if (result.candidates.length > 1) {
-      if (lastTab === inputEl.value) {
-        base.addLine(promptText(), inputEl.value, result.candidates.map((c) => c.replace(/^.*\/(?=.)/, '')).join('  '));
-        lastTab = null;
-      } else {
-        lastTab = inputEl.value;
-      }
+    if (result.candidates.length < 2) return false;
+    if (lastTab === value) {
+      base.addLine(promptText(), value, result.candidates.map((c) => c.replace(/^.*\/(?=.)/, '')).join('  '));
+      lastTab = null;
+    } else {
+      lastTab = value;
     }
     return true;
   }
@@ -178,6 +186,7 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     } else if (ctrl && key === 'd' && !inputEl.value) {
       e.preventDefault();
       base.addLine(promptText(), 'logout', 'there is no escape. you live here now. 🏠');
+      document.dispatchEvent(new CustomEvent('terminal:close'));
     }
   }
 

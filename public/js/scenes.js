@@ -250,5 +250,3 @@ export function initScenes() {
 export function tickScenes() {
   if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.drawing)) changePose(1);
 }
-
-export const sceneCount = SCENES.length;

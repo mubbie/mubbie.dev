@@ -85,8 +85,10 @@ export function initTerminal() {
       base.cancelPending();
       if (isMatrixActive()) stopMatrix();
       history.reset();
-      run(line);
+      const done = run(line);
       input.updatePrompt();
+      // a cd after a network command changes the prompt later
+      done?.then(input.updatePrompt);
     },
     // stop anything still animating when the drawer closes
     stop: () => base.cancelPending(),

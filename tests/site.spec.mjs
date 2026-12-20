@@ -34,21 +34,26 @@ async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
   if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
-  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
   return errors;
 }
 
-// Open the terminal drawer the way a keyboard user does, and return its input
+// Open the terminal drawer the way a keyboard user does, and return its input once its code has loaded
 async function openTerm(page) {
-  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   if (await page.locator('#shade').isHidden()) {
     await page.evaluate(() => document.activeElement?.blur?.());
     await page.keyboard.press('/');
     await expect(page.locator('#shade')).toBeVisible();
   }
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   return page.locator('#terminal-input');
+}
+
+// clear empties the screen down to the welcome line and its suggestions
+async function expectClearedToIntro(page) {
+  await expect(page.locator('#terminal-history > *')).toHaveCount(1);
+  await expect(page.locator('#terminal-history .intro .try-list button')).toHaveCount(3);
 }
 
 // Type a command into the terminal and return its output
@@ -724,7 +729,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   await page.locator('.termTop [data-run="help"]').click();
   await expect(page.locator('#terminal-history')).toContainText('guestbook [sign]');
   await page.locator('.termTop [data-run="clear"]').click();
-  await expect(page.locator('#terminal-history')).toHaveText('');
+  await expectClearedToIntro(page);
 });
 
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
@@ -1193,6 +1198,45 @@ test('shell hardening: what a session of trying to break it turned up', async ({
   expect(await page.locator('#terminal-history').evaluate((h) => h.scrollWidth <= h.clientWidth + 1)).toBe(true);
 });
 
+// What a command printed, without the echoed command line above it
+const outputOf = async (page, cmd) => (await run(page, cmd)).split('\n').slice(1).join('\n');
+
+test('shell: || runs the next command only after a failure', async ({ page }) => {
+  await load(page);
+  expect(await outputOf(page, 'false || echo recovered')).toBe('recovered');
+  expect(await outputOf(page, 'true || echo no')).toBe('');
+  expect(await outputOf(page, 'nope || echo fallback')).toMatch(/command not found: nope[^]*\nfallback$/);
+  expect(await outputOf(page, 'echo "a || b" | cat')).toBe('a || b');
+  expect(await outputOf(page, 'ls | grep races || echo none')).not.toContain('none');
+  for (const bad of ['ls ||', '|| ls', 'echo a || || echo b']) expect(await run(page, bad), bad).toContain('syntax error');
+});
+
+test('shell: && and || wait for a network command, and stop when it is interrupted', async ({ page }) => {
+  await page.route('https://wttr.in/**', (route) => route.abort());
+  await load(page);
+  const history = page.locator('#terminal-history');
+  const printed = (text) => history.locator('.terminal-output, .terminal-ok', { hasText: text });
+  await run(page, 'weather && echo SHOULD-NOT-PRINT');
+  await expect(history).toContainText('could not fetch weather');
+  await page.waitForTimeout(300);
+  await expect(printed('SHOULD-NOT-PRINT')).toHaveCount(0);
+  await run(page, 'weather || echo fallback');
+  await expect(printed('fallback')).toHaveCount(1);
+  expect((await history.innerText()).indexOf('could not fetch weather')).toBeLessThan((await history.innerText()).indexOf('\nfallback'));
+
+  // A reply that never comes in time: clear stops the rest of the line
+  await page.unroute('https://wttr.in/**');
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('https://wttr.in/**', async (route) => { await gate; await route.abort(); });
+  await run(page, 'weather; echo AFTER');
+  await expect(history).toContainText('fetching seattle weather');
+  await page.locator('.termTop [data-run="clear"]').click();
+  release();
+  await page.waitForTimeout(400);
+  await expect(printed('AFTER')).toHaveCount(0);
+});
+
 test('shell hardening: Ctrl+R with no match gives your line back', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'hardware keyboard');
   await load(page);
@@ -1323,6 +1367,48 @@ test('terminal: every alias runs its command', async ({ page }) => {
   }
   // man resolves aliases to their command's page
   expect(await run(page, 'man cls')).toContain('clear -');
+});
+
+test('terminal: clear empties the screen and brings back the suggestions; history -c forgets', async ({ page }) => {
+  await load(page);
+  await run(page, 'whoami');
+  await run(page, 'clear');
+  await expectClearedToIntro(page);
+  // the suggestions still run
+  await page.locator('#terminal-history .try-list [data-run="cowsay"]').click();
+  await expect(page.locator('#terminal-history')).toContainText('(oo)');
+  expect(await run(page, 'history')).toContain('whoami');
+  expect(await run(page, 'help')).toContain('clear the screen');
+  expect(await run(page, 'man history')).toContain('history -c     delete saved commands');
+  // focus on a suggestion that clear takes away stays in the drawer
+  await page.locator('.termTop [data-run="clear"]').click();
+  await page.locator('#terminal-history .try-list button').first().focus();
+  await page.locator('.termTop [data-run="clear"]').evaluate((b) => b.click());
+  await expectClearedToIntro(page);
+  expect(await page.evaluate(() => document.activeElement !== document.body
+    && document.querySelector('#console').contains(document.activeElement))).toBe(true);
+  // only history -c forgets, across visits too
+  await run(page, 'history -c');
+  await page.reload();
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  expect(await run(page, 'history')).not.toContain('whoami');
+});
+
+test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', async ({ page }, testInfo) => {
+  await load(page);
+  for (const cmd of ['exit', 'quit', 'q']) {
+    await run(page, cmd);
+    await expect(page.locator('#shade'), cmd).toBeHidden();
+    await expect(page.locator('#terminal-history')).toContainText('there is no escape');
+  }
+  if (!isMobile(testInfo)) {
+    const input = await openTerm(page);
+    await input.press('Control+d');
+    await expect(page.locator('#shade')).toBeHidden();
+  }
+  // in a pipe it is only text
+  expect(await outputOf(page, 'exit | wc -l')).toBe('1');
+  await expect(page.locator('#shade')).toBeVisible();
 });
 
 test('terminal: weather shows live conditions, and degrades gracefully', async ({ page }) => {
@@ -1508,7 +1594,7 @@ test('terminal: timed animations finish, and clear cancels them', async ({ page 
   expect(await run(page, 'sudo rm -rf /', { wait: 4400 })).toContain('just kidding');
   await run(page, 'sudo rm -rf /', { wait: 400 });
   await run(page, 'clear', { wait: 4000 });
-  await expect(page.locator('#terminal-history')).toHaveText('');
+  await expectClearedToIntro(page);
 });
 
 test('terminal: cocktail opens sorcery with the right mood', async ({ page }) => {
@@ -1559,6 +1645,26 @@ test.describe('keyboard', () => {
     }
   });
 
+  test('Tab completes at the caret, and moves on when there is nothing to add', async ({ page }) => {
+    await load(page);
+    const input = await openTerm(page);
+    await input.fill('ca about.txt');
+    await input.evaluate((el) => el.setSelectionRange(2, 2));
+    await input.press('Tab');
+    await expect(input).toHaveValue('cat about.txt');
+    expect(await input.evaluate((el) => el.selectionStart)).toBe(4);
+    await input.fill('open gi && pwd');
+    await input.evaluate((el) => el.setSelectionRange(7, 7));
+    await input.press('Tab');
+    await expect(input).toHaveValue('open github && pwd');
+    // a finished word: Tab leaves the input like anywhere else, and stays in the drawer
+    await input.fill('theme dark');
+    await input.press('Tab');
+    await expect(input).not.toBeFocused();
+    await expect(input).toHaveValue('theme dark');
+    expect(await page.evaluate(() => document.querySelector('#console').contains(document.activeElement))).toBe(true);
+  });
+
   test('↑/↓ walk command history and restore the draft', async ({ page }) => {
     await load(page);
     await run(page, 'pwd');
@@ -1578,7 +1684,7 @@ test.describe('keyboard', () => {
     await load(page);
     await run(page, 'ping');
     await page.locator('#terminal-input').press('Control+l');
-    await expect(page.locator('#terminal-history')).toHaveText('');
+    await expectClearedToIntro(page);
   });
 
   test('"/" opens the terminal; modifier combos are left to the browser', async ({ page }) => {
@@ -1755,6 +1861,36 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
   await page.locator('.starter .enter').click();
   await page.locator('.try-list [data-run]').first().click();
   await expect(page.locator('#terminal-history')).toContainText('The terminal didn’t load. Refresh the page to try again.');
+});
+
+test('terminal: its code loads only when you head for it, and uptime counts from page load', async ({ page }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => { if (r.url().includes('/js/terminal/index.js')) asked.push(r.url()); });
+  await load(page);
+  await page.waitForTimeout(3500);
+  expect(asked).toHaveLength(0);
+  if (isMobile(testInfo)) await page.locator('.starter .enter').focus();
+  else await page.locator('.starter .enter').hover();
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
+  const [, h, m, s] = (await run(page, 'uptime')).match(/up (?:(\d+)h )?(?:(\d+)m )?(\d+)s/);
+  expect(Number(h || 0) * 3600 + Number(m || 0) * 60 + Number(s)).toBeGreaterThanOrEqual(3);
+});
+
+test('terminal: closing it while its code loads drops the button you pressed', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/js/terminal/index.js', async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
+  await page.goto('/');
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run="cowsay"]').click();
+  await page.locator('[data-close-terminal]').click();
+  await expect(page.locator('#shade')).toBeHidden();
+  release();
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#terminal-history')).not.toContainText('(oo)');
 });
 
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
