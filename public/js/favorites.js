@@ -1,7 +1,7 @@
 // ─── Favorite things: cover shelves drawn from /data/favorites.json ───
 
 import { initHeader } from './page-header.js';
-import { q, esc, safeUrl, externalLinks } from './util.js';
+import { q, esc, safeUrl, externalLinks, scrollLinks } from './util.js';
 
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
@@ -112,6 +112,7 @@ function toggle(section, fromKeyboard) {
 function initNav(items) {
   const jump = q('.jump');
   jump.innerHTML = items.map(([key, , short]) => `<a href="#${esc(key)}">${esc(short)}</a>`).join('');
+  scrollLinks(jump);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Mark the shelf you're on, the last one whose top has passed under the links
