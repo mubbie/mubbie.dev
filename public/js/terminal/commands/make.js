@@ -20,7 +20,7 @@ This stage is done when you can write one paragraph about me that I'd forward to
 
 2. Mock it up
 
-Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one small surprise that comes from something I told you: a joke, a hobby, a place. I'll pick one and give notes. Revise until I approve it.
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. I'll pick one and give notes. Revise until I approve it.
 
 3. Build it
 

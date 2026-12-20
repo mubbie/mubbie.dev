@@ -48,7 +48,7 @@ const MAX_BODY_BYTES = 16 * 1024; // a note is ~2 KB at most; refuse anything bi
 const KV_BULK_GET = 100; // KV's limit for one bulk get
 const AI_MODEL = '@cf/meta/llama-guard-3-8b';
 const SITE_ORIGIN = 'https://mubbie.dev';
-const THANKS = 'Thanks. Notes appear after a quick review.';
+const THANKS = 'Thanks. It’ll show up once I’ve read it.';
 const OWNER_FLAG = 'name looks like yours';
 
 // Common spam; abuse is caught by the AI screen and, failing that, by review
@@ -60,8 +60,8 @@ const RULE_MESSAGES = {
   'name-too-long': `Keep the name under ${MAX_NAME} characters.`,
   'message-too-long': `Keep the note under ${MAX_MESSAGE} characters.`,
   'links-not-allowed': 'No links, please. It keeps the spam out.',
-  'emails-not-allowed': 'No email addresses, please. Keep everyone\'s info private.',
-  'phone-numbers-not-allowed': 'No phone numbers, please. Keep everyone\'s info private.',
+  'emails-not-allowed': 'No email addresses, please. Anyone can read these.',
+  'phone-numbers-not-allowed': 'No phone numbers, please. Anyone can read these.',
 };
 
 const isOpen = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET && env.GUESTBOOK_SALT);
@@ -636,7 +636,7 @@ async function submitNote(request, env, ctx, kv) {
 
   // A spam wave that gets past the bot check fills the queue, not the storage and inbox
   const pending = (await kv.list({ prefix: 'gb:p:', limit: MAX_PENDING })).keys.length;
-  if (pending >= MAX_PENDING) return json({ error: 'queue-full', message: 'Lots of notes are waiting for review. Try again tomorrow?' }, 503);
+  if (pending >= MAX_PENDING) return json({ error: 'queue-full', message: 'I have a pile of notes to read first. Try again tomorrow?' }, 503);
   await kv.put(rateKey, String(count + 1), { expirationTtl: RATE_WINDOW_SECONDS });
 
   const now = Date.now();

@@ -128,9 +128,9 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          message(data.message || 'Thanks. Notes appear after a quick review.', { sticky: true });
+          message(data.message || 'Thanks. It’ll show up once I’ve read it.', { sticky: true });
           closeTimer = setTimeout(() => exit('sent'), 1400);
-          onDone({ ok: true, text: 'note sent. it shows up after a quick review. thank you.' });
+          onDone({ ok: true, text: 'note sent. it’ll show up once I’ve read it.' });
         } else {
           message(data.message || 'Something went wrong. Try again?');
           // a used token can't be reused; get a fresh one

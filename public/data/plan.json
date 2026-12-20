@@ -48,7 +48,7 @@
       "papers": [
         {"title":"Lost in the Middle: How Language Models Use Long Contexts","by":"Nelson F. Liu et al.","url":"https://arxiv.org/abs/2307.03172"}
       ],
-      "essay": {"day":28,"title":"Docker, Kubernetes and the Raft log underneath"},
+      "essay": {"day":28,"title":"Kubernetes, etcd and the Raft log underneath"},
       "posts": [
         {"day":7,"title":"How play calls work in football"},
         {"day":21,"title":"What happens when you git merge"}
