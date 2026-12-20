@@ -92,6 +92,15 @@
     {"id": "maine", "name": "Maine", "group": "been", "lat": 43.6591, "lng": -70.2568, "visits": [{}]},
     {"id": "snoqualmie", "name": "Snoqualmie", "group": "been", "lat": 47.5287, "lng": -121.8254, "visits": [{}]},
     {"id": "tacoma", "name": "Tacoma", "group": "been", "lat": 47.2529, "lng": -122.4443, "visits": [{}]},
-    {"id": "vancouver-wa", "name": "Vancouver, WA", "group": "been", "lat": 45.6387, "lng": -122.6615, "visits": [{}]}
+    {"id": "vancouver-wa", "name": "Vancouver, WA", "group": "been", "lat": 45.6387, "lng": -122.6615, "visits": [{}]},
+    {"id": "new-hampshire", "name": "New Hampshire", "group": "been", "lat": 43.2081, "lng": -71.5376, "visits": [{}]},
+    {"id": "vermont", "name": "Vermont", "group": "been", "lat": 44.2601, "lng": -72.5754, "visits": [{}]},
+    {"id": "jersey-city", "name": "Jersey City", "group": "been", "lat": 40.7178, "lng": -74.0431, "visits": [{}]},
+    {"id": "indiana", "name": "Indiana", "group": "been", "lat": 39.7684, "lng": -86.1581, "visits": [{}]},
+    {"id": "mountain-view", "name": "Mountain View", "group": "been", "lat": 37.3861, "lng": -122.0839, "visits": [{}]},
+    {"id": "cupertino", "name": "Cupertino", "group": "been", "lat": 37.323, "lng": -122.0322, "visits": [{}]},
+    {"id": "palo-alto", "name": "Palo Alto", "group": "been", "lat": 37.4419, "lng": -122.143, "visits": [{}]},
+    {"id": "vashon-island", "name": "Vashon Island", "group": "been", "lat": 47.4473, "lng": -122.4598, "visits": [{}]},
+    {"id": "bainbridge-island", "name": "Bainbridge Island", "group": "been", "lat": 47.6262, "lng": -122.5212, "visits": [{}]}
   ]
 }
