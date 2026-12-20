@@ -2425,6 +2425,34 @@ test.describe('places', () => {
     await expect(page.locator('#spin-btn')).toBeFocused();
   });
 
+  test('on a phone the first tap on a dot picks it and the second goes there; a mouse goes on the first click', async ({ page }, testInfo) => {
+    await open(page);
+    const node = page.locator('.compass-node[data-node-id="kenya"]');
+    const chip = page.locator('#telemetry');
+    await page.locator('.compass-stage').scrollIntoViewIfNeeded();
+    if (isMobile(testInfo)) {
+      await node.tap();
+      await expect(chip).toContainText('Kenya');
+      await expect(chip).toHaveClass(/is-picked/);
+      await expect(page.locator('[data-place="kenya"]')).not.toBeInViewport();
+      await node.tap();
+    } else {
+      await node.click();
+    }
+    await expect(page.locator('[data-place="kenya"]')).toBeInViewport();
+  });
+
+  test('the distance rings are labeled where those distances really fall', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.compass-ring-label')).toHaveText(['200 mi', '1,000 mi', '5,000 mi']);
+    await expect(page.locator('.compass-ring-label').first()).toBeVisible();
+    // A dot sits nearer the middle than the 200 mi ring only if the place is under 200 miles away
+    const r200 = Number(await page.locator('.compass-ring.dashed').first().getAttribute('r'));
+    const yvr = page.locator('.compass-node[data-node-id="vancouver"] .node-dot');
+    const [cx, cy] = [Number(await yvr.getAttribute('cx')), Number(await yvr.getAttribute('cy'))];
+    expect(Math.hypot(cx - 190, cy - 190)).toBeLessThan(r200);
+  });
+
   test('the compass is one Tab stop: arrow keys go round the dial and Enter goes to the place', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo), 'keyboard');
     await open(page);

@@ -236,10 +236,11 @@ html:has(.places) {
 
 .compass-ring {
   fill: none;
-  stroke: var(--line);
+  stroke: color-mix(in srgb, var(--muted) 34%, transparent);
   stroke-width: 1;
 }
 .compass-ring.dashed {
+  stroke: color-mix(in srgb, var(--muted) 30%, transparent);
   stroke-dasharray: 3 5;
 }
 .compass-tick {
@@ -258,10 +259,10 @@ html:has(.places) {
   dominant-baseline: central;
 }
 .compass-ring-label {
-  font: 500 8px var(--mono);
+  font: 500 9.5px var(--mono);
   fill: var(--muted);
-  opacity: 0.78;
   text-anchor: middle;
+  dominant-baseline: central;
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 4px;
@@ -358,7 +359,7 @@ html:has(.places) {
   position: relative;
   min-height: 36px;
   cursor: pointer;
-  transition: border-color 0.16s;
+  transition: border-color 0.16s, box-shadow 0.16s;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -368,6 +369,10 @@ html:has(.places) {
   background: var(--surface);
   font: 500 12px var(--mono);
   max-width: 100%;
+}
+.telemetry.is-picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 @media (hover: hover) {
   .telemetry:hover {
@@ -1524,8 +1529,6 @@ html:has(.places) {
   }
 }
 
-/* The distance rings stay unlabeled for now */
-.compass-ring-label { display: none; }
 
 /* Stamps */
 .ps-kit,.ps-kit *{box-sizing:border-box}

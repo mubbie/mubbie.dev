@@ -69,3 +69,21 @@ export function canRotate(el) {
   const box = el.getBoundingClientRect();
   return box.top < innerHeight && box.bottom > 0;
 }
+
+// In-page links inside `box` scroll the page themselves. Safari sometimes changes the address
+// but never scrolls for a smooth in-page link, so the click is handled here.
+export function scrollLinks(box) {
+  box.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    if (!target) return;
+    e.preventDefault();
+    history.pushState(null, '', a.hash);
+    target.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+    // Keyboard focus moves there too, as it would for a plain link
+    const heading = target.matches('h2, h3') ? target : target.querySelector('h2, h3') || target;
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  });
+}

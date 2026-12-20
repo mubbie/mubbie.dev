@@ -9,6 +9,7 @@
 // "bikeMiles": 184 on a place draws the bike ride there under its card (js/ride.js).
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
+import { scrollLinks } from './util.js';
 import './stamps.js';
 import './records.js';
 import { mountRide } from './ride.js';
@@ -165,6 +166,7 @@ function renderNav() {
   jump.innerHTML = groups
     .map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.short || g.label.toLowerCase())}</a>`)
     .join('');
+  scrollLinks(jump);
 
   // Mark the group you're in, the last one whose top has passed under the links
   let current = null;
@@ -195,10 +197,18 @@ function renderNav() {
 }
 
 // ── Compute Compass Dots algorithmically from lat/lng ──
-function buildCompassNodes() {
-  const home = state.data.home;
+// How far out a place sits on the compass. Distance grows on a log scale, so Vancouver and
+// Nairobi both fit. The rings use the same scale, so 1,000 mi on a ring means 1,000 mi.
+function distanceRadius(miles) {
   const minLog = Math.log10(60);
   const maxLog = Math.log10(12500);
+  const t = Math.max(0, Math.min(1, (Math.log10(Math.max(miles, 40) + 20) - minLog) / (maxLog - minLog)));
+  return 46 + t * 108;
+}
+const RINGS = [[200, '200 mi'], [1000, '1,000 mi'], [5000, '5,000 mi']];
+
+function buildCompassNodes() {
+  const home = state.data.home;
 
   const nodes = [];
   for (const raw of state.data.places || []) {
@@ -207,8 +217,7 @@ function buildCompassNodes() {
 
     const miles = haversineMiles(home.lat, home.lng, place.lat, place.lng);
     const trueBearing = initialBearing(home.lat, home.lng, place.lat, place.lng);
-    const t = Math.max(0, Math.min(1, (Math.log10(Math.max(miles, 40) + 20) - minLog) / (maxLog - minLog)));
-    const trueR = 46 + t * 108;
+    const trueR = distanceRadius(miles);
     const label = place.code || place.compassLabel || (place.shortName || place.name).slice(0, 5).toUpperCase();
     const distStr = place.distanceLabel || `${miles.toLocaleString()} mi`;
 
@@ -244,7 +253,7 @@ function buildCompassNodes() {
         const dx = bx - ax;
         const dy = by - ay;
         const dist = Math.hypot(dx, dy);
-        const minSep = 18;
+        const minSep = 22; // every dot's 11-unit tap circle stays clear of its neighbors'
         if (dist < minSep) {
           const dAng = angleDiff(b.angle, a.angle);
           const sign = dAng === 0 ? (i < j ? 1 : -1) : Math.sign(dAng);
@@ -338,24 +347,23 @@ function renderCompass() {
 
   const planeMotion = `<g id="compass-plane" class="compass-plane" style="opacity:0" aria-hidden="true"><path d="M6 0 L-4 -4.2 L-1.8 0 L-4 4.2 Z"/></g>`;
 
-  const [r1x, r1y] = polarToXY(286, 58);
-  const [r2x, r2y] = polarToXY(286, 108);
-  const [r3x, r3y] = polarToXY(286, 152);
+  // The ring labels go down the one spoke with no dots on it, south-southwest
+  const rings = RINGS.map(([miles, text]) => {
+    const r = distanceRadius(miles);
+    const [x, y] = polarToXY(207, r);
+    return `<circle class="compass-ring dashed" cx="190" cy="190" r="${r.toFixed(1)}"/>`
+      + `<text class="compass-ring-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${text}</text>`;
+  }).join('');
 
   const svg = `<svg class="compass-svg" viewBox="0 0 380 380" role="group" aria-label="Places to go by direction from Seattle">
     <g aria-hidden="true">
     <circle class="compass-ring" cx="190" cy="190" r="168"/>
-    <circle class="compass-ring dashed" cx="190" cy="190" r="152"/>
-    <circle class="compass-ring dashed" cx="190" cy="190" r="108"/>
-    <circle class="compass-ring dashed" cx="190" cy="190" r="58"/>
+    ${rings}
     ${ticks.join('')}
     <text class="compass-cardinal" x="190" y="9">N</text>
     <text class="compass-cardinal" x="371" y="190">E</text>
     <text class="compass-cardinal" x="190" y="371">S</text>
     <text class="compass-cardinal" x="9" y="190">W</text>
-    <text class="compass-ring-label" x="${r1x.toFixed(1)}" y="${r1y.toFixed(1)}">200 mi</text>
-    <text class="compass-ring-label" x="${r2x.toFixed(1)}" y="${r2y.toFixed(1)}">2.5k mi</text>
-    <text class="compass-ring-label" x="${r3x.toFixed(1)}" y="${r3y.toFixed(1)}">10k mi</text>
 
     <g class="compass-arcs">${arcs}</g>
 
@@ -383,14 +391,27 @@ function renderCompass() {
 
   q('#compass-shell').innerHTML = svg;
 
+  // A mouse points at a place by hovering and goes there with a click. A finger has no hover,
+  // so its first tap picks the place and the second tap, or the chip, goes there.
   const nodeEls = qa('.compass-node');
+  let touchPick = false;
+  let pickedBefore = null; // what was picked when the finger came down, before focus moved
+  const tap = (id) => {
+    if (touchPick && id !== pickedBefore) {
+      pickedBefore = id;
+      focusCompass(id, { fly: true, picked: true });
+      return;
+    }
+    focusCompass(id, { fly: true, picked: true });
+    scrollToPlace(id);
+  };
   nodeEls.forEach((el, i) => {
     const id = el.dataset.nodeId;
-    el.addEventListener('mouseenter', () => focusCompass(id));
-    el.addEventListener('focus', () => focusCompass(id));
-    el.addEventListener('click', () => {
-      focusCompass(id, { fly: true });
-      scrollToPlace(id);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') focusCompass(id, { picked: true }); });
+    el.addEventListener('focus', () => focusCompass(id, { picked: true }));
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tap(id);
     });
     el.addEventListener('keydown', (e) => {
       const n = nodeEls.length;
@@ -411,7 +432,29 @@ function renderCompass() {
   });
 
   // The Seattle hub is a mouse shortcut for the Pick button, which keyboards and screen readers already have
-  q('#sea-hub').addEventListener('click', spinCompass);
+  q('#sea-hub').addEventListener('click', (e) => {
+    e.stopPropagation();
+    spinCompass();
+  });
+
+  // A tap that lands near a dot but misses it still counts, for the dot closest to it
+  const svgEl = q('.compass-svg');
+  svgEl.addEventListener('pointerdown', (e) => {
+    touchPick = e.pointerType !== 'mouse';
+    pickedBefore = state.activeCompassId;
+  });
+  svgEl.addEventListener('click', (e) => {
+    const m = svgEl.getScreenCTM();
+    if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    let best = null;
+    let bestD = 20;
+    for (const node of state.compassNodes) {
+      const d = Math.hypot(node.x - pt.x, node.y - pt.y);
+      if (d < bestD) { best = node; bestD = d; }
+    }
+    if (best) tap(best.id);
+  });
 
   if (state.compassNodes.length > 0) {
     const initial = state.compassNodes.find((n) => n.id === 'vancouver') || state.compassNodes[0];
@@ -419,9 +462,11 @@ function renderCompass() {
   }
 }
 
-function focusCompass(id, { fly = false, spin = false } = {}) {
+function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
   const node = state.compassNodes.find((n) => n.id === id);
   if (!node) return;
+  // Once you've picked something, the chip is outlined to say it goes there
+  if (picked || spin) q('#telemetry').classList.add('is-picked');
   if (node.id === state.activeCompassId && !spin) return;
   if (fly && node.id !== state.activeCompassId) flyTo(node);
   const prev = state.activeCompassId;
