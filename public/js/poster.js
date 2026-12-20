@@ -72,7 +72,7 @@ function showError(id) {
   if (stale(id)) return;
   invalidate();
   q('canvas', dialog).hidden = true;
-  msg('Couldn’t check the latest calendar. Connect and retry.');
+  msg('Couldn’t check the latest calendar. Check your connection and try again.');
   q('#retry', dialog).hidden = false;
 }
 
