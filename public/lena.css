@@ -49,7 +49,7 @@
   display: block;
 }
 .lena .lede {
-  font-size: calc(clamp(18px, 1rem + 0.6vw, 23px) * var(--h-mid));
+  font-size: calc(clamp(18px, 1rem + 0.35vw, 20.5px) * var(--h-mid));
   line-height: 1.45;
   max-width: 23em;
   margin: 24px 0 0;
@@ -57,7 +57,7 @@
 }
 .lena .lede a {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
   text-underline-offset: 4px;
 }
 .feature {
@@ -82,7 +82,7 @@
 }
 .feature .words b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 .action {
   flex: none;
@@ -91,7 +91,7 @@
   border-radius: 9px;
   min-height: 48px;
   padding: 0 22px;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 16px;
   white-space: nowrap;
 }
@@ -200,7 +200,7 @@
   width: 100%;
   min-height: 58px;
   border-top: 1px solid var(--line);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 16px;
 }
 .switch:hover {
@@ -457,7 +457,7 @@
   border-radius: 24px 24px 24px 4px;
   color: #faf8f0;
   font-size: 18px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 24px;
   text-align: left;
   transition:
@@ -679,7 +679,7 @@
 }
 .ending a {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
   text-underline-offset: 5px;
 }
 .ending nav {

@@ -70,7 +70,7 @@
 .jump a {
   flex: none;
   white-space: nowrap;
-  font: 500 16px/1.25 var(--sans);
+  font: 400 16px/1.25 var(--sans);
   color: var(--muted);
   text-decoration: none;
   min-height: 44px;
@@ -291,7 +291,7 @@ a.cover:nth-child(even):focus-visible .art {
 .cover .t {
   display: block;
   margin-top: 10px;
-  font: 600 15px/1.27 var(--sans);
+  font: 500 15px/1.27 var(--sans);
 }
 .t.dup {
   position: absolute;
