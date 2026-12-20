@@ -353,6 +353,76 @@ a.cover:hover .t {
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
+/* Until it's tapped, the player is a drawing of Spotify's card, laid out as theirs is */
+.sp {
+  grid-area: player;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 152px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #202870;
+  color: #fff;
+  font: 400 14px/17px var(--sans);
+  text-align: left;
+  cursor: pointer;
+  container-type: inline-size;
+}
+.sp:hover {
+  color: #fff;
+}
+.sp-cover {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 80px;
+  height: 80px;
+  border-radius: 4px;
+  box-shadow: 0 4px 10px #0000004d;
+  font-family: var(--sans);
+}
+.sp-logo {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 22px;
+  height: 22px;
+}
+.sp-name,
+.sp-badge {
+  position: absolute;
+  left: 12px;
+}
+.sp-name {
+  top: 102px;
+  white-space: nowrap;
+}
+.sp-badge {
+  top: 128px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: #3f4d98;
+  font: 700 9px/16px var(--sans);
+}
+.sp-controls svg {
+  position: absolute;
+  right: 11px;
+  bottom: 5px;
+  width: 176px;
+  height: 30px;
+}
+@container (min-width: 512px) {
+  .sp-cover {
+    width: 128px;
+    height: 128px;
+  }
+  .sp-name,
+  .sp-badge {
+    left: 148px;
+  }
+}
 .songs iframe {
   grid-area: player;
   display: block;

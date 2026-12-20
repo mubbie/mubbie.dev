@@ -5,11 +5,11 @@
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS, externalLinks } from './util.js';
 import { initGreeting } from './greeting.js';
-import { initScenes, tickScenes, changePose } from './scenes.js';
+import { initScenes, changePose } from './scenes.js';
 import { initSections } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
 import { initPoster } from './poster.js';
-import { initHangout, tickHangout } from './hangout.js';
+import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
@@ -84,25 +84,23 @@ safely('sky', initSky);
 safely('drawer', initDrawer);
 document.addEventListener('keydown', onKey);
 
-// A click shouldn't leave a focus ring behind: Chrome shows one on the clicked button as soon
-// as any key is pressed, even Shift for a screenshot. Real keyboard use brings it back.
+// A click shouldn't leave a focus ring behind. Chrome shows one on the clicked control as soon
+// as any key is pressed, even Shift for a screenshot. Only the clicked control is marked, until
+// focus leaves it or a real key is pressed, so focus that moves any other way shows its ring.
 const MODIFIERS = new Set(['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Fn']);
-document.addEventListener('pointerdown', () => { document.documentElement.dataset.pointer = ''; }, true);
+let clicked = null;
+const unmark = () => {
+  clicked?.removeAttribute('data-clicked');
+  clicked = null;
+};
+document.addEventListener('pointerdown', (e) => {
+  unmark();
+  clicked = e.target.closest?.('a, button, summary, [tabindex]') ?? null;
+  if (!clicked) return;
+  clicked.dataset.clicked = '';
+  clicked.addEventListener('blur', unmark, { once: true });
+}, true);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab' || (!MODIFIERS.has(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey)) {
-    delete document.documentElement.dataset.pointer;
-  }
+  if (e.key === 'Tab' || (!MODIFIERS.has(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey)) unmark();
 }, true);
 document.getElementById('copyright-year')?.replaceChildren(String(new Date().getFullYear()));
-
-// One clock for everything that rotates on its own, paused while the tab is hidden
-let clock = 0;
-const runClock = () => {
-  clearInterval(clock);
-  clock = document.hidden ? 0 : setInterval(() => {
-    tickScenes();
-    tickHangout();
-  }, 250);
-};
-document.addEventListener('visibilitychange', runClock);
-runClock();

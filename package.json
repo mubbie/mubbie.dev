@@ -9,7 +9,8 @@
     "test:integration": "node --test --no-warnings tests/integration.test.mjs",
     "test:browser": "playwright test",
     "favorites": "node scripts/favorites.mjs",
-    "lookalikes": "node scripts/lookalikes.mjs"
+    "lookalikes": "node scripts/lookalikes.mjs",
+    "thumbs": "node scripts/thumbs.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

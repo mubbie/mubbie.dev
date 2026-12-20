@@ -1918,6 +1918,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     const songs = page.locator('#songs');
     await expect(songs.locator('h2')).toHaveText('On repeat');
     await expect(songs.getByRole('link', { name: 'Songs I can’t get enough of right now' })).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\/\w+$/);
+    await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).click();
     await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
     expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
     const player = songs.frameLocator('iframe');
@@ -1941,6 +1942,51 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(songs).toHaveClass(/playing/);
     expect(await moves()).toEqual(['none', 'none']);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('Spotify’s player loads only when it’s tapped, in place of a drawing of it, and starts playing', async ({ page }, testInfo) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().startsWith('https://open.spotify.com/')) asked.push(r.url()); });
+    // This stand-in says it is ready, then tells the page which commands it heard
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body: `<script>
+      parent.postMessage({ type: 'ready' }, '*');
+      addEventListener('message', (e) => parent.postMessage({ type: 'heard', command: e.data && e.data.command }, '*'));
+    </script>` }));
+    await page.addInitScript(() => {
+      window.__heard = [];
+      addEventListener('message', (e) => { if (e.data?.type === 'heard') window.__heard.push(e.data.command); });
+    });
+    await page.goto('/favorites');
+    const songs = page.locator('#songs');
+    await songs.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => scrollBy(0, 2000));
+    await page.waitForTimeout(800);
+    // Scrolled past and lingered, and nothing from Spotify yet
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    const facade = songs.getByRole('button', { name: 'Play On repeat, on Spotify' });
+    await expect(facade).toBeVisible();
+    // It takes the player's place, as wide and as tall
+    const box = await facade.boundingBox();
+    expect(box.height).toBe(152);
+    await facade.click();
+    const player = songs.locator('iframe');
+    await expect(player).toHaveAttribute('src', /^https:\/\/open\.spotify\.com\/embed\/playlist\/\w+$/);
+    await expect(player).toHaveAttribute('title', 'On repeat, on Spotify');
+    await expect(facade).toHaveCount(0);
+    expect((await player.boundingBox()).height).toBe(152);
+    expect(Math.abs((await player.boundingBox()).width - box.width)).toBeLessThan(1);
+    // The one tap is enough, since the page asks the player to play as soon as it is ready
+    await expect.poll(() => page.evaluate(() => window.__heard)).toContain('play');
+    expect(asked).toHaveLength(1);
+    // From the keyboard, focus lands on the player
+    if (!isMobile(testInfo)) {
+      await page.reload();
+      await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(songs.locator('iframe')).toBeFocused();
+    }
   });
 
   test('covers load, and a missing cover shows the title instead', async ({ page }) => {
@@ -2273,11 +2319,56 @@ test.describe('places', () => {
     const ids = [...toGo, ...toGo.flatMap((p) => p.towns || [])].map((p) => p.id);
     for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
-    await expect(page.locator('.ps-kit')).toHaveCount(ids.length + been.length);
+    // Every stamp has its slot now, and is drawn as it comes near (see the next test)
+    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
     await expect(page.locator('#stats')).toContainText(`${toGo.length} places`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('stamps are drawn as they come near the screen, all of them with reduced motion, and at the same size', async ({ page }) => {
+    await open(page);
+    const slots = page.locator('.stamp-slot[data-stamp]');
+    const total = await slots.count();
+    const drawn = () => page.locator('.stamp-slot .ps-kit').count();
+    // Up top, only the stamps near the screen are drawn
+    const first = await drawn();
+    expect(first).toBeLessThan(total / 2);
+    // Open every group and scroll through, and each stamp is drawn on the way
+    await page.evaluate(() => document.querySelectorAll('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]').forEach((b) => b.click()));
+    await expect(page.locator('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]')).toHaveCount(0);
+    const opened = await page.locator('#places-sections').evaluate((el) => el.offsetHeight);
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 400) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(30);
+    }
+    await expect.poll(drawn).toBe(total);
+    // An empty slot held the height its stamp took, so nothing moved when they were drawn
+    expect(await page.locator('#places-sections').evaluate((el) => el.offsetHeight)).toBe(opened);
+    // With reduced motion every stamp is there at once
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.locator('.stamp-slot .ps-kit')).toHaveCount(total);
+  });
+
+  test('no Spotify player loads until a record is tapped', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().startsWith('https://open.spotify.com/')) asked.push(r.url()); });
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
+    await open(page);
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 500) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(500);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel/ });
+    await vienna.scrollIntoViewIfNeeded();
+    await vienna.click();
+    await expect(page.locator('.rec-embed iframe')).toHaveCount(1);
+    await expect.poll(() => asked.length).toBe(1);
   });
 
   test('Been there shows every place with a trip behind it, postmarked, and keeps them off the compass', async ({ page }) => {
@@ -2744,4 +2835,27 @@ test('review page: says when email alerts are paused and when the queue is full'
   await page.reload();
   await expect(status).toHaveText('200 waiting · AI screening on · email alerts paused until you catch up · queue full: new notes are turned away until you review some');
   expect(await page.evaluate(() => window.__violations)).toEqual([]);
+});
+
+// ─── Caching ───
+
+test('browsers keep fonts and pictures for good, and styles, scripts and data for five minutes', async ({ page }) => {
+  const cache = async (path) => {
+    const res = await page.request.get(path);
+    expect(res.status(), path).toBe(200);
+    return res.headers();
+  };
+  for (const path of ['/fonts/caveat-500.woff2', '/img/scenes/running-480.webp?v=2', '/img/thumbs/240/next-books-code.webp']) {
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
+  }
+  for (const path of ['/styles.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=300, stale-while-revalidate=86400');
+  }
+  // Pages are asked for again on every visit, and keep their security headers
+  for (const path of ['/', '/places', '/favorites']) {
+    const headers = await cache(path);
+    expect(headers['cache-control'], path).toBe('public, max-age=0, must-revalidate');
+    expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options'], path).toBe('nosniff');
+  }
 });

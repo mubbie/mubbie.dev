@@ -13,7 +13,7 @@ import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import { scrollLinks } from './util.js';
 import './stamps.js';
-import './records.js';
+import { mountRecords } from './records.js';
 import { mountRide } from './ride.js';
 import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
@@ -161,19 +161,21 @@ function renderNav() {
   });
   scrollLinks(jump);
 
-  // Mark the group you're in, the last one whose top has passed under the links
+  // Mark the group you're in, the last one whose top has passed under the links.
+  // The groups and links are drawn once, so they're looked up once, not on every scroll.
+  const bands = qa('#places-sections > section[data-group]');
+  const links = qa('a', jump);
   let current = null;
   let queued = false;
   const mark = () => {
     queued = false;
-    const bands = qa('#places-sections > section[data-group]');
     if (!bands.length) return;
     const line = Math.min(140, innerHeight / 3);
     let id = bands[0].dataset.group;
     for (const el of bands) if (el.getBoundingClientRect().top <= line) id = el.dataset.group;
     if (id === current) return;
     current = id;
-    for (const a of qa('a', jump)) {
+    for (const a of links) {
       if (a.hash === `#sec-${id}`) {
         a.setAttribute('aria-current', 'true');
         // Slide the row, never the page, so the link stays in view
@@ -553,13 +555,29 @@ function spinCompass() {
   q('#compass-status').textContent = `Picked ${pick.ariaDetail}`;
 }
 
+function mountStamp(slot) {
+  const id = slot.dataset.stamp;
+  const place = state.placeById.get(id);
+  if (!place || slot.firstElementChild) return;
+  slot.innerHTML = 'been' in slot.dataset ? Stamps.html(id, { ...place, again: false, visits: [] }) : Stamps.html(id, place);
+}
+
+// Over a hundred stamps make thousands of SVG nodes, so each is drawn as it nears the screen.
+// With reduced motion, or without IntersectionObserver, they're all drawn now.
 function populateStampSlots() {
-  for (const slot of qa('.stamp-slot[data-stamp]')) {
-    const id = slot.dataset.stamp;
-    const place = state.placeById.get(id);
-    if (!place) continue;
-    slot.innerHTML = 'been' in slot.dataset ? Stamps.html(id, { ...place, again: false, visits: [] }) : Stamps.html(id, place);
+  const slots = qa('.stamp-slot[data-stamp]');
+  if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+    slots.forEach(mountStamp);
+    return;
   }
+  const near = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      near.unobserve(entry.target);
+      mountStamp(entry.target);
+    }
+  }, { rootMargin: '600px 0px' });
+  slots.forEach((slot) => near.observe(slot));
 }
 
 // ── Sections, all rendered from places.json ──
@@ -842,6 +860,7 @@ function initObservers() {
       const place = state.placeById.get(id);
       const visit = place && ('been' in slot.dataset ? place.visits.at(-1) : latestDoneVisit(place));
       if (visit) {
+        mountStamp(slot);
         Stamps.postmark(slot, visit);
       }
       visitObserver.unobserve(slot);
@@ -960,6 +979,7 @@ function boot() {
   normalizeData();
   renderCompass();
   renderAllSections();
+  mountRecords(q('#places-sections'));
   renderNav();
   populateStampSlots();
   initFolds();

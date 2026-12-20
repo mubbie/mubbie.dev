@@ -23,9 +23,10 @@ function totals(months) {
     .map(label => `<span>${label}</span>`).join('');
 }
 
+// Covers show small here, so they come from the copies npm run thumbs makes (240px tall)
 function cover(book) {
-  return /^\/img\/(favorites|plan)\/[\w.-]+\.webp$/.test(book.img)
-    ? `<img alt="" src="${esc(book.img)}">` : '';
+  const name = /^\/img\/(?:favorites|plan)\/([\w.-]+\.webp)$/.exec(book.img ?? '')?.[1];
+  return name ? `<img alt="" src="/img/thumbs/240/${esc(name)}" loading="lazy" decoding="async">` : '';
 }
 
 function link(item, content = esc(item.title), cls = '') {
@@ -255,6 +256,12 @@ function initPlan(data) {
 
 initHeader();
 q('.art').addEventListener('click', () => showArt(!q('.art img').hidden, true));
+// The hidden picture loads once someone reaches for a button that shows it
+const warmArt = () => { qa('.art img')[1].loading = 'eager'; };
+for (const el of [q('.art'), q('.view')]) {
+  el.addEventListener('pointerenter', warmArt, { once: true });
+  el.addEventListener('focusin', warmArt, { once: true });
+}
 fetchJSON('/data/plan.json').then(initPlan).catch(() => {
   q('.plan-bar').hidden = q('#monthly').hidden = q('#yearview').hidden = true;
   q('#plan-status').textContent = 'Could not load my plan right now. Try again in a bit.';

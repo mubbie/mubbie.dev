@@ -2,6 +2,8 @@
 
 let active = false;
 let raf = null;
+let resume = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
@@ -32,7 +34,7 @@ export function startMatrix() {
   let cols = Math.floor(canvas.width / fontSize);
   let drops = Array(cols).fill(1);
 
-  function draw() {
+  function step() {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#22c55e';
@@ -47,10 +49,25 @@ export function startMatrix() {
       }
       drops[i]++;
     }
-    raf = requestAnimationFrame(draw);
   }
 
-  draw();
+  // It rains while the tab is in view. With reduced motion it's a still picture of the rain.
+  function draw() {
+    step();
+    raf = requestAnimationFrame(draw);
+  }
+  const run = () => {
+    cancelAnimationFrame(raf);
+    raf = null;
+    if (!active || document.hidden || calm.matches) return;
+    raf = requestAnimationFrame(draw);
+  };
+  if (calm.matches) {
+    for (let n = 0; n < 60; n++) step();
+  } else draw();
+  document.addEventListener('visibilitychange', run);
+  calm.addEventListener('change', run);
+  resume = run;
 
   function onResize() {
     canvas.width = window.innerWidth;
@@ -62,6 +79,8 @@ export function startMatrix() {
       drops = drops.slice(0, newCols);
     }
     cols = newCols;
+    // Resizing clears the canvas, so a still picture is drawn again
+    if (!raf) for (let n = 0; n < 60; n++) step();
   }
   window.addEventListener('resize', onResize);
   canvas._onResize = onResize;
@@ -78,6 +97,11 @@ export function stopMatrix() {
   if (raf) {
     cancelAnimationFrame(raf);
     raf = null;
+  }
+  if (resume) {
+    document.removeEventListener('visibilitychange', resume);
+    calm.removeEventListener('change', resume);
+    resume = null;
   }
   if (canvas._onResize) {
     window.removeEventListener('resize', canvas._onResize);

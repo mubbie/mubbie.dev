@@ -44,24 +44,53 @@ function shelf(s, group, first) {
 </section>`;
 }
 
-// On repeat: Spotify's own player, loaded as you get near it, next to Officecat and me.
-// The drawing is there twice, cut in two, so we can each dance our own moves.
+// On repeat is Spotify's player, next to Officecat and me. The drawing is there twice, cut in two,
+// so we can each dance our own moves. Until it's tapped, the player is a drawing of Spotify's
+// card, so none of Spotify's page loads for visitors who never play it.
+const SPOTIFY = 'https://open.spotify.com';
+const ICON = {
+  spotify: '<svg class="sp-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M6 8.6q6.5-2 12.4 1.1M6.6 12.2q5.4-1.6 10.4.9M7.2 15.6q4.4-1.2 8.4.8" fill="none" stroke="#202870" stroke-width="1.9" stroke-linecap="round"/></svg>',
+  cover: '<svg class="sp-cover" viewBox="0 0 128 128"><rect width="128" height="128" rx="4" fill="#202f72"/><circle cx="9.5" cy="9.5" r="4.5" fill="#fff"/><path d="M48.6 65.9A16 16 0 1 1 65.5 54.1L60.5 65.9A16 16 0 1 0 77.4 54.1" fill="none" stroke="#ed37a3" stroke-width="7"/><text x="5" y="105.5" fill="#fff" font-size="12.5" font-weight="600">On</text><text x="5" y="118" fill="#fff" font-size="12.5" font-weight="600">Repeat</text></svg>',
+  controls: '<svg viewBox="0 0 176 30"><g fill="#fff"><path d="M0 8h2.5v14H0zM14 8v14L3.5 15z"/><path d="M46 8h-2.5v14H46zM32 8v14l10.5-7z"/><circle cx="108" cy="15" r="1.8"/><circle cx="115" cy="15" r="1.8"/><circle cx="122" cy="15" r="1.8"/><circle cx="161" cy="15" r="15"/></g><g fill="none" stroke="#fff" stroke-width="2"><circle cx="75" cy="15" r="10"/><path d="M75 10v10M70 15h10"/></g><path d="M156 8.5v13l10-6.5z" fill="#202870"/></svg>',
+};
+
 function onRepeat() {
   const drawing = '<img src="/img/scenes/dancing-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async">';
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
-<div class="say"><h2 id="songs-h">On repeat</h2><p><a href="https://open.spotify.com/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
+<div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
 <div class="dancers" role="img" aria-label="Mubbie and Officecat dancing"><span>${drawing}</span><span>${drawing}</span></div>
-<iframe src="https://open.spotify.com/embed/playlist/${PLAYLIST}" title="On repeat, on Spotify" height="152" loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen"></iframe>
+<button class="sp" type="button" aria-label="Play On repeat, on Spotify"><span aria-hidden="true">${ICON.cover}${ICON.spotify}<span class="sp-name">On Repeat · Spotify</span><span class="sp-badge">Preview</span><span class="sp-controls">${ICON.controls}</span></span></button>
 </section>`;
+}
+
+// One tap swaps the drawing for Spotify's player and asks it to play. If the browser blocks
+// the sound, the player shows its own play button.
+function loadPlayer(button) {
+  const frame = document.createElement('iframe');
+  frame.src = `${SPOTIFY}/embed/playlist/${PLAYLIST}`;
+  frame.title = 'On repeat, on Spotify';
+  frame.height = '152';
+  frame.allow = 'autoplay; encrypted-media; clipboard-write; fullscreen';
+  const ready = (e) => {
+    if (e.source !== frame.contentWindow || e.origin !== SPOTIFY || e.data?.type !== 'ready') return;
+    removeEventListener('message', ready);
+    frame.contentWindow.postMessage({ command: 'load_complete_ack' }, SPOTIFY);
+    frame.contentWindow.postMessage({ command: 'play' }, SPOTIFY);
+  };
+  addEventListener('message', ready);
+  const keyboard = button.matches(':focus-visible');
+  button.replaceWith(frame);
+  if (keyboard) frame.focus();
 }
 
 // Spotify's player reports about once a second while a song plays: dance until it pauses or goes quiet
 function initDancing() {
   const section = q('#songs');
-  const player = section.querySelector('iframe');
+  section.querySelector('.sp').addEventListener('click', (e) => loadPlayer(e.currentTarget), { once: true });
   let quiet;
   addEventListener('message', (e) => {
-    if (e.source !== player.contentWindow || e.origin !== 'https://open.spotify.com' || e.data?.type !== 'playback_update') return;
+    const player = section.querySelector('iframe');
+    if (!player || e.source !== player.contentWindow || e.origin !== SPOTIFY || e.data?.type !== 'playback_update') return;
     const playing = e.data.payload?.isPaused === false;
     section.classList.toggle('playing', playing);
     clearTimeout(quiet);

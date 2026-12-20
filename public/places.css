@@ -1266,6 +1266,10 @@ html:has(.places) {
   flex: none;
   position: relative;
 }
+/* A stamp is drawn as it nears the screen (places.js); until then its slot holds the same height */
+.stamp-slot:empty {
+  min-height: calc(var(--stamp-size) * 17 / 22);
+}
 
 /* Fallback placeholder postage stamps (used ONLY when window.Stamps is not loaded) */
 /* Visited bucket-list strike-through + green Caveat note */
@@ -1329,6 +1333,10 @@ html:has(.places) {
 }
 [data-theme="dark"] .postcard {
   --card: #ebe8dc;
+}
+/* The note is just under large-text size, so on the dimmer dark-theme card it is a shade darker for 4.5:1 */
+[data-theme="dark"] .pc-note {
+  color: #137837;
 }
 @media (hover: hover) {
   .postcard:hover {

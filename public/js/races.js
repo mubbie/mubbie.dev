@@ -144,9 +144,12 @@ export function chooseYear(y, i = choice[y]) {
   q('.raceintro h2').innerHTML = season.title;
   q('.raceintro p').textContent = season.intro;
   q('#totals').textContent = totals(events, season);
+  // Only a different scene changes the picture, so the first one isn't asked for twice
   const art = q('.raceArt img');
-  art.srcset = sceneSrcset(season.scene);
-  art.src = sceneSrc(season.scene);
+  if (art.getAttribute('src') !== sceneSrc(season.scene, 480)) {
+    art.srcset = sceneSrcset(season.scene);
+    art.src = sceneSrc(season.scene, 480);
+  }
   q('.raceArt').setAttribute('aria-label', season.artLabel);
   q('.raceArt span').textContent = '';
   q('#allEvents summary').textContent = events.length === 1 ? `The one event in ${y}` : `All ${events.length} events in ${y}`;

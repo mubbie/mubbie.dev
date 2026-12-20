@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 
@@ -72,4 +72,14 @@ test('every inline script is allowed by its hash in the Content-Security-Policy'
 // A hash no script has any more still allows that old script to run if it's ever injected
 test('every script hash in the Content-Security-Policy belongs to an inline script', () => {
   assert.deepEqual(staleHashes(csp(), inlineScriptHashes()), [], 'drop these from script-src in public/_headers');
+});
+
+// Small covers come from copies that npm run thumbs makes; a new cover needs its copy
+test('every thumbnail the pages and plan.json use exists (npm run thumbs)', async () => {
+  const { FAN, planCovers, thumb } = await import('../scripts/thumbs.mjs');
+  const wanted = [...FAN.map((src) => thumb(src, 192)), ...(await planCovers()).map((src) => thumb(src, 240))];
+  const inPages = htmlFiles(PUBLIC).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/"(\/img\/thumbs\/[^"]+)"/g)].map((m) => m[1]));
+  assert.ok(inPages.length >= 5, 'the fans use thumbnails');
+  const missing = [...wanted, ...inPages].filter((src) => !existsSync(new URL(src.slice(1), PUBLIC)));
+  assert.deepEqual(missing, [], 'run npm run thumbs');
 });
