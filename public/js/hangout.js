@@ -1,7 +1,7 @@
 // ─── Seattle Hangouters invite: "for the next {activity}", typed out every few seconds,
 //     beside a group chat that plays once when it comes into view ───
 
-import { q, qa, reducedMotion, canRotate } from './util.js';
+import { q, qa, reducedMotion, autoRotate } from './util.js';
 
 // Ideas pulled from past Hangouters outings (the terminal's `hangout` rolls from these too)
 export const ACTIVITIES = [
@@ -90,18 +90,24 @@ function initChat() {
   }, { threshold: 0.4 }).observe(chat);
 }
 
-// Ideas wrap to different line counts; reserve the tallest so nothing below jumps
+// Ideas wrap to different line counts; reserve the tallest so nothing below jumps. Every idea
+// is set in one hidden box as wide as the word, in its type, and measured in a single layout.
 function reserveHeight() {
-  const { word, pitch } = els;
-  const shown = word.textContent;
-  pitch.style.minHeight = '';
-  let tallest = 0;
-  for (const s of IDEAS) {
-    word.textContent = s;
-    tallest = Math.max(tallest, pitch.offsetHeight);
-  }
-  word.textContent = shown;
-  pitch.style.minHeight = `${tallest}px`;
+  const { word } = els;
+  const width = word.getBoundingClientRect().width;
+  const type = getComputedStyle(word);
+  const box = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  Object.assign(box.style, {
+    position: 'absolute', top: '0', left: '0', visibility: 'hidden', width: `${width}px`,
+    fontFamily: type.fontFamily, fontSize: type.fontSize, fontWeight: type.fontWeight, fontStyle: type.fontStyle,
+    lineHeight: type.lineHeight, letterSpacing: type.letterSpacing, wordSpacing: type.wordSpacing, textTransform: type.textTransform,
+  });
+  for (const idea of IDEAS) box.append(Object.assign(document.createElement('div'), { textContent: idea }));
+  document.body.append(box);
+  const tallest = Math.max(...[...box.children].map((line) => line.offsetHeight));
+  box.remove();
+  word.style.minHeight = `${tallest}px`;
 }
 
 export function initHangout() {
@@ -122,8 +128,5 @@ export function initHangout() {
     timer = setTimeout(reserveHeight, 150);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = Date.now(); });
-}
-
-export function tickHangout() {
-  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.pitch)) nextIdea();
+  autoRotate(pitch, { ms: ROTATE_MS, shownAt: () => shownAt, change: nextIdea });
 }

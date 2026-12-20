@@ -1,8 +1,8 @@
 // Records: a place with a song gets a record. It slides out of the sleeve, spins,
 // and plays the song in a "now boarding" ticket docked at the bottom.
-// Mounts into any .record-slot, now or when it appears later. The slot carries the song:
+// mountRecords(root) mounts one into every .record-slot inside root. The slot carries the song:
 // data-record (place id), data-title, data-artist, data-track (Spotify id), data-note, data-code.
-(function () {
+export const mountRecords = (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOTES = ['♪', '♫', '♩', '♬'];
 
@@ -49,7 +49,7 @@
     let timer = 0;
 
     function burst() {
-      if (calm) return;
+      if (calm || document.hidden) return;
       const n = document.createElement('i');
       n.textContent = NOTES[(Math.random() * NOTES.length) | 0];
       n.style.setProperty('--x', `${Math.round(Math.random() * 70 - 20)}px`);
@@ -76,7 +76,7 @@
   }
 
   // One "now boarding" pass, shared by every record, with Spotify's player inside.
-  // Each song's player frame is made before anyone taps (warm), so one tap starts it.
+  // A song's player frame is made on its first tap and starts playing once it loads.
   // The page talks to the frames with postMessage, the same messages Spotify's own
   // iFrame API sends, so none of Spotify's code runs on this page.
   const SPOTIFY = 'https://open.spotify.com';
@@ -103,6 +103,8 @@
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
     pass.querySelector('.rec-close').addEventListener('click', () => { document.dispatchEvent(new CustomEvent('rec:stop')); ticket(false); });
     document.body.append(pass);
+    // Settle it in its closed place first, so the first open slides in like the rest
+    getComputedStyle(pass).transform;
     addEventListener('message', heard);
     return pass;
   }
@@ -110,7 +112,7 @@
   const state = (s) => { player().dataset.state = s; };
   const send = (f, command) => f.el.contentWindow?.postMessage({ command }, SPOTIFY);
 
-  function warm(track) {
+  function frameFor(track) {
     if (!track) return null;
     if (frames.has(track)) return frames.get(track);
     build();
@@ -142,7 +144,8 @@
       if (type === 'ready') {
         f.ready = true;
         send(f, 'load_complete_ack');
-        if (f.pending) { f.pending = false; clearTimeout(stuck); cue(track, f); }
+        // A slow player that missed its moment still plays, if its song is still the one picked
+        if (f.pending || (track === active && player().dataset.state === 'stuck')) { f.pending = false; clearTimeout(stuck); cue(track, f); }
       }
       if (type === 'playback_update' && track === active && payload && !payload.isPaused) {
         clearTimeout(nudge);
@@ -160,7 +163,7 @@
       pass.querySelectorAll('.rec-to').forEach((n) => { n.textContent = song.code; });
       pass.querySelector('.rec-where').textContent = song.place;
       pass.querySelector('.rec-out').href = `${SPOTIFY}/track/${song.track}`;
-      const f = warm(song.track);
+      const f = frameFor(song.track);
       for (const g of frames.values()) g.el.hidden = g !== f;
       f.el.title = `${song.title} by ${song.artist} on Spotify`;
       active = song.track;
@@ -175,16 +178,5 @@
     requestAnimationFrame(() => pass.classList.toggle('open', on));
   }
 
-  // Warm the player up before anyone taps, so one tap is enough to start the song
-  const near = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
-    for (const e of list) if (e.isIntersecting) { near.unobserve(e.target); warm(e.target.dataset.track); }
-  }, { rootMargin: '600px 0px' }) : null;
-  function scan(root) { root.querySelectorAll('.record-slot').forEach((s) => { mount(s); near?.observe(s); }); }
-
-  function start() {
-    scan(document);
-    new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.record-slot')) { mount(n); near?.observe(n); } else scan(n); } })
-      .observe(document.body, { childList: true, subtree: true });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  return (root = document) => root.querySelectorAll('.record-slot').forEach(mount);
 })();

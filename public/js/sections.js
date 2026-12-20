@@ -81,7 +81,7 @@ export function renderDock(tools) {
   if (!dock || !apps.length) throw new Error('no tools');
   dock.innerHTML = apps.map((t) => {
     const src = /^img\/tools\/[\w.-]+\.(png|webp|svg)$/.test(t.icon) ? `/${t.icon}` : '';
-    return `<a class="dock-item" aria-label="${esc(t.name)}" data-note="${esc(t.note || '')}" href="${esc(safeUrl(t.url))}"><img src="${esc(src)}" alt="" decoding="async"><span class="dock-label">${esc(t.name)}</span></a>`;
+    return `<a class="dock-item" aria-label="${esc(t.name)}" data-note="${esc(t.note || '')}" href="${esc(safeUrl(t.url))}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"><span class="dock-label">${esc(t.name)}</span></a>`;
   }).join('');
   externalLinks(dock);
   setupDock(dock, apps);

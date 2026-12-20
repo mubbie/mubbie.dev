@@ -17,12 +17,21 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
-# Fonts and pictures change rarely and keep their names, so browsers keep them a month
-# instead of asking again on every visit. Give a changed file a new name to replace it sooner.
+# Fonts and pictures keep their names and change rarely, so browsers keep them a year without
+# asking again. Give a changed file a new name (or a new ?v=) to replace it.
 /fonts/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=31536000, immutable
 /img/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=31536000, immutable
+
+# Styles, scripts and data keep their names when they change, so browsers use their copy for five
+# minutes, then show it once more while they fetch the new one in the background, for up to a day.
+/*.css
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/js/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+/data/*.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
 
 # The résumé opens in the browser and saves under this name. Keep it the same as the PDF's
 # own title, which shows in the browser tab (the integration tests check they match).
