@@ -1867,35 +1867,24 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(books.locator('.cover').nth(cols)).toBeFocused();
   });
 
-  test('phones: once the links scroll away, a bar shows the shelf you are on and opens a menu of all of them', async ({ page }, testInfo) => {
+  test('the links stay at the top as you scroll, mark the shelf you are on, and slide to keep it in sight', async ({ page }) => {
     await page.goto('/favorites');
-    const bar = page.locator('.pinbar');
-    if (!isMobile(testInfo)) {
-      await expect(bar).toBeHidden();
-      // Wider screens: the links themselves stay at the top
-      await page.locator('#albums').scrollIntoViewIfNeeded();
-      await expect.poll(() => page.locator('.jump').evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
-      return;
-    }
-    // Every link fits on screen at the top: nothing hides off the edge
-    const off = await page.locator('.jump a').evaluateAll((as) => as.filter((a) => a.getBoundingClientRect().right > innerWidth).length);
-    expect(off).toBe(0);
-    await expect(bar).not.toHaveClass(/\bon\b/);
-    await page.evaluate(() => scrollTo(0, document.getElementById('albums').offsetTop - 20));
-    await expect(bar).toHaveClass(/\bon\b/);
-    await expect(bar.locator('.cur')).toHaveText('Albums');
-    await bar.locator('.pinbtn').click();
-    await expect(bar.locator('.pinmenu')).toBeVisible();
-    await expect(bar.locator('.pinmenu a[aria-current]')).toHaveText('Albums');
-    await bar.locator('.pinmenu a', { hasText: 'Things' }).click();
-    await expect(bar.locator('.pinmenu')).toBeHidden();
+    const jump = page.locator('.jump');
+    await expect(page.locator('#albums .cover').first()).toBeAttached();
+    await page.evaluate(() => scrollTo({ top: document.getElementById('albums').getBoundingClientRect().top + scrollY - 80, behavior: 'instant' }));
+    await expect.poll(() => jump.evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    await expect(jump.locator('a[aria-current]')).toHaveAttribute('href', '#albums');
+    await jump.locator('a', { hasText: 'Things' }).click();
     await expect.poll(() => page.locator('#things').evaluate((el) => Math.abs(el.getBoundingClientRect().top - 60) < 30)).toBe(true);
-    await expect(bar.locator('.cur')).toHaveText('Things');
-    // Tabbing out of the open menu closes it, so focus never hides behind it
-    await bar.locator('.pinbtn').click();
-    await bar.locator('.pinmenu a').last().focus();
-    await page.keyboard.press('Tab');
-    await expect(bar.locator('.pinmenu')).toBeHidden();
+    await expect(jump.locator('a[aria-current]')).toHaveAttribute('href', '#things');
+    // On a narrow screen the row slides so the shelf you are on is never cut off at the edge
+    await page.locator('.jump a').last().click();
+    await expect.poll(() => jump.locator('a[aria-current]').evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth;
+    })).toBe(true);
+    // One row, never two
+    expect(await jump.evaluate((el) => el.offsetHeight)).toBeLessThan(50);
   });
 
   test('phones: two covers and part of the next show at every width, and notes never stretch a row', async ({ page }, testInfo) => {
@@ -1986,7 +1975,7 @@ other.onclick = () => tell('ready', false);</script>` }));
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
       // The links that stay at the top keep to one line
-      if (width > 710) expect(await page.locator('.jump').evaluate((el) => el.offsetHeight), `${width}px`).toBeLessThan(50);
+      expect(await page.locator('.jump').evaluate((el) => el.offsetHeight), `${width}px`).toBeLessThan(50);
     }
   });
 
@@ -2310,76 +2299,96 @@ test.describe('places', () => {
     await expect(page.locator('#copy-email')).toHaveCount(0);
   });
 
-  test('the links under the intro jump to every group, and a bar keeps them close once you scroll', async ({ page }) => {
+  test('the links under the intro jump to every group and stay at the top, marking the one you are in', async ({ page }) => {
     await open(page);
     const { groups } = await (await page.request.get('/data/places.json')).json();
-    await expect(page.locator('#jump a')).toHaveCount(groups.length);
-    const bar = page.locator('.pinbar');
-    await expect(bar).not.toHaveClass(/on/);
-    await page.locator('#jump a[href="#sec-africa"]').click();
+    const jump = page.locator('#jump');
+    await expect(jump.locator('a')).toHaveCount(groups.length);
+    await jump.locator('a[href="#sec-africa"]').click();
     await expect(page.locator('#sec-africa h2')).toBeInViewport();
     await expect(page.locator('[data-place="bahamas"]')).toBeAttached();
-    await expect(bar).toHaveClass(/on/);
-    await expect(bar.locator('.cur')).toHaveText('Across Africa');
-    await bar.locator('.pinbtn').click();
-    await expect(bar.locator('.pinmenu')).toBeVisible();
-    await bar.locator('.pinmenu a[href="#sec-europe"]').click();
-    await expect(bar.locator('.pinmenu')).toBeHidden();
+    await expect.poll(() => jump.evaluate((el) => el.getBoundingClientRect().top)).toBe(0);
+    await expect(jump.locator('a[aria-current]')).toHaveAttribute('href', '#sec-africa');
+    await jump.locator('a[href="#sec-europe"]').click();
     await expect(page.locator('#sec-europe h2')).toBeInViewport();
-    await expect(bar.locator('.cur')).toHaveText('Across Europe');
+    await expect(jump.locator('a[aria-current]')).toHaveAttribute('href', '#sec-europe');
+    await expect.poll(() => jump.locator('a[aria-current]').evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth;
+    })).toBe(true);
   });
 
   test('the car drives the coast once on its own, then goes where you tap', async ({ page }) => {
     await open(page);
     const pch = page.locator('[data-road="pch"]');
     const stops = pch.locator('.road-stop');
-    const drive = pch.locator('.drive-btn');
-    await expect(drive).toHaveText('Drive it');
+    const car = pch.locator('.road-car');
+    await expect(car).toHaveAttribute('aria-label', 'Drive it');
     await expect(stops.first()).toHaveAttribute('aria-pressed', 'true');
     await pch.locator('.road').scrollIntoViewIfNeeded();
-    await expect(drive).toHaveText('Pause');
+    await expect(car).toHaveAttribute('aria-label', 'Pause the drive');
     await expect(stops.last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
-    await expect(drive).toHaveText('Drive it again');
+    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
     await expect(pch.locator('.road-stop.is-passed')).toHaveCount(await stops.count());
     // The car sits on the last dot
-    const [car, dot] = await Promise.all([pch.locator('.road-car').boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
-    expect(Math.hypot(car.x + car.width / 2 - dot.x - dot.width / 2, car.y + car.height / 2 - dot.y - dot.height / 2)).toBeLessThan(6);
+    const [box, dot] = await Promise.all([car.boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
+    expect(Math.hypot(box.x + box.width / 2 - dot.x - dot.width / 2, box.y + box.height / 2 - dot.y - dot.height / 2)).toBeLessThan(6);
     await stops.nth(3).click();
     await expect(stops.nth(3)).toHaveAttribute('aria-pressed', 'true');
-    await expect(drive).toHaveText('Keep driving');
+    await expect(car).toHaveAttribute('aria-label', 'Keep driving');
     await expect(pch.locator('.road-stop.is-passed')).toHaveCount(4);
   });
 
-  test('reduced motion: the car jumps to the stop you tap and the button keeps up', async ({ page }) => {
+  test('the stops are one Tab stop, and arrow keys drive between them', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'keyboard');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const pch = page.locator('[data-road="pch"]');
     const stops = pch.locator('.road-stop');
-    const drive = pch.locator('.drive-btn');
-    await stops.last().click();
-    await expect(drive).toHaveText('Drive it again');
-    await stops.nth(2).click();
-    await expect(drive).toHaveText('Keep driving');
+    await expect(pch.locator('.road-stop[tabindex="0"]')).toHaveCount(1);
+    await stops.last().focus();
+    await page.keyboard.press('Home');
+    await expect(stops.first()).toBeFocused();
+    await expect(stops.first()).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowRight');
+    await expect(stops.nth(1)).toBeFocused();
+    await expect(stops.nth(1)).toHaveAttribute('tabindex', '0');
+    await expect(pch.locator('.road-stop[tabindex="0"]')).toHaveCount(1);
   });
 
-  test('pausing mid-drive leaves the car on the road, and it carries on from there', async ({ page }) => {
+  test('reduced motion: the road starts finished, and the car jumps to the stop you tap', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const pch = page.locator('[data-road="pch"]');
-    const drive = pch.locator('.drive-btn');
-    await pch.locator('.road').scrollIntoViewIfNeeded();
-    await expect(drive).toHaveText('Pause');
-    await page.waitForTimeout(1500);
-    await drive.click();
-    await expect(drive).toHaveText('Keep driving');
-    const parked = await pch.locator('.road-car').boundingBox();
-    await page.waitForTimeout(700);
-    expect(await pch.locator('.road-car').boundingBox()).toEqual(parked);
-    await drive.click();
-    await expect(pch.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
-    await expect(drive).toHaveText('Drive it again');
+    const stops = pch.locator('.road-stop');
+    const car = pch.locator('.road-car');
+    await expect(stops.last()).toHaveAttribute('aria-pressed', 'true');
+    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
+    await stops.nth(2).click();
+    await expect(car).toHaveAttribute('aria-label', 'Keep driving');
+    await stops.last().click();
+    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
   });
 
-  test('the cross-country trip has its own road, car and button', async ({ page }) => {
+  test('tapping the car mid-drive parks it on the road, and tapping again carries on from there', async ({ page }) => {
+    await open(page);
+    const pch = page.locator('[data-road="pch"]');
+    const car = pch.locator('.road-car');
+    await pch.locator('.road').scrollIntoViewIfNeeded();
+    await expect(car).toHaveAttribute('aria-label', 'Pause the drive');
+    await page.waitForTimeout(1500);
+    // The car is moving, so tap it without waiting for it to hold still
+    await car.dispatchEvent('click');
+    await expect(car).toHaveAttribute('aria-label', 'Keep driving');
+    const parked = await car.boundingBox();
+    await page.waitForTimeout(700);
+    expect(await car.boundingBox()).toEqual(parked);
+    await car.click();
+    await expect(pch.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
+  });
+
+  test('the cross-country trip has its own road and car', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const i90 = page.locator('[data-road="boston-seattle"]');
@@ -2388,10 +2397,10 @@ test.describe('places', () => {
     await expect(stops).toHaveCount(12);
     await expect(stops.first()).toContainText('Boston');
     await expect(stops.last()).toContainText('Seattle');
-    await stops.last().click();
-    await expect(i90.locator('.drive-btn')).toHaveText('Drive it again');
+    await stops.nth(4).click();
+    await expect(i90.locator('.road-car')).toHaveAttribute('aria-label', 'Keep driving');
     // The coast road is left alone
-    await expect(page.locator('[data-road="pch"] .drive-btn')).toHaveText('Drive it');
+    await expect(page.locator('[data-road="pch"] .road-car')).toHaveAttribute('aria-label', 'Drive it again');
   });
 
   test('pick one for me points the compass somewhere new, and the chip jumps there', async ({ page }) => {
@@ -2402,6 +2411,39 @@ test.describe('places', () => {
     await expect(chip).not.toContainText('Vancouver');
     const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
     await chip.click();
+    await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
+  });
+
+  test('Pick one for me at the top goes down to the compass and picks there', async ({ page }) => {
+    await open(page);
+    const chip = page.locator('#telemetry');
+    await expect(chip).toContainText('Vancouver');
+    await page.getByRole('link', { name: 'Pick one for me' }).click();
+    await expect(page.locator('.compass-stage')).toBeInViewport();
+    await expect(chip).not.toContainText('Vancouver');
+    await expect(page.locator('#compass-status')).toContainText('Picked');
+    await expect(page.locator('#spin-btn')).toBeFocused();
+  });
+
+  test('the compass is one Tab stop: arrow keys go round the dial and Enter goes to the place', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo), 'keyboard');
+    await open(page);
+    const svg = page.locator('.compass-svg');
+    await expect(svg).toHaveAttribute('role', 'group');
+    await expect(page.locator('.compass-node[tabindex="0"]')).toHaveCount(1);
+    const first = page.locator('.compass-node[tabindex="0"]');
+    await expect(first).toHaveAttribute('data-node-id', 'vancouver');
+    await first.focus();
+    await page.keyboard.press('ArrowRight');
+    const next = page.locator('.compass-node.is-active');
+    const id = await next.getAttribute('data-node-id');
+    expect(id).not.toBe('vancouver');
+    await expect(next).toBeFocused();
+    await expect(page.locator('.compass-node[tabindex="0"]')).toHaveCount(1);
+    // The picked code is drawn once, on top of every dot
+    const name = await page.locator('#compass-active-label').textContent();
+    expect(name.length).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
     await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
   });
 
