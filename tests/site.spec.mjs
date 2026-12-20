@@ -2405,30 +2405,103 @@ test.describe('places', () => {
     await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
   });
 
-  test('the Bahamas and Vienna records play my favorite songs, one at a time, and the ticket closes', async ({ page }) => {
-    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
+  // A stand-in for Spotify's player frame. It says it is ready, then answers play and pause
+  // the way the real one does, and tells the page which commands it heard.
+  const fakeSpotify = (page) => page.route('https://open.spotify.com/**', (r) => r.fulfill({
+    status: 200,
+    contentType: 'text/html',
+    body: `<script>
+      parent.postMessage({ type: 'ready' }, '*');
+      addEventListener('message', (e) => {
+        const c = e.data && e.data.command;
+        parent.postMessage({ type: 'heard', command: c }, '*');
+        if (c === 'play' || c === 'pause') parent.postMessage({ type: 'playback_update', payload: { isPaused: c === 'pause', position: 1200 } }, '*');
+      });
+    </script>`,
+  }));
+  const heard = (page) => page.addInitScript(() => {
+    window.__heard = [];
+    addEventListener('message', (e) => {
+      if (e.data?.type !== 'heard') return;
+      const f = [...document.querySelectorAll('.rec-embed iframe')].find((x) => x.contentWindow === e.source);
+      window.__heard.push(`${f?.src.match(/track\/(\w+)/)[1]} ${e.data.command}`);
+    });
+  });
+
+  test('the Bahamas and Vienna records play my favorite songs with one tap, one at a time, and the pass closes', async ({ page }) => {
+    await fakeSpotify(page);
+    await heard(page);
     await open(page);
+    const said = () => page.evaluate(() => window.__heard);
     const bahamas = page.getByRole('button', { name: /Play Bahamas by Young Jonn/ });
     await bahamas.scrollIntoViewIfNeeded();
     await bahamas.click();
     await expect(bahamas).toHaveAttribute('aria-pressed', 'true');
-    const ticket = page.locator('.rec-ticket');
-    await expect(ticket).toHaveClass(/open/);
-    await expect(ticket.locator('iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/75c5cm8y5Fzb6aTZM3MOpN/);
-    await expect(ticket.locator('.rec-to')).toHaveText('NAS');
+    const pass = page.locator('.rec-ticket');
+    await expect(pass).toHaveClass(/open/);
+    await expect(pass.locator('.rec-player')).toHaveAttribute('data-state', 'playing');
+    await expect(pass.locator('.rec-stub .rec-to')).toHaveText('NAS');
+    await expect(pass.locator('.rec-where')).toHaveText('The Bahamas');
+    await expect(pass.locator('iframe:not([hidden])')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/75c5cm8y5Fzb6aTZM3MOpN/);
+    await expect.poll(said).toContain('75c5cm8y5Fzb6aTZM3MOpN play');
 
     const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel, my second favorite song ever/ });
     await vienna.scrollIntoViewIfNeeded();
     await vienna.click();
     await expect(vienna).toHaveAttribute('aria-pressed', 'true');
     await expect(bahamas).toHaveAttribute('aria-pressed', 'false');
-    await expect(ticket.locator('iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/7gREIuHognJFspylIDJ94p/);
-    await expect(ticket.locator('iframe')).toHaveAttribute('title', 'Vienna by Billy Joel on Spotify');
-    await expect(ticket.locator('.rec-to')).toHaveText('VIE');
+    const player = pass.locator('iframe:not([hidden])');
+    await expect(player).toHaveCount(1);
+    await expect(player).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/7gREIuHognJFspylIDJ94p/);
+    await expect(player).toHaveAttribute('title', 'Vienna by Billy Joel on Spotify');
+    await expect(pass.locator('.rec-stub .rec-to')).toHaveText('VIE');
+    await expect(pass.locator('.rec-where')).toHaveText('Vienna');
+    await expect.poll(said).toEqual(expect.arrayContaining(['75c5cm8y5Fzb6aTZM3MOpN pause', '7gREIuHognJFspylIDJ94p play']));
 
     await page.getByRole('button', { name: 'Close the player' }).click();
     await expect(vienna).toHaveAttribute('aria-pressed', 'false');
-    await expect(ticket).not.toHaveClass(/open/);
+    await expect(pass).not.toHaveClass(/open/);
+    await expect.poll(said).toContain('7gREIuHognJFspylIDJ94p pause');
+  });
+
+  test('if Spotify never answers, the pass links to the song instead', async ({ page }) => {
+    await page.route('https://open.spotify.com/**', (r) => r.abort());
+    await open(page);
+    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel/ });
+    await vienna.scrollIntoViewIfNeeded();
+    await vienna.click();
+    const out = page.locator('.rec-ticket .rec-out');
+    await expect(out).toBeVisible({ timeout: 12_000 });
+    await expect(out).toHaveText('Open in Spotify ↗');
+    await expect(out).toHaveAttribute('href', 'https://open.spotify.com/track/7gREIuHognJFspylIDJ94p');
+  });
+
+  test('Vancouver draws the ride there: its own row, a button that pauses and plays it, and a still picture with reduced motion', async ({ page }, testInfo) => {
+    await open(page);
+    const card = page.locator('[data-place="vancouver"]');
+    await expect(card.locator('.place-code')).toContainText('184 mi by bike');
+    const ride = card.locator('#ride .ride-btn');
+    await expect(ride).toHaveAccessibleDescription(/Seattle to Vancouver by bike, 184 miles\. Day one ends in Bellingham/);
+    if (!isMobile(testInfo)) {
+      // On a wide screen the ride gets the whole row, Bellingham does not squeeze in beside it
+      const [v, b] = await Promise.all(['vancouver', 'bellingham'].map((id) => page.locator(`[data-place="${id}"]`).boundingBox()));
+      expect(b.y).toBeGreaterThan(v.y + v.height - 1);
+    }
+    await card.scrollIntoViewIfNeeded();
+    await expect(ride).toHaveAttribute('aria-label', 'Pause the ride');
+    await ride.click();
+    await expect(ride).toHaveAttribute('aria-label', 'Play the ride');
+    await ride.press('Enter');
+    await expect(ride).toHaveAttribute('aria-label', 'Pause the ride');
+    await expect(ride).toHaveAttribute('aria-label', 'Ride again', { timeout: 12_000 });
+    await expect(card.locator('.r-miles')).toHaveText('184 mi');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    const still = page.locator('#ride [role="img"]');
+    await expect(still).toHaveAttribute('aria-label', /^Seattle to Vancouver by bike, 184 miles/);
+    await expect(page.locator('#ride button')).toHaveCount(0);
+    await expect(page.locator('#ride .r-miles')).toHaveText('184 mi');
   });
 
   test('if the places cannot load, the page says so', async ({ page }) => {
