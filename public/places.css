@@ -639,23 +639,19 @@ html:has(.places) {
   margin-top: 6px;
 }
 
-/* The bike ride on Vancouver's card (js/ride.js), a scene that fades into the page with no frame */
-
+/* The bike ride on Vancouver's card (js/ride.js), drawn in pixels like the homepage waterfront.
+   The sky fades into the page at the top and the sides. */
 .ride-host {
   display: block;
   width: 100%;
-  max-width: 100%;
   margin-top: auto;
   padding: 6px 0 0;
-  color: var(--ink);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-
 .ride-btn {
   display: block;
   width: 100%;
-  max-width: 100%;
   padding: 0;
   margin: 0;
   border: 0;
@@ -664,162 +660,42 @@ html:has(.places) {
   text-align: left;
   cursor: pointer;
 }
-
 .ride-btn:focus-visible .ride-frame {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-
 .ride-frame {
   display: block;
   position: relative;
-  width: 100%;
-  overflow: hidden;
-
 }
-
-
-
-.ride-svg {
+.ride-canvas {
   display: block;
   width: 100%;
   height: auto;
-  overflow: hidden;
+  image-rendering: pixelated;
+  --fade: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.3) 18%, rgba(0, 0, 0, 0.7) 32%, #000 46%);
+  --edges: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent);
+  -webkit-mask-image: var(--fade), var(--edges);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--fade), var(--edges);
+  mask-composite: intersect;
+}
+/* The mile count rides along above the rider */
+.r-miles {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font: 600 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #7ff0a8;
+  text-shadow: 1px 0 #0b1220, -1px 0 #0b1220, 0 1px #0b1220, 0 -1px #0b1220;
+  pointer-events: none;
+}
+.r-miles.is-end {
+  transform: translate(-85%, -100%);
 }
 
-/* ── Palette tokens (light default, dark override) ── */
-.ride-host {
-  --r-sky-day-top: #d6e7f7;
-  --r-sky-day-bot: #f2f6f9;
-  --r-sky-dusk-top: #465882;
-  --r-sky-dusk-mid: #cf7d52;
-  --r-sky-dusk-bot: #f4c68c;
-  --r-sky-night-top: #33456b;
-  --r-sky-night-bot: #6a7a98;
-  --r-sky-dawn-top: #6582ad;
-  --r-sky-dawn-mid: #d99b88;
-  --r-sky-dawn-bot: #f7d6b2;
-
-  --r-far-mtn: #a7bccd;
-  --r-far-mtn-shade: #8ea5ba;
-  --r-baker-lit: #97adc0;
-  --r-baker-shade: #7890a6;
-  --r-snow: #fcfdff;
-  --r-snow-shade: #d9e4ee;
-
-  --r-mid-hill: #97b2a0;
-  --r-mid-hill-2: #7e9b89;
-  --r-field-a: #b8cca4;
-  --r-field-b: #9eb98f;
-  --r-barn: #a84836;
-  --r-tree: #305a41;
-  --r-tree-far: #577d66;
-  --r-skyline: #768b9f;
-  --r-skyline-van: #5a7288;
-
-  --r-water-top: #5e97b8;
-  --r-water-bot: #3d7599;
-  --r-water-shimmer: #eaf5fc;
-
-  --r-ground: #dde3dd;
-  --r-ground-edge: #c4ccc5;
-  --r-asphalt: #535b61;
-  --r-road-dash: #cfd6da;
-
-  --r-arch-stone: #f3f0e8;
-  --r-arch-shade: #cbc5b8;
-  --r-arch-stroke: #888276;
-  --r-town: #485664;
-  --r-window-glow: #ffd478;
-
-  --r-tire: #1e2226;
-  --r-rim: #778088;
-  --r-spoke: #474e55;
-  --r-frame: var(--accent);
-  --r-bib: #21252a;
-  --r-bib-far: #3c434b;
-  --r-skin: #dba684;
-  --r-skin-far: #b68262;
-  --r-sock: #f4f4f1;
-  --r-shoe: #1c2024;
-  --r-jersey: var(--hot);
-  --r-jersey-shade: #8d3407;
-  --r-helmet: var(--accent);
-  --r-helmet-visor: #1a1e22;
-  --r-shadow: #101915;
-
-  --r-companion-ink: #4a5864;
-  --r-companion-jersey: #6f8597;
-
-}
-
-[data-theme="dark"] .ride-host {
-  --r-sky-day-top: #1a3149;
-  --r-sky-day-bot: #46647f;
-  --r-sky-dusk-top: #181c36;
-  --r-sky-dusk-mid: #703b29;
-  --r-sky-dusk-bot: #a85c36;
-  --r-sky-night-top: #04070e;
-  --r-sky-night-bot: #0b1424;
-  --r-sky-dawn-top: #162540;
-  --r-sky-dawn-mid: #5b3b40;
-  --r-sky-dawn-bot: #8f5c49;
-
-  --r-far-mtn: #1e3345;
-  --r-far-mtn-shade: #162635;
-  --r-baker-lit: #2a4357;
-  --r-baker-shade: #1c2f3f;
-  --r-snow: #d2dfeb;
-  --r-snow-shade: #8fa5b8;
-
-  --r-mid-hill: #172d25;
-  --r-mid-hill-2: #12231d;
-  --r-field-a: #1e3829;
-  --r-field-b: #162b1f;
-  --r-barn: #964131;
-  --r-tree: #163d29;
-  --r-tree-far: #1d4632;
-  --r-skyline: #273d52;
-  --r-skyline-van: #314b63;
-
-  --r-water-top: #1b4863;
-  --r-water-bot: #102e42;
-  --r-water-shimmer: #86c1e2;
-
-  --r-ground: #121816;
-  --r-ground-edge: #212c27;
-  --r-asphalt: #2e363d;
-  --r-road-dash: #63707a;
-
-  --r-arch-stone: #d8d4ca;
-  --r-arch-shade: #8f8a7f;
-  --r-arch-stroke: #545049;
-  --r-town: #1a2532;
-  --r-window-glow: #ffd170;
-
-  --r-tire: #20262d;
-  --r-rim: #aeb8c4;
-  --r-spoke: #8894a1;
-  --r-frame: var(--accent);
-  --r-bib: #16191e;
-  --r-bib-far: #2a3038;
-  --r-skin: #cf9977;
-  --r-skin-far: #9c6e51;
-  --r-sock: #e4e7ea;
-  --r-shoe: #d7dce2;
-  --r-jersey: var(--hot);
-  --r-jersey-shade: #b84d0e;
-  --r-helmet: var(--accent);
-  --r-helmet-visor: #0d1014;
-  --r-shadow: #000000;
-
-  --r-companion-ink: #8fa1b2;
-  --r-companion-jersey: #5b798f;
-
-}
-
-
-/* ── Bottom editorial route scale ── */
+/* The route underneath, from Seattle through Bellingham to Vancouver */
 .ride-axis {
   display: block;
   position: relative;
@@ -828,38 +704,30 @@ html:has(.places) {
   font: 500 10.5px/1 var(--mono);
   color: var(--muted);
 }
-
 .ride-axis-end,
 .ride-axis-stop {
   position: absolute;
   top: 4px;
   white-space: nowrap;
 }
-
 .ride-axis-end {
   font-weight: 600;
   color: var(--ink);
   letter-spacing: 0.02em;
 }
-
 .ride-axis-end.is-start {
   left: 0;
 }
-
 .ride-axis-end.is-finish {
   right: 0;
 }
-
 .ride-axis-stop {
   transform: translateX(-50%);
-  color: var(--muted);
   transition: color 0.25s ease;
 }
-
 .ride-axis-stop.is-reached {
   color: var(--ink);
 }
-
 .ride-axis-stop::before {
   content: "";
   position: absolute;
@@ -869,29 +737,23 @@ html:has(.places) {
   height: 4px;
   background: var(--line);
 }
-
 .ride-axis-stop.is-reached::before {
   background: var(--accent);
 }
-
-@media (max-width: 365px) {
-  .ride-axis {
-    font-size: 9.5px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ride-frame,
   .ride-axis-stop {
-    transition: none !important;
+    transition: none;
   }
 }
-
-/* The mile count rides along above the rider */
-.r-miles { font: 600 11px var(--mono); fill: var(--accent); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--r-sky-day-bot); stroke-width: 3px; stroke-linejoin: round; }
-.ride-host.is-dark-sky .r-miles { fill: #6ee7a0; stroke: #1d2a3a; }
 /* The route in words, for screen readers */
-.ride-about { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ride-about {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* In Close by, Vancouver gets its own row so the ride has the whole width */
 .pnw-card:has(.ride-host) { grid-column: 1 / -1; }
 

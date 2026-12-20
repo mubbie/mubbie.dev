@@ -952,6 +952,8 @@ async function driveAll(road) {
   // A steady speed, about six seconds for nine stops and a little longer for a longer road
   // It eases out of the start and into the finish, and slows a touch through each stop.
   const speed = road.total / (road.stops.length * 470);
+  // The easing is measured in stops, not pixels, so a phone's taller road drives the same way
+  const leg = road.total / (road.stops.length - 1);
   const from = road.pos;
   let last = performance.now();
   await new Promise((resolve) => {
@@ -960,7 +962,7 @@ async function driveAll(road) {
       const dt = Math.min(48, now - last);
       last = now;
       const near = Math.min(...road.lens.slice(1, -1).map((l) => Math.abs(l - road.pos)));
-      const f = (0.5 + 0.5 * smooth(0, 26, near)) * Math.max(0.2, smooth(0, 50, road.pos - from)) * Math.max(0.1, smooth(0, 70, road.total - road.pos));
+      const f = (0.5 + 0.5 * smooth(0, leg * 0.3, near)) * Math.max(0.3, smooth(0, leg * 0.4, road.pos - from)) * Math.max(0.3, smooth(0, leg * 0.5, road.total - road.pos));
       const len = Math.min(road.total, road.pos + speed * f * dt);
       const at = atFromLen(road, len);
       // Light the stop it just passed, only when that changes
