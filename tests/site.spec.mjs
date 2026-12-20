@@ -2270,26 +2270,56 @@ test.describe('places', () => {
     });
     await open(page);
     const { places, groups } = await (await page.request.get('/data/places.json')).json();
-    const ids = [...places, ...places.flatMap((p) => p.towns || [])].map((p) => p.id);
+    const toGo = places.filter((p) => p.group !== 'been');
+    const been = places.filter((p) => p.visits.length > 0);
+    const ids = [...toGo, ...toGo.flatMap((p) => p.towns || [])].map((p) => p.id);
     for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
-    await expect(page.locator('.ps-kit')).toHaveCount(ids.length);
-    await expect(page.locator('#stats')).toContainText(`${places.length} places`);
+    await expect(page.locator('.ps-kit')).toHaveCount(ids.length + been.length);
+    await expect(page.locator('#stats')).toContainText(`${toGo.length} places`);
+    await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
-  test('the tabs show one group at a time and jump to it', async ({ page }) => {
+  test('Been there shows every place with a trip behind it, postmarked, and keeps them off the compass', async ({ page }) => {
     await open(page);
-    await page.locator('#filters [data-filter="africa"]').click();
-    await expect(page.locator('#filters [data-filter="africa"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('section[data-group]:visible')).toHaveCount(1);
+    const { places } = await (await page.request.get('/data/places.json')).json();
+    const been = places.filter((p) => p.visits.length > 0);
+    await page.locator('#jump a[href="#sec-been"]').click();
+    await expect(page.locator('#sec-been h2')).toHaveText('Been there');
+    await expect(page.locator('#sec-been .been-name')).toHaveText(been.map((p) => p.name));
+    for (const item of await page.locator('#sec-been .been-item').all()) await item.scrollIntoViewIfNeeded();
+    await expect(page.locator('#sec-been .ps-front .ps-mark')).toHaveCount(been.length);
+    for (const p of places.filter((p) => p.group === 'been')) {
+      await expect(page.locator(`.compass-node[data-node-id="${p.id}"]`)).toHaveCount(0);
+    }
+  });
+
+  test('the postcard at the bottom asks where else to go and opens an email', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.postcard h2')).toHaveText('Where else should I go?');
+    await expect(page.locator('.postcard .pc-to')).toHaveAttribute('href', 'mailto:hi@mubbie.dev');
+    await expect(page.locator('#copy-email')).toHaveCount(0);
+  });
+
+  test('the links under the intro jump to every group, and a bar keeps them close once you scroll', async ({ page }) => {
+    await open(page);
+    const { groups } = await (await page.request.get('/data/places.json')).json();
+    await expect(page.locator('#jump a')).toHaveCount(groups.length);
+    const bar = page.locator('.pinbar');
+    await expect(bar).not.toHaveClass(/on/);
+    await page.locator('#jump a[href="#sec-africa"]').click();
     await expect(page.locator('#sec-africa h2')).toBeInViewport();
-    await expect(page.locator('[data-place="kenya"]')).toBeVisible();
-    await expect(page.locator('[data-place="bahamas"]')).toBeHidden();
-    await page.locator('#filters [data-filter="all"]').click();
     await expect(page.locator('[data-place="bahamas"]')).toBeAttached();
-    await expect(page.locator('section[data-group][hidden]')).toHaveCount(0);
+    await expect(bar).toHaveClass(/on/);
+    await expect(bar.locator('.cur')).toHaveText('Across Africa');
+    await bar.locator('.pinbtn').click();
+    await expect(bar.locator('.pinmenu')).toBeVisible();
+    await bar.locator('.pinmenu a[href="#sec-europe"]').click();
+    await expect(bar.locator('.pinmenu')).toBeHidden();
+    await expect(page.locator('#sec-europe h2')).toBeInViewport();
+    await expect(bar.locator('.cur')).toHaveText('Across Europe');
   });
 
   test('the car drives the coast once on its own, then goes where you tap', async ({ page }) => {
@@ -2368,18 +2398,29 @@ test.describe('places', () => {
     await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
   });
 
-  test('the Bahamas record plays my favorite song, and the ticket closes', async ({ page }) => {
+  test('the Bahamas and Vienna records play my favorite songs, one at a time, and the ticket closes', async ({ page }) => {
     await page.route('https://open.spotify.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '' }));
     await open(page);
-    const sleeve = page.getByRole('button', { name: /Play Bahamas by Young Jonn/ });
-    await sleeve.scrollIntoViewIfNeeded();
-    await sleeve.click();
-    await expect(sleeve).toHaveAttribute('aria-pressed', 'true');
-    const ticket = page.locator('.bh-ticket');
+    const bahamas = page.getByRole('button', { name: /Play Bahamas by Young Jonn/ });
+    await bahamas.scrollIntoViewIfNeeded();
+    await bahamas.click();
+    await expect(bahamas).toHaveAttribute('aria-pressed', 'true');
+    const ticket = page.locator('.rec-ticket');
     await expect(ticket).toHaveClass(/open/);
     await expect(ticket.locator('iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/75c5cm8y5Fzb6aTZM3MOpN/);
+    await expect(ticket.locator('.rec-to')).toHaveText('NAS');
+
+    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel, my second favorite song ever/ });
+    await vienna.scrollIntoViewIfNeeded();
+    await vienna.click();
+    await expect(vienna).toHaveAttribute('aria-pressed', 'true');
+    await expect(bahamas).toHaveAttribute('aria-pressed', 'false');
+    await expect(ticket.locator('iframe')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/7gREIuHognJFspylIDJ94p/);
+    await expect(ticket.locator('iframe')).toHaveAttribute('title', 'Vienna by Billy Joel on Spotify');
+    await expect(ticket.locator('.rec-to')).toHaveText('VIE');
+
     await page.getByRole('button', { name: 'Close the player' }).click();
-    await expect(sleeve).toHaveAttribute('aria-pressed', 'false');
+    await expect(vienna).toHaveAttribute('aria-pressed', 'false');
     await expect(ticket).not.toHaveClass(/open/);
   });
 
@@ -2387,7 +2428,7 @@ test.describe('places', () => {
     await page.route('**/data/places.json', (r) => r.fulfill({ status: 503, body: 'down' }));
     await open(page);
     await expect(page.locator('#places-status')).toContainText('Could not load the places');
-    await expect(page.locator('.places-bar')).toBeHidden();
+    await expect(page.locator('#jump')).toBeHidden();
   });
 
   test('no horizontal scrolling at any width', async ({ page }, testInfo) => {
