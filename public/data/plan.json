@@ -178,7 +178,7 @@
       "essay": {"day":25,"title":"What incognito mode hides, and from whom"},
       "posts": [
         {"day":4,"title":"Threat modeling with STRIDE"},
-        {"day":11,"title":"A closer look at a PHP vulnerability"},
+        {"day":11,"title":"How PHP2Shell worked"},
         {"day":18,"title":"What’s inside a JWT?"}
       ],
       "spares": [
@@ -239,11 +239,10 @@
         {"title":"The Culture Code","by":"Daniel Coyle","url":"https://www.goodreads.com/book/show/33517721","img":"/img/favorites/next-books-the-culture-code.webp"}
       ],
       "papers": [],
-      "essay": {"day":31,"title":"My home Linux server and the promises it makes"},
+      "essay": {"day":31,"title":"How to pick an SLO"},
       "posts": [
         {"day":3,"title":"What I found testing my own agent"},
         {"day":10,"title":"What 150 LeetCode problems taught me about patterns"},
-        {"day":17,"title":"How to pick an SLO"},
         {"day":24,"title":"What cron can and can’t do"}
       ],
       "spares": [
