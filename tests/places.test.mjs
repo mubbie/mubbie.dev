@@ -37,16 +37,33 @@ test('places: coordinates are real and airport codes look like codes', () => {
 test('places: visits are a list, and a round two already holds the first trip', () => {
   for (const p of [...places, ...towns]) {
     assert.ok(Array.isArray(p.visits), p.id);
-    for (const v of p.visits) assert.ok(typeof v.when === 'string' && v.when.trim(), p.id);
+    for (const v of p.visits) assert.ok(v.when === undefined || (typeof v.when === 'string' && v.when.trim()), p.id);
     if (p.again) assert.ok(p.visits.length >= 1, `${p.id} is a round two`);
   }
 });
 
-test('places: the Bahamas plays Bahamas by Young Jonn', () => {
-  const { song } = places.find((p) => p.id === 'bahamas');
-  assert.equal(song.title, 'Bahamas');
-  assert.equal(song.artist, 'Young Jonn');
-  assert.equal(song.url, 'https://open.spotify.com/track/75c5cm8y5Fzb6aTZM3MOpN');
+test('places: everywhere in Been there has a trip behind it, and is off the list to go', () => {
+  const been = places.filter((p) => p.group === 'been');
+  assert.ok(been.length > 0);
+  for (const p of been) {
+    assert.ok(p.visits.length >= 1, `${p.id} has a visit`);
+    assert.ok(!p.again && !p.code && !p.towns && !p.stops, `${p.id} is a plain visited place`);
+  }
+});
+
+test('places: every song is a Spotify track, and the Bahamas and Vienna play mine', () => {
+  const withSongs = places.filter((p) => p.song);
+  for (const { id, song } of withSongs) {
+    assert.ok(song.title && song.artist, `${id} names its song`);
+    const track = song.url.match(/^https:\/\/open\.spotify\.com\/track\/(\w+)$/)?.[1];
+    assert.ok(track, `${id} links a Spotify track`);
+    assert.equal(song.embed, `https://open.spotify.com/embed/track/${track}`, `${id} embeds the same track`);
+  }
+  const song = (id) => places.find((p) => p.id === id).song;
+  assert.deepEqual([song('bahamas').title, song('bahamas').artist], ['Bahamas', 'Young Jonn']);
+  assert.deepEqual([song('vienna').title, song('vienna').artist], ['Vienna', 'Billy Joel']);
+  assert.equal(song('bahamas').url, 'https://open.spotify.com/track/75c5cm8y5Fzb6aTZM3MOpN');
+  assert.equal(song('vienna').url, 'https://open.spotify.com/track/7gREIuHognJFspylIDJ94p');
 });
 
 test('places: no em dashes', () => {

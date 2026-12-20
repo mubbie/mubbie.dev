@@ -3,10 +3,13 @@
 //   {"id": "tokyo", "name": "Tokyo", "group": "long-haul", "code": "HND", "lat": 35.68, "lng": 139.69, "visits": []}
 // To check one off, add a visit: "visits": [{"when": "2027-06", "note": "worth it"}]. Round-two places
 // ("again": true) already hold their first trip, so they count as done at the second visit.
+// Somewhere you've been that was never on the list goes in the "been" group:
+//   {"id": "austin", "name": "Austin", "group": "been", "lat": 30.27, "lng": -97.74, "visits": [{"when": "2024-03"}]}
+// Been there shows every place with a visit, postmarked with its month (or VISITED without one).
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import './stamps.js';
-import './bahamas.js';
+import './records.js';
 
 const Stamps = window.Stamps;
 
@@ -37,7 +40,6 @@ const state = {
   groups: [],
   placeById: new Map(),
   compassNodes: [],
-  filter: 'all',
   activeCompassId: null,
   roads: []
 };
@@ -153,35 +155,66 @@ function normalizeData() {
   state.groups = [...groupMap.values()].filter((g) => g.places.length > 0);
 }
 
-// ── Filter tabs (built dynamically from data) ──
-function renderFilters() {
-  const total = (state.data.places || []).length;
-  const buttons = [
-    `<button type="button" data-filter="all" aria-pressed="true">All</button>`,
-    ...state.groups.map(
-      (g) => `<button type="button" data-filter="${esc(g.id)}" aria-pressed="false">${esc(g.label)}</button>`
-    )
-  ];
-  q('#filters').innerHTML = buttons.join('');
+// Every group linked under the intro, like the shelves on /favorites. Once those links scroll away,
+// a bar pins to the top with the group you're in and a menu of all of them.
+function renderNav() {
+  const groups = state.groups;
+  q('#jump').innerHTML = groups
+    .map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.short || g.label.toLowerCase())}</a>`)
+    .join('');
 
-  q('#filters').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-filter]');
-    if (!btn) return;
-    setFilter(btn.dataset.filter, { scroll: true });
-    btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const bar = document.createElement('nav');
+  bar.className = 'pinbar';
+  bar.setAttribute('aria-label', 'Group menu');
+  bar.inert = true;
+  bar.innerHTML = `<div class="wrap"><button class="pinbtn" type="button" aria-expanded="false" aria-controls="pinmenu"><span class="cur"></span><span class="chev">All groups</span></button>
+<div class="pinmenu" id="pinmenu" hidden>${groups.map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.title || g.label)}</a>`).join('')}</div></div>`;
+  q('main').before(bar);
+
+  const button = bar.querySelector('.pinbtn');
+  const menu = bar.querySelector('.pinmenu');
+  const setOpen = (open) => {
+    menu.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    bar.classList.toggle('open', open);
+  };
+  button.addEventListener('click', () => setOpen(menu.hidden));
+  menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); }
   });
-}
+  document.addEventListener('click', (e) => !bar.contains(e.target) && setOpen(false));
+  bar.addEventListener('focusout', (e) => !bar.contains(e.relatedTarget) && setOpen(false));
 
-function setFilter(groupId, { scroll = false } = {}) {
-  state.filter = groupId;
-  for (const btn of qa('#filters button')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.filter === groupId));
-  }
-  for (const band of qa('section[data-group]')) {
-    band.hidden = groupId !== 'all' && band.dataset.group !== groupId;
-  }
-  // Show what changed: on a phone the groups sit below the compass
-  if (scroll && groupId !== 'all') q(`#sec-${CSS.escape(groupId)}`).scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+  new IntersectionObserver(([e]) => {
+    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
+    bar.classList.toggle('on', on);
+    bar.inert = !on;
+    if (!on) setOpen(false);
+  }).observe(q('#jump'));
+
+  // Mark the group you're in: the last one whose top has passed under the bar
+  let current = null;
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    const bands = qa('#places-sections > section[data-group]');
+    if (!bands.length) return;
+    const line = Math.min(140, innerHeight / 3);
+    let id = bands[0].dataset.group;
+    for (const el of bands) if (el.getBoundingClientRect().top <= line) id = el.dataset.group;
+    if (id === current) return;
+    current = id;
+    for (const a of qa('#jump a, .pinmenu a')) {
+      if (a.hash === `#sec-${id}`) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    }
+    const g = groups.find((x) => x.id === id);
+    bar.querySelector('.cur').textContent = g ? (g.title || g.label) : '';
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+  addEventListener('resize', mark);
+  mark();
 }
 
 // ── Compute Compass Dots algorithmically from lat/lng ──
@@ -193,7 +226,7 @@ function buildCompassNodes() {
   const nodes = [];
   for (const raw of state.data.places || []) {
     const place = state.placeById.get(raw.id);
-    if (!place || !hasCoords(place)) continue;
+    if (!place || !hasCoords(place) || place.group === 'been') continue;
 
     const miles = haversineMiles(home.lat, home.lng, place.lat, place.lng);
     const trueBearing = initialBearing(home.lat, home.lng, place.lat, place.lng);
@@ -456,7 +489,6 @@ function flyTo(node) {
 }
 
 function scrollToPlace(id) {
-  if (state.filter !== 'all') setFilter('all');
   const target = q(`[data-place="${CSS.escape(id)}"]`);
   if (!target) return;
   target.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
@@ -478,7 +510,7 @@ function populateStampSlots() {
     const id = slot.dataset.stamp;
     const place = state.placeById.get(id);
     if (!place) continue;
-    slot.innerHTML = Stamps.html(id, place);
+    slot.innerHTML = 'been' in slot.dataset ? Stamps.html(id, { ...place, again: false, visits: [] }) : Stamps.html(id, place);
   }
 }
 
@@ -488,7 +520,10 @@ function renderLedgerRowHTML(place) {
   const hasLeft = Boolean(place.code || dist);
   const nocodeClass = hasLeft ? '' : ' ledger-row-nocode';
   const againAttr = place.again ? ' data-again="true"' : '';
-  const bahamasSlot = place.id === 'bahamas' ? '<div class="bahamas-slot"></div>' : '';
+  const song = place.song;
+  const recordSlot = song
+    ? `<div class="record-slot" data-record="${esc(place.id)}" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}" data-track="${esc(song.url.split('/').pop())}" data-note="${esc(place.note || '')}" data-code="${esc(place.code || '')}"></div>`
+    : '';
 
   return `
     <article class="ledger-row${nocodeClass}" data-place="${esc(place.id)}"${againAttr}>
@@ -504,7 +539,7 @@ function renderLedgerRowHTML(place) {
         </div>
       </div>
       <div class="stamp-slot" data-stamp="${esc(place.id)}"></div>
-      ${bahamasSlot}
+      ${recordSlot}
     </article>
   `;
 }
@@ -642,8 +677,32 @@ function renderLedgerSectionHTML(group) {
   `;
 }
 
+// Every place with a trip behind it, round-one trips included, as a sheet of postmarked stamps
+function beenPlaces() {
+  return (state.data.places || []).filter((p) => Array.isArray(p.visits) && p.visits.length > 0);
+}
+
+function renderBeenSectionHTML(group) {
+  const items = beenPlaces().map((p) => `
+    <li class="been-item">
+      <div class="stamp-slot" data-stamp="${esc(p.id)}" data-been></div>
+      <span class="been-name">${esc(p.name)}</span>
+    </li>`).join('');
+  return `
+    <section class="band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" aria-labelledby="head-${esc(group.id)}">
+      <div class="band-head">
+        <div class="band-title-wrap">
+          <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
+        </div>
+      </div>
+      <ul class="been-grid">${items}</ul>
+    </section>
+  `;
+}
+
 function renderAllSections() {
   const html = state.groups.map((g) => {
+    if (g.layout === 'been') return renderBeenSectionHTML(g);
     if (g.layout === 'pch') return renderPchSectionHTML(g);
     if (g.layout === 'close') return renderCloseSectionHTML(g);
     return renderLedgerSectionHTML(g);
@@ -911,16 +970,15 @@ function syncVisitedFromData() {
 }
 
 function updateStats() {
-  const allPlaces = state.data.places || [];
+  const allPlaces = (state.data.places || []).filter((p) => p.group !== 'been');
   const total = allPlaces.length;
   const roundTwos = allPlaces.filter((p) => p.again && !isPlaceDone(p)).length;
-  const realDone = allPlaces.filter((p) => isPlaceDone(p)).length;
 
   const parts = [`<span>${total} places</span>`];
   if (roundTwos > 0) {
     parts.push(`<span>${roundTwos} going back</span>`);
   }
-  parts.push(`<span${realDone > 0 ? ' class="stat-live"' : ''}>${realDone} visited</span>`);
+  parts.push(`<span>${beenPlaces().length} been</span>`);
   q('#stats').innerHTML = parts.join('');
 }
 
@@ -934,9 +992,13 @@ function initObservers() {
     for (const [id, place] of state.placeById.entries()) {
       const visit = latestDoneVisit(place);
       if (visit) {
-        const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]`);
+        const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]:not([data-been])`);
         if (slot) Stamps.postmark(slot, visit);
       }
+    }
+    for (const slot of qa('.stamp-slot[data-been]')) {
+      const place = state.placeById.get(slot.dataset.stamp);
+      if (place) Stamps.postmark(slot, place.visits.at(-1));
     }
     return;
   }
@@ -968,7 +1030,7 @@ function initObservers() {
       const slot = entry.target;
       const id = slot.dataset.stamp;
       const place = state.placeById.get(id);
-      const visit = place && latestDoneVisit(place);
+      const visit = place && ('been' in slot.dataset ? place.visits.at(-1) : latestDoneVisit(place));
       if (visit) {
         Stamps.postmark(slot, visit);
       }
@@ -978,7 +1040,7 @@ function initObservers() {
 
   for (const slot of qa('.stamp-slot[data-stamp]')) {
     const place = state.placeById.get(slot.dataset.stamp);
-    if (place && latestDoneVisit(place)) visitObserver.observe(slot);
+    if (place && ('been' in slot.dataset || latestDoneVisit(place))) visitObserver.observe(slot);
   }
 }
 
@@ -995,24 +1057,13 @@ function bindRowHoverSync() {
 function initTools() {
   q('#spin-btn').addEventListener('click', spinCompass);
   q('#telemetry').addEventListener('click', () => { if (state.activeCompassId) scrollToPlace(state.activeCompassId); });
-
-  const copyBtn = q('#copy-email');
-  copyBtn.addEventListener('click', async () => {
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText('hi@mubbie.dev');
-      copied = true;
-    } catch (_) { /* no clipboard here */ }
-    q('#copy-quip').textContent = copied ? 'copied' : 'couldn’t copy, sorry';
-    setTimeout(() => { q('#copy-quip').textContent = ''; }, 2400);
-  });
 }
 
 function boot() {
   normalizeData();
-  renderFilters();
   renderCompass();
   renderAllSections();
+  renderNav();
   populateStampSlots();
   syncVisitedFromData();
   initTools();
@@ -1031,7 +1082,7 @@ fetchJSON('/data/places.json')
   .catch((err) => {
     console.error(err);
     q('#places-status').textContent = 'Could not load the places right now. Try again in a bit.';
-    q('.places-bar').hidden = true;
+    q('#jump').hidden = true;
     q('.mast .compass-stage').hidden = true;
   })
   .finally(() => main.removeAttribute('aria-busy'));
