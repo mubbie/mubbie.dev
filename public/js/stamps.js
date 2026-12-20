@@ -287,6 +287,25 @@ const r_trafford=(()=>{
   path('M0 136H200V150H0Z')+cut('M0 140H200V141.5H0Z')
 })()
 art.push(distant(path('M23 136V32H19V10H31V32H33V136ZM29 10V0H30.6V10ZM181 136L183 24H188L190 136ZM182 25H189V21H182Z'))+r_trafford)
+ids.push('vancouver-wa')
+const r_fort=(()=>{
+ // Fort Vancouver: the palisade, its corner bastion, the Chief Factor's house, a flag, and Mount Hood behind
+ const posts=(x0,x1,base,h)=>repeat(Math.round((x1-x0)/6),i=>{const x=x0+i*6;return 'M'+x+' '+base+'V'+(base-h)+'L'+(x+3)+' '+(base-h-5)+'L'+(x+6)+' '+(base-h)+'V'+base+'Z'})
+ const bastion=path('M-17 0V-34H17V0Z')+path('M-21-34V-56H21V-34Z')+path('M-25-56L0-76 25-56Z')+path('M-1-76V-82H1V-76Z')
+  +cut('M-12-46h5v6h-5ZM-2-46h5v6h-5ZM8-46h5v6h-5ZM-4-20h8v11h-8Z')
+ const house=path('M-34 0V-22H34V0Z')+path('M-38-22L-28-36H28L38-22Z')+path('M-10-36V-42H-4V-36ZM6-36V-42H12V-36Z')
+  +cut(repeat(5,i=>'M'+(-29+i*12)+'-17h6v9h-6Z'))+line(1.6,'M-34-4H34','var(--paper)')
+ return distant(path('M0 104L40 86 70 60 92 38 100 32 110 40 132 62 162 84 200 100V112H0Z'))
+  +snow('M78 52L92 38 100 32 110 40 122 52 114 48 108 54 101 46 95 54 88 47Z')
+  +path('M0 112Q100 104 200 112V150H0Z')
+  +at(82,100,1,house)
+  +path('M131 100V46H133V100Z')+tint('#c8102e','M133 47H150V58H133Z')
+  +path(posts(0,150,122,20))+line(1.6,'M0 114H150','var(--paper)')
+  +at(170,126,1,bastion)
+  +cut('M0 136H200V137.5H0Z')+cut(repeat(6,i=>'M'+(8+i*33)+' 143h14l-4 2H8Z'))
+})()
+art.push(r_fort)
+
 const palettes=['115933 b8eac8','194bb4 c3deff','983806 ffd2ae','143b74 aae5ef','253040 e1e5ff']
 function mark(visit){
  const date=/^\d{4}-\d{2}$/.test(visit?.when)?visit.when:'VISITED'
@@ -295,7 +314,7 @@ function mark(visit){
 function html(id,place={}){
  const i=ids.indexOf(id)
  const hash=Array.from(id).reduce((h,c)=>(31*h+c.codePointAt(0))>>>0,0)
- const [ink,paper]=palettes[[1,3,4,2,0,1,4,0,2,0,1,2,1,2,3,0,4,2,1,2,3,4,0,1,3,2,3,4,0,2,0,4,0,2,2,2,1,3,3,3,0,2,4,3,0,1,4,0,2,3,1,2,1,3,2,4,0,2,3,1,0,3,4,1,2,3,2,0,4,3,1,2,0,1,4,3,0,1,2,3,0,1,4,1,2,0,4,1,3,2,0,3,2][i]??hash%palettes.length].split(' ')
+ const [ink,paper]=palettes[[1,3,4,2,0,1,4,0,2,0,1,2,1,2,3,0,4,2,1,2,3,4,0,1,3,2,3,4,0,2,0,4,0,2,2,2,1,3,3,3,0,2,4,3,0,1,4,0,2,3,1,2,1,3,2,4,0,2,3,1,0,3,4,1,2,3,2,0,4,3,1,2,0,1,4,3,0,1,2,3,0,1,4,1,2,0,4,1,3,2,0,3,2,0][i]??hash%palettes.length].split(' ')
  const last=place.visits?.at(-1)
  const pic=`<span class="ps-paper"><svg viewBox="0 0 200 150"><rect width="200" height="150" fill="var(--paper)"/><circle cx="${[1,2,5,7,11,14,42,45,46,49,51,53,57,59,63,64,67,69,73,77,89,92].includes(i)?161:42}" cy="34" r="21" fill="#fff7cd"/><g fill="currentColor">${art[i]??generic(id,place)}</g><rect x="1" y="1" width="198" height="148" stroke="currentColor" stroke-width="3" fill="none"/></svg></span>`
  return `<span aria-hidden="true" class="ps-kit" style="--paper:#${paper};--ps-ink:#${ink};--ps-angle:${[-4,3,-2,4,-3,2][(i<0?hash:i)%6]}deg">${last&&place.again?'<span class="ps-old">'+pic+mark(last)+'</span>':''}<span class="ps-front">${pic}${last&&!place.again?mark(last):''}</span></span>`

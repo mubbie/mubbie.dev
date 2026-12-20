@@ -14,7 +14,7 @@
   "places": [
     {"id": "pch", "name": "Seattle to LA, down the Pacific Coast Highway", "shortName": "Seattle to LA", "subtitle": "Down the Pacific Coast Highway, about 1,200 mi", "group": "road-trip", "code": null, "compassLabel": "PCH", "distanceLabel": "about 1,200 mi", "lat": 34.0522, "lng": -118.2437, "note": "", "stops": ["Seattle", "Oregon coast", "San Francisco", "Santa Cruz", "Monterey", "Big Sur", {"name": "San Luis Obispo", "short": "SLO"}, "Santa Barbara", "Los Angeles"], "visits": []},
     {"id": "boston-seattle", "name": "Boston to Seattle, across the country on I-90", "shortName": "Boston to Seattle", "subtitle": "Across the country on I-90, about 3,000 mi", "group": "road-trip", "code": null, "compassLabel": "I-90", "distanceLabel": "about 3,000 mi", "lat": 42.3601, "lng": -71.0589, "note": "", "stops": ["Boston", {"name": "Niagara Falls", "short": "Niagara"}, "Cleveland", "Chicago", {"name": "Wisconsin Dells", "short": "The Dells"}, "Badlands", {"name": "Mount Rushmore", "short": "Rushmore"}, {"name": "Little Bighorn", "short": "Bighorn"}, "Yellowstone", "Missoula", {"name": "Coeur d’Alene", "short": "CdA"}, "Seattle"], "visits": []},
-    {"id": "vancouver", "name": "Vancouver", "group": "close-by", "code": "YVR", "lat": 49.2827, "lng": -123.1207, "note": "round two, maybe by bike", "bikeTrack": true, "again": true, "visits": [{"when": "round 1"}]},
+    {"id": "vancouver", "name": "Vancouver", "group": "close-by", "code": "YVR", "lat": 49.2827, "lng": -123.1207, "note": "maybe by bike", "bikeTrack": true, "visits": []},
     {"id": "bellingham", "name": "Bellingham", "group": "close-by", "code": "BLI", "lat": 48.7519, "lng": -122.4787, "note": "", "visits": []},
     {"id": "spokane", "name": "Spokane", "group": "close-by", "code": "GEG", "lat": 47.6588, "lng": -117.426, "note": "", "visits": []},
     {"id": "walla-walla", "name": "Walla Walla", "group": "close-by", "code": "ALW", "lat": 46.0646, "lng": -118.343, "note": "", "visits": []},
@@ -91,6 +91,7 @@
     {"id": "portland", "name": "Portland", "group": "been", "lat": 45.5152, "lng": -122.6784, "visits": [{}]},
     {"id": "maine", "name": "Maine", "group": "been", "lat": 43.6591, "lng": -70.2568, "visits": [{}]},
     {"id": "snoqualmie", "name": "Snoqualmie", "group": "been", "lat": 47.5287, "lng": -121.8254, "visits": [{}]},
-    {"id": "tacoma", "name": "Tacoma", "group": "been", "lat": 47.2529, "lng": -122.4443, "visits": [{}]}
+    {"id": "tacoma", "name": "Tacoma", "group": "been", "lat": 47.2529, "lng": -122.4443, "visits": [{}]},
+    {"id": "vancouver-wa", "name": "Vancouver, WA", "group": "been", "lat": 45.6387, "lng": -122.6615, "visits": [{}]}
   ]
 }
