@@ -32,6 +32,16 @@ test('favorites: every item has a title and an https link', () => {
   }
 });
 
+test('favorites: a list is a link to a whole list, drawn as a card: a count, what it is of, and whose', () => {
+  const lists = items.filter((i) => i.list);
+  assert.ok(lists.length >= 3);
+  for (const it of lists) {
+    assert.ok(!it.img, `${it.title} draws its own card`);
+    const { n, of, from } = it.list;
+    assert.ok([n, of, from].every((v) => typeof v === 'string' && v.trim()), it.title);
+  }
+});
+
 test('favorites: covers are local webp files that exist, and every file is used', () => {
   for (const it of items.filter((i) => i.img)) {
     assert.match(it.img, /^\/img\/favorites\/[\w.-]+\.webp$/, it.title);

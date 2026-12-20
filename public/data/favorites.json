@@ -332,6 +332,7 @@
   ],
   "list": [
     { "key": "books", "label": "To read", "kind": "book", "items": [
+      {"title":"The 100 Best Books of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2024/books/best-books-21st-century.html","list":{"n":"100","of":"best books of the century","from":"NYT"}},
       {"title":"Designing Data-Intensive Applications","by":"Martin Kleppmann","img":"/img/favorites/next-books-designing-data-intensive-applications.webp","url":"https://www.goodreads.com/book/show/23463279"},
       {"title":"System Design Interview","by":"Alex Xu","img":"/img/favorites/next-books-system-design-interview.webp","url":"https://www.goodreads.com/book/show/54109255"},
       {"title":"AI Engineering","by":"Chip Huyen","img":"/img/favorites/next-books-ai-engineering.webp","url":"https://www.goodreads.com/book/show/216848047"},
@@ -402,6 +403,8 @@
       {"title":"Atomic Habits","by":"James Clear","url":"https://www.goodreads.com/book/show/40121378","img":"/img/favorites/next-books-atomic-habits.webp"}
     ]},
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
+      {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
+      {"title":"The 100 Best TV Shows of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2026/arts/television/best-tv-shows-21st-century.html","list":{"n":"100","of":"best TV shows of the century","from":"NYT"}},
       {"title":"Gladiator","by":"2000","wiki":"Gladiator (2000 film)","url":"https://letterboxd.com/film/gladiator-2000/","img":"/img/favorites/next-movies-gladiator.webp"},
       {"title":"Gladiator II","by":"2024","url":"https://letterboxd.com/film/gladiator-ii/","img":"/img/favorites/next-movies-gladiator-ii.webp"},
       {"title":"October 1","by":"2014","wiki":"October 1 (film)","url":"https://letterboxd.com/film/october-1/","img":"/img/favorites/next-movies-october-1.webp"},

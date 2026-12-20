@@ -1809,10 +1809,17 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('.cover')).toHaveCount(shelves.reduce((n, s) => n + s.items.length, 0));
     await expect(page.locator('.jump a')).toHaveCount(data.favorites.length + 2); // and On repeat, and the list
     await expect(page.locator('#list h2')).toHaveText('On my list');
-    // Each cover is a link to the thing, opening in a new tab, with art or a title card
+    // Each cover is a link to the thing, opening in a new tab, with art, a title card, or a list card
     const bad = await page.evaluate(() => [...document.querySelectorAll('.cover')].filter((c) =>
-      !c.matches('a[href^="https://"][target="_blank"][rel~="noopener"]') || !c.querySelector('.art img, .art.none')).length);
+      !c.matches('a[href^="https://"][target="_blank"][rel~="noopener"]') || !c.querySelector('.art img, .art.none, .art.list')).length);
     expect(bad).toBe(0);
+    // The Times' lists lead To read and To watch, as cards that link to the whole list
+    await expect(page.locator('#next-books .cover').first()).toHaveAttribute('href', /nytimes\.com\/interactive\/2024\/books\/best-books-21st-century/);
+    await expect(page.locator('#next-books .art.list').first()).toContainText('best books of the century');
+    await expect(page.locator('#next-movies .art.list')).toHaveCount(2);
+    await expect(page.locator('#next-movies .cover').nth(1)).toHaveAttribute('href', /best-tv-shows-21st-century/);
+    const cards = await page.locator('.art.list').evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth));
+    expect(cards.every((d) => d <= 0), 'nothing spills out of a list card').toBe(true);
     // Handwritten notes come through
     await expect(page.locator('#tv .note').first()).toHaveText('the best show I’ve ever seen');
     expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');

@@ -22,6 +22,8 @@
 //   videos       YouTube thumbnail                      link: set by hand
 //   articles     the page's og:image                    link: set by hand
 // "wiki" on an item names its Wikipedia page, for titles that are ambiguous.
+// "list" marks a link to a whole list ("100", "best books of the century", "NYT"): it
+// gets a drawn card instead of a cover, so it is skipped here.
 
 import { readFile, writeFile, mkdir, access, readdir, unlink } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -348,6 +350,8 @@ async function main() {
     const shape = SHAPE[kind];
     console.log(`${group}/${shelf.key}`);
     for (const it of shelf.items) {
+      // A list (a link to someone else's list) draws its own card: nothing to look up
+      if (it.list) continue;
       // Two with the same name (War Machine, 2026 and 2017): the later one adds its year
       const twin = shelf.items.find((x) => slug(x.title) === slug(it.title)) !== it;
       const file = `${group === 'list' ? 'next-' : ''}${shelf.key}-${slug(twin ? `${it.title} ${it.by}` : it.title)}.webp`;

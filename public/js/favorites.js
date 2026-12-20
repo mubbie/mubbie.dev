@@ -20,11 +20,15 @@ const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ?
 function cover(item, eager) {
   const url = safeUrl(item.url);
   const img = localImg(item.img);
-  const art = img
-    ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
-    : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
+  // A link to a whole list (the Times' 100 best books, say) gets a drawn card, not a cover
+  const list = item.list;
+  const art = list
+    ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list ↗</span></span>`
+    : img
+      ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
+      : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
   // A title card already shows the title, so the one below it is for screen readers only
-  const text = `<span class="t${img ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
+  const text = `<span class="t${img || list ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;
 }
 
