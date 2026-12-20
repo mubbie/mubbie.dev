@@ -657,53 +657,262 @@ html:has(.places) {
   margin-top: 6px;
 }
 
-/* Vancouver bike mini-track */
-.bike-track {
+/* The bike ride on Vancouver's card (js/ride.js), a scene that fades into the page with no frame */
+
+.ride-host {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   margin-top: auto;
-  padding: 8px 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-}
-.bike-track .end-tag {
-  font: 600 11.5px var(--mono);
+  padding: 6px 0 0;
   color: var(--ink);
-  flex: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.bike-rail {
-  flex: 1;
-  position: relative;
-  height: 28px;
-  display: flex;
-  align-items: center;
-}
-.bike-rail-line {
+
+.ride-btn {
+  display: block;
   width: 100%;
-  height: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--accent) 0 5px,
-    transparent 5px 10px
-  );
-  opacity: 0.65;
+  max-width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.bike-rider {
-  position: absolute;
-  left: 8%;
-  top: 50%;
-  transform: translate(-50%, -58%);
-  width: 28px;
+
+.ride-btn:focus-visible .ride-frame {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ride-frame {
+  display: block;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+
+}
+
+
+
+.ride-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+/* ── Palette tokens (light default, dark override) ── */
+.ride-host {
+  --r-sky-day-top: #d6e7f7;
+  --r-sky-day-bot: #f2f6f9;
+  --r-sky-dusk-top: #465882;
+  --r-sky-dusk-mid: #cf7d52;
+  --r-sky-dusk-bot: #f4c68c;
+  --r-sky-night-top: #33456b;
+  --r-sky-night-bot: #6a7a98;
+  --r-sky-dawn-top: #6582ad;
+  --r-sky-dawn-mid: #d99b88;
+  --r-sky-dawn-bot: #f7d6b2;
+
+  --r-far-mtn: #a7bccd;
+  --r-far-mtn-shade: #8ea5ba;
+  --r-baker-lit: #97adc0;
+  --r-baker-shade: #7890a6;
+  --r-snow: #fcfdff;
+  --r-snow-shade: #d9e4ee;
+
+  --r-mid-hill: #97b2a0;
+  --r-mid-hill-2: #7e9b89;
+  --r-field-a: #b8cca4;
+  --r-field-b: #9eb98f;
+  --r-barn: #a84836;
+  --r-tree: #305a41;
+  --r-tree-far: #577d66;
+  --r-skyline: #768b9f;
+  --r-skyline-van: #5a7288;
+
+  --r-water-top: #5e97b8;
+  --r-water-bot: #3d7599;
+  --r-water-shimmer: #eaf5fc;
+
+  --r-ground: #dde3dd;
+  --r-ground-edge: #c4ccc5;
+  --r-asphalt: #535b61;
+  --r-road-dash: #cfd6da;
+
+  --r-arch-stone: #f3f0e8;
+  --r-arch-shade: #cbc5b8;
+  --r-arch-stroke: #888276;
+  --r-town: #485664;
+  --r-window-glow: #ffd478;
+
+  --r-tire: #1e2226;
+  --r-rim: #778088;
+  --r-spoke: #474e55;
+  --r-frame: var(--accent);
+  --r-bib: #21252a;
+  --r-bib-far: #3c434b;
+  --r-skin: #dba684;
+  --r-skin-far: #b68262;
+  --r-sock: #f4f4f1;
+  --r-shoe: #1c2024;
+  --r-jersey: var(--hot);
+  --r-jersey-shade: #8d3407;
+  --r-helmet: var(--accent);
+  --r-helmet-visor: #1a1e22;
+  --r-shadow: #101915;
+
+  --r-companion-ink: #4a5864;
+  --r-companion-jersey: #6f8597;
+
+}
+
+[data-theme="dark"] .ride-host {
+  --r-sky-day-top: #1a3149;
+  --r-sky-day-bot: #46647f;
+  --r-sky-dusk-top: #181c36;
+  --r-sky-dusk-mid: #703b29;
+  --r-sky-dusk-bot: #a85c36;
+  --r-sky-night-top: #04070e;
+  --r-sky-night-bot: #0b1424;
+  --r-sky-dawn-top: #162540;
+  --r-sky-dawn-mid: #5b3b40;
+  --r-sky-dawn-bot: #8f5c49;
+
+  --r-far-mtn: #1e3345;
+  --r-far-mtn-shade: #162635;
+  --r-baker-lit: #2a4357;
+  --r-baker-shade: #1c2f3f;
+  --r-snow: #d2dfeb;
+  --r-snow-shade: #8fa5b8;
+
+  --r-mid-hill: #172d25;
+  --r-mid-hill-2: #12231d;
+  --r-field-a: #1e3829;
+  --r-field-b: #162b1f;
+  --r-barn: #964131;
+  --r-tree: #163d29;
+  --r-tree-far: #1d4632;
+  --r-skyline: #273d52;
+  --r-skyline-van: #314b63;
+
+  --r-water-top: #1b4863;
+  --r-water-bot: #102e42;
+  --r-water-shimmer: #86c1e2;
+
+  --r-ground: #121816;
+  --r-ground-edge: #212c27;
+  --r-asphalt: #2e363d;
+  --r-road-dash: #63707a;
+
+  --r-arch-stone: #d8d4ca;
+  --r-arch-shade: #8f8a7f;
+  --r-arch-stroke: #545049;
+  --r-town: #1a2532;
+  --r-window-glow: #ffd170;
+
+  --r-tire: #20262d;
+  --r-rim: #aeb8c4;
+  --r-spoke: #8894a1;
+  --r-frame: var(--accent);
+  --r-bib: #16191e;
+  --r-bib-far: #2a3038;
+  --r-skin: #cf9977;
+  --r-skin-far: #9c6e51;
+  --r-sock: #e4e7ea;
+  --r-shoe: #d7dce2;
+  --r-jersey: var(--hot);
+  --r-jersey-shade: #b84d0e;
+  --r-helmet: var(--accent);
+  --r-helmet-visor: #0d1014;
+  --r-shadow: #000000;
+
+  --r-companion-ink: #8fa1b2;
+  --r-companion-jersey: #5b798f;
+
+}
+
+
+/* ── Bottom editorial route scale ── */
+.ride-axis {
+  display: block;
+  position: relative;
   height: 20px;
-  color: var(--accent);
-  transition: left 1.25s cubic-bezier(0.25, 0.9, 0.3, 1);
+  margin-top: 4px;
+  font: 500 10.5px/1 var(--mono);
+  color: var(--muted);
 }
-.bike-track:hover .bike-rider,
-.bike-track.is-riding .bike-rider {
-  left: 90%;
+
+.ride-axis-end,
+.ride-axis-stop {
+  position: absolute;
+  top: 4px;
+  white-space: nowrap;
 }
+
+.ride-axis-end {
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.ride-axis-end.is-start {
+  left: 0;
+}
+
+.ride-axis-end.is-finish {
+  right: 0;
+}
+
+.ride-axis-stop {
+  transform: translateX(-50%);
+  color: var(--muted);
+  transition: color 0.25s ease;
+}
+
+.ride-axis-stop.is-reached {
+  color: var(--ink);
+}
+
+.ride-axis-stop::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 1px;
+  height: 4px;
+  background: var(--line);
+}
+
+.ride-axis-stop.is-reached::before {
+  background: var(--accent);
+}
+
+@media (max-width: 365px) {
+  .ride-axis {
+    font-size: 9.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ride-frame,
+  .ride-axis-stop {
+    transition: none !important;
+  }
+}
+
+/* The mile count rides along above the rider */
+.r-miles { font: 600 11px var(--mono); fill: var(--accent); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--r-sky-day-bot); stroke-width: 3px; stroke-linejoin: round; }
+.ride-host.is-dark-sky .r-miles { fill: #6ee7a0; stroke: #1d2a3a; }
+/* The route in words, for screen readers */
+.ride-about { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* In Close by, Vancouver gets its own row so the ride has the whole width */
+.pnw-card:has(.ride-host) { grid-column: 1 / -1; }
+
 /* Washington's four theme towns */
 .towns-block {
   border-top: 1px solid var(--line);
@@ -1319,7 +1528,6 @@ html:has(.places) {
     stroke-dashoffset: 0;
   }
   .compass-needle,
-  .bike-rider,
   .tool-btn svg,
   .postcard,
   .pinbar,
@@ -1390,8 +1598,8 @@ html:has(.places) {
 .rec-sleeve:focus-visible { outline: 2px solid var(--accent, #137a38); outline-offset: 6px; border-radius: 6px; }
 @keyframes rec-spin { to { transform: rotate(360deg); } }
 
-.rec-scribble { display: inline-flex; align-items: flex-start; gap: 4px; margin-left: 2px; transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); font: 500 24px/1 var(--hand, cursive); color: var(--accent, #137a38); transform: rotate(-4deg); white-space: nowrap; }
-.rec-scribble svg { order: -1; width: 40px; height: 22px; transform: scaleX(-1) rotate(10deg) translateY(10px); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rec-scribble { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); font: 500 24px/1 var(--hand, cursive); color: var(--accent, #137a38); transform: rotate(-4deg); white-space: nowrap; }
+.rec-scribble svg { order: -1; width: 44px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
 .rec-notes { position: absolute; left: calc(var(--w, 92px) * .95); top: 0; width: 1px; height: 1px; pointer-events: none; }
 .rec-notes i { position: absolute; font: 700 22px/1 var(--sans, sans-serif); font-style: normal; color: var(--hot, #b9460b); animation: rec-float 2.2s cubic-bezier(.2, .7, .3, 1) forwards; }
@@ -1405,22 +1613,46 @@ html:has(.places) {
 
 /* The Bahamas stamp dances while the song plays */
 
-/* Now boarding: the player docks at the bottom like a boarding pass */
-.rec-ticket { position: fixed; z-index: 50; left: 50%; bottom: 16px; width: min(560px, calc(100vw - 24px)); display: grid; grid-template-columns: 74px 1fr 40px; align-items: stretch;
-  background: var(--bg, #fff); color: var(--ink, #1a1a1a); border: 2px solid var(--ink, #1a1a1a); border-radius: 16px; box-shadow: 0 18px 40px -18px rgb(0 0 0 / .5);
+/* Now boarding. The player docks at the bottom like a boarding pass. The stub says where
+   the song flies you, and Spotify's player shows once it is ready, so it never flashes white. */
+.rec-ticket { position: fixed; z-index: 50; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(470px, calc(100vw - 20px)); display: grid; grid-template-columns: 76px 1fr; align-items: stretch;
+  background: var(--bg, #fff); color: var(--ink, #1a1a1a); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 44px -16px rgb(0 0 0 / .45);
   transform: translate(-50%, 160%) rotate(-2deg); transition: transform .55s cubic-bezier(0.22, 1, 0.36, 1); }
 .rec-ticket.open { transform: translate(-50%, 0) rotate(0); }
-.rec-stub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-right: 2px dashed var(--line, #e2e2e5); font: 600 12px var(--mono, monospace); letter-spacing: .04em; }
-.rec-stub small { font: inherit; color: inherit; margin-top: 0; }
-.rec-plane { display: inline-block; font-size: 18px; color: #0e7c86; transform: rotate(90deg); }
-.rec-body { padding: 8px 8px 8px 12px; min-width: 0; }
-.rec-board { margin: 0 0 4px; font: 500 12px var(--mono, monospace); color: var(--muted, #5c5c5c); }
-.rec-body iframe { display: block; width: 100%; height: 152px; border: 0; border-radius: 12px; background: var(--surface, #f5f5f6); }
-.rec-close { border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 26px/1 var(--sans, sans-serif); cursor: pointer; align-self: start; padding: 8px 0; }
-/* The × is small: give it a full-size tap area */
-.rec-close { position: relative; }
-.rec-close::after { content: ""; position: absolute; inset: -2px -6px; }
+.rec-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-right: 1.5px dashed color-mix(in srgb, var(--ink) 30%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg)); font: 600 17px var(--mono, monospace); letter-spacing: .04em; }
+.rec-stub::before, .rec-stub::after { content: ""; position: absolute; right: -8px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); }
+.rec-stub::before { top: -9px; }
+.rec-stub::after { bottom: -9px; }
+.rec-stub b, .rec-route b { font: inherit; }
+.rec-plane { display: block; width: 20px; height: 20px; color: var(--accent); }
+.rec-plane svg { width: 100%; height: 100%; fill: currentColor; transform: rotate(180deg); }
+.rec-ticket.open .rec-plane svg { animation: rec-fly 1.6s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes rec-fly { from { transform: rotate(180deg) translateY(14px); opacity: 0; } to { transform: rotate(180deg); opacity: 1; } }
+.rec-body { padding: 13px 14px 14px 16px; min-width: 0; }
+.rec-route { display: none; }
+.rec-board { margin: 0; font: 500 11px var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.rec-where { margin: 3px 0 10px; padding-right: 30px; font: 500 26px/1.1 var(--news); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 24px/1 var(--sans, sans-serif); cursor: pointer; }
 .rec-close:hover { color: var(--ink, #1a1a1a); }
+
+.rec-player { position: relative; height: 80px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.rec-embed, .rec-embed iframe { display: block; width: 100%; height: 80px; border: 0; }
+.rec-embed { opacity: 0; transition: opacity .35s; }
+.rec-player:is([data-state="ready"], [data-state="playing"], [data-state="tap"]) .rec-embed { opacity: 1; }
+.rec-wait { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; transition: opacity .35s; pointer-events: none; }
+.rec-player:not([data-state="loading"]) .rec-wait { opacity: 0; }
+.rec-mini { position: relative; width: 56px; height: 56px; flex: none; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #222 2px 4px); animation: rec-spin 1.8s linear infinite; }
+.rec-mini::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--accent); }
+.rec-wait i { flex: 1; max-width: 90px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, var(--bg)); animation: rec-pulse 1.2s ease-in-out infinite alternate; }
+.rec-wait i:nth-of-type(2) { max-width: 60px; animation-delay: .2s; }
+.rec-wait i:nth-of-type(3) { max-width: 30px; animation-delay: .4s; }
+@keyframes rec-pulse { to { opacity: .4; } }
+.rec-out { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font: 500 13px var(--mono, monospace); color: var(--ink); }
+.rec-player[data-state="stuck"] .rec-out { display: flex; }
+/* If the browser held the sound back, a soft ring around Spotify's play button */
+.rec-player[data-state="tap"]::after { content: ""; position: absolute; right: 12px; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: rec-ring 1.4s ease-out infinite; }
+@keyframes rec-ring { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
 @media (max-width: 640px) {
   .record-slot { --w: 76px; gap: 8px; }
@@ -1431,16 +1663,23 @@ html:has(.places) {
   [data-record="bahamas"] .rec-cover::before { width: 26px; height: 26px; right: 8px; top: 8px; }
   [data-record="bahamas"] .rec-cover::after { bottom: 28px; }
   .rec-cover b { font-size: 15px; }
-  .rec-ticket { grid-template-columns: 56px 1fr 34px; bottom: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rec-record, .rec-cover, .rec-ticket, .rec-scribble { transition: none; }
-  .rec-sleeve[aria-pressed="true"] .rec-disc { animation: none; }
+  .rec-record, .rec-cover, .rec-ticket, .rec-scribble, .rec-embed, .rec-wait { transition: none; }
+  .rec-sleeve[aria-pressed="true"] .rec-disc, .rec-mini, .rec-wait i, .rec-player[data-state="tap"]::after, .rec-ticket.open .rec-plane svg { animation: none; }
 }
 
 @media (max-width: 480px) {
-  /* The player needs the width more than the ticket stub does */
-  .rec-ticket { grid-template-columns: 1fr 34px; }
+  .rec-ticket { grid-template-columns: 58px 1fr; }
+  .rec-stub { font-size: 14px; }
+  .rec-body { padding: 12px; }
+  .rec-where { font-size: 22px; }
+}
+
+@media (max-width: 380px) {
+  /* The player needs the width more than the stub does, so the route moves up top */
+  .rec-ticket { grid-template-columns: 1fr; }
   .rec-stub { display: none; }
+  .rec-route { display: inline; }
 }

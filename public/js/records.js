@@ -41,7 +41,7 @@
         <span class="rec-record">${disc(art.label)}</span>
         <span class="rec-cover">${art.cover}<b>${esc(title)}</b><small>${esc(artist)}</small></span>
       </button>
-      ${note ? `<span class="rec-scribble${note.length > 22 ? ' rec-long' : ''}" aria-hidden="true">${esc(note)}<svg viewBox="0 0 60 30"><path d="M4 6q26 2 44 18m0 0-9-1m9 1-2-9"/></svg></span>` : ''}
+      ${note ? `<span class="rec-scribble${note.length > 22 ? ' rec-long' : ''}" aria-hidden="true">${esc(note)}<svg viewBox="0 0 60 30"><path d="M57 5Q40 28 4 15M15 9 4 15l8 9"/></svg></span>` : ''}
       <span class="rec-notes" aria-hidden="true"></span>`;
 
     const sleeve = slot.querySelector('.rec-sleeve');
@@ -69,43 +69,121 @@
       const on = sleeve.getAttribute('aria-pressed') !== 'true';
       if (on) document.dispatchEvent(new CustomEvent('rec:stop', { detail: { except: sleeve } }));
       play(on);
-      ticket(on, { title, artist, track, code });
+      const place = row.querySelector('h3')?.textContent.trim() || '';
+      ticket(on, { title, artist, track, code, place });
     });
     document.addEventListener('rec:stop', (e) => { if (e.detail?.except !== sleeve) play(false); });
   }
 
-  // One "now boarding" ticket, shared by every record, with the Spotify player inside
-  function ticket(on, song) {
-    let t = document.querySelector('.rec-ticket');
-    if (!t) {
-      t = document.createElement('aside');
-      t.className = 'rec-ticket';
-      t.setAttribute('aria-label', 'Now playing');
-      t.innerHTML = `
-        <div class="rec-stub"><small>SEA</small><span class="rec-plane">✈</span><small class="rec-to"></small></div>
-        <div class="rec-body">
-          <p class="rec-board">Now boarding</p>
-          <iframe src="about:blank" allow="autoplay; clipboard-write; encrypted-media; fullscreen"></iframe>
+  // One "now boarding" pass, shared by every record, with Spotify's player inside.
+  // Each song's player frame is made before anyone taps (warm), so one tap starts it.
+  // The page talks to the frames with postMessage, the same messages Spotify's own
+  // iFrame API sends, so none of Spotify's code runs on this page.
+  const SPOTIFY = 'https://open.spotify.com';
+  const PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 22v-7L2 18v-2l9-6V4q1-5 2 0v6l9 6v2l-9-3v7l3 1h-8z"/></svg>';
+  const frames = new Map(); // track id -> { el, ready, pending, started }
+  let pass, active = '', nudge = 0, stuck = 0;
+
+  function build() {
+    if (pass) return pass;
+    pass = document.createElement('aside');
+    pass.className = 'rec-ticket';
+    pass.setAttribute('aria-label', 'Now playing');
+    pass.innerHTML = `
+      <div class="rec-stub"><b>SEA</b><span class="rec-plane">${PLANE}</span><b class="rec-to"></b></div>
+      <div class="rec-body">
+        <p class="rec-board">Now boarding<span class="rec-route"> · SEA → <b class="rec-to"></b></span></p>
+        <p class="rec-where"></p>
+        <div class="rec-player" data-state="loading">
+          <div class="rec-embed"></div>
+          <div class="rec-wait" aria-hidden="true"><span class="rec-mini"></span><i></i><i></i><i></i></div>
+          <a class="rec-out" target="_blank" rel="noopener">Open in Spotify ↗</a>
         </div>
-        <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
-      t.querySelector('.rec-close').addEventListener('click', () => { document.dispatchEvent(new CustomEvent('rec:stop')); ticket(false); });
-      document.body.append(t);
-    }
-    if (on) {
-      const f = t.querySelector('iframe');
-      const src = `https://open.spotify.com/embed/track/${song.track}`;
-      t.querySelector('.rec-to').textContent = song.code;
-      f.title = `${song.title} by ${song.artist} on Spotify`;
-      if (f.getAttribute('src') !== src) f.src = src;
-    }
-    requestAnimationFrame(() => t.classList.toggle('open', on));
+      </div>
+      <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
+    pass.querySelector('.rec-close').addEventListener('click', () => { document.dispatchEvent(new CustomEvent('rec:stop')); ticket(false); });
+    document.body.append(pass);
+    addEventListener('message', heard);
+    return pass;
+  }
+  const player = () => pass.querySelector('.rec-player');
+  const state = (s) => { player().dataset.state = s; };
+  const send = (f, command) => f.el.contentWindow?.postMessage({ command }, SPOTIFY);
+
+  function warm(track) {
+    if (!track) return null;
+    if (frames.has(track)) return frames.get(track);
+    build();
+    const el = document.createElement('iframe');
+    el.src = `${SPOTIFY}/embed/track/${track}?utm_source=iframe-api`;
+    el.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    el.title = 'Spotify player';
+    el.hidden = true;
+    pass.querySelector('.rec-embed').append(el);
+    const f = { el, ready: false, pending: false, started: false };
+    frames.set(track, f);
+    return f;
   }
 
-  function scan(root) { root.querySelectorAll('.record-slot').forEach(mount); }
+  function cue(track, f) {
+    f.started = true;
+    send(f, 'play');
+    state('ready');
+    // If the browser kept it quiet, point at Spotify's own play button
+    clearTimeout(nudge);
+    nudge = setTimeout(() => { if (active === track && player().dataset.state === 'ready') state('tap'); }, 4000);
+  }
+
+  function heard(e) {
+    if (e.origin !== SPOTIFY) return;
+    for (const [track, f] of frames) {
+      if (e.source !== f.el.contentWindow) continue;
+      const { type, payload } = e.data || {};
+      if (type === 'ready') {
+        f.ready = true;
+        send(f, 'load_complete_ack');
+        if (f.pending) { f.pending = false; clearTimeout(stuck); cue(track, f); }
+      }
+      if (type === 'playback_update' && track === active && payload && !payload.isPaused) {
+        clearTimeout(nudge);
+        state('playing');
+      }
+    }
+  }
+
+  function ticket(on, song) {
+    build();
+    clearTimeout(nudge);
+    clearTimeout(stuck);
+    for (const f of frames.values()) { f.pending = false; if (f.started) send(f, 'pause'); }
+    if (on) {
+      pass.querySelectorAll('.rec-to').forEach((n) => { n.textContent = song.code; });
+      pass.querySelector('.rec-where').textContent = song.place;
+      pass.querySelector('.rec-out').href = `${SPOTIFY}/track/${song.track}`;
+      const f = warm(song.track);
+      for (const g of frames.values()) g.el.hidden = g !== f;
+      f.el.title = `${song.title} by ${song.artist} on Spotify`;
+      active = song.track;
+      // Start inside the tap, since browsers only let sound start from one
+      if (f.ready) cue(song.track, f);
+      else {
+        f.pending = true;
+        state('loading');
+        stuck = setTimeout(() => { if (!f.ready) { f.pending = false; state('stuck'); } }, 8000);
+      }
+    }
+    requestAnimationFrame(() => pass.classList.toggle('open', on));
+  }
+
+  // Warm the player up before anyone taps, so one tap is enough to start the song
+  const near = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
+    for (const e of list) if (e.isIntersecting) { near.unobserve(e.target); warm(e.target.dataset.track); }
+  }, { rootMargin: '600px 0px' }) : null;
+  function scan(root) { root.querySelectorAll('.record-slot').forEach((s) => { mount(s); near?.observe(s); }); }
 
   function start() {
     scan(document);
-    new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.record-slot')) mount(n); else scan(n); } })
+    new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches('.record-slot')) { mount(n); near?.observe(n); } else scan(n); } })
       .observe(document.body, { childList: true, subtree: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

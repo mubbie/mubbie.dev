@@ -6,10 +6,12 @@
 // Somewhere you've been that was never on the list goes in the "been" group:
 //   {"id": "austin", "name": "Austin", "group": "been", "lat": 30.27, "lng": -97.74, "visits": [{"when": "2024-03"}]}
 // Been there shows every place with a visit, postmarked with its month (or VISITED without one).
+// "bikeMiles": 184 on a place draws the bike ride there under its card (js/ride.js).
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import './stamps.js';
 import './records.js';
+import { mountRide } from './ride.js';
 
 const Stamps = window.Stamps;
 
@@ -26,13 +28,6 @@ const CAR_SVG = `<svg viewBox="0 0 32 18">
   <path d="M6.5 4.6h2.2c-.4 1.5-.6 2.9-.6 4.4s.2 2.9.6 4.4H6.5c-.6-1.4-.9-2.9-.9-4.4s.3-3 .9-4.4Z" fill="var(--bg)" opacity=".7"/>
   <rect x="29.2" y="3.6" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
   <rect x="29.2" y="11.8" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
-</svg>`;
-
-const BIKE_SVG = `<svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="7" cy="16" r="4.5"/>
-  <circle cx="25" cy="16" r="4.5"/>
-  <path d="M7 16l6-8h7l5 8m-12-8 4 8h8"/>
-  <circle cx="16.5" cy="4" r="2" fill="currentColor" stroke="none"/>
 </svg>`;
 
 const state = {
@@ -591,17 +586,10 @@ function renderCloseSectionHTML(group) {
   const townGroups = group.places.filter((p) => Array.isArray(p.towns));
 
   const leadHtml = leadPlaces.map((p) => {
-    const dist = distanceText(p);
+    // A place you'd ride to shows the ride's miles, not the straight line
+    const dist = p.bikeMiles ? `${p.bikeMiles} mi by bike` : distanceText(p);
     const codeLine = [p.code ? esc(p.code) : '', dist ? `<span>${esc(dist)}</span>` : ''].filter(Boolean).join(' · ');
-    const bikeTrack = p.bikeTrack ? `
-      <button type="button" class="bike-track" id="bike-track" aria-label="Ride from Seattle to ${esc(p.name)}">
-        <span class="end-tag">${esc(state.data.home.code)}</span>
-        <span class="bike-rail">
-          <span class="bike-rail-line"></span>
-          <span class="bike-rider" aria-hidden="true">${BIKE_SVG}</span>
-        </span>
-        <span class="end-tag">${esc(p.code || p.name)}</span>
-      </button>` : '';
+    const ride = p.bikeMiles ? '<div class="ride-host" id="ride"></div>' : '';
 
     return `
       <article class="pnw-card" data-place="${esc(p.id)}"${p.again ? ' data-again="true"' : ''}>
@@ -616,7 +604,7 @@ function renderCloseSectionHTML(group) {
           </div>
           <div class="stamp-slot" data-stamp="${esc(p.id)}"></div>
         </div>
-        ${bikeTrack}
+        ${ride}
       </article>
     `;
   }).join('');
@@ -712,11 +700,9 @@ function renderAllSections() {
   // Wire up every road trip
   state.roads = (state.data.places || []).filter(isRoadTrip).map(initRoad).filter(Boolean);
 
-  // Wire up Vancouver bike track click toggle
-  const bikeBtn = q('#bike-track');
-  if (bikeBtn) {
-    bikeBtn.addEventListener('click', () => bikeBtn.classList.toggle('is-riding'));
-  }
+  // Vancouver's card draws the ride there (js/ride.js)
+  const ride = q('#ride');
+  if (ride) mountRide(ride);
 }
 
 // ── The road trip: one road through every stop, and a car that drives it ──
@@ -982,9 +968,8 @@ function updateStats() {
   q('#stats').innerHTML = parts.join('');
 }
 
-// ── Scroll observers (PCH draw-on, Vancouver bike ride, swinging theme signs, visited postmark thunk) ──
+// ── Scroll observers (PCH draw-on, swinging theme signs, visited postmark thunk) ──
 function initObservers() {
-  const bike = q('#bike-track');
   const towns = q('#towns-block');
 
   if (reducedMotion.matches || !('IntersectionObserver' in window)) {
@@ -1011,16 +996,11 @@ function initObservers() {
       // The first time a road trip comes into view, its car drives it once on its own
       const road = state.roads.find((r) => r.find('.road') === el);
       if (road && !road.driven) setTimeout(() => { if (!road.driven) driveAll(road); }, 350);
-      if (el === bike) {
-        bike.classList.add('is-riding');
-        setTimeout(() => bike.classList.remove('is-riding'), 2100);
-      }
       io.unobserve(el);
     }
   }, { threshold: 0.45 });
 
   for (const road of state.roads) io.observe(road.find('.road'));
-  if (bike) io.observe(bike);
   if (towns) io.observe(towns);
 
   // Postmark scroll-in thunk for any place with 1+ completed visits in places.json
