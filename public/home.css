@@ -643,7 +643,7 @@ body.editor-open {
   border-color: var(--accent);
 }
 .project h3 {
-  font: 600 17px var(--mono);
+  font: 500 16px var(--mono);
 }
 .project p {
   font: 15px/1.5 var(--sans);
@@ -658,7 +658,7 @@ body.editor-open {
   color: var(--muted);
 }
 .post h3 {
-  font-weight: 500;
+  font-weight: 400;
 }
 .dock {
   display: flex;
@@ -926,7 +926,7 @@ body.editor-open {
 /* The race's name is one line of text: let the tap area reach past it */
 #where a {
   display: block;
-  font: 600 23px/1.23 var(--sans);
+  font: 500 23px/1.23 var(--sans);
   letter-spacing: -0.01em;
   margin-top: 8px;
   position: relative;
@@ -1184,7 +1184,7 @@ body:has(dialog[open]) {
 .exports button,
 .exports a {
   padding: 12px 16px;
-  font: 600 15px var(--sans);
+  font: 500 15px var(--sans);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
@@ -1765,7 +1765,7 @@ body:has(dialog[open]) {
   padding: 12px 0;
 }
 #writing .post h3 {
-  font: 500 18px/1.39 var(--sans);
+  font: 400 18px/1.39 var(--sans);
   letter-spacing: 0;
   text-wrap: pretty;
 }
@@ -2319,7 +2319,7 @@ header nav a:last-child {
 }
 
 .home .bio .punch p {
-  font-size: calc(clamp(19px, 1.1rem + 0.6vw, 24px) * var(--h-mid));
+  font-size: calc(clamp(19px, 0.9rem + 0.6vw, 21.5px) * var(--h-mid));
   line-height: 1.38;
   max-width: 24em;
 }
@@ -2798,7 +2798,7 @@ header nav a:last-child {
   border: 1.5px solid color-mix(in srgb, var(--ink) 30%, var(--bg));
   border-radius: 28px;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 500;
   transition: border-color 0.2s ease;
 }
 .join i {
@@ -2838,10 +2838,10 @@ header nav a:last-child {
   align-items: center;
   gap: 16px;
   min-height: 48px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .guest span {
-  font: 600 16px/1 var(--mono);
+  font: 500 16px/1 var(--mono);
   color: var(--accent);
 }
 .guest i {

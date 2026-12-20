@@ -164,7 +164,7 @@ figure {
 }
 strong,
 b {
-  font-weight: 600;
+  font-weight: 500;
 }
 button:hover,
 a:hover,
@@ -186,7 +186,7 @@ p a,
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .skip {
   position: fixed;
@@ -218,7 +218,7 @@ header {
   padding: 28px 0;
   justify-content: space-between;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 400;
 }
 nav {
   gap: 28px;
@@ -265,7 +265,7 @@ h1 em {
   letter-spacing: -0.025em;
 }
 h2 {
-  font: 500 calc(42px * var(--h-big)) / 1.13 var(--news);
+  font: 500 calc(36px * var(--h-big)) / 1.13 var(--news);
   letter-spacing: -0.022em;
   margin-bottom: 20px;
 }
@@ -384,7 +384,7 @@ section:focus {
   margin: 10px auto 4px;
   padding: 8px 4px;
   min-height: 44px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 .shelfLink u {
