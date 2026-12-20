@@ -177,7 +177,7 @@ export function mountRoadSigns(trip, place) {
     b.title = name;
     b.tabIndex = k ? -1 : 0;
     b.setAttribute('aria-label', `${name}, mile ${fmt(mile)}`);
-    b.addEventListener('click', () => go(mile));
+    b.addEventListener('click', () => { stopDrive(); go(mile); });
     road.querySelector('.hw-stops').append(b);
     return b;
   });
@@ -188,6 +188,7 @@ export function mountRoadSigns(trip, place) {
     e.preventDefault();
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? last : Math.max(0, Math.min(last, n + keys[e.key]));
     hits[next].focus();
+    stopDrive();
     go(stops[next][1]);
   });
 
@@ -197,6 +198,8 @@ export function mountRoadSigns(trip, place) {
   let shown = -1;
   let frame = 0;
   let finish = null;
+  let drive = 0;
+  const stopDrive = () => { drive++; };
 
   // Boston on the right, Seattle on the left. On a phone the stops spread out more evenly,
   // so the ones out east don't bunch up
@@ -276,6 +279,23 @@ export function mountRoadSigns(trip, place) {
     });
   }
 
+  // Drive it goes one leg at a time and stops a second in each town, so the sign can be read
+  const LEG_MS = 800;
+  const MS_PER_MILE = 1.1;
+  const STOP_MS = 1000;
+  async function driveAll() {
+    const id = ++drive;
+    if (reducedMotion.matches) return go(total);
+    const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    for (let k = stops.findLastIndex((s) => s[1] <= current) + 1; k <= last; k++) {
+      await go(stops[k][1], LEG_MS + (stops[k][1] - current) * MS_PER_MILE);
+      if (id !== drive) return undefined;
+      if (k < last) await wait(STOP_MS);
+      if (id !== drive) return undefined;
+    }
+    return undefined;
+  }
+
   layout();
   new ResizeObserver(layout).observe(road);
 
@@ -289,6 +309,6 @@ export function mountRoadSigns(trip, place) {
     trip.classList.remove('trip-folded');
     more.remove();
     sign.focus({ preventScroll: true });
-    go(total, 7000);
+    driveAll();
   });
 }

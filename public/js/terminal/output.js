@@ -1,5 +1,7 @@
 // ─── Terminal DOM output helpers ───
 
+import { safeUrl } from './args.js';
+
 // getPrompt: the live prompt ("~/mubbie/races $"). A prompt argument of '$' means
 // "use the live prompt"; any other string is printed as-is (the prompt a line was typed at).
 export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
@@ -126,6 +128,36 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     scrollToBottom();
   }
 
+  // One line of text and links, after an arrow: ['docs at ', { text, href }].
+  // Pages on this site open in the same tab, everything else in a new one.
+  function addLinks(parts) {
+    const line = document.createElement('div');
+    line.className = 'terminal-history-line';
+    const span = document.createElement('span');
+    span.className = 'terminal-output';
+    span.append('→ ');
+    for (const part of parts) {
+      // a link we wouldn't open (javascript:, http:) shows as plain text
+      const href = typeof part === 'string' ? null : safeUrl(part.href);
+      if (!href) {
+        span.append(typeof part === 'string' ? part : part.text);
+        continue;
+      }
+      const link = document.createElement('a');
+      link.className = 'terminal-ok';
+      link.href = href;
+      if (new URL(href, location.href).origin !== location.origin) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      link.textContent = part.text;
+      span.appendChild(link);
+    }
+    line.appendChild(span);
+    historyEl.appendChild(line);
+    scrollToBottom();
+  }
+
   // Ctrl+C: stop running animations but keep what's on screen
   function cancelPending() {
     generation++;
@@ -142,5 +174,5 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     if (hadFocus) historyEl.focus({ preventScroll: true });
   }
 
-  return { addLine, addOk, addHelpTable, addImage, addLink, later, cancelPending, clear, generation: () => generation };
+  return { addLine, addOk, addHelpTable, addImage, addLink, addLinks, later, cancelPending, clear, generation: () => generation };
 }

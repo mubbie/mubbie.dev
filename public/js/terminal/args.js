@@ -35,7 +35,7 @@ export function isRmRf(cmdline) {
 }
 
 // Only web links (or paths on this site) are ever opened or linked, whatever an API returns
-function safeUrl(url) {
+export function safeUrl(url) {
   try {
     const parsed = new URL(url, location.href);
     return parsed.protocol === 'https:' || parsed.origin === location.origin ? url : null;

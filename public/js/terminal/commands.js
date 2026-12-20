@@ -14,11 +14,16 @@ export const FILES = {
   'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
 };
 
+// The projects on the home page, with the same one-liners
+export const PROJECTS = [
+  { name: 'gx', line: 'Undo a Git mistake. Then undo the undo.', href: 'https://github.com/mubbie/gx-cli', docs: 'https://gx.mubbie.dev' },
+  { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
+  { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },
+  { name: 'chaos-pong', line: 'Pong with friends and very few rules.', href: 'https://github.com/mubbie/chaos-pong' },
+];
+
 export const OPENABLES = [
-  { name: 'gx', href: 'https://github.com/mubbie/gx-cli' },
-  { name: 'officecat', href: 'https://github.com/mubbie/officecat' },
-  { name: 'portctl', href: 'https://github.com/mubbie/portctl' },
-  { name: 'chaos-pong', href: 'https://github.com/mubbie/chaos-pong' },
+  ...PROJECTS.map(({ name, href }) => ({ name, href })),
   { name: 'sorcery', href: 'https://sorcery.lol' },
   { name: 'lena', href: 'https://lena.africa' },
   { name: 'github', href: 'https://github.com/mubbie' },
@@ -113,6 +118,12 @@ export const COMMAND_DEFS = [
   { name: 'emacs',                                      usage: 'emacs [file]',      help: 'the one true editor. M-x doctor inside' },
   { name: 'guestbook',                                  usage: 'guestbook [sign]',  help: 'read the guestbook, or sign it' },
   { name: 'make',                                       usage: 'make site',         help: 'make your own site, like this one' },
+  { name: 'project',                                    usage: 'project <name>',    help: 'what one of my projects does' },
+  { name: 'read',                                       usage: 'read latest',       help: 'my newest post' },
+  { name: 'race',                                       usage: 'race next',         help: 'my next race' },
+  { name: 'favorite', aliases: ['fav'],                 usage: 'favorite [shelf]',  help: 'one of my favorite things' },
+  { name: 'places',                                     usage: 'places spin',       help: 'spin the compass for a place to go' },
+  { name: 'lena',                                       usage: 'lena',              help: 'what I build after hours' },
   // Pipe filters (documented in man pages; reachable via Tab)
   { name: 'head' },
   { name: 'tail' },
@@ -121,7 +132,7 @@ export const COMMAND_DEFS = [
   { name: 'uniq' },
   { name: 'export' },
   { name: 'sl' },
-  { name: 'officecat' },
+  { name: 'officecat', aliases: ['meow'] },
   { name: 'vim',      aliases: ['vi'] },
   { name: 'nano' },
   { name: 'true' },
@@ -176,7 +187,7 @@ export const MAN_PAGES = {
   uniq:     'Collapse repeated adjacent lines.\n\n  Usage: … | uniq [-c]',
   export:   'Set a variable for this visit.\n\n  Usage: export NAME=value, then echo $NAME',
   sky:      'Show the Seattle waterfront at another time of day. It follows Seattle time on its own.\n\n  sky sunrise    (alias: dawn)\n  sky day        (alias: midday, noon)\n  sky sunset     (alias: dusk)\n  sky night\n  sky live       back to Seattle time (also: sky)\n\n  It goes back to Seattle time after 20 seconds. Tapping the skyline does the same.',
-  officecat: 'Say hi to Officecat. To read Word docs in your terminal: open officecat',
+  officecat: 'Say hi to Officecat. To read Word docs in your terminal: open officecat\n\n  Alias: meow',
   sl:       'You meant ls. Here is a train anyway. Press Ctrl+C to stop it.',
   vim:      'Open vim. Getting out is your problem. Hint: :q\n\n  Alias: vi',
   emacs:    'Open Emacs. With no file you get *scratch*; with a file you get it read-only.\n\n  Keys (Meta is Alt, or Esc then the key):\n    C-x C-c        leave\n    C-x C-s        save (the filesystem is read-only, though)\n    M-x doctor     the built-in psychotherapist (RET twice to talk)\n    M-x butterfly  as seen in xkcd #378\n    C-a C-e C-n C-p C-f C-b C-k C-d   move and edit\n    C-g            quit whatever you started\n\n  On a phone, the chords are buttons at the bottom.',
@@ -186,6 +197,12 @@ export const MAN_PAGES = {
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
   false:    'Do nothing, unsuccessfully. Try: false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
+  project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
+  read:     'The title, date and length of my newest post, with a link.\n\n  Usage: read latest\n  To open it right away: open latest',
+  race:     'The next race on my calendar: when, where and how far.\n\n  Usage: race next\n  The whole season: cd races',
+  favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, things\n\n  Alias: fav',
+  places:   'Spin the compass on /places and see where it stops.\n\n  Usage: places spin',
+  lena:     'Lena keeps schools running when the internet is down. The link goes to what I built.\n\n  Lena\'s own site: open lena',
   rm:       'Nice try.',
   exit:     'Close the terminal. Ctrl+D does the same.',
   quit:     'See: man exit',

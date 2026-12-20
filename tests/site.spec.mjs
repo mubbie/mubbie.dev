@@ -735,7 +735,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(39);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(45);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -1518,6 +1518,18 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
+  ['project', 'usage: project <name>. try one of: gx, officecat, portctl, chaos-pong'],
+  ['project gx', 'Undo a Git mistake. Then undo the undo.'],
+  ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
+  ['project portctl', "Find out who's hogging port 3000."],
+  ['project nope', "project: no project called 'nope'"],
+  ['read nope', 'usage: read latest'],
+  ['race nope', 'usage: race next'],
+  ['places nope', 'usage: places spin'],
+  ['lena', 'Schools run on Lena, even when the internet is down.'],
+  ['lena', 'see what I built'],
+  ['meow', 'meow.'],
+  ['which meow', 'meow: aliased to officecat'],
   ['blah', "command not found: blah. try 'help'"],
   // Object.prototype names must not resolve to anything
   ['constructor', 'command not found: constructor'],
@@ -1537,11 +1549,62 @@ test('terminal: every command produces the expected output', async ({ page }) =>
   expect(await run(page, 'grep uncharted')).not.toContain('uncharted 4'); // /dev contents stay hidden
 });
 
+test('terminal: read, race, favorite and places spin show one piece of the site', async ({ page }) => {
+  const today = new Date();
+  const day = (offset) => new Date(today.getFullYear() + offset, 1, 28).toISOString().slice(0, 10);
+  await page.route('**/data/races-2027.json', (r) => r.fulfill({ json: [
+    { date: day(-1), name: 'Already Ridden', location: 'Seattle', distance: '10 mi', url: 'https://example.com/old' },
+    { date: day(2), name: 'Later Ride', location: 'Tacoma', distance: '50 mi', url: 'https://example.com/later' },
+    { date: day(1), name: 'Chilly Hilly', location: 'Bainbridge Island', distance: '33 mi', url: 'https://cascade.org/chilly-hilly' },
+  ] }));
+  await page.route('**/api/posts?limit=1', (r) => r.fulfill({ json: [POSTS[0]] }));
+  await load(page);
+  const history = page.locator('#terminal-history');
+
+  await run(page, 'read latest');
+  await expect(history).toContainText('Agents are Loops');
+  await expect(history).toContainText('Apr 2');
+  await expect(history).toContainText('about 35 min read');
+  await expect(history.locator('a')).toHaveAttribute('href', POSTS[0].canonical_url);
+  await expect(history.locator('a')).toHaveAttribute('target', '_blank');
+
+  // The next race is the soonest one still ahead, from any season's file
+  await run(page, 'race next');
+  await expect(history).toContainText('Chilly Hilly');
+  await expect(history).toContainText('Feb 28 · Bainbridge Island · 33 mi');
+  await expect(history.locator('a')).toHaveAttribute('href', 'https://cascade.org/chilly-hilly');
+
+  await run(page, 'fav movies');
+  await expect(history).toContainText('One of my favorite movies');
+  await expect(history.locator('a')).toHaveAttribute('href', '/favorites#movies');
+  // a page on this site opens in the same tab
+  await expect(history.locator('a')).not.toHaveAttribute('target', '_blank');
+  await run(page, 'favorite socks');
+  await expect(history.locator('.terminal-error')).toContainText("favorite: no shelf called 'socks'");
+
+  await run(page, 'places spin');
+  await expect(history).toContainText(/The needle stops on .+\. ([A-Z]{3}, )?[\d,]+ mi from Seattle\./);
+  await expect(history.locator('a')).toHaveAttribute('href', /^\/places#[a-z-]+$/);
+
+  // They fetch, so they can't feed a pipe
+  await run(page, 'race next | wc -l');
+  await expect(history).toContainText("can't be piped");
+});
+
+test('terminal: read latest never links a script URL', async ({ page }) => {
+  await page.route('**/api/posts?limit=1', (r) => r.fulfill({ json: [{ title: 'evil', canonical_url: 'javascript:alert(1)', post_date: '2026-04-28' }] }));
+  await load(page);
+  await run(page, 'read latest');
+  await expect(page.locator('#terminal-history')).toContainText('evil');
+  await expect(page.locator('#terminal-history a')).toHaveCount(0);
+});
+
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
   const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
     'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'clear', 'claude', 'history',
-    'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'ssh', 'rm', 'exit', 'quit'];
+    'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'ssh', 'rm', 'exit', 'quit',
+    'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
     const out = await run(page, `man ${c}`);
     expect.soft(out, c).toContain('NAME');
@@ -2441,6 +2504,14 @@ test.describe('places', () => {
     await expect(page.locator('main:not([aria-busy])')).toBeAttached();
   };
 
+  test('a link to one place opens its fold and lands on it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/places#peru');
+    const row = page.locator('[data-place="peru"]');
+    await expect(row).toBeInViewport();
+    await expect(page.locator('#compass-active-label')).toHaveText('LIM');
+  });
+
   test('every place, town and stamp shows, with no errors or policy violations', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -2654,6 +2725,37 @@ test.describe('places', () => {
     await expect(i90.locator('.hw-row span:first-child')).toHaveText(['Badlands', 'Mount Rushmore', 'Seattle']);
     // The coast map is left alone
     await expect(page.locator('[data-road="pch"] .road-car')).toHaveAttribute('aria-label', 'Drive it again');
+  });
+
+  test('the I-90 drive stops in each town long enough to read the sign, and a tap ends it', async ({ page }) => {
+    await open(page);
+    const i90 = page.locator('[data-road="boston-seattle"]');
+    const drive = i90.getByRole('button', { name: 'Drive it', exact: true });
+    await drive.scrollIntoViewIfNeeded();
+    // Watch the sign for a few seconds: in Niagara Falls it holds still on whole miles
+    const held = page.evaluate(() => new Promise((resolve) => {
+      const rows = document.querySelector('[data-road="boston-seattle"] .hw-rows');
+      const since = new Map();
+      let longest = 0;
+      const t0 = performance.now();
+      const tick = (now) => {
+        const text = rows.textContent;
+        if (!since.has(text)) since.clear();
+        if (!since.has(text)) since.set(text, now);
+        if (text.includes('Cleveland205')) longest = Math.max(longest, now - since.get(text));
+        if (now - t0 < 4000) requestAnimationFrame(tick);
+        else resolve(longest);
+      };
+      requestAnimationFrame(tick);
+    }));
+    await drive.click();
+    expect(await held).toBeGreaterThan(700);
+    // Tapping a stop goes there and the drive doesn't carry on past it
+    const hits = i90.locator('.hw-hit');
+    await hits.nth(3).click();
+    await expect(hits.nth(3)).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(3500);
+    await expect(hits.nth(3)).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('long groups fold to a few, and the button under them opens and closes the rest', async ({ page }) => {

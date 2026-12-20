@@ -973,11 +973,18 @@ function initFolds() {
     requestAnimationFrame(() => { queued = false; state.folds.forEach(layoutFold); });
   });
   // A link from somewhere else to a place or a group opens it too
+  // (the terminal's places spin links to one place by its id, like /places#kenya)
   const fromHash = () => {
-    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (!target || !q('#places-sections').contains(target)) return;
-    unfold(target);
-    target.scrollIntoView({ block: 'start' });
+    const key = decodeURIComponent(location.hash.slice(1));
+    if (!key) return;
+    const target = document.getElementById(key);
+    if (target && q('#places-sections').contains(target)) {
+      unfold(target);
+      target.scrollIntoView({ block: 'start' });
+    } else if (state.placeById.has(key)) {
+      focusCompass(key);
+      scrollToPlace(key);
+    }
   };
   addEventListener('hashchange', fromHash);
   fromHash();
