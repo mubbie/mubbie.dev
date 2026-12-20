@@ -306,6 +306,92 @@ const r_fort=(()=>{
 })()
 art.push(r_fort)
 
+ids.push('new-hampshire')
+art.push(distant(path('M0 98L26 74 46 84 80 42 100 58 122 38 150 68 172 58 200 80V114H0Z'))
+ +snow('M68 54L80 42 92 52 86 50 80 56 74 51ZM112 47L122 38 133 50 127 48 121 53 116 48Z')
+ +path('M0 106Q40 100 70 104V114H0ZM130 104Q170 99 200 104V114H130Z')
+ +at(10,64,.72,pine)+at(186,66,.66,pine)
+ +sea
+ +path('M26 112h16v16H26ZM158 112h16v16h-16Z')
+ +tint('#b8321f','M36 112V86H164V112Z')
+ +path('M28 88L44 72H156L172 88Z')
+ +cut('M34 87.5H166V89.5H34Z'+repeat(8,i=>'M'+(46+i*14.5)+' 94h7v6h-7Z'))
+ +line(1.3,repeat(16,i=>'M'+(39+i*8)+' 102V111'),'rgb(0 0 0/.25)'))
+ids.push('vermont')
+const r_maple=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'+path('M'+(x-1.2)+' '+(y+r-2)+'h2.4v'+(r*.7)+'h-2.4Z')
+art.push(distant(path('M0 84Q40 60 90 74T200 66V120H0Z'))
+ +path('M0 112Q60 88 120 102T200 96V150H0Z')
+ +'<path fill="#fffdf3" d="M106 110V82H138V110ZM102 84L122 68 142 84ZM116 82V56H128V82ZM114 58L122 26 130 58Z"/>'
+ +path('M118 110V98Q122 93 126 98V110ZM119.5 66h5v6h-5ZM110 88h5v8h-5ZM129 88h5v8h-5Z')+line(1.2,'M102 84L122 68 142 84M114 58L122 26 130 58','currentColor')
+ +r_maple(30,96,13,'#d9542b')+r_maple(52,104,10,'#e8a33a')+r_maple(14,108,9,'#c23a22')+r_maple(78,104,11,'#e07a2e')
+ +r_maple(160,98,12,'#e8a33a')+r_maple(182,92,13,'#c23a22')+r_maple(150,112,8,'#d9542b')
+ +cut('M0 132Q60 124 120 132T200 128V131Q140 133 120 135T0 135Z'))
+ids.push('jersey-city')
+const r_oct=(cx,cy,r)=>'M'+Array.from({length:8},(_,k)=>{const a=Math.PI/8+k*Math.PI/4;return (cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1)}).join('L')+'Z'
+art.push(at(0,6,1,distant(skyline))
+ +distant(path('M100 112L104 36H118L122 112ZM110.4 36V8H111.6V36Z'))
+ +sea
+ +path('M0 128H200V150H0Z')+cut('M0 131H200V132.4H0Z'+repeat(13,i=>'M'+(4+i*16)+' 131v8h1.4v-8Z'))
+ +path('M44 128L52 98H58L66 128ZM48 120H62')
+ +path(r_oct(55,74,27))+cut(r_oct(55,74,22))+path(r_oct(55,74,19.5))+cut(r_oct(55,74,17.5))
+ +line(2.4,'M55 74V61M55 74L64 78')+'<circle cx="55" cy="74" r="2.4"/>'
+ +line(1.4,repeat(12,i=>{const a=i*Math.PI/6;return 'M'+(55+15*Math.cos(a)).toFixed(1)+' '+(74+15*Math.sin(a)).toFixed(1)+'L'+(55+12.6*Math.cos(a)).toFixed(1)+' '+(74+12.6*Math.sin(a)).toFixed(1)})))
+ids.push('indiana')
+const r_tier=(w,y,h)=>'M'+(100-w)+' '+y+'V'+(y-h)+'H'+(100+w)+'V'+y+'Z'
+const r_roof=(w,y)=>'M'+(100-w-9)+' '+(y+1)+'L'+(100-w)+' '+(y-5)+'H'+(100+w)+'L'+(100+w+9)+' '+(y+1)+'Z'
+art.push(distant(path('M0 104H200V120H0Z'+repeat(20,i=>'M'+(i*10)+' 104v-8h8v8Z')))
+ +path(r_tier(30,118,22)+r_roof(30,96)+r_tier(24,92,15)+r_roof(24,77)+r_tier(18,73,12)+r_roof(18,61)+r_tier(12,57,9)+r_roof(12,48)+'M99 43V26H101V43Z')
+ +cut(repeat(3,j=>{const w=[30,24,18][j],y=[110,87,69][j],h=[6,4,3][j];return 'M'+(102-w)+' '+(y-h)+'H'+(98+w)+'V'+y+'H'+(102-w)+'Z'}))
+ +line(1.2,repeat(9,i=>'M'+(76+i*6)+' 104V116')+repeat(7,i=>'M'+(82+i*6)+' 82V91'),'currentColor')
+ +path('M150 118V30H152.4V118Z')+path('M152 32Q166 27 186 34V60Q166 53 152 58Z')
+ +cut(repeat(12,k=>{const c=k%4,r=(k/4|0);const x0=152+c*8.5,yOff=(c*8.5)*(c*8.5-34)*.006;return (c+r)%2?'':'M'+x0.toFixed(1)+' '+(32.6+r*8.6+yOff).toFixed(1)+'h8.5v8.6h-8.5Z'}))
+ +path('M0 118H200V150H0Z')+cut('M0 124H200V125.6H0ZM0 141H200V142.6H0Z')
+ +'<path fill="var(--paper)" d="'+repeat(50,k=>((k%25+(k/25|0))%2)?'':'M'+(k%25*8)+' '+(127+(k/25|0)*4)+'h8v4h-8Z')+'"/>')
+ids.push('mountain-view')
+art.push(distant(path('M0 96Q30 72 60 84T120 70T200 82V118H0Z'))
+ +path('M12 114Q14 58 100 54Q186 58 188 114Z')
+ +line(1.4,repeat(13,i=>{const x=24+i*12.7,t=(x-100)/88,top=55+40*t*t;return 'M'+x.toFixed(1)+' '+(top+2).toFixed(1)+'V114'}),'var(--paper)')
+ +cut('M88 114V92Q100 86 112 92V114Z')+line(1,'M100 88V114','currentColor')
+ +path('M0 114H200V150H0Z')+cut(repeat(6,i=>'M'+(6+i*34)+' 131h20v2.4h-20Z'))+cut('M0 120H200V121.4H0Z'))
+ids.push('cupertino')
+const r_ell=(cx,cy,rx,ry,a0,a1,n=48)=>Array.from({length:n+1},(_,k)=>{const a=a0+(a1-a0)*k/n;return (cx+rx*Math.cos(a)).toFixed(1)+' '+(cy+ry*Math.sin(a)).toFixed(1)})
+art.push(distant(path('M0 88Q50 60 110 76T200 70V110H0Z'))
+ +path('M0 100Q100 90 200 100V150H0Z')
+ +'<path fill="#fffdf3" fill-rule="evenodd" d="M'+r_ell(100,104,84,24,0,2*Math.PI).join('L')+'ZM'+r_ell(100,103,60,14,0,2*Math.PI).join('L')+'Z"/>'
+ +tint('#cfe9e2','M'+r_ell(100,104,84,24,0,Math.PI).join('L')+'L'+r_ell(100,112,84,24,Math.PI,0).join('L')+'Z')
+ +line(1,repeat(23,i=>{const a=(i+.5)*Math.PI/23,x=100+84*Math.cos(a),y=104+24*Math.sin(a);return 'M'+x.toFixed(1)+' '+y.toFixed(1)+'v8'}),'currentColor')
+ +line(1.4,'M'+r_ell(100,104,84,24,0,2*Math.PI).join('L')+'ZM'+r_ell(100,103,60,14,0,2*Math.PI).join('L')+'Z','currentColor')
+ +'<g fill="#6cc07a">'+repeat(11,i=>'<circle cx="'+(52+i*9.6)+'" cy="'+(99+(i%2)*4)+'" r="4.2"/>')+'</g>'+repeat(6,i=>'<circle cx="'+(8+i*6)+'" cy="'+(96-(i%2)*4)+'" r="5"/><circle cx="'+(170+i*6)+'" cy="'+(94-(i%2)*4)+'" r="5"/>')
+ +repeat(7,i=>'<circle cx="'+(8+i*30+(i%2)*6)+'" cy="'+(138+(i%2)*4)+'" r="7"/>'))
+ids.push('palo-alto')
+const r_palm=(x,y,h,lean)=>line(2.6,'M'+x+' '+y+'Q'+(x+lean*.3)+' '+(y-h*.6)+' '+(x+lean)+' '+(y-h),'currentColor')
+ +at(x+lean,y-h,1,line(2.4,'M0 0Q-9-6-17 1M0 0Q-6-9-14-11M0 0Q2-11 9-13M0 0Q9-6 17 1M0 0Q8-2 13 8M0 0Q-8-2-13 8','currentColor'))
+art.push(distant(path('M0 100Q60 80 120 92T200 86V120H0Z'))
+ +path('M92 114V50H112V114Z')+path('M89 52V34H115V52Z')+cut('M93 37h4v11h-4ZM100 37h4v11h-4ZM107 37h4v11h-4Z')
+ +path('M90 34.5H114V31H90Z')+tint('#c4532c','M93 31Q93 20 102 15Q111 20 111 31Z')+path('M101 15V8H103V15ZM100 9h4v2h-4Z')
+ +cut('M96 60h3v40h-3ZM105 60h3v40h-3Z')
+ +r_palm(24,124,52,-6)+r_palm(56,124,44,4)+r_palm(150,124,46,-4)+r_palm(180,124,54,6)
+ +path('M0 112H200V150H0Z')+cut(repeat(10,i=>'M'+(6+i*20)+' 128V120Q'+(13+i*20)+' 113 '+(20+i*20)+' 120V128Z'))+cut('M0 116H200V117.4H0Z'))
+ids.push('vashon-island')
+art.push(distant(path('M60 104L104 52 116 46 128 54 168 104Z'))
+ +snow('M96 62L104 52 116 46 128 54 136 64 126 60 118 66 110 58 102 66Z')
+ +path('M0 106Q90 98 200 106V114H0Z')+sea
+ +path('M8 150V60Q4 40 0 30V0H70V22Q62 34 58 58V150Z')
+ +at(48,0,1,path('M-8 0Q8 20 30 28L28 32Q4 24-12 4Z'))
+ +cut('M18 46q4-14 2-30M40 28q-4 20 2 36M24 92q4 16 2 36M46 104q-4 12 0 28')
+ +at(0,-26,1,'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="88" cy="112" r="15"/><path d="M88 112L79 84M58 92H80M72 80Q79 77 84 82Q86 86 82 88"/></g>'
+ +line(1,'M88 97V127M73 112H103M77.4 101.4 98.6 122.6M77.4 122.6 98.6 101.4','currentColor')
+ +'<circle cx="88" cy="112" r="2.6"/>'))
+ids.push('bainbridge-island')
+art.push(distant(path('M0 104V84H8V70H16V88H22V62H30V80H36V66H44V104ZM60 104V90H70V78H80V96H88V72H98V104ZM150 104V86H160V74H168V92H178V82H190V104Z'))
+ +distant(path('M112 104L115 56H117L120 104ZM106 56H126L122 52H110ZM113 52L116 34 119 52Z'))
+ +sea
+ +path('M24 116L32 128H170L180 116Z')
+ +path('M36 116V104H168V116Z')+path('M52 104V94H152V104Z')+path('M84 94V86H120V94Z')+path('M98 86V78H106V86Z')
+ +tint('#2f8a4e','M36 112H168V116H36Z')
+ +cut(repeat(16,i=>'M'+(41+i*7.8)+' 107h4.6v3h-4.6Z')+repeat(11,i=>'M'+(57+i*8.6)+' 97h5v3h-5Z')+'M88 88h28v3H88Z')
+ +cut('M10 132q14-4 28 0t28 0M150 132q14-4 28 0t28 0'))
+
 const palettes=['115933 b8eac8','194bb4 c3deff','983806 ffd2ae','143b74 aae5ef','253040 e1e5ff']
 function mark(visit){
  const date=/^\d{4}-\d{2}$/.test(visit?.when)?visit.when:'VISITED'
@@ -314,9 +400,9 @@ function mark(visit){
 function html(id,place={}){
  const i=ids.indexOf(id)
  const hash=Array.from(id).reduce((h,c)=>(31*h+c.codePointAt(0))>>>0,0)
- const [ink,paper]=palettes[[1,3,4,2,0,1,4,0,2,0,1,2,1,2,3,0,4,2,1,2,3,4,0,1,3,2,3,4,0,2,0,4,0,2,2,2,1,3,3,3,0,2,4,3,0,1,4,0,2,3,1,2,1,3,2,4,0,2,3,1,0,3,4,1,2,3,2,0,4,3,1,2,0,1,4,3,0,1,2,3,0,1,4,1,2,0,4,1,3,2,0,3,2,0][i]??hash%palettes.length].split(' ')
+ const [ink,paper]=palettes[[1,3,4,2,0,1,4,0,2,0,1,2,1,2,3,0,4,2,1,2,3,4,0,1,3,2,3,4,0,2,0,4,0,2,2,2,1,3,3,3,0,2,4,3,0,1,4,0,2,3,1,2,1,3,2,4,0,2,3,1,0,3,4,1,2,3,2,0,4,3,1,2,0,1,4,3,0,1,2,3,0,1,4,1,2,0,4,1,3,2,0,3,2,0,3,2,4,1,3,0,2,0,1][i]??hash%palettes.length].split(' ')
  const last=place.visits?.at(-1)
- const pic=`<span class="ps-paper"><svg viewBox="0 0 200 150"><rect width="200" height="150" fill="var(--paper)"/><circle cx="${[1,2,5,7,11,14,42,45,46,49,51,53,57,59,63,64,67,69,73,77,89,92].includes(i)?161:42}" cy="34" r="21" fill="#fff7cd"/><g fill="currentColor">${art[i]??generic(id,place)}</g><rect x="1" y="1" width="198" height="148" stroke="currentColor" stroke-width="3" fill="none"/></svg></span>`
+ const pic=`<span class="ps-paper"><svg viewBox="0 0 200 150"><rect width="200" height="150" fill="var(--paper)"/><circle cx="${[1,2,5,7,11,14,42,45,46,49,51,53,57,59,63,64,67,69,73,77,89,92,96,101].includes(i)?161:42}" cy="34" r="21" fill="#fff7cd"/><g fill="currentColor">${art[i]??generic(id,place)}</g><rect x="1" y="1" width="198" height="148" stroke="currentColor" stroke-width="3" fill="none"/></svg></span>`
  return `<span aria-hidden="true" class="ps-kit" style="--paper:#${paper};--ps-ink:#${ink};--ps-angle:${[-4,3,-2,4,-3,2][(i<0?hash:i)%6]}deg">${last&&place.again?'<span class="ps-old">'+pic+mark(last)+'</span>':''}<span class="ps-front">${pic}${last&&!place.again?mark(last):''}</span></span>`
 }
 const observer=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
