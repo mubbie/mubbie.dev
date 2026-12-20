@@ -38,21 +38,26 @@ html:has(.places) {
   inset: -4px 0;
 }
 
-/* Every group, linked under the intro like the shelves on /favorites */
+/* Every group in one row of links, like the shelves on /favorites. The row sticks to the top as
+   you scroll. On phones it slides sideways and keeps the group you're in on screen (js/places.js). */
 .jump {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   display: flex;
-  flex-wrap: wrap;
   gap: 0 18px;
-  margin-top: 14px;
+  margin-bottom: 8px;
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 /* Hold room for the links until the places arrive, so nothing below jumps */
 .jump:empty {
-  min-height: 89px;
+  min-height: 45px;
 }
 .jump a {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: 44px;
   font: 500 14px var(--mono);
@@ -67,91 +72,46 @@ html:has(.places) {
   position: absolute;
   inset: 0 -9px;
 }
-.jump a[aria-current],
-.pinmenu a[aria-current] {
+.jump a[aria-current] {
   color: var(--ink);
   text-decoration: underline solid var(--accent) 2px;
   text-underline-offset: 6px;
 }
-
-/* Once the links scroll away: a bar with the group you're in, and a menu of every group */
-.pinbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 20;
-  padding-top: env(safe-area-inset-top);
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-  transform: translateY(-105%);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+/* If the links ever outgrow the row, it slides rather than pushing the page wider */
+.jump {
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.pinbar.on {
-  transform: none;
-}
-.pinbtn {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  color: var(--ink);
-}
-.pinbtn:hover {
-  color: var(--ink);
-}
-.pinbtn .cur {
-  font: 500 20px var(--news);
-  letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pinbtn .chev {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font: 500 13.5px var(--mono);
-  color: var(--accent);
-}
-.pinbtn .chev::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: translateY(-2px) rotate(45deg);
-  transition: transform 0.2s;
-}
-.pinbar.open .chev::after {
-  transform: translateY(2px) rotate(-135deg);
-}
-.pinmenu {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0 16px;
-  padding: 2px 0 12px;
-  border-top: 1px solid var(--line);
-  max-height: calc(100vh - 60px);
-  overflow-y: auto;
-}
-.pinmenu[hidden] {
+.jump::-webkit-scrollbar {
   display: none;
 }
-.pinmenu a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 16px;
-  color: var(--ink);
-  border-bottom: 1px solid var(--line);
+/* Small tablets fit all nine links on one line */
+@media (min-width: 711px) and (max-width: 899px) {
+  .jump {
+    justify-content: space-between;
+    gap: 0 6px;
+  }
+  .jump a {
+    font-size: 13px;
+  }
+  .jump a::after {
+    inset: 0 -3px;
+  }
 }
-.pinmenu a[aria-current] {
-  color: var(--accent);
-  text-decoration: none;
+@media (max-width: 710px) {
+  .jump {
+    margin: 0 -20px 8px;
+    padding: 0 20px;
+    overscroll-behavior-x: contain;
+    /* The next link fades at the edge, so it reads as more to swipe to */
+    mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+  }
+}
+@media (max-width: 365px) {
+  .jump {
+    margin: 0 -16px 8px;
+    padding: 0 16px;
+  }
 }
 
 .stats:empty::before {
@@ -181,26 +141,16 @@ html:has(.places) {
   transform: rotate(360deg);
 }
 
-/* Hero + Polar Departure Compass */
+/* The top matches /favorites, with the title, one line about the list, and a way to pick one */
 .mast {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
-  align-items: center;
-  gap: 24px 44px;
-  padding: 28px 0 44px;
+  position: relative;
+  border-top: 0;
+  padding: 0;
 }
-
-.eyebrow {
-  font: 500 12px/1.4 var(--mono);
-  color: var(--muted);
-  letter-spacing: 0.05em;
-  margin-bottom: 10px;
-}
-
 .mast h1 {
-  font: 500 clamp(50px, 7.6vw, 78px) / 0.96 var(--news);
-  letter-spacing: -0.048em;
-  margin-left: -0.03em;
+  font: 500 clamp(48px, 9vw, 84px) / 1 var(--news);
+  letter-spacing: -0.035em;
+  margin: 24px 0 14px;
 }
 
 .mast h1 em {
@@ -209,19 +159,46 @@ html:has(.places) {
 }
 
 .lede {
-  margin-top: 16px;
-  font-size: clamp(17px, 2.2vw, 20px);
-  line-height: 1.45;
-  letter-spacing: 0;
-  max-width: 420px;
+  margin-bottom: 18px;
+  font-size: 18px;
+  color: var(--muted);
+  max-width: 34em;
   text-wrap: pretty;
+}
+/* Across from the title where there's room, under the intro on phones, like /favorites */
+.pickLink {
+  margin: -8px 0 14px;
+  font-size: 17px;
+}
+.pickLink .mini {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  color: var(--accent);
+}
+.mini-needle {
+  transform-origin: 23px 23px;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pickLink:hover .mini-needle,
+.pickLink:focus-visible .mini-needle {
+  transform: rotate(40deg);
+}
+@media (min-width: 860px) {
+  .pickLink {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    margin: 0;
+  }
 }
 
 .stats {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px 10px;
-  margin-top: 18px;
+  margin-top: 6px;
   font: 500 13px/1.5 var(--mono);
   color: var(--muted);
 }
@@ -300,8 +277,11 @@ html:has(.places) {
   transition: opacity 0.22s, stroke-width 0.22s;
   stroke-dasharray: var(--arc-len, 220);
   stroke-dashoffset: var(--arc-len, 220);
-  animation: drawArc 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: drawArc 1s cubic-bezier(0.22, 1, 0.36, 1) forwards paused;
   animation-delay: var(--arc-delay, 0.1s);
+}
+.compass-stage.in-view .compass-arc {
+  animation-play-state: running;
 }
 
 .compass-arc.is-active {
@@ -340,31 +320,22 @@ html:has(.places) {
   fill: var(--accent);
   stroke: var(--accent);
 }
-.compass-node .node-label {
+/* The picked place's code, drawn after every dot so none of them covers it */
+.node-label {
   font: 600 12px var(--mono);
-  fill: var(--muted);
+  fill: var(--ink);
   pointer-events: none;
   paint-order: stroke;
   stroke: var(--bg);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
-.compass-node.label-quiet .node-label {
-  opacity: 0;
-  transition: opacity 0.16s, fill 0.18s;
-}
-.compass-node.is-active .node-label,
-.compass-node:hover .node-label,
-.compass-node:focus-visible .node-label {
-  opacity: 1;
-  fill: var(--ink);
-}
-.compass-node.is-visited .node-label {
+.node-label.is-visited {
   fill: var(--accent);
 }
-.compass-node:focus-visible .node-dot {
+.compass-node:focus-visible .node-hit {
   stroke: var(--hot);
-  stroke-width: 3;
+  stroke-width: 1.5;
 }
 
 .compass-sea-btn {
@@ -459,39 +430,11 @@ html:has(.places) {
   color: var(--muted);
 }
 
-/* PCH Road Trip Section */
+/* On road trips the stamp sits beside the title */
 .pch-actions {
   display: flex;
   align-items: center;
-  gap: 20px;
   flex: none;
-}
-
-.drive-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: 500 15px var(--sans);
-  color: var(--ink);
-  transition: border-color 0.18s;
-}
-.drive-btn svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-@media (hover: hover) {
-  .drive-btn:hover {
-    border-color: var(--accent);
-  }
 }
 
 /* Two road trips stack, with a rule between them */
@@ -527,17 +470,29 @@ html:has(.places) {
 .road-done {
   stroke: var(--accent);
 }
+/* The car is the button. A tap pauses it or drives the road again */
 .road-car {
   position: absolute;
   top: 0;
   left: 0;
-  width: 32px;
-  height: 18px;
-  margin: -9px 0 0 -16px;
+  width: 36px;
+  height: 20px;
+  margin: -10px 0 0 -18px;
   color: var(--hot);
   z-index: 3;
-  pointer-events: none;
   will-change: transform;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.35));
+}
+/* The car is small, so its tap area is 44px tall */
+.road-car::after {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+.road-car:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 .road-car svg {
   display: block;
@@ -588,8 +543,12 @@ html:has(.places) {
   display: none;
 }
 @media (min-width: 711px) {
+  /* The short name shows on the road, and the full name stays for screen readers */
   .road-stop:has(.road-short) .road-name {
-    display: none;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   .road-short {
     display: block;
@@ -598,7 +557,25 @@ html:has(.places) {
     right: 0;
     bottom: 8px;
     text-align: center;
+    white-space: nowrap;
     font: 500 12px/1.25 var(--mono);
+  }
+}
+/* On tablets every other name goes above the road, so long names never run together */
+@media (min-width: 711px) and (max-width: 1000px) {
+  .road {
+    height: 150px;
+  }
+  .road-dot {
+    top: calc(var(--y) + 30px);
+  }
+  .road-stops li:nth-child(even) :is(.road-name, .road-short) {
+    top: 0;
+    bottom: auto;
+  }
+  .road-stops li :is(.road-name, .road-short) {
+    left: -60%;
+    right: -60%;
   }
 }
 .road-stop.is-passed {
@@ -1119,9 +1096,23 @@ html:has(.places) {
   font-size: 19px;
 }
 
-/* Invite Band & Footer */
+/* At the bottom, the compass with every place on the list sits beside the postcard asking for more.
+   They stack on narrower screens, the compass first. */
 .invite-band {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px 48px;
   padding: 56px 0 48px;
+}
+@media (max-width: 959px) {
+  .invite-band {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .invite-band .postcard {
+    width: 100%;
+  }
 }
 
 /* The invite is a postcard: the message on the left, the address on the right */
@@ -1260,10 +1251,6 @@ html:has(.places) {
 
 /* Tablet */
 @media (max-width: 860px) {
-  .mast {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 20px 28px;
-  }
   .towns-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
@@ -1293,27 +1280,18 @@ html:has(.places) {
     font-size: 12px;
   }
 
-  .jump:empty {
-    min-height: 133px;
-  }
-  .pinmenu {
-    grid-template-columns: 1fr 1fr;
-  }
-  .mast {
-    grid-template-columns: 1fr;
-    padding: 20px 0 32px;
-    gap: 18px;
-  }
   .mast h1 {
-    font-size: clamp(44px, 12.5vw, 56px);
+    margin: 16px 0 8px;
   }
   .lede {
-    font-size: 16.5px;
-    margin-top: 12px;
+    font-size: 17px;
+    margin-bottom: 6px;
+  }
+  .pickLink {
+    margin: 4px 0 6px;
   }
   .stats {
     font-size: 12px;
-    margin-top: 14px;
   }
   .compass-shell {
     max-width: 300px;
@@ -1374,9 +1352,18 @@ html:has(.places) {
     color: var(--accent);
   }
 
-  .pch-actions {
-    width: 100%;
-    justify-content: space-between;
+  .road-car {
+    width: 30px;
+    height: 17px;
+    margin: -8.5px 0 0 -15px;
+  }
+  .road-trip .band-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .road-trip .band-title-wrap {
+    flex: none;
   }
 
   .pnw-lead {
@@ -1528,18 +1515,17 @@ html:has(.places) {
     stroke-dashoffset: 0;
   }
   .compass-needle,
+  .compass-node .node-dot,
+  .telemetry,
   .tool-btn svg,
   .postcard,
-  .pinbar,
-  .pinbtn .chev::after {
+  .mini-needle {
     transition: none !important;
   }
 }
 
-/* The compass shows a code only on hover, focus or the place you picked */
+/* The distance rings stay unlabeled for now */
 .compass-ring-label { display: none; }
-.compass-node .node-label { opacity: 0; transition: opacity .2s; }
-.compass-node:hover .node-label, .compass-node:focus-visible .node-label, .compass-node.is-active .node-label { opacity: 1; }
 
 /* Stamps */
 .ps-kit,.ps-kit *{box-sizing:border-box}

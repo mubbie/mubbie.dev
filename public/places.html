@@ -48,18 +48,22 @@
 </div>
 <main id="main" class="wrap" aria-busy="true">
     <section class="mast" aria-labelledby="page-title">
-      <div class="mast-copy">
-        <p class="eyebrow">From Seattle</p>
-        <h1 id="page-title">Places <em>to go</em></h1>
-        <p class="lede">Asked friends where I should go next. Here’s the list so far.</p>
-        <div class="stats" id="stats" aria-live="polite"></div>
-        <nav class="jump" id="jump" aria-label="Groups"></nav>
-      </div>
+      <h1 id="page-title">Places <em>to go</em></h1>
+      <p class="lede">Asked friends where I should go next. Here’s the list so far.</p>
+      <a class="shelfLink pickLink" id="pick-link" href="#where-next"><svg class="mini" viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="23" cy="23" r="20" stroke-opacity=".45" stroke-width="1.4"/><circle cx="23" cy="23" r="12.5" stroke-opacity=".25" stroke-dasharray="2 3"/><path d="M23 1.5v4M44.5 23h-4M23 44.5v-4M1.5 23h4" stroke-opacity=".6" stroke-width="1.4"/><g fill="currentColor" stroke="none" fill-opacity=".55"><circle cx="31" cy="11" r="1.4"/><circle cx="35" cy="16" r="1.4"/><circle cx="33" cy="29" r="1.4"/><circle cx="12" cy="30" r="1.4"/><circle cx="29" cy="35" r="1.4"/><circle cx="37" cy="23" r="1.4"/></g><g class="mini-needle"><path d="M23 23 17 8" stroke="var(--hot)" stroke-width="2"/><path d="m15.6 10.6 1.4-3.6 3 2.4" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round"/></g><circle cx="23" cy="23" r="3.4" fill="var(--bg)" stroke-width="2"/></svg><u>Pick one for me</u></a>
+    </section>
+    <nav class="jump" id="jump" aria-label="Groups"></nav>
 
+    <p id="places-status" role="status">Loading the places…</p>
+    <noscript>Turn on JavaScript to see the places.</noscript>
+    <div id="places-sections"></div>
+
+    <!-- Every place on the list by its direction from Seattle, beside the postcard asking for more -->
+    <section class="band invite-band" id="where-next" aria-labelledby="invite-heading">
       <div class="compass-stage">
         <div class="compass-shell" id="compass-shell"></div>
         <div class="compass-foot">
-          <button type="button" class="telemetry" id="telemetry" aria-live="polite">
+          <button type="button" class="telemetry" id="telemetry">
             <span class="tele-route" id="tele-route"></span>
             <span class="tele-detail" id="tele-detail"></span>
           </button>
@@ -68,14 +72,9 @@
             <span>Pick one for me</span>
           </button>
         </div>
+        <p class="sr-only" id="compass-status" role="status"></p>
+        <div class="stats" id="stats"></div>
       </div>
-    </section>
-
-    <p id="places-status" role="status">Loading the places…</p>
-    <noscript>Turn on JavaScript to see the places.</noscript>
-    <div id="places-sections"></div>
-
-    <section class="band invite-band" aria-labelledby="invite-heading">
       <div class="postcard">
         <div class="pc-msg">
           <h2 id="invite-heading">Where else should I go?</h2>

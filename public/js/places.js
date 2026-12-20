@@ -20,14 +20,20 @@ const q = (sel, root = document) => root.querySelector(sel);
 const qa = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const CAR_SVG = `<svg viewBox="0 0 32 18">
-  <rect x="7" y="0.5" width="5" height="17" rx="1.6" fill="var(--ink)"/>
-  <rect x="21" y="0.5" width="5" height="17" rx="1.6" fill="var(--ink)"/>
-  <rect x="1" y="2" width="30" height="14" rx="5" fill="currentColor"/>
-  <path d="M19.5 4.2h3.2c1.6 0 2.4 2.2 2.4 4.8s-.8 4.8-2.4 4.8h-3.2c.6-1.6.9-3.2.9-4.8s-.3-3.2-.9-4.8Z" fill="var(--bg)" opacity=".9"/>
-  <path d="M6.5 4.6h2.2c-.4 1.5-.6 2.9-.6 4.4s.2 2.9.6 4.4H6.5c-.6-1.4-.9-2.9-.9-4.4s.3-3 .9-4.4Z" fill="var(--bg)" opacity=".7"/>
-  <rect x="29.2" y="3.6" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
-  <rect x="29.2" y="11.8" width="1.6" height="2.6" rx=".8" fill="var(--bg)"/>
+const CAR_SVG = `<svg viewBox="0 0 36 20" aria-hidden="true">
+  <rect x="7" y="0.4" width="6.4" height="3.4" rx="1.2" fill="#1c1c1e"/>
+  <rect x="7" y="16.2" width="6.4" height="3.4" rx="1.2" fill="#1c1c1e"/>
+  <rect x="23.6" y="0.4" width="6.4" height="3.4" rx="1.2" fill="#1c1c1e"/>
+  <rect x="23.6" y="16.2" width="6.4" height="3.4" rx="1.2" fill="#1c1c1e"/>
+  <rect x="1.2" y="2.4" width="33.6" height="15.2" rx="5.6" fill="currentColor" stroke="var(--bg)" stroke-width="1.2" paint-order="stroke"/>
+  <path d="M28.6 5.4q1.6 4.6 0 9.2" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".9"/>
+  <path d="M20.6 4.4h3.2c1.9 1.3 2.8 3.4 2.8 5.6s-.9 4.3-2.8 5.6h-3.2c.7-1.8 1.1-3.7 1.1-5.6s-.4-3.8-1.1-5.6Z" fill="#1f2a36"/>
+  <rect x="11.6" y="5" width="8.6" height="10" rx="2" fill="#fff" fill-opacity=".2"/>
+  <path d="M8.4 5.2h2.6c-.5 1.5-.8 3.1-.8 4.8s.3 3.3.8 4.8H8.4c-.6-1.5-.9-3.1-.9-4.8s.3-3.3.9-4.8Z" fill="#1f2a36" fill-opacity=".85"/>
+  <rect x="32.7" y="4" width="1.7" height="3.2" rx=".85" fill="#ffe08a"/>
+  <rect x="32.7" y="12.8" width="1.7" height="3.2" rx=".85" fill="#ffe08a"/>
+  <rect x="1.5" y="4.4" width="1.2" height="2.8" rx=".6" fill="#7a1b0c"/>
+  <rect x="1.5" y="12.8" width="1.2" height="2.8" rx=".6" fill="#7a1b0c"/>
 </svg>`;
 
 const state = {
@@ -150,45 +156,17 @@ function normalizeData() {
   state.groups = [...groupMap.values()].filter((g) => g.places.length > 0);
 }
 
-// Every group linked under the intro, like the shelves on /favorites. Once those links scroll away,
-// a bar pins to the top with the group you're in and a menu of all of them.
+// Every group in one row of links under the intro, like the shelves on /favorites. The row sticks
+// to the top as you scroll and marks the group you're in. On phones it slides sideways, so it
+// keeps that link on screen.
 function renderNav() {
   const groups = state.groups;
-  q('#jump').innerHTML = groups
+  const jump = q('#jump');
+  jump.innerHTML = groups
     .map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.short || g.label.toLowerCase())}</a>`)
     .join('');
 
-  const bar = document.createElement('nav');
-  bar.className = 'pinbar';
-  bar.setAttribute('aria-label', 'Group menu');
-  bar.inert = true;
-  bar.innerHTML = `<div class="wrap"><button class="pinbtn" type="button" aria-expanded="false" aria-controls="pinmenu"><span class="cur"></span><span class="chev">All groups</span></button>
-<div class="pinmenu" id="pinmenu" hidden>${groups.map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.title || g.label)}</a>`).join('')}</div></div>`;
-  q('main').before(bar);
-
-  const button = bar.querySelector('.pinbtn');
-  const menu = bar.querySelector('.pinmenu');
-  const setOpen = (open) => {
-    menu.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
-    bar.classList.toggle('open', open);
-  };
-  button.addEventListener('click', () => setOpen(menu.hidden));
-  menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); }
-  });
-  document.addEventListener('click', (e) => !bar.contains(e.target) && setOpen(false));
-  bar.addEventListener('focusout', (e) => !bar.contains(e.relatedTarget) && setOpen(false));
-
-  new IntersectionObserver(([e]) => {
-    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
-    bar.classList.toggle('on', on);
-    bar.inert = !on;
-    if (!on) setOpen(false);
-  }).observe(q('#jump'));
-
-  // Mark the group you're in: the last one whose top has passed under the bar
+  // Mark the group you're in, the last one whose top has passed under the links
   let current = null;
   let queued = false;
   const mark = () => {
@@ -200,12 +178,16 @@ function renderNav() {
     for (const el of bands) if (el.getBoundingClientRect().top <= line) id = el.dataset.group;
     if (id === current) return;
     current = id;
-    for (const a of qa('#jump a, .pinmenu a')) {
-      if (a.hash === `#sec-${id}`) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
+    for (const a of qa('a', jump)) {
+      if (a.hash === `#sec-${id}`) {
+        a.setAttribute('aria-current', 'true');
+        // Slide the row, never the page, so the link stays in view
+        if (jump.scrollWidth > jump.clientWidth) {
+          const pad = parseFloat(getComputedStyle(jump).paddingLeft) || 0;
+          jump.scrollTo({ left: a.offsetLeft - pad, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        }
+      } else a.removeAttribute('aria-current');
     }
-    const g = groups.find((x) => x.id === id);
-    bar.querySelector('.cur').textContent = g ? (g.title || g.label) : '';
   };
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
   addEventListener('resize', mark);
@@ -323,20 +305,8 @@ function buildCompassNodes() {
     }
   }
 
-  // Pick non-overlapping permanent labels greedily; hidden labels appear on hover/focus/active
-  const placedBoxes = [];
-  for (const node of nodes) {
-    const w = node.label.length * 5.6 + 6;
-    const h = 11;
-    const left = node.anchor === 'start' ? node.lx : node.anchor === 'end' ? node.lx - w : node.lx - w / 2;
-    const top = node.ly - h + 2;
-    const collides = placedBoxes.some(
-      (b) => !(left + w < b.left || left > b.left + b.w || top + h < b.top || top > b.top + b.h)
-    );
-    node.labelQuiet = collides;
-    if (!collides) placedBoxes.push({ left, top, w, h });
-  }
-
+  // Clockwise from north, so arrow keys walk around the dial
+  nodes.sort((a, b) => a.angle - b.angle);
   state.compassNodes = nodes;
 }
 
@@ -354,15 +324,15 @@ function renderCompass() {
   const arcs = state.compassNodes.map((node, i) => {
     const bend = i % 2 === 0 ? 0.16 : -0.16;
     const d = curvedArc(190, 190, node.x, node.y, bend);
-    const delay = (0.04 + i * 0.032).toFixed(3);
+    const delay = (0.04 + i * 0.012).toFixed(3);
     return `<path class="compass-arc" data-arc-id="${esc(node.id)}" id="arc-${esc(node.id)}" d="${d}" style="--arc-len:260;--arc-delay:${delay}s"/>`;
   }).join('');
 
+  // One Tab stop for the whole dial. Arrow keys move between places
   const nodesHtml = state.compassNodes.map((node) => `
-    <g class="compass-node${node.labelQuiet ? ' label-quiet' : ''}" data-node-id="${esc(node.id)}" tabindex="0" role="button" aria-label="${esc(node.ariaDetail)}">
+    <g class="compass-node" data-node-id="${esc(node.id)}" tabindex="-1" role="button" aria-label="${esc(node.ariaDetail)}">
       <circle class="node-hit" cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="11"/>
       <circle class="node-dot" cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="3.4"/>
-      <text class="node-label" x="${node.lx.toFixed(1)}" y="${node.ly.toFixed(1)}" text-anchor="${node.anchor}">${esc(node.label)}</text>
     </g>
   `).join('');
 
@@ -372,7 +342,8 @@ function renderCompass() {
   const [r2x, r2y] = polarToXY(286, 108);
   const [r3x, r3y] = polarToXY(286, 152);
 
-  const svg = `<svg class="compass-svg" viewBox="0 0 380 380" role="img" aria-label="Polar departure compass centered on Seattle showing ${state.compassNodes.length} destinations">
+  const svg = `<svg class="compass-svg" viewBox="0 0 380 380" role="group" aria-label="Places to go by direction from Seattle">
+    <g aria-hidden="true">
     <circle class="compass-ring" cx="190" cy="190" r="168"/>
     <circle class="compass-ring dashed" cx="190" cy="190" r="152"/>
     <circle class="compass-ring dashed" cx="190" cy="190" r="108"/>
@@ -394,10 +365,14 @@ function renderCompass() {
     </g>
 
     ${planeMotion}
+    </g>
 
     <g class="compass-nodes">${nodesHtml}</g>
 
-    <g class="compass-sea-btn" id="sea-hub" tabindex="0" role="button" aria-label="Seattle. Pick a place for me">
+    <text class="node-label" id="compass-active-label" aria-hidden="true"></text>
+
+    <g class="compass-sea-btn" id="sea-hub" aria-hidden="true">
+      <circle cx="190" cy="190" r="20" fill="transparent"/>
       <circle cx="190" cy="190" r="12" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
       <path d="M184 186l-1-5 4.5 2.5q2.5-.8 5 0L197 181l-1 5q2.5 6.5-6 6.5t-6-6.5Z" fill="var(--ink)"/>
       <circle cx="187.8" cy="186.6" r="0.9" fill="var(--bg)"/>
@@ -408,7 +383,8 @@ function renderCompass() {
 
   q('#compass-shell').innerHTML = svg;
 
-  for (const el of qa('.compass-node')) {
+  const nodeEls = qa('.compass-node');
+  nodeEls.forEach((el, i) => {
     const id = el.dataset.nodeId;
     el.addEventListener('mouseenter', () => focusCompass(id));
     el.addEventListener('focus', () => focusCompass(id));
@@ -417,22 +393,25 @@ function renderCompass() {
       scrollToPlace(id);
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+      const n = nodeEls.length;
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      let to = null;
+      if (step) to = (i + step + n) % n;
+      else if (e.key === 'Home') to = 0;
+      else if (e.key === 'End') to = n - 1;
+      if (to !== null) {
+        e.preventDefault();
+        nodeEls[to].focus();
+      } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         focusCompass(id);
         scrollToPlace(id);
       }
     });
-  }
-
-  const seaHub = q('#sea-hub');
-  seaHub.addEventListener('click', spinCompass);
-  seaHub.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      spinCompass();
-    }
   });
+
+  // The Seattle hub is a mouse shortcut for the Pick button, which keyboards and screen readers already have
+  q('#sea-hub').addEventListener('click', spinCompass);
 
   if (state.compassNodes.length > 0) {
     const initial = state.compassNodes.find((n) => n.id === 'vancouver') || state.compassNodes[0];
@@ -440,24 +419,51 @@ function renderCompass() {
   }
 }
 
-function focusCompass(id, { fly = false } = {}) {
+function focusCompass(id, { fly = false, spin = false } = {}) {
   const node = state.compassNodes.find((n) => n.id === id);
   if (!node) return;
+  if (node.id === state.activeCompassId && !spin) return;
   if (fly && node.id !== state.activeCompassId) flyTo(node);
+  const prev = state.activeCompassId;
   state.activeCompassId = node.id;
-  const needle = q('#compass-needle');
-  if (needle) needle.style.transform = `rotate(${node.angle.toFixed(1)}deg)`;
 
-  for (const arc of qa('.compass-arc')) {
-    arc.classList.toggle('is-active', arc.dataset.arcId === node.id);
+  // The needle turns the short way round, and a full extra turn when it picks for you
+  const needle = q('#compass-needle');
+  if (needle) {
+    const from = state.needleDeg ?? node.angle;
+    let delta = ((node.angle - from + 540) % 360) - 180;
+    if (spin) delta += 360;
+    state.needleDeg = from + delta;
+    needle.style.transform = `rotate(${state.needleDeg.toFixed(1)}deg)`;
   }
-  for (const el of qa('.compass-node')) {
-    el.classList.toggle('is-active', el.dataset.nodeId === node.id);
+
+  if (prev) {
+    q(`#arc-${CSS.escape(prev)}`)?.classList.remove('is-active');
+    q(`.compass-node[data-node-id="${CSS.escape(prev)}"]`)?.classList.remove('is-active');
+  }
+  q(`#arc-${CSS.escape(node.id)}`)?.classList.add('is-active');
+  const el = q(`.compass-node[data-node-id="${CSS.escape(node.id)}"]`);
+  if (el) {
+    el.classList.add('is-active');
+    // Tab comes back to the place last picked
+    if (prev) q(`.compass-node[data-node-id="${CSS.escape(prev)}"]`)?.setAttribute('tabindex', '-1');
+    el.setAttribute('tabindex', '0');
+  }
+
+  // The code goes on top of every dot, so a neighbor never covers it
+  const label = q('#compass-active-label');
+  if (label) {
+    label.textContent = node.label;
+    label.setAttribute('x', node.lx.toFixed(1));
+    label.setAttribute('y', node.ly.toFixed(1));
+    label.setAttribute('text-anchor', node.anchor);
+    label.classList.toggle('is-visited', !!el?.classList.contains('is-visited'));
   }
 
   q('#tele-route').textContent = node.code;
   q('#tele-route').hidden = !node.code;
-  q('#tele-detail').textContent = `${node.detail} ↓`;
+  q('#tele-detail').textContent = `${node.detail} ↑`;
+  q('#telemetry').setAttribute('aria-label', `Go to ${node.name}`);
 }
 
 // A plane flies out along the arc once, so a pick feels like a departure
@@ -487,6 +493,12 @@ function scrollToPlace(id) {
   const target = q(`[data-place="${CSS.escape(id)}"]`);
   if (!target) return;
   target.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  // Keyboard and screen reader users land on the place too, not back at the compass
+  const heading = target.querySelector('h2, h3');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   target.classList.add('is-spotlight');
   setTimeout(() => target.classList.remove('is-spotlight'), 1800);
 }
@@ -497,7 +509,9 @@ function spinCompass() {
   setTimeout(() => btn.classList.remove('spinning'), 420);
   const pool = state.compassNodes.filter((n) => n.id !== state.activeCompassId);
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  if (pick) focusCompass(pick.id, { fly: true });
+  if (!pick) return;
+  focusCompass(pick.id, { fly: true, spin: true });
+  q('#compass-status').textContent = `Picked ${pick.ariaDetail}`;
 }
 
 function populateStampSlots() {
@@ -539,7 +553,7 @@ function renderLedgerRowHTML(place) {
   `;
 }
 
-// Each road trip gets a road of its own, with its stops, a drive button and a stamp
+// Each road trip gets a road of its own, with its stops and a stamp. The car is the button.
 function renderRoadTripHTML(place) {
   const id = esc(place.id);
   return `
@@ -554,10 +568,6 @@ function renderRoadTripHTML(place) {
           ${place.subtitle ? `<p class="band-sub">${esc(place.subtitle)}</p>` : ''}
         </div>
         <div class="pch-actions">
-          <button type="button" class="drive-btn" id="drive-${id}" aria-describedby="head-${id}">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            <span>Drive it</span>
-          </button>
           <div class="stamp-slot" data-stamp="${id}"></div>
         </div>
       </div>
@@ -709,8 +719,6 @@ function renderAllSections() {
 // The same road runs across the page on wide screens and down the list on phones.
 // JS measures where each stop's dot sits, draws a smooth road through them, and moves the car along it.
 const STOP_WIGGLE = [34, 52, 30, 46, 56, 34, 50, 38, 30];
-const SEGMENT_MS = 560;
-const PAUSE_MS = 240;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function roadPathThrough(pts) {
@@ -745,7 +753,7 @@ function initRoad(place) {
 
   const stopsHtml = stops.map((stop, i) => `
     <li style="--y:${STOP_WIGGLE[i % STOP_WIGGLE.length]}px;--x:${[0, 8, 3, 10, 5, 12, 4, 9, 2][i % 9]}px">
-      <button type="button" class="road-stop" data-stop="${i}" aria-pressed="${i === 0}">
+      <button type="button" class="road-stop" data-stop="${i}" aria-pressed="${i === 0}" tabindex="${i === 0 ? 0 : -1}">
         <span class="road-dot" aria-hidden="true"></span>
         <span class="road-name">${esc(stopName(stop))}</span>${stop.short ? `<span class="road-short" aria-hidden="true">${esc(stop.short)}</span>` : ''}
       </button>
@@ -757,8 +765,8 @@ function initRoad(place) {
       <path class="road-base"/>
       <path class="road-done"/>
     </svg>
-    <span class="road-car" aria-hidden="true">${CAR_SVG}</span>
-    <ol class="road-stops" aria-label="Stops on the way" style="--n:${stops.length}">${stopsHtml}</ol>
+    <button type="button" class="road-car" aria-describedby="head-${esc(place.id)}">${CAR_SVG}</button>
+    <ol class="road-stops" aria-label="Stops from ${esc(stopName(stops[0]))} to ${esc(stopName(stops.at(-1)))}" style="--n:${stops.length}">${stopsHtml}</ol>
   `;
 
   box.addEventListener('click', (e) => {
@@ -767,18 +775,27 @@ function initRoad(place) {
   });
   box.addEventListener('keydown', (e) => {
     const btn = e.target.closest('[data-stop]');
-    if (!btn || (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp')) return;
+    // One Tab stop for the whole road. The arrows, Home and End move between stops
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!btn || !(e.key in keys || e.key === 'Home' || e.key === 'End')) return;
     e.preventDefault();
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
-    const next = Math.max(0, Math.min(stops.length - 1, Number(btn.dataset.stop) + step));
+    const last = stops.length - 1;
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? last : Math.max(0, Math.min(last, Number(btn.dataset.stop) + keys[e.key]));
     findAll('.road-stop')[next].focus();
     driveTo(road, next);
   });
-  find('.drive-btn').addEventListener('click', () => {
+  find('.road-car').addEventListener('click', () => {
+    road.parked = false;
     if (road.driving) stopDriving(road);
     else driveAll(road);
   });
 
+  // With reduced motion there's no drive to watch, so the road starts out finished
+  if (reducedMotion.matches) {
+    road.at = stops.length - 1;
+    road.driven = true;
+    markStop(road, road.at);
+  }
   measureRoad(road);
   new ResizeObserver(() => measureRoad(road)).observe(box);
   setDriveLabel(road);
@@ -826,7 +843,7 @@ function placeCar(road, len) {
   const p = path.getPointAtLength(len);
   const a = path.getPointAtLength(Math.max(0, len - 2));
   const b = path.getPointAtLength(Math.min(road.total, len + 2));
-  const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+  const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + (road.dir < 0 ? 180 : 0);
   road.find('.road-car').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`;
   path.style.strokeDashoffset = String(road.total - len);
   road.findAll('.road-stop').forEach((btn, i) => btn.classList.toggle('is-passed', road.lens[i] <= len + 0.5));
@@ -834,7 +851,10 @@ function placeCar(road, len) {
 
 function markStop(road, idx) {
   if (idx >= 0) road.at = idx;
-  road.findAll('.road-stop').forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === idx)));
+  road.findAll('.road-stop').forEach((btn, i) => {
+    btn.setAttribute('aria-pressed', String(i === idx));
+    if (idx >= 0) btn.tabIndex = i === idx ? 0 : -1;
+  });
 }
 
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -858,41 +878,63 @@ function animateLeg(road, fromAt, toAt, ms, run) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const atFromLen = (road, len) => {
+  const { lens } = road;
+  for (let i = 0; i < lens.length - 1; i++) if (len <= lens[i + 1]) return i + (len - lens[i]) / Math.max(1e-6, lens[i + 1] - lens[i]);
+  return lens.length - 1;
+};
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 async function driveAll(road) {
   const run = ++road.run;
   road.driving = true;
   road.driven = true;
+  road.dir = 1;
   setDriveLabel(road);
   if (road.at >= road.stops.length - 1) {
     markStop(road, 0);
     placeCar(road, 0);
     await wait(260);
-  }
-  // Pick up from wherever the car is, even between two stops after a pause
-  let from = road.at;
-  for (let i = Math.floor(road.at + 1e-6); i < road.stops.length - 1; i++) {
-    const to = i + 1;
-    if (reducedMotion.matches) {
-      markStop(road, to);
-      placeCar(road, lengthAt(road, to));
-      await wait(500);
-      if (road.run !== run) return;
-      continue;
-    }
-    markStop(road, -1); // nothing is lit while the car is between stops
-    const ok = await animateLeg(road, from, to, SEGMENT_MS * (to - from), run);
-    if (!ok) return;
-    markStop(road, to);
-    from = to;
-    await wait(PAUSE_MS);
     if (road.run !== run) return;
   }
+  if (reducedMotion.matches) {
+    markStop(road, road.stops.length - 1);
+    placeCar(road, road.total);
+    road.driving = false;
+    setDriveLabel(road);
+    return;
+  }
+  // A steady speed, about six seconds for nine stops and a little longer for a longer road
+  // It eases out of the start and into the finish, and slows a touch through each stop.
+  const speed = road.total / (road.stops.length * 470);
+  const from = road.pos;
+  let last = performance.now();
+  await new Promise((resolve) => {
+    const tick = (now) => {
+      if (road.run !== run) return resolve();
+      const dt = Math.min(48, now - last);
+      last = now;
+      const near = Math.min(...road.lens.slice(1, -1).map((l) => Math.abs(l - road.pos)));
+      const f = (0.5 + 0.5 * smooth(0, 26, near)) * Math.max(0.2, smooth(0, 50, road.pos - from)) * Math.max(0.1, smooth(0, 70, road.total - road.pos));
+      const len = Math.min(road.total, road.pos + speed * f * dt);
+      const at = atFromLen(road, len);
+      // Light the stop it just passed, only when that changes
+      if (Math.floor(at + 1e-6) !== Math.floor(road.at + 1e-6)) markStop(road, Math.floor(at + 1e-6));
+      road.at = at;
+      placeCar(road, len);
+      if (len < road.total) requestAnimationFrame(tick); else resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+  if (road.run !== run) return;
+  markStop(road, road.stops.length - 1);
   road.driving = false;
   setDriveLabel(road);
 }
 
 async function driveTo(road, idx) {
   const run = ++road.run;
+  road.parked = false;
   road.driving = false;
   road.driven = true;
   setDriveLabel(road);
@@ -903,7 +945,8 @@ async function driveTo(road, idx) {
     setDriveLabel(road);
     return;
   }
-  const ms = Math.min(900, 260 + Math.abs(idx - from) * 140);
+  road.dir = idx < from ? -1 : 1;
+  const ms = Math.min(1200, 320 + Math.abs(idx - from) * 160);
   await animateLeg(road, from, idx, ms, run);
   if (road.run === run) setDriveLabel(road);
 }
@@ -917,14 +960,10 @@ function stopDriving(road) {
 }
 
 function setDriveLabel(road) {
-  const btn = road.find('.drive-btn');
+  const car = road.find('.road-car');
   const atEnd = road.at >= road.stops.length - 1;
-  const label = road.driving ? 'Pause' : atEnd ? 'Drive it again' : road.at > 0 ? 'Keep driving' : 'Drive it';
-  btn.classList.toggle('is-driving', road.driving);
-  btn.querySelector('span').textContent = label;
-  btn.querySelector('svg').innerHTML = road.driving
-    ? '<path d="M8 5v14M16 5v14"/>'
-    : atEnd ? '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>';
+  car.setAttribute('aria-label', road.driving ? 'Pause the drive' : atEnd ? 'Drive it again' : road.at > 0 ? 'Keep driving' : 'Drive it');
+  car.classList.toggle('is-driving', road.driving);
 }
 
 // ── Visited places get their stamp postmarked ──
@@ -945,6 +984,7 @@ function applyPlaceVisitedUI(id, visited, noteText = '') {
 
   const compassNode = q(`.compass-node[data-node-id="${CSS.escape(id)}"]`);
   if (compassNode) compassNode.classList.toggle('is-visited', visited);
+  if (id === state.activeCompassId) q('#compass-active-label')?.classList.toggle('is-visited', visited);
 }
 
 function syncVisitedFromData() {
@@ -968,12 +1008,14 @@ function updateStats() {
   q('#stats').innerHTML = parts.join('');
 }
 
-// ── Scroll observers (PCH draw-on, swinging theme signs, visited postmark thunk) ──
+// Road trips, the town signs, the compass lines and the postmarks all start when they scroll into view
 function initObservers() {
   const towns = q('#towns-block');
+  const stage = q('.compass-stage');
 
   if (reducedMotion.matches || !('IntersectionObserver' in window)) {
     if (towns) towns.classList.add('in-view');
+    stage.classList.add('in-view');
     for (const [id, place] of state.placeById.entries()) {
       const visit = latestDoneVisit(place);
       if (visit) {
@@ -1001,7 +1043,20 @@ function initObservers() {
   }, { threshold: 0.45 });
 
   for (const road of state.roads) io.observe(road.find('.road'));
+
+  // A car stops while its road is off screen and carries on when it comes back
+  const away = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const road = state.roads.find((r) => r.find('.road') === entry.target);
+      if (!road) continue;
+      if (!entry.isIntersecting && road.driving) { stopDriving(road); road.parked = true; }
+      else if (entry.isIntersecting && road.parked) { road.parked = false; driveAll(road); }
+    }
+  });
+  for (const road of state.roads) away.observe(road.find('.road'));
   if (towns) io.observe(towns);
+  // The compass lines draw out from Seattle when you get there, not while you're up top
+  io.observe(stage);
 
   // Postmark scroll-in thunk for any place with 1+ completed visits in places.json
   const visitObserver = new IntersectionObserver((entries) => {
@@ -1024,18 +1079,27 @@ function initObservers() {
   }
 }
 
-function bindRowHoverSync() {
-  const nodeIds = new Set(state.compassNodes.map((n) => n.id));
-  q('main').addEventListener('pointerenter', (e) => {
-    const card = e.target.closest('[data-place]');
-    if (!card) return;
-    const id = card.dataset.place;
-    if (nodeIds.has(id)) focusCompass(id);
-  }, true);
-}
-
 function initTools() {
   q('#spin-btn').addEventListener('click', spinCompass);
+  // The link at the top goes down to the compass and spins it once it gets there
+  q('#pick-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    const stage = q('.compass-stage');
+    let done = false;
+    const arrive = () => {
+      if (done) return;
+      done = true;
+      spinCompass();
+      q('#spin-btn').focus({ preventScroll: true });
+    };
+    const r = stage.getBoundingClientRect();
+    if (r.top >= 0 && r.bottom <= innerHeight) return arrive();
+    stage.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    if (reducedMotion.matches) return arrive();
+    // scrollend never fires if the page was already there, so a timer backs it up
+    addEventListener('scrollend', arrive, { once: true });
+    setTimeout(arrive, 900);
+  });
   q('#telemetry').addEventListener('click', () => { if (state.activeCompassId) scrollToPlace(state.activeCompassId); });
 }
 
@@ -1047,7 +1111,6 @@ function boot() {
   populateStampSlots();
   syncVisitedFromData();
   initTools();
-  bindRowHoverSync();
   initObservers();
 }
 
@@ -1063,6 +1126,7 @@ fetchJSON('/data/places.json')
     console.error(err);
     q('#places-status').textContent = 'Could not load the places right now. Try again in a bit.';
     q('#jump').hidden = true;
-    q('.mast .compass-stage').hidden = true;
+    q('.compass-stage').hidden = true;
+    q('#pick-link').hidden = true;
   })
   .finally(() => main.removeAttribute('aria-busy'));

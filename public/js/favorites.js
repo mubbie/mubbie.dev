@@ -107,39 +107,14 @@ function toggle(section, fromKeyboard) {
   }
 }
 
-// Every shelf linked at the top. On phones, once those links scroll away, a bar pins to the top
-// with the shelf you're on and a menu of all of them.
+// Every shelf linked at the top, in one row that sticks as you scroll and marks the shelf you're on.
+// On phones the row slides sideways, so it keeps that link on screen.
 function initNav(items) {
-  q('.jump').innerHTML = items.map(([key, , short]) => `<a href="#${esc(key)}">${esc(short)}</a>`).join('');
-  const bar = document.createElement('nav');
-  bar.className = 'pinbar';
-  bar.setAttribute('aria-label', 'Shelf menu');
-  bar.innerHTML = `<button class="pinbtn" type="button" aria-expanded="false" aria-controls="pinmenu"><span class="cur">${esc(items[0][1])}</span><span class="chev">All shelves</span></button>
-<div class="pinmenu" id="pinmenu" hidden>${items.map(([key, label]) => `<a href="#${esc(key)}">${esc(label)}</a>`).join('')}</div>`;
-  q('main').before(bar);
-  const button = bar.querySelector('.pinbtn');
-  const menu = bar.querySelector('.pinmenu');
-  const setOpen = (open) => {
-    menu.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
-    bar.classList.toggle('open', open);
-  };
-  button.addEventListener('click', () => setOpen(menu.hidden));
-  menu.addEventListener('click', (e) => e.target.closest('a') && setOpen(false));
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.hidden) { setOpen(false); button.focus(); }
-  });
-  document.addEventListener('click', (e) => !bar.contains(e.target) && setOpen(false));
-  bar.addEventListener('focusout', (e) => !bar.contains(e.relatedTarget) && setOpen(false));
+  const jump = q('.jump');
+  jump.innerHTML = items.map(([key, , short]) => `<a href="#${esc(key)}">${esc(short)}</a>`).join('');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  new IntersectionObserver(([e]) => {
-    const on = !e.isIntersecting && e.boundingClientRect.top < 0;
-    bar.classList.toggle('on', on);
-    bar.inert = !on;
-    if (!on) setOpen(false);
-  }).observe(q('.jump'));
-
-  // Mark the shelf you're on, in the links and the bar: the last one whose top has passed under the bar
+  // Mark the shelf you're on, the last one whose top has passed under the links
   const marks = [...document.querySelectorAll('.shelf:not(.later), .songs, .listhead')];
   let current = null;
   let queued = false;
@@ -150,11 +125,16 @@ function initNav(items) {
     for (const el of marks) if (el.getBoundingClientRect().top <= line) key = el.id;
     if (key === current) return;
     current = key;
-    for (const a of document.querySelectorAll('.jump a, .pinmenu a')) {
-      if (a.hash.slice(1) === key) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
+    for (const a of jump.querySelectorAll('a')) {
+      if (a.hash.slice(1) === key) {
+        a.setAttribute('aria-current', 'true');
+        // Slide the row, never the page, so the link stays in view
+        if (jump.scrollWidth > jump.clientWidth) {
+          const pad = parseFloat(getComputedStyle(jump).paddingLeft) || 0;
+          jump.scrollTo({ left: a.offsetLeft - pad, behavior: calm.matches ? 'auto' : 'smooth' });
+        }
+      } else a.removeAttribute('aria-current');
     }
-    bar.querySelector('.cur').textContent = items.find(([k]) => k === key)?.[1] ?? '';
   };
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
   addEventListener('resize', mark);
