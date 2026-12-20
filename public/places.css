@@ -1,4 +1,4 @@
-/* /places: shares fonts, colors and the header with styles.css.
+/* /places: shares fonts, colors and the header with base.css.
    The resets below use :where() so they never outrank a component's own styles. */
 .places {
   --hand: "Caveat", cursive;
@@ -213,9 +213,6 @@ html:has(.places) {
   padding-right: 10px;
   color: var(--muted);
   opacity: 0.65;
-}
-.stats .stat-live {
-  color: var(--hot);
 }
 
 /* Polar Departure Compass */

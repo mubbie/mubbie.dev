@@ -1,0 +1,579 @@
+/* Shared by every page with the site header. Each page's own stylesheet loads after it.
+   Fonts are self-hosted under the SIL Open Font License (see /fonts/OFL.txt). */
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url(/fonts/plex-mono-400.woff2) format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url(/fonts/plex-mono-500.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url(/fonts/plex-mono-600.woff2) format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url(/fonts/plex-sans-400-600.woff2) format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url(/fonts/source-serif-4-500.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url(/fonts/source-serif-4-500-italic.woff2) format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* DM Sans stays for the heavy stamp letters and the share poster. Newsreader stays for
+   Yoruba and Igbo vowels Source Serif's subset lacks. Browsers fetch them only when used */
+@font-face {
+  font-family: "DM Sans";
+  src: url(/fonts/dm-sans-400-900.woff2) format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url(/fonts/newsreader-500.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0323, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url(/fonts/newsreader-500-italic.woff2) format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Caveat";
+  src: url(/fonts/caveat-500.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 18 18 6M6 6h12v12'/%3E%3C/svg%3E");
+  color-scheme: light;
+  --bg: #fff;
+  --surface: #f5f5f6;
+  --line: #e2e2e5;
+  --ink: #1a1a1a;
+  --muted: #5c5c5c;
+  --accent: #137a38;
+  --blue: #2563eb;
+  --hot: #b9460b;
+  --border: var(--line);
+  --text: var(--ink);
+  --text-dim: var(--muted);
+  --mono: "IBM Plex Mono", monospace;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --news: "Source Serif 4", "Newsreader", Georgia, serif;
+  /* Headings sit a step under their design size. Titles shrink more than subheads */
+  --h-big: 0.88;
+  --h-mid: 0.93;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000;
+  --surface: #0b0b0d;
+  --line: #1c1c21;
+  --ink: #e8e8ed;
+  --muted: #a0a0ac;
+  --accent: #22c55e;
+  --hot: #f97316;
+  --blue: #3b82f6;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.48 var(--sans);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+}
+a,
+button {
+  color: inherit;
+}
+a {
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+svg {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  flex: none;
+}
+h1,
+h2,
+p,
+figure {
+  margin: 0;
+}
+strong,
+b {
+  font-weight: 600;
+}
+button:hover,
+a:hover,
+summary:hover {
+  color: var(--hot);
+}
+:focus-visible {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
+}
+a,
+button,
+summary {
+  touch-action: manipulation;
+}
+p a,
+.more {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  font-weight: 600;
+}
+.skip {
+  position: fixed;
+  top: -100px;
+}
+.skip:focus {
+  top: 10px;
+  background: var(--bg);
+  padding: 12px;
+  z-index: 10;
+}
+.wrap {
+  margin: auto;
+  width: min(90%, 960px);
+}
+header,
+nav,
+aside,
+.brand,
+.project,
+.post,
+.now,
+.tick,
+figcaption {
+  display: flex;
+  align-items: center;
+}
+header {
+  padding: 28px 0;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 500;
+}
+nav {
+  gap: 28px;
+}
+header a,
+.mode {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+aside {
+  gap: 16px;
+}
+.mode {
+  justify-content: center;
+  width: 44px;
+  margin-right: -12px;
+  font-size: 18px;
+}
+.brand {
+  font: 600 17px var(--mono);
+  letter-spacing: 0;
+  gap: 8px;
+  color: var(--accent);
+}
+.brand svg {
+  width: 26px;
+  height: 26px;
+}
+.clock,
+time {
+  font: 500 13px var(--mono);
+  letter-spacing: 0;
+}
+.clock {
+  color: var(--muted);
+}
+section {
+  border-top: 1px solid var(--line);
+  padding: 40px 0 60px;
+  scroll-margin: 16px;
+}
+h1 em {
+  letter-spacing: -0.025em;
+}
+h2 {
+  font: 500 calc(42px * var(--h-big)) / 1.13 var(--news);
+  letter-spacing: -0.022em;
+  margin-bottom: 20px;
+}
+section p {
+  font-size: 19px;
+  max-width: 590px;
+  text-wrap: pretty;
+}
+small {
+  display: block;
+  color: var(--muted);
+  font: 400 15px/1.45 var(--sans);
+  letter-spacing: 0;
+  margin-top: 4px;
+}
+.more,
+summary {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent);
+  padding: 12px 0;
+  cursor: pointer;
+}
+.more {
+  display: inline-block;
+  margin-top: 12px;
+}
+details {
+  margin-top: 8px;
+}
+summary::marker {
+  font-size: 12px;
+}
+input,
+textarea {
+  font: 16px var(--mono);
+  background: transparent;
+  color: #fff;
+  border: 0;
+  min-width: 0;
+  width: 40%;
+  flex: 1;
+}
+input::placeholder {
+  color: #a5b7ac;
+}
+@media (max-width: 860px) {
+  h2 {
+    font-size: calc(36px * var(--h-big));
+  }
+}
+@media (max-width: 710px) {
+  :root {
+    --h-big: 0.92;
+    --h-mid: 0.95;
+  }
+  .wrap {
+    width: calc(100% - 40px);
+  }
+  header {
+    padding: 12px 0 4px;
+    position: relative;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  aside {
+    gap: 4px;
+  }
+  .clock {
+    font-size: 12px;
+  }
+  .mode {
+    font-size: 16px;
+  }
+  section {
+    padding: 32px 0 36px;
+  }
+  h2 {
+    margin-bottom: 12px;
+  }
+  section p {
+    font-size: 17px;
+  }
+}
+@media (max-width: 365px) {
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .brand {
+    font-size: 14px;
+  }
+  .clock {
+    font-size: 11px;
+  }
+  .brand svg {
+    width: 21px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+h3 {
+  margin: 0;
+  font: inherit;
+}
+section:focus {
+  outline: none;
+}
+/* Under the dock: a little fan of covers that opens the favorites page */
+.shelfLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px auto 4px;
+  padding: 8px 4px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.shelfLink u {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+}
+.fan {
+  position: relative;
+  width: 62px;
+  height: 46px;
+  flex: none;
+}
+.fan img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 42px;
+  width: auto;
+  margin-left: -14px;
+  border-radius: 3px;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
+  transform-origin: bottom center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fan img:nth-child(1) {
+  transform: translateX(-14px) rotate(-10deg);
+}
+.fan img:nth-child(2) {
+  height: 34px;
+  margin-left: -17px;
+  transform: rotate(-1deg);
+  z-index: 1;
+}
+.fan img:nth-child(3) {
+  transform: translateX(14px) rotate(9deg);
+}
+.shelfLink:hover .fan img:nth-child(1),
+.shelfLink:focus-visible .fan img:nth-child(1) {
+  transform: translateX(-20px) rotate(-16deg);
+}
+.shelfLink:hover .fan img:nth-child(2),
+.shelfLink:focus-visible .fan img:nth-child(2) {
+  transform: translateY(-4px) rotate(-1deg);
+}
+.shelfLink:hover .fan img:nth-child(3),
+.shelfLink:focus-visible .fan img:nth-child(3) {
+  transform: translateX(20px) rotate(15deg);
+}
+/* The same fan for /plan, with a notebook page and pencil in front */
+.planLink {
+  width: fit-content;
+  margin: 0;
+  padding: 8px 4px 8px 8px;
+}
+.planLink .fan {
+  width: 74px;
+}
+.planLink .fan img:nth-child(1) {
+  transform: translateX(-18px) rotate(-11deg);
+}
+.planLink .fan img:nth-child(2) {
+  height: 42px;
+  margin-left: -14px;
+}
+.fan .page {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  box-sizing: border-box;
+  width: 30px;
+  height: 42px;
+  margin-left: -14px;
+  padding: 9px 5px;
+  background: #fffdf5;
+  border-radius: 3px;
+  box-shadow:
+    0 4px 10px -4px rgb(0 0 0 / 0.5),
+    0 0 0 1px rgb(0 0 0 / 0.13);
+  transform: translateX(18px) rotate(10deg);
+  transform-origin: bottom center;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page i {
+  height: 1.5px;
+  border-radius: 1px;
+  background: #1e7d3c;
+  opacity: 0.75;
+}
+.page i:nth-child(3) {
+  width: 80%;
+}
+.page i:nth-child(4) {
+  width: 40%;
+}
+.page svg {
+  position: absolute;
+  right: -9px;
+  bottom: 1px;
+  width: 22px;
+  height: 22px;
+  color: #c2410c;
+  fill: #ffb27a;
+}
+.planLink:hover .fan img:nth-child(1),
+.planLink:focus-visible .fan img:nth-child(1) {
+  transform: translateX(-24px) rotate(-17deg);
+}
+.planLink:hover .page,
+.planLink:focus-visible .page {
+  transform: translateX(24px) rotate(16deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan img,
+  .fan .page {
+    transition: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+footer {
+  padding: 2px 0 36px;
+  font: 13px/1.6 var(--mono);
+  color: var(--muted);
+}
+footer a {
+  text-decoration: underline;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* After a click, clicked controls don't show the keyboard ring (see main.js) */
+html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
+  outline: none !important;
+}
+
+/* Outbound arrows are drawn, not typed: iOS turns the ↗ character into an emoji */
+.more::after {
+  content: "";
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.3em;
+  vertical-align: -0.02em;
+  background: currentColor;
+  -webkit-mask: var(--arrow) center/contain no-repeat;
+  mask: var(--arrow) center/contain no-repeat;
+}
+/* The guestbook, as Emacs's own last line. Its cursor holds still, as Emacs's does after ten blinks.
+   The road signs on /places share the class, so it lives here */
+.sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  min-height: 72px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 710px) {
+  .sign {
+    display: block;
+    padding: 12px 0;
+  }
+}

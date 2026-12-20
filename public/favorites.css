@@ -1,6 +1,6 @@
-/* /favorites: cover shelves. Loads after styles.css, which brings the fonts, colors and header. */
+/* /favorites: cover shelves. Loads after base.css, which brings the fonts, colors and header. */
 
-/* The page gutter styles.css gives .wrap: 5% of the body (1/18 of the 90% column), then 20px, then 16px */
+/* The page gutter base.css gives .wrap: 5% of the body (1/18 of the 90% column), then 20px, then 16px */
 .favs main {
   --gutter: calc(100% / 18);
 }
