@@ -12,8 +12,11 @@ import { webCommands } from './web.js';
 import { editorCommands } from './editors.js';
 import { funCommands } from './fun.js';
 import { makeCommands } from './make.js';
+import { meCommands, ME_NETWORK_COMMANDS } from './me.js';
+import { NETWORK_COMMANDS as WEB_NETWORK_COMMANDS } from './web.js';
 
-export { NETWORK_COMMANDS } from './web.js';
+// Commands whose output arrives over the network, so they can't feed a pipe
+export const NETWORK_COMMANDS = new Set([...WEB_NETWORK_COMMANDS, ...ME_NETWORK_COMMANDS]);
 
 // deps: { out, sh, history, getFortunes, focusInput }
 export function createHandlers(deps) {
@@ -29,6 +32,7 @@ export function createHandlers(deps) {
     editorCommands(all),
     funCommands(all),
     makeCommands(all),
+    meCommands(all),
   );
   return handlers;
 }

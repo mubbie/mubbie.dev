@@ -2,7 +2,7 @@
 // One match completes it. Several complete as far as they agree (the common prefix);
 // the caller lists them on a second Tab. Paths complete relative to the cwd.
 
-import { ALIASES, OPENABLES, FILES } from './commands.js';
+import { ALIASES, OPENABLES, FILES, PROJECTS } from './commands.js';
 import { resolve, list, SHORTCUTS } from './fs.js';
 
 const DIR_COMMANDS = new Set(['cd']);
@@ -53,6 +53,11 @@ function argCandidates(cmd, word, ctx) {
   if (cmd === 'cocktail') return starts(['random', 'tavern', 'merchant', 'alchemist', 'archmage']);
   if (cmd === 'history') return starts(['-c']);
   if (cmd === 'guestbook') return starts(['sign']);
+  if (cmd === 'project') return starts(PROJECTS.map((p) => p.name));
+  if (cmd === 'read') return starts(['latest']);
+  if (cmd === 'race') return starts(['next']);
+  if (cmd === 'places') return starts(['spin']);
+  if (cmd === 'favorite') return starts(['books', 'movies', 'tv', 'documentaries', 'games', 'albums', 'podcasts', 'videos', 'articles', 'apps', 'things']);
   return [];
 }
 

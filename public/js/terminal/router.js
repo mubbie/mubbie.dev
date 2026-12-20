@@ -35,6 +35,7 @@ export function createRouter(base) {
       addHelpTable(items) { echo(); base.addHelpTable(items); },
       addImage(...a) { echo(); base.addImage(...a); },
       addLink(...a) { echo(); base.addLink(...a); },
+      addLinks(...a) { echo(); base.addLinks(...a); },
       later(fn, delay) { base.later(() => withCurrent(self, fn), delay); },
       clear() { base.clear(); ctx.echoed = true; },
     };
@@ -56,6 +57,7 @@ export function createRouter(base) {
       addHelpTable(items) { items.forEach((h) => self.lines.push(`${h.c.padEnd(28)}${h.d}`)); },
       addImage(src, alt) { self.lines.push(alt || src); },
       addLink(text) { self.lines.push(text); },
+      addLinks(parts) { self.lines.push(`→ ${parts.map((p) => (typeof p === 'string' ? p : p.text)).join('')}`); },
       // a pipe waits for the whole output, so animations run instantly
       later(fn) { withCurrent(self, fn); },
       clear() {},
@@ -73,6 +75,7 @@ export function createRouter(base) {
     addHelpTable: (...a) => current.addHelpTable(...a),
     addImage: (...a) => current.addImage(...a),
     addLink: (...a) => current.addLink(...a),
+    addLinks: (...a) => current.addLinks(...a),
     later: (...a) => current.later(...a),
     clear: () => current.clear(),
     // Wrap a callback that runs later (a fetch's .then): it prints to the same place, or

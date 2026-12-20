@@ -405,6 +405,12 @@
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
       {"title":"The 100 Best TV Shows of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2026/arts/television/best-tv-shows-21st-century.html","list":{"n":"100","of":"best TV shows of the century","from":"NYT"}},
+      {"title":"The Further Mis-Adventures of Cliff Booth","by":"2026","wiki":"The Further Mis-Adventures of Cliff Booth","url":"https://letterboxd.com/film/the-further-mis-adventures-of-cliff-booth/","img":"/img/favorites/next-movies-the-further-mis-adventures-of-cliff-booth.webp"},
+      {"title":"Wild Horse Nine","by":"2026","wiki":"Wild Horse Nine","url":"https://letterboxd.com/film/wild-horse-nine/","img":"/img/favorites/next-movies-wild-horse-nine.webp"},
+      {"title":"The Invite","by":"2026","wiki":"The Invite","url":"https://letterboxd.com/film/the-invite-2026/","img":"/img/favorites/next-movies-the-invite.webp"},
+      {"title":"Paper Tiger","by":"2026","wiki":"Paper Tiger (2026 film)","url":"https://letterboxd.com/film/paper-tiger-2026/","img":"/img/favorites/next-movies-paper-tiger.webp"},
+      {"title":"Ray Gunn","by":"2026","wiki":"Ray Gunn","url":"https://letterboxd.com/film/ray-gunn/","img":"/img/favorites/next-movies-ray-gunn.webp"},
+      {"title":"Wicker","by":"2026","wiki":"Wicker (film)","url":"https://letterboxd.com/film/wicker/","img":"/img/favorites/next-movies-wicker.webp"},
       {"title":"Gladiator","by":"2000","wiki":"Gladiator (2000 film)","url":"https://letterboxd.com/film/gladiator-2000/","img":"/img/favorites/next-movies-gladiator.webp"},
       {"title":"Gladiator II","by":"2024","url":"https://letterboxd.com/film/gladiator-ii/","img":"/img/favorites/next-movies-gladiator-ii.webp"},
       {"title":"October 1","by":"2014","wiki":"October 1 (film)","url":"https://letterboxd.com/film/october-1/","img":"/img/favorites/next-movies-october-1.webp"},
