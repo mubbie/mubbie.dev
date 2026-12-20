@@ -4,7 +4,7 @@ import { q, reducedMotion, canRotate } from './util.js';
 import { bell, notes } from './sound.js';
 
 const SCENES = [
-  { file: 'running', alt: 'running the marathon with Officecat', doing: 'running one more mile', quip: 'Officecat wins by a whisker.' },
+  { file: 'running', alt: 'running a marathon with Officecat', doing: 'running one more mile', quip: 'Officecat wins by a whisker.' },
   { file: 'cycling', alt: 'cycling with Officecat in a basket', doing: 'taking Officecat for a ride', quip: 'He’s taking credit on Strava.' },
   { file: 'soccer', alt: 'trying to get the ball past Officecat', doing: 'trying to get the ball back', quip: 'Pretty sure that’s a handball.' },
   { file: 'basketball', alt: 'dribbling past Officecat', doing: 'working on my jumper', quip: 'I can’t get past this guy.' },

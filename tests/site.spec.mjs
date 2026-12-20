@@ -91,7 +91,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch p')).toHaveText([
     'At Microsoft Security, I build software to catch cyberattacks.',
-    'After hours, I write and work on Lena, which keeps schools running offline and gives teachers an AI agent.',
+    'After hours, I write and work on Lena.',
     'Hiring? Here’s my résumé.',
   ]);
   await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#writing');
@@ -283,7 +283,7 @@ test('share my year: a poster from fresh data, saved as a PNG', async ({ page },
   // Offline: an error and a retry, no stale image to save
   await page.route('**/data/races-2027.json?*', (r) => r.abort());
   await dialog.locator('#tone').selectOption('dark');
-  await expect(dialog.locator('.msg')).toHaveText('Couldn’t check the latest calendar. Connect and retry.', { timeout: 15_000 });
+  await expect(dialog.locator('.msg')).toHaveText('Couldn’t check the latest calendar. Check your connection and try again.', { timeout: 15_000 });
   await expect(dialog.locator('#retry')).toBeVisible();
   await expect(dialog.locator('#save')).toHaveAttribute('aria-disabled', 'true');
   await expect(dialog.locator('canvas')).toBeHidden();

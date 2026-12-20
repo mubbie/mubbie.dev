@@ -24,16 +24,16 @@
         {"title":"The Psychology of Money","by":"Morgan Housel","url":"https://www.goodreads.com/book/show/41881472","img":"/img/favorites/next-books-the-psychology-of-money.webp"}
       ],
       "papers": [],
-      "essay": {"day":31,"title":"LSM trees, or why your database keeps a messy desk"},
+      "essay": {"day":31,"title":"How LSM trees turn random writes into sequential ones"},
       "posts": [
-        {"day":10,"title":"Write-ahead logs, your database’s diary"},
+        {"day":10,"title":"How write-ahead logs keep a database from losing data"},
         {"day":24,"title":"Symbolic links vs. hard links"}
       ],
       "spares": [
         "How disks schedule requests with FCFS, SSTF and LOOK",
-        "How ls works under the hood",
+        "What happens when you run ls",
         "Databases",
-        "Compaction, or spring cleaning for databases",
+        "What compaction does in an LSM tree",
         "RSUs, dilution and share classes"
       ]
     },
@@ -51,7 +51,7 @@
       "essay": {"day":28,"title":"Docker, Kubernetes and the Raft log underneath"},
       "posts": [
         {"day":7,"title":"How play calls work in football"},
-        {"day":21,"title":"What actually happens when you git merge?"}
+        {"day":21,"title":"What happens when you git merge"}
       ],
       "spares": [
         "RPC and gRPC",
@@ -59,8 +59,8 @@
         "How IPOs work",
         "Git",
         "Options trading",
-        "Why index funds win, or betting on the whole league",
-        "Quorums, or how a group chat picks a restaurant"
+        "Why index funds beat stock picking",
+        "How quorums work"
       ]
     },
     {
@@ -74,12 +74,12 @@
       ],
       "essay": {"day":28,"title":"What happens when you type a URL?"},
       "posts": [
-        {"day":7,"title":"Rate limiters are nightclub bouncers"},
+        {"day":7,"title":"How rate limiters work"},
         {"day":14,"title":"An introduction to Formula 1"},
         {"day":21,"title":"What the Big Beautiful Bill means for investors"}
       ],
       "spares": [
-        "Why binary search is still worth mastering",
+        "When to reach for binary search",
         "How the TCP handshake works",
         "Greedy and lazy algorithms",
         "Bitwise operations",
@@ -88,7 +88,7 @@
         "Pathfinding algorithms",
         "Caches everywhere, from your CPU to the CDN",
         "Sorting algorithms",
-        "Optimal stopping, or how to pick an apartment"
+        "Optimal stopping and the 37% rule"
       ]
     },
     {
@@ -112,7 +112,7 @@
         "Intermediate representation in compilers",
         "Type inference in statically typed languages",
         "How the world’s financial system works",
-        "Attention, explained like a group chat",
+        "How attention works in a transformer",
         "Running with flat feet and bad knees"
       ]
     },
@@ -127,7 +127,7 @@
       "papers": [
         {"title":"SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering","by":"John Yang et al.","url":"https://arxiv.org/abs/2405.15793"}
       ],
-      "essay": {"day":30,"title":"Building MCP servers, the style guide I wish I had"},
+      "essay": {"day":30,"title":"My style guide for MCP servers"},
       "posts": [
         {"day":2,"title":"How Python decorators work"},
         {"day":9,"title":"What happens when an agent calls a tool?"},
@@ -175,16 +175,16 @@
       "papers": [
         {"title":"Taxonomy of Attacks on Open-Source Software Supply Chains","by":"Piergiorgio Ladisa et al.","url":"https://arxiv.org/abs/2204.04008"}
       ],
-      "essay": {"day":25,"title":"What are you hiding when you browse incognito?"},
+      "essay": {"day":25,"title":"What incognito mode hides, and from whom"},
       "posts": [
-        {"day":4,"title":"STRIDE, or how to rob your own house"},
+        {"day":4,"title":"Threat modeling with STRIDE"},
         {"day":11,"title":"A closer look at a PHP vulnerability"},
         {"day":18,"title":"What’s inside a JWT?"}
       ],
       "spares": [
         "Audio and video for online media",
         "The same-origin policy and CORS",
-        "Passkeys, or a key nobody can copy"
+        "How passkeys work"
       ]
     },
     {
@@ -197,10 +197,10 @@
       "papers": [
         {"title":"Design Patterns for Securing LLM Agents against Prompt Injections","by":"Luca Beurer-Kellner et al.","url":"https://arxiv.org/abs/2506.08837"}
       ],
-      "essay": {"day":29,"title":"The TLS handshake is a secret knock"},
+      "essay": {"day":29,"title":"What happens in a TLS handshake"},
       "posts": [
-        {"day":1,"title":"HTTP and HTTPS under the hood"},
-        {"day":8,"title":"Public-key cryptography with padlocks"},
+        {"day":1,"title":"What HTTPS adds to HTTP"},
+        {"day":8,"title":"How public-key cryptography works"},
         {"day":15,"title":"How OAuth 2.0 works"},
         {"day":22,"title":"Why you shouldn’t roll your own crypto"}
       ],
@@ -221,7 +221,7 @@
       "papers": [
         {"title":"The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections","by":"Milad Nasr et al.","url":"https://arxiv.org/abs/2510.09023"}
       ],
-      "essay": {"day":26,"title":"Prompt injection, or when your email talks to your assistant"},
+      "essay": {"day":26,"title":"Prompt injection through your email"},
       "posts": [
         {"day":5,"title":"How polyglot files work"},
         {"day":12,"title":"1984 or Brave New World? Who got surveillance right?"},
@@ -243,7 +243,7 @@
       "posts": [
         {"day":3,"title":"What I found testing my own agent"},
         {"day":10,"title":"What 150 LeetCode problems taught me about patterns"},
-        {"day":17,"title":"SLOs, or how late is too late for a pizza?"},
+        {"day":17,"title":"How to pick an SLO"},
         {"day":24,"title":"What cron can and can’t do"}
       ],
       "spares": [
@@ -263,12 +263,12 @@
       "papers": [],
       "essay": {"day":28,"title":"The case for low-tech in African countries"},
       "posts": [
-        {"day":7,"title":"Writing design docs people actually read"},
+        {"day":7,"title":"How I write design docs"},
         {"day":14,"title":"How Lena syncs without the internet"},
         {"day":21,"title":"Does going faster save time?"}
       ],
       "spares": [
-        "How Makefiles work and why they still matter",
+        "How Makefiles work",
         "How emulators work",
         "CultureInfo in C# and .NET",
         "Lexical vs. dynamic scoping",
@@ -293,14 +293,14 @@
         "How an interpreter executes code, step by step",
         "How context switching works",
         "The life of a variable, from source to machine code",
-        "How recursion works under the hood"
+        "How recursion works"
       ]
     }
   ],
   "extras": {
     "Seasonal": [
       "What happens when you’re born and when you die",
-      "A review of the Apple Health ecosystem"
+      "Apple Health, reviewed"
     ],
     "Later": [
       "The history of the Olympics",
