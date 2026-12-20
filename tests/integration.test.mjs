@@ -86,7 +86,7 @@ test('unknown /api route → JSON 404', async () => {
 
 test('static assets are served', async () => {
   const paths = [
-    '/', '/styles.css', '/pages.css', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons.svg', '/og-image.png',
+    '/', '/base.css', '/home.css', '/pages.css', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/icons.svg', '/og-image.png',
     '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
     '/lena', '/lena.css', '/js/lena.js', '/js/main.js', '/js/terminal/index.js',
     '/places', '/places.css', '/js/places.js', '/js/stamps.js', '/js/records.js', '/data/places.json', '/img/places/bahamas.webp',

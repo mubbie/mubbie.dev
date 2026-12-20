@@ -21,7 +21,8 @@ races, bucket list, fortunes, favorites, reading and writing plan); edit those, 
 ```
 public/                 the site (static, no build step)
   index.html            the page: header, hero, projects, races, connect, terminal drawer
-  styles.css            generated from the approved design study; edit it directly now
+  base.css              fonts, colors, reset and the header, shared by every page but the 404
+  home.css              the homepage: hero, projects, races, connect, terminal drawer
   favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
   plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
   lena.html/.css        /lena, three demos of what I build at Lena

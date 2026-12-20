@@ -2984,7 +2984,7 @@ test('browsers keep fonts and pictures for good, and styles, scripts and data fo
   for (const path of ['/fonts/caveat-500.woff2', '/img/scenes/running-480.webp?v=2', '/img/thumbs/240/next-books-code.webp']) {
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
   }
-  for (const path of ['/styles.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
+  for (const path of ['/base.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=300, stale-while-revalidate=86400');
   }
   // Pages are asked for again on every visit, and keep their security headers
