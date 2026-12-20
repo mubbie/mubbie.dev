@@ -873,7 +873,7 @@ async function mockGuestbook(page, { open = true, notes = [], onPost } = {}) {
     if (r.request().method() === 'POST') {
       const body = r.request().postDataJSON();
       if (onPost) onPost(body);
-      await r.fulfill({ json: { ok: true, message: 'Thanks. Notes appear after a quick review.' } });
+      await r.fulfill({ json: { ok: true, message: 'Thanks. It’ll show up once I’ve read it.' } });
     } else {
       await r.fulfill({ json: notes });
     }

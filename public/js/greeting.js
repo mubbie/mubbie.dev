@@ -10,7 +10,7 @@ const POPPIN = 'What’s poppin’';
 function greetings(hour = new Date().getHours()) {
   if (hour < 12) return [POPPIN, 'Good morning', 'Rise and shine', 'Top of the morning', 'Morning'];
   if (hour < 18) return [POPPIN, 'Good afternoon', 'Hey there', 'What’s good', 'Afternoon'];
-  return [POPPIN, 'Good evening', 'Evening', 'Twilight greetings'];
+  return [POPPIN, 'Good evening', 'Evening', 'What’s good'];
 }
 
 let hand = 0;

@@ -1,6 +1,6 @@
 [
   { "icon": "img/tools/claude-code.webp", "name": "Claude Code", "note": "coding, and it helped build this site", "url": "https://claude.com/product/claude-code" },
-  { "icon": "img/tools/t3-code.webp", "name": "T3 Code", "note": "all my coding agents in one place, even from my phone", "url": "https://t3.codes" },
+  { "icon": "img/tools/t3-code.webp", "name": "T3 Code", "note": "where I run my coding agents, sometimes from my phone", "url": "https://t3.codes" },
   { "icon": "img/tools/dinkus.webp", "name": "Dinkus", "note": "markdown editor", "url": "https://dinkus.textualize.io" },
   { "icon": "img/tools/heynote.webp", "name": "Heynote", "note": "scratch pad for half-formed thoughts", "url": "https://heynote.com" },
   { "icon": "img/tools/notion.webp", "name": "Notion", "note": "runs my life and my meetings, mostly", "url": "https://www.notion.com" },
