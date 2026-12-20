@@ -34,21 +34,26 @@ async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
   if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
-  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
   return errors;
 }
 
-// Open the terminal drawer the way a keyboard user does, and return its input
+// Open the terminal drawer the way a keyboard user does, and return its input once its code has loaded
 async function openTerm(page) {
-  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   if (await page.locator('#shade').isHidden()) {
     await page.evaluate(() => document.activeElement?.blur?.());
     await page.keyboard.press('/');
     await expect(page.locator('#shade')).toBeVisible();
   }
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   return page.locator('#terminal-input');
+}
+
+// clear empties the screen down to the welcome line and its suggestions
+async function expectClearedToIntro(page) {
+  await expect(page.locator('#terminal-history > *')).toHaveCount(1);
+  await expect(page.locator('#terminal-history .intro .try-list button')).toHaveCount(3);
 }
 
 // Type a command into the terminal and return its output
@@ -724,7 +729,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   await page.locator('.termTop [data-run="help"]').click();
   await expect(page.locator('#terminal-history')).toContainText('guestbook [sign]');
   await page.locator('.termTop [data-run="clear"]').click();
-  await expect(page.locator('#terminal-history')).toHaveText('');
+  await expectClearedToIntro(page);
 });
 
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
@@ -1193,6 +1198,45 @@ test('shell hardening: what a session of trying to break it turned up', async ({
   expect(await page.locator('#terminal-history').evaluate((h) => h.scrollWidth <= h.clientWidth + 1)).toBe(true);
 });
 
+// What a command printed, without the echoed command line above it
+const outputOf = async (page, cmd) => (await run(page, cmd)).split('\n').slice(1).join('\n');
+
+test('shell: || runs the next command only after a failure', async ({ page }) => {
+  await load(page);
+  expect(await outputOf(page, 'false || echo recovered')).toBe('recovered');
+  expect(await outputOf(page, 'true || echo no')).toBe('');
+  expect(await outputOf(page, 'nope || echo fallback')).toMatch(/command not found: nope[^]*\nfallback$/);
+  expect(await outputOf(page, 'echo "a || b" | cat')).toBe('a || b');
+  expect(await outputOf(page, 'ls | grep races || echo none')).not.toContain('none');
+  for (const bad of ['ls ||', '|| ls', 'echo a || || echo b']) expect(await run(page, bad), bad).toContain('syntax error');
+});
+
+test('shell: && and || wait for a network command, and stop when it is interrupted', async ({ page }) => {
+  await page.route('https://wttr.in/**', (route) => route.abort());
+  await load(page);
+  const history = page.locator('#terminal-history');
+  const printed = (text) => history.locator('.terminal-output, .terminal-ok', { hasText: text });
+  await run(page, 'weather && echo SHOULD-NOT-PRINT');
+  await expect(history).toContainText('could not fetch weather');
+  await page.waitForTimeout(300);
+  await expect(printed('SHOULD-NOT-PRINT')).toHaveCount(0);
+  await run(page, 'weather || echo fallback');
+  await expect(printed('fallback')).toHaveCount(1);
+  expect((await history.innerText()).indexOf('could not fetch weather')).toBeLessThan((await history.innerText()).indexOf('\nfallback'));
+
+  // A reply that never comes in time: clear stops the rest of the line
+  await page.unroute('https://wttr.in/**');
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('https://wttr.in/**', async (route) => { await gate; await route.abort(); });
+  await run(page, 'weather; echo AFTER');
+  await expect(history).toContainText('fetching seattle weather');
+  await page.locator('.termTop [data-run="clear"]').click();
+  release();
+  await page.waitForTimeout(400);
+  await expect(printed('AFTER')).toHaveCount(0);
+});
+
 test('shell hardening: Ctrl+R with no match gives your line back', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'hardware keyboard');
   await load(page);
@@ -1323,6 +1367,48 @@ test('terminal: every alias runs its command', async ({ page }) => {
   }
   // man resolves aliases to their command's page
   expect(await run(page, 'man cls')).toContain('clear -');
+});
+
+test('terminal: clear empties the screen and brings back the suggestions; history -c forgets', async ({ page }) => {
+  await load(page);
+  await run(page, 'whoami');
+  await run(page, 'clear');
+  await expectClearedToIntro(page);
+  // the suggestions still run
+  await page.locator('#terminal-history .try-list [data-run="cowsay"]').click();
+  await expect(page.locator('#terminal-history')).toContainText('(oo)');
+  expect(await run(page, 'history')).toContain('whoami');
+  expect(await run(page, 'help')).toContain('clear the screen');
+  expect(await run(page, 'man history')).toContain('history -c     delete saved commands');
+  // focus on a suggestion that clear takes away stays in the drawer
+  await page.locator('.termTop [data-run="clear"]').click();
+  await page.locator('#terminal-history .try-list button').first().focus();
+  await page.locator('.termTop [data-run="clear"]').evaluate((b) => b.click());
+  await expectClearedToIntro(page);
+  expect(await page.evaluate(() => document.activeElement !== document.body
+    && document.querySelector('#console').contains(document.activeElement))).toBe(true);
+  // only history -c forgets, across visits too
+  await run(page, 'history -c');
+  await page.reload();
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  expect(await run(page, 'history')).not.toContain('whoami');
+});
+
+test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', async ({ page }, testInfo) => {
+  await load(page);
+  for (const cmd of ['exit', 'quit', 'q']) {
+    await run(page, cmd);
+    await expect(page.locator('#shade'), cmd).toBeHidden();
+    await expect(page.locator('#terminal-history')).toContainText('there is no escape');
+  }
+  if (!isMobile(testInfo)) {
+    const input = await openTerm(page);
+    await input.press('Control+d');
+    await expect(page.locator('#shade')).toBeHidden();
+  }
+  // in a pipe it is only text
+  expect(await outputOf(page, 'exit | wc -l')).toBe('1');
+  await expect(page.locator('#shade')).toBeVisible();
 });
 
 test('terminal: weather shows live conditions, and degrades gracefully', async ({ page }) => {
@@ -1508,7 +1594,7 @@ test('terminal: timed animations finish, and clear cancels them', async ({ page 
   expect(await run(page, 'sudo rm -rf /', { wait: 4400 })).toContain('just kidding');
   await run(page, 'sudo rm -rf /', { wait: 400 });
   await run(page, 'clear', { wait: 4000 });
-  await expect(page.locator('#terminal-history')).toHaveText('');
+  await expectClearedToIntro(page);
 });
 
 test('terminal: cocktail opens sorcery with the right mood', async ({ page }) => {
@@ -1559,6 +1645,26 @@ test.describe('keyboard', () => {
     }
   });
 
+  test('Tab completes at the caret, and moves on when there is nothing to add', async ({ page }) => {
+    await load(page);
+    const input = await openTerm(page);
+    await input.fill('ca about.txt');
+    await input.evaluate((el) => el.setSelectionRange(2, 2));
+    await input.press('Tab');
+    await expect(input).toHaveValue('cat about.txt');
+    expect(await input.evaluate((el) => el.selectionStart)).toBe(4);
+    await input.fill('open gi && pwd');
+    await input.evaluate((el) => el.setSelectionRange(7, 7));
+    await input.press('Tab');
+    await expect(input).toHaveValue('open github && pwd');
+    // a finished word: Tab leaves the input like anywhere else, and stays in the drawer
+    await input.fill('theme dark');
+    await input.press('Tab');
+    await expect(input).not.toBeFocused();
+    await expect(input).toHaveValue('theme dark');
+    expect(await page.evaluate(() => document.querySelector('#console').contains(document.activeElement))).toBe(true);
+  });
+
   test('↑/↓ walk command history and restore the draft', async ({ page }) => {
     await load(page);
     await run(page, 'pwd');
@@ -1578,7 +1684,7 @@ test.describe('keyboard', () => {
     await load(page);
     await run(page, 'ping');
     await page.locator('#terminal-input').press('Control+l');
-    await expect(page.locator('#terminal-history')).toHaveText('');
+    await expectClearedToIntro(page);
   });
 
   test('"/" opens the terminal; modifier combos are left to the browser', async ({ page }) => {
@@ -1757,6 +1863,36 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
   await expect(page.locator('#terminal-history')).toContainText('The terminal didn’t load. Refresh the page to try again.');
 });
 
+test('terminal: its code loads only when you head for it, and uptime counts from page load', async ({ page }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => { if (r.url().includes('/js/terminal/index.js')) asked.push(r.url()); });
+  await load(page);
+  await page.waitForTimeout(3500);
+  expect(asked).toHaveLength(0);
+  if (isMobile(testInfo)) await page.locator('.starter .enter').focus();
+  else await page.locator('.starter .enter').hover();
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
+  const [, h, m, s] = (await run(page, 'uptime')).match(/up (?:(\d+)h )?(?:(\d+)m )?(\d+)s/);
+  expect(Number(h || 0) * 3600 + Number(m || 0) * 60 + Number(s)).toBeGreaterThanOrEqual(3);
+});
+
+test('terminal: closing it while its code loads drops the button you pressed', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/js/terminal/index.js', async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
+  await page.goto('/');
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run="cowsay"]').click();
+  await page.locator('[data-close-terminal]').click();
+  await expect(page.locator('#shade')).toBeHidden();
+  release();
+  await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await expect(page.locator('#terminal-history')).not.toContainText('(oo)');
+});
+
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
   await load(page);
   await page.locator('.starter .enter').click();
@@ -1918,6 +2054,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     const songs = page.locator('#songs');
     await expect(songs.locator('h2')).toHaveText('On repeat');
     await expect(songs.getByRole('link', { name: 'Songs I can’t get enough of right now' })).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\/\w+$/);
+    await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).click();
     await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
     expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
     const player = songs.frameLocator('iframe');
@@ -1941,6 +2078,51 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(songs).toHaveClass(/playing/);
     expect(await moves()).toEqual(['none', 'none']);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('Spotify’s player loads only when it’s tapped, in place of a drawing of it, and starts playing', async ({ page }, testInfo) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().startsWith('https://open.spotify.com/')) asked.push(r.url()); });
+    // This stand-in says it is ready, then tells the page which commands it heard
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body: `<script>
+      parent.postMessage({ type: 'ready' }, '*');
+      addEventListener('message', (e) => parent.postMessage({ type: 'heard', command: e.data && e.data.command }, '*'));
+    </script>` }));
+    await page.addInitScript(() => {
+      window.__heard = [];
+      addEventListener('message', (e) => { if (e.data?.type === 'heard') window.__heard.push(e.data.command); });
+    });
+    await page.goto('/favorites');
+    const songs = page.locator('#songs');
+    await songs.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => scrollBy(0, 2000));
+    await page.waitForTimeout(800);
+    // Scrolled past and lingered, and nothing from Spotify yet
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    const facade = songs.getByRole('button', { name: 'Play On repeat, on Spotify' });
+    await expect(facade).toBeVisible();
+    // It takes the player's place, as wide and as tall
+    const box = await facade.boundingBox();
+    expect(box.height).toBe(152);
+    await facade.click();
+    const player = songs.locator('iframe');
+    await expect(player).toHaveAttribute('src', /^https:\/\/open\.spotify\.com\/embed\/playlist\/\w+$/);
+    await expect(player).toHaveAttribute('title', 'On repeat, on Spotify');
+    await expect(facade).toHaveCount(0);
+    expect((await player.boundingBox()).height).toBe(152);
+    expect(Math.abs((await player.boundingBox()).width - box.width)).toBeLessThan(1);
+    // The one tap is enough, since the page asks the player to play as soon as it is ready
+    await expect.poll(() => page.evaluate(() => window.__heard)).toContain('play');
+    expect(asked).toHaveLength(1);
+    // From the keyboard, focus lands on the player
+    if (!isMobile(testInfo)) {
+      await page.reload();
+      await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(songs.locator('iframe')).toBeFocused();
+    }
   });
 
   test('covers load, and a missing cover shows the title instead', async ({ page }) => {
@@ -2273,11 +2455,56 @@ test.describe('places', () => {
     const ids = [...toGo, ...toGo.flatMap((p) => p.towns || [])].map((p) => p.id);
     for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
-    await expect(page.locator('.ps-kit')).toHaveCount(ids.length + been.length);
+    // Every stamp has its slot now, and is drawn as it comes near (see the next test)
+    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
     await expect(page.locator('#stats')).toContainText(`${toGo.length} places`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('stamps are drawn as they come near the screen, all of them with reduced motion, and at the same size', async ({ page }) => {
+    await open(page);
+    const slots = page.locator('.stamp-slot[data-stamp]');
+    const total = await slots.count();
+    const drawn = () => page.locator('.stamp-slot .ps-kit').count();
+    // Up top, only the stamps near the screen are drawn
+    const first = await drawn();
+    expect(first).toBeLessThan(total / 2);
+    // Open every group and scroll through, and each stamp is drawn on the way
+    await page.evaluate(() => document.querySelectorAll('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]').forEach((b) => b.click()));
+    await expect(page.locator('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]')).toHaveCount(0);
+    const opened = await page.locator('#places-sections').evaluate((el) => el.offsetHeight);
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 400) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(30);
+    }
+    await expect.poll(drawn).toBe(total);
+    // An empty slot held the height its stamp took, so nothing moved when they were drawn
+    expect(await page.locator('#places-sections').evaluate((el) => el.offsetHeight)).toBe(opened);
+    // With reduced motion every stamp is there at once
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await expect(page.locator('.stamp-slot .ps-kit')).toHaveCount(total);
+  });
+
+  test('no Spotify player loads until a record is tapped', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().startsWith('https://open.spotify.com/')) asked.push(r.url()); });
+    await page.route('https://open.spotify.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
+    await open(page);
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 500) {
+      await page.evaluate((top) => scrollTo(0, top), y);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(500);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    expect(asked).toEqual([]);
+    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel/ });
+    await vienna.scrollIntoViewIfNeeded();
+    await vienna.click();
+    await expect(page.locator('.rec-embed iframe')).toHaveCount(1);
+    await expect.poll(() => asked.length).toBe(1);
   });
 
   test('Been there shows every place with a trip behind it, postmarked, and keeps them off the compass', async ({ page }) => {
@@ -2744,4 +2971,27 @@ test('review page: says when email alerts are paused and when the queue is full'
   await page.reload();
   await expect(status).toHaveText('200 waiting · AI screening on · email alerts paused until you catch up · queue full: new notes are turned away until you review some');
   expect(await page.evaluate(() => window.__violations)).toEqual([]);
+});
+
+// ─── Caching ───
+
+test('browsers keep fonts and pictures for good, and styles, scripts and data for five minutes', async ({ page }) => {
+  const cache = async (path) => {
+    const res = await page.request.get(path);
+    expect(res.status(), path).toBe(200);
+    return res.headers();
+  };
+  for (const path of ['/fonts/caveat-500.woff2', '/img/scenes/running-480.webp?v=2', '/img/thumbs/240/next-books-code.webp']) {
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
+  }
+  for (const path of ['/base.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=300, stale-while-revalidate=86400');
+  }
+  // Pages are asked for again on every visit, and keep their security headers
+  for (const path of ['/', '/places', '/favorites']) {
+    const headers = await cache(path);
+    expect(headers['cache-control'], path).toBe('public, max-age=0, must-revalidate');
+    expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options'], path).toBe('nosniff');
+  }
 });

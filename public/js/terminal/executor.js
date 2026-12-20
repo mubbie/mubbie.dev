@@ -22,18 +22,17 @@ function splitCommand(stage) {
 export function createExecutor({ router, handlers, sh, history, base, promptText, commandNames }) {
   const { out, runner, capture, withCurrent } = router;
 
+  // Returns what the handler returns: a promise when its output arrives later
   function runHandler(name, text, arg, ctx) {
-    if (Object.hasOwn(handlers, name)) {
-      handlers[name](text, arg);
-      return;
-    }
+    if (Object.hasOwn(handlers, name)) return handlers[name](text, arg);
     const guess = suggest(name, commandNames);
     out.addLine('$', text, `command not found: ${name}.${guess ? ` did you mean ${guess}?` : " try 'help'"}`, true);
     ctx.notFound = true;
+    return undefined;
   }
 
   // Run one pipeline; returns its exit status (0 ok, 1 error, 127 not found).
-  // Like bash, the status is the last stage's.
+  // Like bash, the status is the last stage's. A network command makes it a promise of one.
   function runPipeline(stages, ctx) {
     ctx.failed = false;
     ctx.notFound = false;
@@ -73,13 +72,28 @@ export function createExecutor({ router, handlers, sh, history, base, promptText
 
       // Last stage, a regular command (it ignores any piped input, like echo does)
       ctx.failed = false;
-      withCurrent(runner(ctx), () => runHandler(name, text, arg, ctx));
+      const pending = withCurrent(runner(ctx), () => runHandler(name, text, arg, ctx));
+      // Wait for a network reply before && or || look at the status
+      if (pending && typeof pending.then === 'function') {
+        const generation = base.generation();
+        return Promise.resolve(pending).catch(() => { ctx.failed = true; }).then(() => {
+          // Ctrl+C, clear or closing the drawer dropped the reply: stop the chain
+          if (base.generation() !== generation) ctx.interrupted = true;
+          return status(ctx);
+        });
+      }
     }
+    return status(ctx);
+  }
+
+  function status(ctx) {
     if (ctx.notFound) return 127;
     return ctx.failed || sh.lastFailed ? 1 : 0;
   }
 
   // Run what the user typed. Lines that didn't run (blank, failed !-expansion) aren't saved.
+  // Without network commands it all happens before this returns; with them it returns a
+  // promise that settles when the chain is done.
   return function run(rawInput) {
     const typed = rawInput.trim();
     if (!typed) return;
@@ -103,17 +117,40 @@ export function createExecutor({ router, handlers, sh, history, base, promptText
     }
 
     // the echoed line is what actually ran
-    const ctx = { prompt, line, echoed: false };
-    let status = 0;
-    parseLine(line).forEach((pipeline, i) => {
-      if (i > 0 && pipeline.op === '&&' && status !== 0) return;
-      if (i > 0 && pipeline.op === '||' && status === 0) return;
-      status = runPipeline(pipeline.stages, ctx);
-      // $? is updated after every pipeline, so "nope; echo $?" prints 127
-      sh.env['?'] = String(status);
-    });
+    const ctx = { prompt, line, echoed: false, interrupted: false };
+    const pipelines = parseLine(line);
+    let last = 0;
 
-    // cd, export… print nothing, but the line still shows on screen
-    if (!ctx.echoed) base.addLine(prompt, line, null);
+    // Runs pipelines from i on; stops to wait when one returns a promise
+    const next = (i) => {
+      for (; i < pipelines.length; i++) {
+        const pipeline = pipelines[i];
+        if (i > 0 && pipeline.op === '&&' && last !== 0) continue;
+        if (i > 0 && pipeline.op === '||' && last === 0) continue;
+        const result = runPipeline(pipeline.stages, ctx);
+        if (typeof result === 'number') {
+          settle(result);
+          continue;
+        }
+        const after = i + 1;
+        return result.then((code) => {
+          if (ctx.interrupted) {
+            sh.env['?'] = '130';
+            return undefined;
+          }
+          settle(code);
+          return next(after);
+        });
+      }
+      // cd, export… print nothing, but the line still shows on screen
+      if (!ctx.echoed) base.addLine(prompt, line, null);
+      return undefined;
+    };
+    // $? is updated after every pipeline, so "nope; echo $?" prints 127
+    const settle = (code) => {
+      last = code;
+      sh.env['?'] = String(code);
+    };
+    return next(0);
   };
 }

@@ -9,6 +9,7 @@ let failNoted = false;
 let previous = null;
 let forEditor = false; // opened by the page only to write in the guestbook
 let els = null;
+let launch = 0; // bumped on close, so a shortcut still waiting for the code is dropped
 
 // The terminal is its own module: if it fails to load, the page carries on without it
 export function loadTerminal() {
@@ -59,14 +60,21 @@ function scrollHistoryToEnd() {
 
 // Run a command in the open terminal; keep the keyboard on the input where there is one
 async function runShortcut(cmd) {
+  const id = launch;
   try {
     const s = await loadTerminal();
+    // closed while the code was loading: don't run it behind the visitor's back
+    if (id !== launch || !isOpen()) return;
     failNoted = false;
     s.run(cmd);
   } catch {
     return;
   }
-  if (!coarsePointer.matches && !editorOpen() && isOpen()) els.input.focus({ preventScroll: true });
+  if (isOpen() && !editorOpen()) {
+    if (!coarsePointer.matches) els.input.focus({ preventScroll: true });
+    // clear can take the focused suggestion away; the log keeps it without raising a phone keyboard
+    else if (!els.console.contains(document.activeElement)) q('#terminal-history')?.focus({ preventScroll: true });
+  }
   scrollHistoryToEnd();
 }
 
@@ -95,6 +103,7 @@ export function openTerminal(cmd) {
 
 export function closeTerminal() {
   if (!isOpen()) return;
+  launch++;
   if (isMatrixActive()) stopMatrix();
   session?.then((s) => s.stop()).catch(() => {});
   els.shade.hidden = true;
@@ -172,8 +181,14 @@ export function initDrawer() {
   window.visualViewport?.addEventListener('resize', fitViewport);
   window.visualViewport?.addEventListener('scroll', fitViewport);
 
-  // Load it once the page is idle, so "/" opens a ready terminal
-  const warm = () => loadTerminal().catch(() => {});
-  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
-  else setTimeout(warm, 1500);
+  // Fetch the code only when someone looks likely to open it: a pointer over, focus on or touch
+  // of a terminal button. "/" and opening load it too, through openTerminal.
+  const intent = (e) => {
+    if (!e.target.closest?.('[data-open-terminal], [data-run], .guest')) return;
+    INTENT_EVENTS.forEach((type) => document.removeEventListener(type, intent, true));
+    loadTerminal().catch(() => {});
+  };
+  INTENT_EVENTS.forEach((type) => document.addEventListener(type, intent, { capture: true, passive: true }));
 }
+
+const INTENT_EVENTS = ['pointerenter', 'focusin', 'touchstart'];

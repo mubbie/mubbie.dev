@@ -2,7 +2,8 @@
 //
 // A handler is (trimmed, arg) => void: `trimmed` is the command as typed (echoed above its
 // output), `arg` is everything after the command name. Handlers print through deps.out and
-// mark failure with deps.sh.lastFailed (or by printing an error).
+// mark failure with deps.sh.lastFailed (or by printing an error). One whose output arrives
+// later returns a promise, and the next command in a chain waits for it.
 
 import { fileCommands } from './files.js';
 import { searchCommands } from './search.js';

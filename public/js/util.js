@@ -70,6 +70,42 @@ export function canRotate(el) {
   return box.top < innerHeight && box.bottom > 0;
 }
 
+// Changes `el` every `ms` (counted from shownAt()) while it's on screen and free to change.
+// Nothing runs while it's off screen or the tab is hidden. When hovered, focused or behind the
+// terminal it looks again a second later. soon() runs `lead` ms before a change is due, while
+// it's on screen, so the next picture can load first.
+export function autoRotate(el, { ms, shownAt, change, soon, lead = 0 }) {
+  let timer = 0;
+  let onScreen = !('IntersectionObserver' in window);
+  let warned = -1;
+  const check = () => {
+    clearTimeout(timer);
+    if (!onScreen || document.hidden || reducedMotion.matches) return;
+    const at = shownAt();
+    const wait = at + ms - Date.now();
+    if (soon && wait <= lead && warned !== at) {
+      warned = at;
+      soon();
+    }
+    if (wait > 0) timer = setTimeout(check, soon && wait > lead ? wait - lead : wait);
+    else if (canRotate(el)) {
+      change();
+      timer = setTimeout(check, 0);
+    } else timer = setTimeout(check, 1000);
+  };
+  if (!onScreen) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      check();
+    }).observe(el);
+  }
+  document.addEventListener('visibilitychange', check);
+  reducedMotion.addEventListener?.('change', check);
+  el.addEventListener('pointerleave', check);
+  el.addEventListener('focusout', check);
+  return check;
+}
+
 // In-page links inside `box` scroll the page themselves. Safari sometimes changes the address
 // but never scrolls for a smooth in-page link, so the click is handled here.
 export function scrollLinks(box) {

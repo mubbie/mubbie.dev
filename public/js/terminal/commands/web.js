@@ -6,7 +6,8 @@ import { fetchJSON } from '../../dom.js';
 import { fetchWeather } from '../../weather.js';
 import { fetchNotes, signGuestbook, formatDate } from '../../guestbook.js';
 
-// Their output arrives later over the network, so they can't feed a pipe
+// Their output arrives later over the network, so they can't feed a pipe.
+// Each returns its fetch, so && and || wait for the reply before checking the status.
 export const NETWORK_COMMANDS = new Set(['weather', 'curl', 'open', 'guestbook']);
 
 const XKCD_MISSING = 404; // xkcd #404 intentionally doesn't exist
@@ -15,7 +16,7 @@ export function webCommands({ out, focusInput }) {
   function openLatestPost(trimmed) {
     out.addLine('$', trimmed, null);
     out.addLine(null, null, 'fetching latest post...');
-    fetchJSON('/api/posts?limit=1')
+    return fetchJSON('/api/posts?limit=1')
       .then(out.guard((posts) => {
         const post = Array.isArray(posts) && posts[0];
         if (!post) throw new Error('no posts');
@@ -34,10 +35,7 @@ export function webCommands({ out, focusInput }) {
         out.addLine('$', trimmed, 'usage: open <project|link> (try: open gx, open latest)', true);
         return;
       }
-      if (['latest', 'substack latest', 'notebook latest'].includes(lower)) {
-        openLatestPost(trimmed);
-        return;
-      }
+      if (['latest', 'substack latest', 'notebook latest'].includes(lower)) return openLatestPost(trimmed);
       const exact = OPENABLES.find((x) => x.name.toLowerCase() === lower);
       const matches = exact ? [exact] : OPENABLES.filter((x) => x.name.toLowerCase().includes(lower));
       if (matches.length === 1) {
@@ -59,7 +57,7 @@ export function webCommands({ out, focusInput }) {
       out.addLine('$', trimmed, null);
       out.addLine(null, null, 'fetching seattle weather...');
       const failed = () => out.addLine(null, null, 'could not fetch weather. try again later.', true);
-      fetchWeather()
+      return fetchWeather()
         .then(out.guard((w) => {
           if (!w) failed();
           else out.addOk(`seattle: ${w.emoji} ${w.f}°F/${w.c}°C · ${w.wind} · ${w.humidity} humidity`);
@@ -86,7 +84,7 @@ export function webCommands({ out, focusInput }) {
           return fetchJSON(`/api/xkcd?num=${num}`);
         })
         : fetchJSON('/api/xkcd');
-      comic
+      return comic
         .then(out.guard((data) => {
           out.addOk(`xkcd #${data.num}: ${data.title}`);
           out.addImage(data.img, data.alt, `https://xkcd.com/${data.num}/`);
@@ -108,7 +106,7 @@ export function webCommands({ out, focusInput }) {
       }
       out.addLine('$', trimmed, null);
       out.addLine(null, null, 'fetching notes...');
-      fetchNotes()
+      return fetchNotes()
         .then(out.guard((notes) => {
           if (!notes.length) {
             out.addLine(null, null, 'no notes yet. be the first: guestbook sign');

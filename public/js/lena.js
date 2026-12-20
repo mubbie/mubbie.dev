@@ -120,20 +120,40 @@ function initRace() {
   const MS = [1417, 110];
   const lanes = qa('.lane').map((lane) => ({ bar: q('.track i', lane), clock: q('.time span', lane) }));
   let frame;
+  let start = 0;
+  let pausedAt = 0;
+  let onScreen = true;
+  const tick = (now) => {
+    frame = 0;
+    // Off screen it waits where it is, and carries on from there when it's back
+    if (!onScreen) {
+      pausedAt = now;
+      return;
+    }
+    const elapsed = calm() ? MS[0] : Math.max(0, now - start);
+    lanes.forEach(({ bar, clock }, i) => {
+      const ms = Math.min(MS[i], elapsed);
+      bar.style.transform = `scaleX(${ms / MS[0]})`;
+      clock.textContent = `${(ms / 1000).toFixed(2)} s`;
+    });
+    if (elapsed < MS[0]) frame = requestAnimationFrame(tick);
+  };
   const race = () => {
     cancelAnimationFrame(frame);
-    const start = performance.now();
-    const tick = (now) => {
-      const elapsed = calm() ? MS[0] : Math.max(0, now - start);
-      lanes.forEach(({ bar, clock }, i) => {
-        const ms = Math.min(MS[i], elapsed);
-        bar.style.transform = `scaleX(${ms / MS[0]})`;
-        clock.textContent = `${(ms / 1000).toFixed(2)} s`;
-      });
-      if (elapsed < MS[0]) frame = requestAnimationFrame(tick);
-    };
+    pausedAt = 0;
+    start = performance.now();
     frame = requestAnimationFrame(tick);
   };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      if (onScreen && pausedAt) {
+        start += performance.now() - pausedAt;
+        pausedAt = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    }).observe(q('.race'));
+  }
   q('.race .action').addEventListener('click', race);
   if (!calm()) whenSeen(q('.race'), race);
 }

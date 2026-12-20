@@ -5,11 +5,12 @@
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs",
+    "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs tests/shell.test.mjs",
     "test:integration": "node --test --no-warnings tests/integration.test.mjs",
     "test:browser": "playwright test",
     "favorites": "node scripts/favorites.mjs",
-    "lookalikes": "node scripts/lookalikes.mjs"
+    "lookalikes": "node scripts/lookalikes.mjs",
+    "thumbs": "node scripts/thumbs.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

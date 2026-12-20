@@ -1,6 +1,6 @@
 // ─── Me and Officecat: sixteen scenes that rotate, swipe, and play a little trick on tap ───
 
-import { q, reducedMotion, canRotate } from './util.js';
+import { q, reducedMotion, autoRotate } from './util.js';
 import { bell, notes } from './sound.js';
 
 const SCENES = [
@@ -26,6 +26,8 @@ const SCENES = [
 const ROTATION = [0, 15, ...SCENES.map((_, i) => i).slice(1, -1)];
 const ROTATE_MS = 8200;
 const QUIP_MS = 3900;
+// The next picture starts loading this long before it's due, and only while this one is on screen
+const PRELOAD_MS = 3000;
 
 // Images are cached for a month. Keep the version in sync with the two initial images in index.html.
 export const sceneSrc = (index, width = 900) => `/img/scenes/${SCENES[index].file}-${width}.webp?v=2`;
@@ -85,18 +87,14 @@ export function changePose(step) {
   drawing.querySelector('.trick')?.remove();
   drawing.querySelector('.prints')?.remove();
   shownAt = Date.now();
-  preload(ROTATION[(ROTATION.indexOf(pose) + 1) % n]);
 }
 
-// Once the page has loaded and gone quiet, so the next picture never competes with this one
-function afterLoad(fn) {
-  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 200));
-  if (document.readyState === 'complete') idle();
-  else window.addEventListener('load', idle, { once: true });
-}
-
-// Warm the next picture so the swap doesn't flash
+// Warm the next picture so the swap doesn't flash. Each is fetched once.
+const preloaded = new Set([0]);
+const nextIndex = () => ROTATION[(ROTATION.indexOf(pose) + 1) % ROTATION.length];
 function preload(index) {
+  if (preloaded.has(index)) return;
+  preloaded.add(index);
   const next = new Image();
   next.sizes = els.img.sizes;
   next.srcset = sceneSrcset(index);
@@ -244,11 +242,9 @@ export function initScenes() {
     changePose(dx > 0 ? -1 : 1);
   });
   caption();
-  afterLoad(() => preload(ROTATION[1]));
+  // The next picture loads just before it's due, or as soon as someone reaches for the drawing
+  const warmNext = () => preload(nextIndex());
+  q('.character').addEventListener('pointerenter', warmNext);
+  q('.character').addEventListener('focusin', warmNext);
+  autoRotate(drawing, { ms: ROTATE_MS, shownAt: () => shownAt, change: () => changePose(1), soon: warmNext, lead: PRELOAD_MS });
 }
-
-export function tickScenes() {
-  if (els && Date.now() - shownAt > ROTATE_MS && canRotate(els.drawing)) changePose(1);
-}
-
-export const sceneCount = SCENES.length;

@@ -1,273 +1,4 @@
-/* mubbie.dev
-   Generated from the approved round-8 design study. Fonts are self-hosted under the
-   SIL Open Font License (see /fonts/OFL.txt). */
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url(/fonts/plex-mono-400.woff2) format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url(/fonts/plex-mono-500.woff2) format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url(/fonts/plex-mono-600.woff2) format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url(/fonts/plex-sans-400-600.woff2) format("woff2");
-  font-weight: 400 600;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Source Serif 4";
-  src: url(/fonts/source-serif-4-500.woff2) format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Source Serif 4";
-  src: url(/fonts/source-serif-4-500-italic.woff2) format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-/* DM Sans stays for the heavy stamp letters and the share poster. Newsreader stays for
-   Yoruba and Igbo vowels Source Serif's subset lacks. Browsers fetch them only when used */
-@font-face {
-  font-family: "DM Sans";
-  src: url(/fonts/dm-sans-400-900.woff2) format("woff2");
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Newsreader";
-  src: url(/fonts/newsreader-500.woff2) format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0323, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Newsreader";
-  src: url(/fonts/newsreader-500-italic.woff2) format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Caveat";
-  src: url(/fonts/caveat-500.woff2) format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-:root {
-  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 18 18 6M6 6h12v12'/%3E%3C/svg%3E");
-}
-:root {
-  color-scheme: light;
-  --bg: #fff;
-  --surface: #f5f5f6;
-  --line: #e2e2e5;
-  --ink: #1a1a1a;
-  --muted: #5c5c5c;
-  --accent: #137a38;
-  --blue: #2563eb;
-  --hot: #b9460b;
-  --border: var(--line);
-  --text: var(--ink);
-  --text-dim: var(--muted);
-}
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #000;
-  --surface: #0b0b0d;
-  --line: #1c1c21;
-  --ink: #e8e8ed;
-  --muted: #a0a0ac;
-  --accent: #22c55e;
-  --hot: #f97316;
-  --blue: #3b82f6;
-}
-* {
-  box-sizing: border-box;
-}
-:root {
-  --mono: "IBM Plex Mono", monospace;
-  --sans: "IBM Plex Sans", system-ui, sans-serif;
-  --news: "Source Serif 4", "Newsreader", Georgia, serif;
-  /* Headings sit a step under their design size. Titles shrink more than subheads */
-  --h-big: 0.88;
-  --h-mid: 0.93;
-}
-@media (max-width: 710px) {
-  :root {
-    --h-big: 0.92;
-    --h-mid: 0.95;
-  }
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font: 17px/1.48 var(--sans);
-  letter-spacing: 0;
-  -webkit-font-smoothing: antialiased;
-}
-a,
-button {
-  color: inherit;
-}
-a {
-  text-decoration: none;
-}
-button {
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
-  border: 0;
-  background: none;
-  padding: 0;
-}
-svg {
-  width: 1.2em;
-  height: 1.2em;
-  vertical-align: middle;
-  flex: none;
-}
-h1,
-h2,
-p,
-pre,
-figure {
-  margin: 0;
-}
-strong,
-b {
-  font-weight: 600;
-}
-button:hover,
-a:hover,
-summary:hover {
-  color: var(--hot);
-}
-:focus-visible {
-  outline: 3px solid var(--hot);
-  outline-offset: 3px;
-}
-a,
-button,
-summary {
-  touch-action: manipulation;
-}
-p a,
-.more {
-  color: var(--accent);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  font-weight: 600;
-}
-.skip {
-  position: fixed;
-  top: -100px;
-}
-.skip:focus {
-  top: 10px;
-  background: var(--bg);
-  padding: 12px;
-  z-index: 10;
-}
-.wrap {
-  margin: auto;
-  width: min(90%, 960px);
-}
-header,
-nav,
-aside,
-.brand,
-.project,
-.post,
-.now,
-.tick,
-figcaption {
-  display: flex;
-  align-items: center;
-}
-header {
-  padding: 28px 0;
-  justify-content: space-between;
-  font-size: 15px;
-  font-weight: 500;
-}
-nav {
-  gap: 28px;
-}
-header a,
-.mode {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
-aside {
-  gap: 16px;
-}
-.mode {
-  justify-content: center;
-  width: 44px;
-  margin-right: -12px;
-  font-size: 18px;
-}
-.brand {
-  font: 600 17px var(--mono);
-  letter-spacing: 0;
-  gap: 8px;
-  color: var(--accent);
-}
-.brand svg {
-  width: 26px;
-  height: 26px;
-}
-.clock,
-time {
-  font: 500 13px var(--mono);
-  letter-spacing: 0;
-}
-.clock {
-  color: var(--muted);
-}
+/* Homepage only. Loads after base.css. */
 .hero {
   display: grid;
   grid-template-columns: 55% 45%;
@@ -296,6 +27,9 @@ time {
 .drawing img {
   width: 99%;
   display: block;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 .pair {
   display: grid;
@@ -316,31 +50,6 @@ time {
     margin-top: 0;
   }
 }
-section {
-  border-top: 1px solid var(--line);
-  padding: 40px 0 60px;
-  scroll-margin: 16px;
-}
-h1 em {
-  letter-spacing: -0.025em;
-}
-h2 {
-  font: 500 calc(42px * var(--h-big)) / 1.13 var(--news);
-  letter-spacing: -0.022em;
-  margin-bottom: 20px;
-}
-section p {
-  font-size: 19px;
-  max-width: 590px;
-  text-wrap: pretty;
-}
-small {
-  display: block;
-  color: var(--muted);
-  font: 400 15px/1.45 var(--sans);
-  letter-spacing: 0;
-  margin-top: 4px;
-}
 .project {
   gap: 16px;
   padding: 12px 0;
@@ -357,10 +66,6 @@ small {
 .project:nth-of-type(2) svg:first-child {
   color: var(--hot);
 }
-.project b {
-  font: 600 17px var(--mono);
-  letter-spacing: 0;
-}
 .post {
   gap: 16px;
   justify-content: space-between;
@@ -368,28 +73,11 @@ small {
   font-weight: 500;
   padding: 12px 0;
   text-wrap: pretty;
+  min-height: 66px;
 }
 .post time {
   white-space: nowrap;
   color: var(--muted);
-}
-.more,
-summary {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--accent);
-  padding: 12px 0;
-  cursor: pointer;
-}
-.more {
-  display: inline-block;
-  margin-top: 12px;
-}
-details {
-  margin-top: 8px;
-}
-summary::marker {
-  font-size: 12px;
 }
 .now,
 .tick {
@@ -402,6 +90,7 @@ summary::marker {
 }
 .now small {
   font: 13px var(--mono);
+  color: var(--muted);
 }
 .tick span,
 .done s {
@@ -414,6 +103,7 @@ summary::marker {
 }
 .home .tick small {
   font: 500 21px/1.1 Caveat;
+  color: var(--accent);
 }
 figcaption {
   font: 500 13px var(--mono);
@@ -441,26 +131,9 @@ dialog {
 dialog::backdrop {
   background: #11181588;
 }
-dialog b,
-dialog label,
 dialog a {
   color: #99e9b0;
-}
-dialog a {
   text-decoration: underline;
-}
-input,
-textarea {
-  font: 16px var(--mono);
-  background: transparent;
-  color: #fff;
-  border: 0;
-  min-width: 0;
-  width: 40%;
-  flex: 1;
-}
-input::placeholder {
-  color: #a5b7ac;
 }
 textarea {
   display: block;
@@ -486,22 +159,8 @@ dialog :focus-visible {
   .pair {
     gap: 5%;
   }
-  h2 {
-    font-size: calc(36px * var(--h-big));
-  }
 }
 @media (max-width: 710px) {
-  .wrap {
-    width: calc(100% - 40px);
-  }
-  header {
-    padding: 12px 0 4px;
-    position: relative;
-    flex-wrap: wrap;
-  }
-  .brand {
-    font-size: 15px;
-  }
   header nav {
     order: 3;
     width: 100%;
@@ -510,15 +169,6 @@ dialog :focus-visible {
     font-size: 14px;
     border-top: 1px solid var(--line);
     margin-top: 4px;
-  }
-  aside {
-    gap: 4px;
-  }
-  .clock {
-    font-size: 12px;
-  }
-  .mode {
-    font-size: 16px;
   }
   .hero {
     grid-template-columns: 52% 48%;
@@ -531,6 +181,7 @@ dialog :focus-visible {
   .bio h1 {
     grid-area: 1/1;
     align-self: center;
+    margin-bottom: 36px;
   }
   .drawing {
     grid-area: 1/2;
@@ -546,37 +197,35 @@ dialog :focus-visible {
   .pair {
     display: block;
   }
-  section {
-    padding: 32px 0 36px;
-  }
-  h2 {
-    margin-bottom: 12px;
-  }
   .project {
     gap: 12px;
   }
-  .project small {
-    font-size: 15px;
+  .home .greetings .wave:before {
+    inset: -4px -8px;
   }
-  section p {
-    font-size: 17px;
-  }
-}
-@media (max-width: 365px) {
-  .wrap {
-    width: calc(100% - 32px);
-  }
-  .brand {
+  #console .quick {
+    justify-content: space-between;
+    gap: 12px;
     font-size: 14px;
   }
-  .clock {
-    font-size: 11px;
+  #console .quick button:nth-child(n + 5) {
+    display: none;
   }
-  .brand svg {
-    width: 21px;
+  #console .termTop button {
+    min-width: 40px;
   }
-  .project small {
-    font-size: 14px;
+  #console .termTop button:last-child {
+    min-width: 35px;
+  }
+  #console .intro {
+    line-height: 1.65;
+    text-wrap: balance;
+  }
+  #console .intro b {
+    white-space: nowrap;
+  }
+  #console .termTop span {
+    white-space: nowrap;
   }
 }
 .bio p {
@@ -595,10 +244,8 @@ dialog :focus-visible {
   .home #races h2 {
     max-width: 58%;
   }
-}
-@media (max-width: 710px) {
-  .home #races p {
-    max-width: 100%;
+  .home .bio p {
+    margin-right: 16px;
   }
 }
 @media (max-width: 364px) {
@@ -655,24 +302,8 @@ dialog :focus-visible {
   .enter {
     font-size: 15px;
   }
-}
-@media (max-width: 710px) {
-  .starter {
-    grid-column: 1/3;
-    width: 100%;
-    margin-top: 20px;
-  }
-  .enter kbd {
+  .secondary {
     display: none;
-  }
-  .enter:after {
-    content: "↵";
-    margin-left: auto;
-    color: var(--accent);
-    font-size: 18px;
-  }
-  .enter {
-    height: 48px;
   }
 }
 @media (max-width: 370px) {
@@ -690,12 +321,6 @@ dialog :focus-visible {
     margin: 0;
     padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
   }
-}
-
-.terminal-history {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
 }
 
 .terminal-history-line {
@@ -941,6 +566,7 @@ body.editor-open {
   margin-top: 8px;
   font-size: 12px;
   color: var(--text-dim);
+  opacity: 1;
 }
 
 .terminal-help-hint kbd {
@@ -978,9 +604,6 @@ body.editor-open {
     opacity: 0;
   }
 }
-[hidden] {
-  display: none !important;
-}
 #page {
   padding-bottom: 0;
 }
@@ -992,11 +615,6 @@ body.editor-open {
   width: 96%;
   margin: auto;
   transform: none;
-}
-.drawing img {
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
 }
 #stop button,
 .termTop button,
@@ -1024,10 +642,6 @@ body.editor-open {
 .enter:hover {
   border-color: var(--accent);
 }
-h3 {
-  margin: 0;
-  font: inherit;
-}
 .project h3 {
   font: 600 17px var(--mono);
 }
@@ -1036,14 +650,8 @@ h3 {
   color: var(--muted);
   margin-top: 4px;
 }
-.post {
-  min-height: 66px;
-}
 .tick .bucket-text {
   color: var(--ink);
-}
-.home .tick small {
-  color: var(--accent);
 }
 .tick s,
 .home .done .bucket-text {
@@ -1051,15 +659,6 @@ h3 {
 }
 .post h3 {
   font-weight: 500;
-}
-section:focus {
-  outline: none;
-}
-#tools h2 a {
-  color: var(--accent);
-  font: 15px var(--mono);
-  vertical-align: super;
-  margin-left: 4px;
 }
 .dock {
   display: flex;
@@ -1104,131 +703,11 @@ section:focus {
   color: var(--muted);
   font: 14px/1.5 var(--mono);
   letter-spacing: 0;
-}
-/* Under the dock: a little fan of covers that opens the favorites page */
-.shelfLink {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 10px auto 4px;
-  padding: 8px 4px;
-  min-height: 44px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.shelfLink u {
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-.fan {
-  position: relative;
-  width: 62px;
-  height: 46px;
-  flex: none;
-}
-.fan img {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  height: 42px;
-  width: auto;
-  margin-left: -14px;
-  border-radius: 3px;
-  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
-  transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.fan img:nth-child(1) {
-  transform: translateX(-14px) rotate(-10deg);
-}
-.fan img:nth-child(2) {
-  height: 34px;
-  margin-left: -17px;
-  transform: rotate(-1deg);
-  z-index: 1;
-}
-.fan img:nth-child(3) {
-  transform: translateX(14px) rotate(9deg);
-}
-.shelfLink:hover .fan img:nth-child(1),
-.shelfLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-20px) rotate(-16deg);
-}
-.shelfLink:hover .fan img:nth-child(2),
-.shelfLink:focus-visible .fan img:nth-child(2) {
-  transform: translateY(-4px) rotate(-1deg);
-}
-.shelfLink:hover .fan img:nth-child(3),
-.shelfLink:focus-visible .fan img:nth-child(3) {
-  transform: translateX(20px) rotate(15deg);
-}
-/* The same fan for /plan, with a notebook page and pencil in front */
-.planLink {
-  width: fit-content;
-  margin: 0;
-  padding: 8px 4px 8px 8px;
-}
-.planLink .fan {
-  width: 74px;
-}
-.planLink .fan img:nth-child(1) {
-  transform: translateX(-18px) rotate(-11deg);
-}
-.planLink .fan img:nth-child(2) {
-  height: 42px;
-  margin-left: -14px;
-}
-.fan .page {
-  position: absolute;
-  z-index: 2;
-  bottom: 0;
-  left: 50%;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  box-sizing: border-box;
-  width: 30px;
-  height: 42px;
-  margin-left: -14px;
-  padding: 9px 5px;
-  background: #fffdf5;
-  border-radius: 3px;
-  box-shadow:
-    0 4px 10px -4px rgb(0 0 0 / 0.5),
-    0 0 0 1px rgb(0 0 0 / 0.13);
-  transform: translateX(18px) rotate(10deg);
-  transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.page i {
-  height: 1.5px;
-  border-radius: 1px;
-  background: #1e7d3c;
-  opacity: 0.75;
-}
-.page i:nth-child(3) {
-  width: 80%;
-}
-.page i:nth-child(4) {
-  width: 40%;
-}
-.page svg {
-  position: absolute;
-  right: -9px;
-  bottom: 1px;
-  width: 22px;
-  height: 22px;
-  color: #c2410c;
-  fill: #ffb27a;
-}
-.planLink:hover .fan img:nth-child(1),
-.planLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-24px) rotate(-17deg);
-}
-.planLink:hover .page,
-.planLink:focus-visible .page {
-  transform: translateX(24px) rotate(16deg);
+  justify-content: center;
+  text-wrap: balance;
+  min-height: 46px;
 }
 /* The same fan for /places, dealt from three postage stamps */
 .placesLink {
@@ -1266,12 +745,6 @@ section:focus {
 .placesLink:hover .fan img:nth-child(3),
 .placesLink:focus-visible .fan img:nth-child(3) {
   transform: translateX(22px) rotate(16deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fan img,
-  .fan .page {
-    transition: none;
-  }
 }
 @media (hover: hover) and (min-width: 820px) {
   .dock .active {
@@ -1320,6 +793,7 @@ section:focus {
 .racebar .share {
   margin-left: auto;
   color: var(--ink);
+  text-align: right;
 }
 .share svg {
   vertical-align: -3px;
@@ -1438,6 +912,8 @@ section:focus {
   padding: 0 0 12px;
   max-width: 640px;
   gap: 12px;
+  min-height: 106px;
+  padding-bottom: 4px;
 }
 #stop button {
   flex: none;
@@ -1447,14 +923,12 @@ section:focus {
   display: block;
   color: var(--accent);
 }
+/* The race's name is one line of text: let the tap area reach past it */
 #where a {
   display: block;
   font: 600 23px/1.23 var(--sans);
   letter-spacing: -0.01em;
   margin-top: 8px;
-}
-/* The race's name is one line of text: let the tap area reach past it */
-#where a {
   position: relative;
 }
 #where a[href]::after {
@@ -1524,14 +998,6 @@ section:focus {
   left: 50%;
   transform: translateX(-50%);
 }
-footer {
-  padding: 2px 0 36px;
-  font: 13px/1.6 var(--mono);
-  color: var(--muted);
-}
-footer a {
-  text-decoration: underline;
-}
 .top {
   display: block;
   width: fit-content;
@@ -1563,6 +1029,7 @@ body:has(dialog[open]) {
   flex-direction: column;
   max-height: 83%;
   height: min(62%, 540px);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
 }
 .termTop {
   border-bottom: 1px solid var(--line);
@@ -1587,6 +1054,9 @@ body:has(dialog[open]) {
   flex: 1;
 }
 .terminal-history {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   padding: 16px 0;
   flex: 1;
   min-height: 0;
@@ -1645,9 +1115,6 @@ body:has(dialog[open]) {
   height: 18px;
   width: 8px;
 }
-.terminal-help-hint {
-  opacity: 1;
-}
 .terminal-history-line {
   white-space: pre-wrap;
 }
@@ -1674,6 +1141,10 @@ body:has(dialog[open]) {
   font: 16px var(--sans);
   max-height: 96dvh;
   overscroll-behavior: contain;
+  margin: auto;
+  inset: 0;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 #poster::backdrop {
   background: #0009;
@@ -1708,6 +1179,7 @@ body:has(dialog[open]) {
   height: auto;
   margin: 16px auto;
   border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .exports button,
 .exports a {
@@ -1744,6 +1216,26 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 710px) {
+  .home #races p {
+    max-width: 100%;
+  }
+  .starter {
+    grid-column: 1/3;
+    width: 100%;
+    margin-top: 20px;
+  }
+  .enter kbd {
+    display: none;
+  }
+  .enter:after {
+    content: "↵";
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 18px;
+  }
+  .enter {
+    height: 48px;
+  }
   .character {
     grid-area: 1/2;
     width: 100%;
@@ -1756,11 +1248,10 @@ body:has(dialog[open]) {
   #pose {
     min-width: 0;
   }
-  .bio h1 {
-    margin-bottom: 36px;
-  }
   .home .bio p {
     margin-top: 8px;
+    letter-spacing: -0.031em;
+    grid-column: 1/3;
   }
   .post {
     min-height: 55px;
@@ -1775,6 +1266,9 @@ body:has(dialog[open]) {
   .raceintro {
     display: grid;
     grid-template-columns: 54% 46%;
+    min-height: 0;
+    margin: 16px 0 28px;
+    row-gap: 12px;
   }
   .raceintro > div {
     display: contents;
@@ -1798,6 +1292,7 @@ body:has(dialog[open]) {
   .raceArt {
     grid-area: 1/2;
     width: 100%;
+    margin-bottom: 12px;
   }
   .raceArt img {
     width: 100%;
@@ -1805,6 +1300,11 @@ body:has(dialog[open]) {
   .raceArt span {
     font-size: 16px;
     transform: rotate(-11deg);
+    position: absolute;
+    bottom: -18px;
+    left: 0;
+    right: 0;
+    top: auto;
   }
   .pin span {
     width: 11px;
@@ -1824,6 +1324,8 @@ body:has(dialog[open]) {
   }
   #where small {
     font-size: 14px;
+    line-height: 1.36;
+    text-wrap: balance;
   }
   .entry {
     gap: 4px;
@@ -1845,6 +1347,7 @@ body:has(dialog[open]) {
   .entry a > span {
     font-size: 12px;
     min-width: 45px;
+    grid-area: 1/2;
   }
   .entry svg {
     display: none;
@@ -1866,7 +1369,9 @@ body:has(dialog[open]) {
     border-radius: 14px;
   }
   #reason {
-    font-size: 13px;
+    font: 14px/1.4 var(--sans);
+    min-height: 55px;
+    text-wrap: balance;
   }
   #connect {
     padding-top: 40px;
@@ -1876,6 +1381,9 @@ body:has(dialog[open]) {
   }
   #console {
     padding: 4px 16px max(4px, env(safe-area-inset-bottom));
+    padding-inline: 16px;
+    height: 65%;
+    font-size: 14px;
   }
   .terminal-help-cmd {
     min-width: 0;
@@ -1908,35 +1416,8 @@ body:has(dialog[open]) {
     padding: 12px 8px;
     font-size: 13px;
   }
-}
-@media (max-width: 365px) {
-  .racebar {
-    font-size: 12px;
-  }
-  .share {
-    font-size: 12px;
-  }
-  .raceintro h2 {
-    font-size: calc(29px * var(--h-big));
-  }
-  .raceArt span {
-    font-size: 14px;
-  }
-  .posterset {
-    gap: 4px;
-  }
-  .posterset select {
-    font-size: 12px;
-    padding: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+  #races .raceintro p {
+    max-width: none;
   }
 }
 
@@ -1948,27 +1429,10 @@ body:has(dialog[open]) {
   filter: drop-shadow(0.8px 0 0 #eee9) drop-shadow(-0.8px 0 0 #eee9) drop-shadow(0 -0.8px 0 #eee9)
     drop-shadow(0 0.8px 0 #eee9);
 }
-@media (max-width: 940px) {
-  .secondary {
-    display: none;
-  }
-}
-@media (max-width: 710px) {
-  #races .raceintro p {
-    max-width: none;
-  }
-  .home .bio p {
-    letter-spacing: -0.031em;
-  }
-}
 @media (max-width: 355px) {
   .racebar .share svg {
     display: none;
   }
-}
-#poster {
-  margin: auto;
-  inset: 0;
 }
 @media (min-width: 711px) {
   .home #races .raceintro p {
@@ -1980,10 +1444,6 @@ body:has(dialog[open]) {
   .home #races .raceintro {
     gap: 20px;
   }
-}
-
-.home .greetings {
-  display: flex;
 }
 .home .greetings button {
   transition: color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2000,9 +1460,14 @@ body:has(dialog[open]) {
 .home .character .drawing {
   margin: auto;
   overflow: visible;
+  position: relative;
+  isolation: isolate;
+  outline-offset: 6px;
 }
 .home .character figcaption {
   position: relative;
+  margin-inline: 0;
+  min-height: 44px;
 }
 .home .character #pose:hover {
   text-underline-offset: 4px;
@@ -2061,31 +1526,6 @@ body:has(dialog[open]) {
   overflow: hidden;
   isolation: isolate;
 }
-.home #connect .panorama {
-  position: relative;
-}
-@media (max-width: 710px) {
-  .home .greetings {
-    font: 500 clamp(16px, 5.4vw, 32px) / 1.2 var(--news);
-    margin: 0;
-  }
-  .home .greetings button {
-    min-height: 38px;
-  }
-  .home .greetings button.wave {
-    font-size: 0.72em;
-  }
-  .home .character #pose {
-    min-width: 0;
-    line-height: 1;
-  }
-  .home .raceArt span {
-    font-size: 18px;
-    height: 24px;
-    display: block;
-    transform: rotate(-4deg);
-  }
-}
 .home .greetings .longer {
   font-size: 0.86em;
 }
@@ -2136,6 +1576,33 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 710px) {
+  .home .greetings {
+    font: 500 clamp(16px, 5.4vw, 32px) / 1.2 var(--news);
+    margin: 0;
+  }
+  .home .greetings button {
+    min-height: 38px;
+  }
+  .home .greetings button.wave {
+    font-size: 0.72em;
+  }
+  .home .character #pose {
+    min-width: 0;
+    line-height: 1;
+    padding: 0 2px;
+    max-width: 100%;
+  }
+  .home .raceArt span {
+    font-size: 18px;
+    height: 24px;
+    display: block;
+    transform: rotate(-4deg);
+    position: absolute;
+    bottom: -22px;
+    left: 0;
+    right: 0;
+    top: auto;
+  }
   .home .greetings .longer {
     font-size: 0.8em;
   }
@@ -2144,12 +1611,6 @@ body:has(dialog[open]) {
   }
   .home .raceintro .prints {
     bottom: -8%;
-  }
-  .home .character #pose {
-    padding: 0 2px;
-  }
-  .home .character figcaption {
-    height: 44px;
   }
 }
 .home .drawing .prints {
@@ -2177,6 +1638,7 @@ body:has(dialog[open]) {
   min-width: 0;
 }
 .home .greetings {
+  display: flex;
   width: 100%;
   letter-spacing: -0.059em;
   gap: 4px;
@@ -2212,11 +1674,6 @@ body:has(dialog[open]) {
 }
 .home .wave:hover {
   transform: rotate(12deg);
-}
-.home .character .drawing {
-  position: relative;
-  isolation: isolate;
-  outline-offset: 6px;
 }
 .home .character .drawing:focus:not(:focus-visible),
 .home .greetings button:focus:not(:focus-visible) {
@@ -2260,6 +1717,11 @@ body:has(dialog[open]) {
   letter-spacing: 0;
   text-decoration: none;
   text-wrap: balance;
+  margin: 0;
+  text-align: center;
+  min-height: 44px;
+  line-height: 1.12;
+  width: fit-content;
 }
 .home .character #pose b {
   font-weight: 500;
@@ -2281,8 +1743,6 @@ body:has(dialog[open]) {
 }
 #projects .project {
   padding: 12px 0;
-}
-#projects .project {
   border-bottom: 1px solid var(--line);
 }
 #projects .outlinks,
@@ -2313,11 +1773,6 @@ body:has(dialog[open]) {
   flex: none;
 }
 @media (max-width: 710px) {
-  .home .welcomeText {
-    align-self: center;
-    margin: 0;
-    container-type: inline-size;
-  }
   .home .bio h1 {
     margin: 0;
   }
@@ -2325,6 +1780,8 @@ body:has(dialog[open]) {
     height: 57cqw;
     justify-content: flex-start;
     margin-bottom: 3cqw;
+    gap: 4px;
+    align-items: flex-end;
   }
   .home #helloText {
     line-height: 0.94;
@@ -2332,45 +1789,14 @@ body:has(dialog[open]) {
   .home .wave {
     min-height: 36px;
     bottom: 1.3cqw;
+    min-width: 22px;
   }
   .home .character {
     display: contents;
   }
-  .home .character figcaption {
-    grid-column: 1/3;
-    grid-row: 2;
-    gap: 4px;
-  }
-  .home .bio p {
-    grid-column: 1/3;
-  }
   #writing .post {
     min-height: 64px;
-  }
-}
-
-.home .character #pose {
-  margin: 0;
-  text-align: center;
-}
-.home .character figcaption {
-  margin-inline: 0;
-}
-@media (max-width: 710px) {
-  .home .wave {
-    min-width: 22px;
-  }
-  .home .greetings {
-    gap: 4px;
-    align-items: flex-end;
-  }
-}
-@media (max-width: 710px) {
-  .home .greetings .wave:before {
-    inset: -4px -8px;
-  }
-  .home .character .drawing {
-    touch-action: pan-y pinch-zoom;
+    padding-block: 16px;
   }
 }
 .home .character .drawing:focus-visible,
@@ -2385,6 +1811,7 @@ body:has(dialog[open]) {
   justify-content: start;
   align-items: center;
   height: clamp(42px, 4.7vw, 56px);
+  gap: 12px;
 }
 .home .bio #helloText {
   line-height: 1;
@@ -2402,15 +1829,11 @@ body:has(dialog[open]) {
   letter-spacing: -0.033em;
   white-space: nowrap;
   margin: 0 0 0 -0.035em;
+  margin-bottom: -4px;
 }
 .home .bio h1 em {
   font-weight: 500;
   letter-spacing: -0.025em;
-}
-.home .bio p {
-  font-size: 19px;
-  letter-spacing: 0;
-  margin-top: 12px;
 }
 .home #writing .post {
   display: flex;
@@ -2418,6 +1841,8 @@ body:has(dialog[open]) {
   align-items: flex-start;
   justify-content: center;
   gap: 8px;
+  position: relative;
+  padding-right: 28px;
 }
 .home #writing .meta,
 .home #writing .writing-time,
@@ -2442,36 +1867,14 @@ body:has(dialog[open]) {
   height: 86%;
   max-height: 95%;
 }
-@media (max-width: 940px) and (min-width: 711px) {
-  .home .bio p {
-    margin-right: 16px;
-  }
-}
 @media (max-width: 710px) {
   .home .hero {
     padding-top: 12px;
     padding-bottom: 24px;
     row-gap: 0;
   }
-  .home .welcomeText {
-    margin-bottom: 0 !important;
-  }
-  .home .bio .greetings {
-    margin: 0 0 8px;
-  }
   .home .bio #helloText {
     line-height: 1.14;
-  }
-  .home .bio h1 {
-    white-space: normal;
-  }
-  .home .character figcaption {
-    margin-top: 2px;
-    margin-bottom: 4px;
-  }
-  .home .bio p {
-    font-size: 17px;
-    grid-row: 3;
   }
   .home .starter {
     grid-row: 6;
@@ -2488,9 +1891,6 @@ body:has(dialog[open]) {
   .home #writing .writing-time {
     font-size: 12px;
   }
-  #console {
-    padding-inline: 16px;
-  }
   #console .termTop button,
   #console .quick button {
     min-height: 44px;
@@ -2500,18 +1900,8 @@ body:has(dialog[open]) {
   }
   #console .terminal-history {
     overflow: auto;
+    padding-block: 16px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  #shade:not([hidden]) #console {
-    animation: none;
-  }
-}
-.home .bio h1 {
-  margin-bottom: -4px;
-}
-.home .bio .greetings {
-  gap: 12px;
 }
 #poster #retry {
   font: 500 15px var(--sans);
@@ -2534,40 +1924,6 @@ body:has(dialog[open]) {
   text-wrap: balance;
   line-height: 1.5;
 }
-@media (max-width: 710px) {
-  .home .bio h1 {
-    margin-bottom: 0;
-  }
-  #console .quick {
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 14px;
-  }
-  #console .quick button:nth-child(n + 5) {
-    display: none;
-  }
-  #console .termTop button {
-    min-width: 40px;
-  }
-  #console .termTop button:last-child {
-    min-width: 35px;
-  }
-  #console .intro {
-    line-height: 1.65;
-    text-wrap: balance;
-  }
-  #console .intro b {
-    white-space: nowrap;
-  }
-  #console .terminal-history {
-    padding-block: 16px;
-  }
-}
-@media (max-width: 365px) {
-  #console .quick {
-    font-size: 13px;
-  }
-}
 
 .home .hero {
   padding-top: 28px;
@@ -2585,20 +1941,15 @@ body:has(dialog[open]) {
   margin-bottom: 24px;
 }
 .home .bio p {
+  font-size: 19px;
+  letter-spacing: 0;
+  max-width: 470px;
   margin: 0 28px 0 0;
   line-height: 1.55;
   text-wrap: pretty;
 }
 .home .character .drawing {
   width: 85%;
-}
-.home .character #pose {
-  min-height: 44px;
-  line-height: 1.12;
-  width: fit-content;
-}
-.home .character figcaption {
-  min-height: 44px;
 }
 .home .greetings button.wave,
 .home .greetings #helloText,
@@ -2616,10 +1967,6 @@ body:has(dialog[open]) {
 }
 .home #pose:active {
   color: var(--hot);
-}
-.home #writing .post {
-  position: relative;
-  padding-right: 28px;
 }
 #writing .post:after,
 .now a[href]:after {
@@ -2650,21 +1997,11 @@ body:has(dialog[open]) {
   padding: 4px 0;
   min-height: 51px;
 }
-.now small {
-  color: var(--muted);
-}
 .now a:not([href]) {
   display: flex;
   align-items: center;
   min-height: 44px;
   line-height: 1.4;
-}
-#reason {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-wrap: balance;
-  min-height: 46px;
 }
 .byline {
   margin-top: 8px;
@@ -2681,6 +2018,7 @@ body:has(dialog[open]) {
   padding-bottom: 36px;
 }
 .home #connect .panorama {
+  position: relative;
   z-index: 1;
   margin-top: 0;
   pointer-events: auto;
@@ -2702,6 +2040,9 @@ body:has(dialog[open]) {
 }
 #terminal .quick {
   border-top: 1px solid var(--line);
+  gap: 16px;
+  justify-content: flex-start;
+  overscroll-behavior-x: contain;
 }
 #terminal .terminal-output {
   overflow-wrap: anywhere;
@@ -2715,11 +2056,6 @@ body:has(dialog[open]) {
 #terminal .quick button:nth-child(n + 5) {
   display: block;
 }
-#terminal .quick {
-  gap: 16px;
-  justify-content: flex-start;
-  overscroll-behavior-x: contain;
-}
 #poster .exports a,
 #poster .exports button,
 #poster .posterset select {
@@ -2727,10 +2063,6 @@ body:has(dialog[open]) {
 }
 .scrubber {
   display: none;
-}
-#stop {
-  min-height: 106px;
-  padding-bottom: 4px;
 }
 #where {
   min-width: 0;
@@ -2780,20 +2112,14 @@ body:has(dialog[open]) {
 }
 @media (max-width: 710px) {
   .home .bio p {
+    font-size: 17px;
+    grid-row: 3;
     margin: 8px 0 0;
     line-height: 1.5;
-  }
-  .home .character figcaption {
-    min-height: 44px;
+    max-width: 100%;
   }
   .home .character #pose {
     font-size: clamp(22px, 6.4vw, 25px);
-  }
-  .home .hero .starter {
-    grid-row: 4;
-  }
-  .home .bio .greetings {
-    gap: 0;
   }
   .home .bio .wave {
     bottom: 0;
@@ -2802,6 +2128,7 @@ body:has(dialog[open]) {
   }
   .home .bio .greetings #helloText {
     line-height: 1;
+    letter-spacing: -0.02em;
   }
   .home #writing .meta,
   .home #writing .meta time,
@@ -2827,39 +2154,14 @@ body:has(dialog[open]) {
     line-height: 1.42;
     text-wrap: pretty;
   }
-  #writing .post {
-    padding-block: 16px;
-  }
   .home .tick s {
     text-decoration-thickness: 1px;
   }
   .home .tick small {
     font-size: 20px;
   }
-  .raceintro {
-    min-height: 0;
-    margin: 16px 0 28px;
-    row-gap: 12px;
-  }
   .raceintro p {
     line-height: 1.48;
-  }
-  .raceArt span {
-    position: absolute;
-    bottom: -18px;
-    left: 0;
-    right: 0;
-    top: auto;
-  }
-  .home .raceArt span {
-    position: absolute;
-    bottom: -22px;
-    left: 0;
-    right: 0;
-    top: auto;
-  }
-  .raceArt {
-    margin-bottom: 12px;
   }
   .trail {
     height: 86px;
@@ -2872,10 +2174,6 @@ body:has(dialog[open]) {
   #stop button {
     font-size: 26px;
     color: var(--accent);
-  }
-  #where small {
-    line-height: 1.36;
-    text-wrap: balance;
   }
   #where a {
     font-size: 18px;
@@ -2898,9 +2196,6 @@ body:has(dialog[open]) {
     grid-area: 1/1;
     width: auto;
   }
-  .entry a > span {
-    grid-area: 1/2;
-  }
   .entry a > div {
     grid-column: 1/-1;
   }
@@ -2916,21 +2211,18 @@ body:has(dialog[open]) {
   }
   #tools .dock {
     margin: 20px auto 12px;
-  }
-  #reason {
-    font: 14px/1.4 var(--sans);
-    min-height: 55px;
-    text-wrap: balance;
+    display: flex;
+    width: 100%;
+    max-width: 440px;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 16px;
   }
   #tools .byline {
     margin: 0;
   }
   .home #connect .panorama {
     margin-top: -2px;
-  }
-  #console {
-    height: 65%;
-    font-size: 14px;
   }
   #console .termTop {
     gap: 8px;
@@ -2941,10 +2233,6 @@ body:has(dialog[open]) {
   #terminal .quick {
     mask-image: linear-gradient(to right, black 94%, transparent);
     padding-right: 24px;
-  }
-  #poster .posterset {
-    display: grid;
-    gap: 4px;
   }
   #poster .posterset select {
     font-size: 14px;
@@ -2960,6 +2248,29 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 365px) {
+  .racebar {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .share {
+    font-size: 12px;
+  }
+  .raceintro h2 {
+    font-size: calc(29px * var(--h-big));
+  }
+  .raceArt span {
+    font-size: 14px;
+  }
+  .posterset {
+    gap: 4px;
+  }
+  .posterset select {
+    font-size: 12px;
+    padding: 0;
+  }
+  #console .quick {
+    font-size: 13px;
+  }
   #console .termTop {
     gap: 2px;
   }
@@ -2975,48 +2286,11 @@ body:has(dialog[open]) {
 .home .bio p strong {
   white-space: nowrap;
 }
-.home .bio p {
-  max-width: 470px;
-}
 #officecat {
   scroll-margin: clamp(80px, 20vh, 180px);
 }
 #officecat:target h3 {
   color: var(--accent);
-}
-#terminal .train {
-  white-space: pre;
-  overflow: hidden;
-  line-height: 1.16;
-  display: block;
-  max-width: 100%;
-  font-size: clamp(10px, 2.5vw, 14px);
-}
-#terminal .terminal-history-line:has(.train) {
-  overflow: hidden;
-  max-width: 100%;
-}
-.skip:not(:focus) {
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-@media (max-width: 710px) {
-  #console .termTop span {
-    white-space: nowrap;
-  }
-  .home .bio p {
-    max-width: 100%;
-  }
-}
-@media (max-width: 710px) {
-  .home .bio .greetings #helloText {
-    letter-spacing: -0.02em;
-  }
-  .home .character #pose {
-    max-width: 100%;
-  }
 }
 @media (min-width: 950px) {
   .home .bio p {
@@ -3032,14 +2306,6 @@ header nav a,
 header nav a:last-child {
   text-align: right;
   justify-content: flex-end;
-}
-.racebar .share {
-  text-align: right;
-}
-@media (max-width: 365px) {
-  .racebar {
-    gap: 8px;
-  }
 }
 @media (min-width: 711px) and (max-width: 810px) {
   header nav {
@@ -3063,20 +2329,6 @@ header nav a:last-child {
 
 [data-theme="light"] .terminal-history-line .terminal-error {
   color: #dc2626;
-}
-[tabindex="-1"]:focus {
-  outline: none;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 .section-fallback {
   color: var(--muted);
@@ -3144,19 +2396,9 @@ header nav a:last-child {
 #console .quick {
   gap: 16px;
 }
-#poster {
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-}
-#console {
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
-}
 [data-theme="dark"] #poster,
 [data-theme="dark"] #console {
   box-shadow: none;
-}
-#poster canvas {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 #poster .exports a,
 #poster .exports a:hover {
@@ -3178,6 +2420,8 @@ header nav a:last-child {
 /* Phones: the three pickers share one row, so the year gets the most room and tighter padding */
 @media (max-width: 710px) {
   #poster .posterset {
+    display: grid;
+    gap: 4px;
     grid-template-columns: 1.3fr 1fr 0.8fr;
   }
   #poster .posterset select {
@@ -3202,39 +2446,6 @@ header nav a:last-child {
 #page .starter .enter {
   font-size: 15px;
 }
-@media (max-width: 710px) {
-  #page #where a {
-    font-size: 17px;
-  }
-  #page .brand,
-  #page .project b {
-    letter-spacing: 0;
-  }
-  #tools .dock {
-    display: flex;
-    width: 100%;
-    max-width: 440px;
-    gap: 4px;
-    padding: 8px;
-    border-radius: 16px;
-  }
-  #tools .dock a {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    max-width: 52px;
-  }
-  #tools .dock a:after {
-    content: "";
-    position: absolute;
-    inset: -8px -2px;
-  }
-  #tools .dock a.active {
-    outline-width: 1.5px;
-    outline-offset: 1px;
-    border-radius: 24%;
-  }
-}
 
 /* Phones: the hero reads top to bottom in one column (greeting, name, drawing, caption,
    intro, terminal), with clear gaps between "me", the intro, and the terminal */
@@ -3244,24 +2455,36 @@ header nav a:last-child {
     padding: 20px 0 40px;
   }
   .home .welcomeText {
+    align-self: center;
+    margin: 0;
+    container-type: inline-size;
+    margin-bottom: 0 !important;
     grid-area: 1/1;
   }
   .home .bio .greetings {
+    margin: 0 0 8px;
+    gap: 0;
     height: 44px;
     align-items: center;
   }
   .home .bio h1 {
+    white-space: normal;
+    margin-bottom: 0;
     margin-top: 4px;
   }
   .home .bio h1 em {
     display: inline;
   }
   .home .character .drawing {
+    touch-action: pan-y pinch-zoom;
     grid-area: 2/1;
     width: min(78%, 340px);
     margin: 16px auto 0;
   }
   .home .character figcaption {
+    height: 44px;
+    gap: 4px;
+    min-height: 44px;
     grid-area: 3/1;
     margin: 8px 0 0;
   }
@@ -3290,30 +2513,10 @@ header nav a:last-child {
   }
 }
 
-/* After a click, clicked controls don't show the keyboard ring (see main.js) */
-html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
-  outline: none !important;
-}
-
 /* Long "Lately" titles split evenly instead of leaving one word behind */
 .now .currently-value {
   text-wrap: balance;
 }
-
-/* Outbound arrows are drawn, not typed: iOS turns the ↗ character into an emoji */
-.more::after {
-  content: "";
-  display: inline-block;
-  width: 0.72em;
-  height: 0.72em;
-  margin-left: 0.3em;
-  vertical-align: -0.02em;
-  background: currentColor;
-  -webkit-mask: var(--arrow) center/contain no-repeat;
-  mask: var(--arrow) center/contain no-repeat;
-}
-
-/* Try for fun stays on one line: tighter where the column is narrow */
 
 /* ─── Projects and notebook: four rows each, so the two lists line up ─── */
 @media (min-width: 711px) {
@@ -3431,11 +2634,6 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
 }
 #tools .dock {
   margin-top: 56px;
-}
-@media (max-width: 710px) {
-  #tools .dock {
-    margin-top: 20px;
-  }
 }
 
 /* ─── Say hi: the invite, a group chat you can answer, and the guestbook ─── */
@@ -3635,16 +2833,6 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
 .join:is(:hover, :focus-visible) svg {
   transform: rotate(-45deg);
 }
-/* The guestbook, as Emacs's own last line. Its cursor holds still, as Emacs's does after ten blinks */
-.sign {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 24px;
-  min-height: 72px;
-  border-top: 1px solid var(--line);
-}
 .guest {
   display: inline-flex;
   align-items: center;
@@ -3761,6 +2949,31 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   }
 }
 @media (max-width: 710px) {
+  #page #where a {
+    font-size: 17px;
+  }
+  #page .brand {
+    letter-spacing: 0;
+  }
+  #tools .dock a {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 52px;
+  }
+  #tools .dock a:after {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
+  }
+  #tools .dock a.active {
+    outline-width: 1.5px;
+    outline-offset: 1px;
+    border-radius: 24%;
+  }
+  #tools .dock {
+    margin-top: 20px;
+  }
   .hangout {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -3772,10 +2985,6 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   #connect .invite {
     margin-top: 16px;
     font-size: calc(18px * var(--h-mid));
-  }
-  .sign {
-    display: block;
-    padding: 12px 0;
   }
   .colophon {
     display: block;
@@ -3803,6 +3012,9 @@ html[data-pointer] :is(a, button, summary, [tabindex]):focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #shade:not([hidden]) #console {
+    animation: none;
+  }
   .fan :is(.phone, .graded, .kitty),
   .join svg,
   .chat .react {
