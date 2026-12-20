@@ -522,23 +522,21 @@ test('recruiters: the intro links the résumé, and so do the footer and the ter
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('Try for fun, then make your own: one line each at every width', async ({ page }) => {
+test('the hero keeps just the terminal bar, and the terminal offers lines to run', async ({ page }) => {
   await load(page);
-  const row = page.locator('.home .starter .commands').first();
-  const own = page.locator('.home .starter .own');
-  const chips = row.locator('button');
-  await expect(chips).toHaveText(['cowsay', 'coffee']);
-  await expect(own).toHaveText('Want a site like this?make your own');
-  for (const width of [320, 360, 390, 711, 800, 940, 1280]) {
+  await expect(page.locator('.home .starter button')).toHaveCount(1);
+  await expect(page.locator('.quick [data-run="cowsay"], .quick [data-run="coffee"]')).toHaveCount(0);
+  await page.locator('.starter .enter').click();
+  const tries = page.locator('#terminal .intro .try-list button');
+  await expect(tries).toHaveText(['$ cowsay', '$ coffee', '$ make site # want a site like this?']);
+  for (const width of [320, 390, 711, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const tops = await chips.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(tops).size, `${width}px`).toBe(1);
-    const label = await row.locator('.try').boundingBox();
-    const first = await chips.first().boundingBox();
-    expect(label.y + label.height, `${width}px: label beside the chips`).toBeGreaterThan(first.y);
-    for (const line of [row, own]) expect(await line.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
-    expect((await own.boundingBox()).height, `${width}px: make your own`).toBeLessThan(50);
+    const intro = page.locator('#terminal .intro');
+    expect(await intro.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
+    for (const box of await tries.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box, `${width}px: one line each`).toBeLessThan(50);
   }
+  await tries.nth(1).click();
+  await expect(page.locator('#terminal-history')).toContainText('$ coffee');
 });
 
 test('Say hi links: one row, or three rows of three, in page order', async ({ page }) => {
@@ -564,7 +562,8 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await load(page);
-  await page.locator('.starter .commands [data-run="make site"]').click();
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run="make site"]').click();
   const history = page.locator('#terminal-history');
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
@@ -707,8 +706,9 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   }
   expect(await page.locator('#site').evaluate((s) => s.inert)).toBe(false);
 
-  // "Try for fun" runs the command in the drawer
-  await page.locator('.starter .commands [data-run="cowsay"]').click();
+  // The lines in the intro run in the drawer
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run="cowsay"]').click();
   await expect(shade).toBeVisible();
   await expect(page.locator('#terminal-history')).toContainText('(oo)');
   // Quick chips too, and cd keeps the drawer open while the page moves behind it
@@ -1604,7 +1604,7 @@ test.describe('phones', () => {
     await load(page);
     const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
     const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
-    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.punch p:first-child', '.punch p:last-child', '.starter .enter', '.starter .commands:not(.own)', '.starter .own'];
+    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.punch p:first-child', '.punch p:last-child', '.starter .enter'];
     const tops = [];
     for (const sel of order) tops.push(await top(sel));
     expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -1752,13 +1752,15 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
   await page.route('**/js/terminal/index.js', (r) => r.abort());
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
-  await page.locator('.starter [data-run]').first().click();
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run]').first().click();
   await expect(page.locator('#terminal-history')).toContainText('The terminal didn’t load. Refresh the page to try again.');
 });
 
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
   await load(page);
-  await page.locator('.starter [data-run="coffee"]').click();
+  await page.locator('.starter .enter').click();
+  await page.locator('.try-list [data-run="coffee"]').click();
   await expect(page.locator('#terminal-history')).toContainText('grinding');
   await page.locator('.quick [data-run="whoami"]').click();
   await page.waitForTimeout(4000);
@@ -2319,24 +2321,32 @@ test.describe('places', () => {
   });
 
   test('the car drives the coast once on its own, then goes where you tap', async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     await open(page);
     const pch = page.locator('[data-road="pch"]');
-    const stops = pch.locator('.road-stop');
+    const stops = pch.locator('.atlas .target');
     const car = pch.locator('.road-car');
-    await expect(car).toHaveAttribute('aria-label', 'Drive it');
-    await expect(stops.first()).toHaveAttribute('aria-pressed', 'true');
-    await pch.locator('.road').scrollIntoViewIfNeeded();
+    const here = pch.locator('.atlas .focus');
+    await expect(stops).toHaveCount(18);
+    await pch.locator('.atlas').scrollIntoViewIfNeeded();
     await expect(car).toHaveAttribute('aria-label', 'Pause the drive');
-    await expect(stops.last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(stops.last()).toHaveAttribute('aria-pressed', 'true', { timeout: 25_000 });
     await expect(car).toHaveAttribute('aria-label', 'Drive it again');
-    await expect(pch.locator('.road-stop.is-passed')).toHaveCount(await stops.count());
-    // The car sits on the last dot
-    const [box, dot] = await Promise.all([car.boundingBox(), stops.last().locator('.road-dot').boundingBox()]);
-    expect(Math.hypot(box.x + box.width / 2 - dot.x - dot.width / 2, box.y + box.height / 2 - dot.y - dot.height / 2)).toBeLessThan(6);
+    await expect(here.locator('strong')).toHaveText('San Diego');
+    await expect(here.locator('small')).toHaveText('End of the road');
+    await expect(pch.locator('.stop-pin.passed')).toHaveCount(18);
+    // The car sits on the last pin
+    const [box, pin] = await Promise.all([car.boundingBox(), pch.locator('.stop-pin').last().boundingBox()]);
+    expect(Math.hypot(box.x + box.width / 2 - pin.x - pin.width / 2, box.y + box.height / 2 - pin.y - pin.height / 2)).toBeLessThan(6);
     await stops.nth(3).click();
     await expect(stops.nth(3)).toHaveAttribute('aria-pressed', 'true');
     await expect(car).toHaveAttribute('aria-label', 'Keep driving');
-    await expect(pch.locator('.road-stop.is-passed')).toHaveCount(4);
+    await expect(here.locator('strong')).toHaveText('Oregon Dunes');
+    await expect(here.locator('small')).toHaveText('190 mi to Crater Lake');
+    await expect(pch.locator('.stop-pin.passed')).toHaveCount(4);
+    expect(errors).toEqual([]);
   });
 
   test('the stops are one Tab stop, and arrow keys drive between them', async ({ page }, testInfo) => {
@@ -2344,8 +2354,8 @@ test.describe('places', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const pch = page.locator('[data-road="pch"]');
-    const stops = pch.locator('.road-stop');
-    await expect(pch.locator('.road-stop[tabindex="0"]')).toHaveCount(1);
+    const stops = pch.locator('.atlas .target');
+    await expect(pch.locator('.atlas .target[tabindex="0"]')).toHaveCount(1);
     await stops.last().focus();
     await page.keyboard.press('Home');
     await expect(stops.first()).toBeFocused();
@@ -2353,28 +2363,30 @@ test.describe('places', () => {
     await page.keyboard.press('ArrowRight');
     await expect(stops.nth(1)).toBeFocused();
     await expect(stops.nth(1)).toHaveAttribute('tabindex', '0');
-    await expect(pch.locator('.road-stop[tabindex="0"]')).toHaveCount(1);
+    await expect(pch.locator('.atlas .target[tabindex="0"]')).toHaveCount(1);
   });
 
-  test('reduced motion: the road starts finished, and the car jumps to the stop you tap', async ({ page }) => {
+  test('reduced motion: the map starts finished, and the car jumps to the stop you tap', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const pch = page.locator('[data-road="pch"]');
-    const stops = pch.locator('.road-stop');
+    const stops = pch.locator('.atlas .target');
     const car = pch.locator('.road-car');
     await expect(stops.last()).toHaveAttribute('aria-pressed', 'true');
     await expect(car).toHaveAttribute('aria-label', 'Drive it again');
     await stops.nth(2).click();
     await expect(car).toHaveAttribute('aria-label', 'Keep driving');
+    await expect(pch.locator('.atlas .focus strong')).toHaveText('Portland');
     await stops.last().click();
     await expect(car).toHaveAttribute('aria-label', 'Drive it again');
   });
 
   test('tapping the car mid-drive parks it on the road, and tapping again carries on from there', async ({ page }) => {
+    test.setTimeout(60_000);
     await open(page);
     const pch = page.locator('[data-road="pch"]');
     const car = pch.locator('.road-car');
-    await pch.locator('.road').scrollIntoViewIfNeeded();
+    await pch.locator('.atlas').scrollIntoViewIfNeeded();
     await expect(car).toHaveAttribute('aria-label', 'Pause the drive');
     await page.waitForTimeout(1500);
     // The car is moving, so tap it without waiting for it to hold still
@@ -2384,23 +2396,76 @@ test.describe('places', () => {
     await page.waitForTimeout(700);
     expect(await car.boundingBox()).toEqual(parked);
     await car.click();
-    await expect(pch.locator('.road-stop').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 10000 });
+    await expect(pch.locator('.atlas .target').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 25_000 });
     await expect(car).toHaveAttribute('aria-label', 'Drive it again');
   });
 
-  test('the cross-country trip has its own road and car', async ({ page }) => {
+  test('the cross-country trip starts folded, and Drive it shows the I-90 sign and drives to Seattle', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     const i90 = page.locator('[data-road="boston-seattle"]');
     await expect(i90.locator('h2')).toHaveText('Boston to Seattle');
-    const stops = i90.locator('.road-stop');
-    await expect(stops).toHaveCount(12);
-    await expect(stops.first()).toContainText('Boston');
-    await expect(stops.last()).toContainText('Seattle');
-    await stops.nth(4).click();
-    await expect(i90.locator('.road-car')).toHaveAttribute('aria-label', 'Keep driving');
-    // The coast road is left alone
+    const sign = i90.locator('.hw');
+    const hits = i90.locator('.hw-hit');
+    await expect(hits).toHaveCount(12);
+    await expect(hits.first()).toHaveAttribute('aria-label', /^Boston,/);
+    await expect(hits.last()).toHaveAttribute('aria-label', /^Seattle,/);
+    await expect(sign).toBeHidden();
+    // The sign lists the next two stops and Seattle
+    await expect(i90.locator('.hw-row span:first-child')).toHaveText(['Niagara Falls', 'Cleveland', 'Seattle']);
+    const drive = i90.getByRole('button', { name: 'Drive it', exact: true });
+    await drive.scrollIntoViewIfNeeded();
+    await drive.click();
+    await expect(drive).toHaveCount(0);
+    await expect(sign).toBeVisible();
+    await expect(sign).toBeFocused();
+    await expect(sign).toHaveAttribute('aria-label', 'End of I-90 in Seattle');
+    await expect(i90.locator('.hw-end')).toBeVisible();
+    await expect(i90.locator('.hw-rows')).toContainText('3,260 mi from Boston');
+    await hits.nth(4).click();
+    await expect(hits.nth(4)).toHaveAttribute('aria-pressed', 'true');
+    await expect(i90.locator('.hw-row span:first-child')).toHaveText(['Badlands', 'Mount Rushmore', 'Seattle']);
+    // The coast map is left alone
     await expect(page.locator('[data-road="pch"] .road-car')).toHaveAttribute('aria-label', 'Drive it again');
+  });
+
+  test('long groups fold to a few, and the button under them opens and closes the rest', async ({ page }) => {
+    await open(page);
+    const btn = page.locator('.fold-btn[aria-controls="list-europe"]');
+    await expect(btn).toHaveText('11 more');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#list-europe')).toHaveClass(/folded/);
+    await expect(page.locator('#list-europe > [data-place]').first()).toHaveAttribute('data-place', 'london');
+    await expect(page.locator('[data-place="italy"]')).toBeVisible();
+    await expect(page.locator('[data-place="manchester"]')).toBeHidden();
+    await btn.scrollIntoViewIfNeeded();
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await expect(btn).toHaveText('Fewer');
+    await expect(page.locator('[data-place="manchester"]')).toBeVisible();
+    await btn.click();
+    await expect(btn).toHaveText('11 more');
+    await expect(page.locator('[data-place="manchester"]')).toBeHidden();
+    // Two places is too few to fold
+    await expect(page.locator('.fold-btn[aria-controls="list-canada"]')).toBeHidden();
+    await expect(page.locator('[data-place="montreal"]')).toBeVisible();
+  });
+
+  test('the compass chip and a jump link open a folded group before going there', async ({ page }) => {
+    await open(page);
+    const btn = page.locator('.fold-btn[aria-controls="list-long-haul"]');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('[data-place="peru"]')).toBeHidden();
+    await page.locator('.compass-node[data-node-id="peru"]').focus();
+    await expect(page.locator('#telemetry')).toContainText('Peru');
+    await page.locator('#telemetry').click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-place="peru"]')).toBeInViewport();
+
+    await page.locator('#jump a[href="#sec-africa"]').click();
+    await expect(page.locator('#sec-africa h2')).toBeInViewport();
+    await expect(page.locator('.fold-btn[aria-controls="list-africa"]')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('[data-place="egypt"]')).toBeVisible();
   });
 
   test('pick one for me points the compass somewhere new, and the chip jumps there', async ({ page }) => {

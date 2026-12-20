@@ -2,6 +2,8 @@ Fonts in this folder are latin subsets of the following families, each licensed
 under the SIL Open Font License, Version 1.1 (full text below).
 
 IBM Plex Mono: Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+IBM Plex Sans: Copyright 2019 IBM Corp. with Reserved Font Name "Plex"
+Source Serif 4: Copyright 2014-2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name "Source"
 DM Sans: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 Newsreader: Copyright 2020 The Newsreader Project Authors (https://github.com/productiontype/Newsreader)
 Caveat: Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)

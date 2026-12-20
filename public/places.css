@@ -50,6 +50,10 @@ html:has(.places) {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
+/* The tabs draw the line above the first group, so the group skips its own */
+#places-sections > :first-child {
+  border-top: 0;
+}
 /* Hold room for the links until the places arrive, so nothing below jumps */
 .jump:empty {
   min-height: 45px;
@@ -60,11 +64,13 @@ html:has(.places) {
   flex: none;
   align-items: center;
   min-height: 44px;
-  font: 500 14px var(--mono);
-  color: var(--accent);
+  font: 500 16px/1.25 var(--sans);
+  color: var(--muted);
   white-space: nowrap;
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+.jump a:hover {
+  color: var(--ink);
 }
 /* Short names like "canada" reach into the gap, so they're easy to tap */
 .jump a::after {
@@ -72,10 +78,11 @@ html:has(.places) {
   position: absolute;
   inset: 0 -9px;
 }
+/* Quiet until picked. The accent marks only the picked tab */
 .jump a[aria-current] {
   color: var(--ink);
   text-decoration: underline solid var(--accent) 2px;
-  text-underline-offset: 6px;
+  text-underline-offset: 9px;
 }
 /* If the links ever outgrow the row, it slides rather than pushing the page wider */
 .jump {
@@ -92,7 +99,7 @@ html:has(.places) {
     gap: 0 6px;
   }
   .jump a {
-    font-size: 13px;
+    font-size: 14px;
   }
   .jump a::after {
     inset: 0 -3px;
@@ -121,7 +128,6 @@ html:has(.places) {
   min-height: 100vh;
 }
 
-
 .tool-btn {
   display: inline-flex;
   align-items: center;
@@ -148,8 +154,8 @@ html:has(.places) {
   padding: 0;
 }
 .mast h1 {
-  font: 500 clamp(48px, 9vw, 84px) / 1 var(--news);
-  letter-spacing: -0.035em;
+  font: 500 calc(clamp(34px, 10.8vw, 74px) * var(--h-big)) / 1.07 var(--news);
+  letter-spacing: -0.033em;
   margin: 24px 0 14px;
 }
 
@@ -160,7 +166,7 @@ html:has(.places) {
 
 .lede {
   margin-bottom: 18px;
-  font-size: 18px;
+  font: 400 calc(18px * var(--h-mid)) / 1.45 var(--sans);
   color: var(--muted);
   max-width: 34em;
   text-wrap: pretty;
@@ -425,8 +431,8 @@ html:has(.places) {
 }
 
 .band h2 {
-  font: 500 clamp(34px, 5vw, 46px) / 1.06 var(--news);
-  letter-spacing: -0.042em;
+  font: 500 calc(clamp(34px, 5vw, 46px) * var(--h-big)) / 1.13 var(--news);
+  letter-spacing: -0.022em;
 }
 
 .band-sub {
@@ -449,32 +455,6 @@ html:has(.places) {
   border-top: 1px solid var(--line);
 }
 
-/* The road: one line through every stop, drawn by JS from where the dots sit */
-.road {
-  position: relative;
-  height: 128px;
-  margin-top: 4px;
-}
-.road-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.road-base,
-.road-done {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.road-base {
-  stroke: var(--line);
-}
-.road-done {
-  stroke: var(--accent);
-}
 /* The car is the button. A tap pauses it or drives the road again */
 .road-car {
   position: absolute;
@@ -504,95 +484,445 @@ html:has(.places) {
   width: 100%;
   height: 100%;
 }
-.road-stops {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(var(--n, 9), minmax(0, 1fr));
-  height: 100%;
-}
-.road-stops li {
+
+/* Seattle to LA (js/road-map.js): the coast, the road on it, and every stop's name off to one side */
+.atlas {
   position: relative;
 }
-.road-stop {
+.diagram {
+  position: relative;
+}
+.diagram .canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.atlas .plot {
   position: absolute;
   inset: 0;
-  color: var(--muted);
-  transition: color 0.2s;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.road-dot {
+.atlas .plot path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.atlas .land {
+  fill: color-mix(in srgb, var(--muted) 8%, var(--bg));
+  stroke: color-mix(in srgb, var(--muted) 34%, var(--bg));
+  stroke-width: 0.9px;
+}
+.atlas .link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--muted) 62%, transparent);
+  stroke-width: 1;
+}
+.atlas .link.active {
+  stroke: var(--accent);
+}
+.atlas .base,
+.atlas .past {
+  fill: none;
+  stroke-width: 2.7px;
+}
+.atlas .base {
+  stroke: color-mix(in srgb, var(--muted) 82%, var(--bg));
+}
+.atlas .past {
+  stroke: var(--accent);
+}
+.atlas .stop-pin {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 2;
+  cursor: pointer;
+}
+.atlas .stop-pin.passed {
+  fill: var(--accent);
+}
+.atlas .targets {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atlas .target {
   position: absolute;
-  top: calc(var(--y) + 8px);
-  left: 50%;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border: 2px solid var(--accent);
-  border-radius: 50%;
-  background: var(--bg);
-  transition: background-color 0.2s;
-}
-.road-stop.is-passed .road-dot {
-  background: var(--accent);
-}
-.road-name {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  text-align: center;
-  font: 500 12px/1.25 var(--mono);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 3px;
+  font: 500 19px/1.15 var(--news);
+  letter-spacing: -0.022em;
   white-space: nowrap;
+  text-shadow: 0 0 4px var(--bg), 0 0 2px var(--bg);
 }
-.road-short {
-  display: none;
+.atlas .target.left {
+  transform: translate(-100%, -50%);
 }
-@media (min-width: 711px) {
-  /* The short name shows on the road, and the full name stays for screen readers */
-  .road-stop:has(.road-short) .road-name {
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  .road-short {
-    display: block;
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 8px;
-    text-align: center;
-    white-space: nowrap;
-    font: 500 12px/1.25 var(--mono);
-  }
+.atlas .target.right {
+  transform: translateY(-50%);
 }
-/* On tablets every other name goes above the road, so long names never run together */
-@media (min-width: 711px) and (max-width: 1000px) {
-  .road {
-    height: 150px;
-  }
-  .road-dot {
-    top: calc(var(--y) + 30px);
-  }
-  .road-stops li:nth-child(even) :is(.road-name, .road-short) {
-    top: 0;
-    bottom: auto;
-  }
-  .road-stops li :is(.road-name, .road-short) {
-    left: -60%;
-    right: -60%;
-  }
-}
-.road-stop.is-passed {
-  color: var(--ink);
-}
-.road-stop[aria-pressed="true"] {
+.atlas .target[aria-pressed="true"] {
   color: var(--accent);
 }
 @media (hover: hover) {
-  .road-stop:hover {
+  .atlas .target:hover {
     color: var(--hot);
   }
+}
+/* Under the map: where the car is, and how far to the next stop */
+.atlas .readout {
+  display: flex;
+  justify-content: center;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.atlas .focus {
+  display: grid;
+  gap: 6px;
+}
+.atlas .focus strong {
+  font: 500 calc(34px * var(--h-big)) / 1.15 var(--news);
+  letter-spacing: -0.02em;
+  color: var(--accent);
+}
+.atlas .focus small {
+  font: 500 13px var(--mono);
+  color: var(--muted);
+}
+/* Wide enough, it sits beside the map in the open water */
+.atlas.is-beside .readout {
+  position: absolute;
+  left: 62%;
+  top: 49%;
+  transform: translateY(-50%);
+  justify-content: start;
+  padding: 0;
+  border: 0;
+}
+.atlas.is-beside .focus {
+  gap: 15px;
+}
+.atlas.is-beside .focus strong {
+  font-size: calc(40px * var(--h-big));
+}
+.atlas.is-phone .target {
+  font-size: 17px;
+}
+.atlas.is-phone .readout {
+  display: block;
+  margin-top: 6px;
+  padding-top: 13px;
+}
+.atlas.is-phone .focus {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.atlas.is-phone .focus strong {
+  font-size: calc(25px * var(--h-mid));
+}
+.atlas.is-phone .focus small {
+  font-size: 12px;
+}
+
+/* Boston to Seattle (js/road-signs.js): a green highway sign over a road through the hills */
+.hw-scene {
+  --asphalt: #40464b;
+  --post: color-mix(in srgb, var(--muted) 62%, var(--bg));
+  --far: #dceae6;
+  --near: #a6cabb;
+  --pine: #477969;
+  --sun: #ffdb89;
+  --car-glass-hi: #dfeff8;
+  --car-glass-lo: #9dbcd0;
+  --car-int: #334654;
+  --car-shade: 0;
+  --car-beam: 0;
+  --car-tail: 0;
+  position: relative;
+}
+[data-theme="dark"] .hw-scene {
+  --asphalt: #30363d;
+  --post: #55585f;
+  --far: #192f36;
+  --near: #215049;
+  --pine: #35766a;
+  --sun: #f8edc8;
+  --car-glass-hi: #4d6b80;
+  --car-glass-lo: #223442;
+  --car-int: #121d26;
+  --car-shade: 0.2;
+  --car-beam: 0.74;
+  --car-tail: 0.68;
+}
+.hw-stand {
+  position: relative;
+  z-index: 1;
+  width: min(440px, 100%);
+  margin: 0 auto;
+  padding-bottom: 64px;
+}
+.hw-stand::before,
+.hw-stand::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 80px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, #677374, #d0d6d3 31%, #929c99 32% 75%, #606c6d 76%);
+}
+.hw-stand::before {
+  left: 22%;
+}
+.hw-stand::after {
+  right: 22%;
+}
+.hw {
+  position: relative;
+  z-index: 1;
+  padding: 5px;
+  border-radius: 14px;
+  background: #006b3f;
+  color: #fff;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 12px 26px -14px rgb(0 0 0 / 0.45);
+}
+.hw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(170deg, rgb(255 255 255 / 0.09), transparent 40%);
+  pointer-events: none;
+}
+.hw:focus {
+  outline: none;
+}
+.hw-in {
+  padding: 16px 22px 14px;
+  border: 3px solid #fff;
+  border-radius: 10px;
+}
+.hw-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  margin-bottom: 12px;
+}
+.hw-top svg {
+  flex: none;
+  width: 42px;
+  height: 44px;
+}
+.hw-top b {
+  font: 700 21px/1 "DM Sans", sans-serif;
+  letter-spacing: 0.08em;
+}
+.hw-sh {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.hw-end {
+  padding: 3px 5px 2px;
+  border-radius: 3px;
+  background: #fff;
+  color: #000;
+  font: 700 11px/1 "DM Sans", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.08em;
+}
+.hw-end[hidden] {
+  display: none;
+}
+.hw-rows {
+  position: relative;
+  height: 121.5px;
+  overflow: hidden;
+}
+.hw-rows.flip {
+  animation: hw-flip 0.18s ease-out;
+}
+@keyframes hw-flip {
+  from {
+    transform: translateY(3px);
+    opacity: 0.78;
+  }
+}
+.hw-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 24px;
+  font: 700 27px/1.5 "DM Sans", sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.hw-row span:last-child {
+  font-variant-numeric: tabular-nums;
+}
+.hw-row.small {
+  font-size: 17px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+/* In Seattle the sign says END, with the miles from Boston under the name */
+.hw:has(.hw-end:not([hidden])) .hw-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+.hw:has(.hw-end:not([hidden])) .hw-top {
+  flex-direction: column;
+  gap: 8px;
+  height: auto;
+  margin: 0;
+}
+.hw:has(.hw-end:not([hidden])) .hw-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 177.5px;
+}
+.hw:has(.hw-end:not([hidden])) .hw-row:first-child {
+  font-size: 42px;
+}
+.hw-hills {
+  height: 140px;
+  margin-top: -140px;
+  overflow: hidden;
+}
+.hw-hills svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hw-road {
+  position: relative;
+  z-index: 2;
+  height: 56px;
+}
+.hw-road > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hw-hit {
+  position: absolute;
+  top: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.hw-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.hw-car {
+  position: absolute;
+  bottom: 26px;
+  z-index: 2;
+  width: 108px;
+  height: 45px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hw-car svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hw-car .car-beam {
+  opacity: var(--car-beam);
+}
+.hw-car .car-tail-glow {
+  opacity: var(--car-tail);
+}
+.hw-car .car-dark-shade {
+  opacity: var(--car-shade);
+}
+.hw-foot {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  margin-top: 6px;
+  font: 500 12px/1.4 var(--mono);
+  color: var(--muted);
+}
+.hw-foot span:last-child {
+  text-align: right;
+}
+.hw-foot b {
+  font: 500 19px/1 var(--news);
+  letter-spacing: -0.01em;
+  color: var(--accent);
+  text-align: center;
+}
+.hw-foot b small {
+  margin-left: 8px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+/* Folded, it's the hills and the road with the wagon parked in Boston, and "Drive it" */
+.trip-folded .hw-scene {
+  padding-top: 150px;
+}
+.trip-folded :is(.hw-stand, .hw-foot) {
+  display: none;
+}
+.drive-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-rows.flip {
+    animation: none;
+  }
+}
+
+/* Long groups fold. The button under them says how many more, then "Fewer" */
+.folded > .extra {
+  display: none;
+}
+.fold-foot[hidden] {
+  display: none;
+}
+.fold-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 15px var(--sans);
+  color: var(--accent);
+  text-decoration: underline solid 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.ledger + .fold-foot,
+.pnw-lead + .fold-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.been-grid + .fold-foot,
+.towns-grid + .fold-foot {
+  padding-top: 10px;
 }
 
 /* Close by: Vancouver + Bellingham + Swinging Hanging Signs */
@@ -634,7 +964,7 @@ html:has(.places) {
 }
 
 .pnw-card h3 {
-  font: 500 clamp(28px, 3.8vw, 34px) / 1.08 var(--news);
+  font: 500 calc(clamp(28px, 3.8vw, 34px) * var(--h-big)) / 1.08 var(--news);
   letter-spacing: -0.03em;
   margin-top: 6px;
 }
@@ -772,7 +1102,7 @@ html:has(.places) {
 }
 
 .towns-head h3 {
-  font: 500 clamp(26px, 3.6vw, 33px) / 1.1 var(--news);
+  font: 500 calc(clamp(26px, 3.6vw, 33px) * var(--h-big)) / 1.1 var(--news);
   letter-spacing: -0.03em;
 }
 
@@ -797,7 +1127,7 @@ html:has(.places) {
 }
 
 .sign h4 {
-  font: 500 23px/1.08 var(--news);
+  font: 500 calc(23px * var(--h-mid)) / 1.08 var(--news);
   letter-spacing: -0.025em;
 }
 .sign-theme {
@@ -829,9 +1159,6 @@ html:has(.places) {
   border-top: 1px solid var(--line);
   transition: background-color 0.2s;
 }
-.ledger-row:last-child {
-  border-bottom: 1px solid var(--line);
-}
 
 .is-spotlight {
   background: var(--surface);
@@ -858,7 +1185,7 @@ html:has(.places) {
 }
 
 .row-body h3 {
-  font: 500 clamp(28px, 3.8vw, 35px) / 1.08 var(--news);
+  font: 500 calc(clamp(28px, 3.8vw, 35px) * var(--h-big)) / 1.08 var(--news);
   letter-spacing: -0.032em;
 }
 
@@ -1018,8 +1345,8 @@ html:has(.places) {
   border-right: 1px solid var(--card-rule);
 }
 .postcard h2 {
-  font: 500 clamp(30px, 4vw, 40px) / 1.04 var(--news);
-  letter-spacing: -0.03em;
+  font: 500 calc(clamp(30px, 4vw, 40px) * var(--h-big)) / 1.13 var(--news);
+  letter-spacing: -0.022em;
   color: var(--card-ink);
   text-wrap: balance;
 }
@@ -1098,7 +1425,7 @@ html:has(.places) {
   gap: 8px 20px;
   border-top: 1px solid var(--line);
   padding: 10px 0 36px;
-  font-size: 14px;
+  font: 15px/1.6 var(--sans);
   color: var(--muted);
 }
 
@@ -1108,10 +1435,24 @@ html:has(.places) {
   gap: 20px;
 }
 
-.places-footer a {
+/* The map credit gets a line of its own, with a plain inline link */
+.map-credit {
+  flex-basis: 100%;
+  margin: 0;
+  font: 400 13px/1.5 var(--sans);
+  color: var(--muted);
+}
+.map-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.places-footer > a,
+.foot-links a {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
+  color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1151,7 +1492,6 @@ html:has(.places) {
     margin: 16px 0 8px;
   }
   .lede {
-    font-size: 17px;
     margin-bottom: 6px;
   }
   .pickLink {
@@ -1179,7 +1519,10 @@ html:has(.places) {
     margin-bottom: 14px;
   }
   .band h2 {
-    font-size: 32px;
+    font-size: calc(clamp(23px, 7vw, 30px) * var(--h-mid));
+  }
+  .towns-head h3 {
+    font-size: calc(26px * var(--h-mid));
   }
 
   .stamp-slot {
@@ -1187,42 +1530,75 @@ html:has(.places) {
   }
 
   /* On a phone the road runs down the side of the stop list */
-  .road {
-    height: auto;
-    margin-top: 12px;
-  }
-  .road-stops {
-    grid-template-columns: 1fr;
-    height: auto;
-  }
-  .road-stop {
-    position: relative;
-    inset: auto;
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-height: 44px;
-    padding-left: 52px;
-    color: var(--ink);
-  }
-  .road-dot {
-    top: 50%;
-    left: calc(var(--x) + 12px);
-  }
-  .road-name {
-    position: static;
-    text-align: left;
-    font: 500 21px/1.2 var(--news);
-    letter-spacing: -0.02em;
-  }
-  .road-stop[aria-pressed="true"] {
-    color: var(--accent);
-  }
 
   .road-car {
     width: 30px;
     height: 17px;
     margin: -8.5px 0 0 -15px;
+  }
+  .hw-stand {
+    padding-bottom: 60px;
+  }
+  .hw-stand::before,
+  .hw-stand::after {
+    width: 7px;
+  }
+  .hw {
+    border-radius: 12px;
+  }
+  .hw-in {
+    padding: 12px 15px 10px;
+  }
+  .hw-top {
+    gap: 10px;
+    height: 36px;
+    margin-bottom: 8px;
+  }
+  .hw-top svg {
+    width: 34px;
+    height: 36px;
+  }
+  .hw-top b {
+    font-size: 17px;
+  }
+  .hw-rows {
+    height: 94.5px;
+  }
+  .hw-row {
+    gap: 14px;
+    font-size: 21px;
+  }
+  .hw-row.small {
+    font-size: 15px;
+  }
+  .hw:has(.hw-end:not([hidden])) .hw-rows {
+    height: 138.5px;
+  }
+  .hw:has(.hw-end:not([hidden])) .hw-row:first-child {
+    font-size: 34px;
+  }
+  .hw-car {
+    width: 78px;
+    height: 32.5px;
+  }
+  .hw-foot {
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+  }
+  .hw-foot b {
+    font-size: 17px;
+  }
+  .hw-foot b small {
+    display: block;
+    margin: 4px 0 0;
+  }
+  .trip-folded .hw-scene {
+    padding-top: 96px;
+  }
+  /* The line above "4 more" is enough, the theme towns skip theirs */
+  .pnw-lead + .fold-foot:not([hidden]) + .towns-block {
+    border-top: 0;
+    padding-top: 12px;
   }
   .road-trip .band-head {
     display: grid;
@@ -1250,7 +1626,7 @@ html:has(.places) {
     padding: 14px 10px 12px;
   }
   .sign h4 {
-    font-size: 20px;
+    font-size: calc(20px * var(--h-mid));
   }
   .sign-theme {
     font-size: 11px;
@@ -1297,7 +1673,7 @@ html:has(.places) {
     grid-row: 2;
   }
   .row-body h3 {
-    font-size: 24px;
+    font-size: calc(24px * var(--h-mid));
   }
   .row-quip {
     font-size: 19px;
@@ -1332,7 +1708,7 @@ html:has(.places) {
   }
   .postcard h2 {
     padding-right: 96px;
-    font-size: 31px;
+    font-size: calc(clamp(23px, 7vw, 30px) * var(--h-mid));
   }
   .pc-note {
     font-size: 21px;
@@ -1390,7 +1766,6 @@ html:has(.places) {
     transition: none !important;
   }
 }
-
 
 /* Stamps */
 .ps-kit,.ps-kit *{box-sizing:border-box}
