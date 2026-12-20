@@ -686,6 +686,11 @@ a.cover:hover .t {
   .icon .cover {
     width: auto;
   }
+  /* App names sit under small icons, so they stay small enough not to run into each other */
+  .icon .cover .t {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
 
   .shelf,
   .songs,
