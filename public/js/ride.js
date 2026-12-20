@@ -5,7 +5,7 @@
 // that pauses, plays and starts it again. With reduced motion it is a still picture of the finish.
 
 const TOTAL_MILES = 184;
-const DESCRIPTION = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and rolls into Vancouver.';
+const DESCRIPTION = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and ends in Vancouver.';
 const BELL = 105 / TOTAL_MILES;
 const BORDER = 151 / TOTAL_MILES;
 

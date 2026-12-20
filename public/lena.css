@@ -16,8 +16,8 @@
   font-family: var(--sans);
 }
 .lena h1 {
-  font: 500 clamp(44px, 6.2vw, 76px) / 1 var(--news);
-  letter-spacing: -0.055em;
+  font: 500 calc(clamp(44px, 6.2vw, 76px) * var(--h-big)) / 1.07 var(--news);
+  letter-spacing: -0.033em;
   margin: 0;
 }
 .lena h1 span {
@@ -28,9 +28,9 @@
   font-style: italic;
 }
 .lena h2 {
-  font: 500 clamp(36px, 4.4vw, 54px) / 1.05 var(--news);
+  font: 500 calc(clamp(36px, 4.4vw, 54px) * var(--h-big)) / 1.13 var(--news);
   text-wrap: balance;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.022em;
   margin: 0;
 }
 .lena h2 span {
@@ -49,7 +49,7 @@
   display: block;
 }
 .lena .lede {
-  font-size: clamp(18px, 1rem + 0.6vw, 23px);
+  font-size: calc(clamp(18px, 1rem + 0.6vw, 23px) * var(--h-mid));
   line-height: 1.45;
   max-width: 23em;
   margin: 24px 0 0;
@@ -608,7 +608,8 @@
   outline: 0;
   width: 100%;
   min-width: 0;
-  font: 500 clamp(50px, 11vw, 132px) / 1.25 var(--news);
+  /* Newsreader, so the dotted vowels from its subset match the letters around them */
+  font: 500 clamp(50px, 11vw, 132px) / 1.25 "Newsreader", Georgia, serif;
   letter-spacing: -0.05em;
   height: auto;
   padding: 0 0 0.08em;
@@ -626,7 +627,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 var(--news);
+  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 "Newsreader", Georgia, serif;
   letter-spacing: -0.03em;
   border-bottom: 1px solid var(--line);
 }
@@ -770,6 +771,9 @@
   }
 }
 @media (max-width: 710px) {
+  .lena h1 {
+    font-size: calc(clamp(36px, 10.6vw, 48px) * var(--h-big));
+  }
   .lena .opening {
     grid-template-columns: 1fr;
     gap: 8px;
@@ -988,7 +992,7 @@
     font-size: 58px;
   }
   .lena h2 {
-    font-size: 35px;
+    font-size: calc(35px * var(--h-big));
   }
   .handset {
     width: 136px;
