@@ -54,22 +54,13 @@
   gap: 16px;
   padding: 12px 0;
 }
-.project svg:first-child {
-  color: var(--accent);
-  height: 28px;
-  width: 28px;
-}
 .project svg:last-child {
   margin-left: auto;
   width: 17px;
 }
-.project:nth-of-type(2) svg:first-child {
-  color: var(--hot);
-}
 .post {
   gap: 16px;
   justify-content: space-between;
-  border-bottom: 1px solid var(--line);
   font-weight: 500;
   padding: 12px 0;
   text-wrap: pretty;
@@ -636,11 +627,11 @@ body.editor-open {
   color: var(--accent);
 }
 .enter {
-  background: var(--surface);
-  border-color: var(--line);
+  background: none;
+  border-color: transparent;
 }
 .enter:hover {
-  border-color: var(--accent);
+  color: var(--accent);
 }
 .project h3 {
   font: 500 16px var(--mono);
@@ -1743,7 +1734,6 @@ body:has(dialog[open]) {
 }
 #projects .project {
   padding: 12px 0;
-  border-bottom: 1px solid var(--line);
 }
 #projects .outlinks,
 #writing .outlinks {
@@ -2147,9 +2137,6 @@ body:has(dialog[open]) {
     gap: 12px;
     padding: 16px 0;
   }
-  #projects .project svg:first-child {
-    width: 24px;
-  }
   #projects .project p {
     line-height: 1.42;
     text-wrap: pretty;
@@ -2377,9 +2364,6 @@ header nav a:last-child {
 }
 #page .entry a > svg {
   color: var(--muted);
-}
-#page .project:nth-of-type(2) svg:first-child {
-  color: var(--accent);
 }
 #console .quick button {
   min-width: 0;
@@ -3023,5 +3007,49 @@ header nav a:last-child {
   .chat *,
   .join i {
     animation: none;
+  }
+}
+
+/* ─── Quieter rows: no rules between them, and the ↗ only shows on hover ─── */
+#page #writing .post:after,
+#page .now a[href]:after,
+#page .project svg:last-child {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+@media (hover: hover) {
+  #page #writing .post:hover:after,
+  #page .now a[href]:hover:after,
+  #page .project:hover svg:last-child {
+    opacity: 1;
+  }
+}
+#page #projects .outlinks .more::after,
+#page #writing .outlinks .more::after {
+  display: none;
+}
+
+/* "open terminal" is a line of text, not a box */
+#page .starter .enter {
+  width: fit-content;
+  padding-inline: 0;
+}
+#page .starter .enter kbd {
+  margin-left: 16px;
+}
+@media (pointer: coarse) {
+  #page .starter .enter:after {
+    margin-left: 16px;
+  }
+}
+
+/* Phones: a smaller runner, so the intro shows on the first screen */
+@media (max-width: 710px) {
+  .home .character .drawing {
+    width: min(58%, 250px);
+    margin-top: 8px;
+  }
+  .home .bio .punch {
+    margin-top: 24px;
   }
 }
