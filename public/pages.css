@@ -201,9 +201,11 @@ body {
 [data-theme="light"] .terminal-line .err {
   color: var(--hot);
 }
-.home-link:hover {
-  border-color: var(--accent);
-  background: var(--surface);
+@media (hover: hover) {
+  .home-link:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
 }
 .section-label {
   text-transform: none;

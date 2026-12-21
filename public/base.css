@@ -166,10 +166,13 @@ strong,
 b {
   font-weight: 500;
 }
-button:hover,
-a:hover,
-summary:hover {
-  color: var(--hot);
+/* Only where there's a real pointer, so a tapped link on a phone doesn't stay orange */
+@media (hover: hover) {
+  button:hover,
+  a:hover,
+  summary:hover {
+    color: var(--hot);
+  }
 }
 :focus-visible {
   outline: 3px solid var(--hot);
@@ -549,7 +552,8 @@ footer a {
 }
 
 /* Outbound arrows are drawn, not typed: iOS turns the ↗ character into an emoji */
-.more::after {
+.more::after,
+i.arrow {
   content: "";
   display: inline-block;
   width: 0.72em;

@@ -115,7 +115,7 @@ export const COMMAND_DEFS = [
   { name: 'tree',                                       usage: 'tree [path]',       help: 'the whole site as a tree' },
   { name: 'env',      aliases: ['printenv'],            usage: 'env',               help: 'environment variables ($USER, $PWD, …)' },
   { name: 'which',    aliases: ['type'],                usage: 'which <command>',   help: 'where a command lives' },
-  { name: 'cowsay',                                     usage: 'cowsay <text>',     help: 'a cow says it. try: random | cowsay' },
+  { name: 'cowsay',                                     usage: 'cowsay <text>',     help: 'a cow says what you type' },
   { name: 'emacs',                                      usage: 'emacs [file]',      help: 'the one true editor. M-x doctor inside' },
   { name: 'guestbook',                                  usage: 'guestbook [sign]',  help: 'read the guestbook, or sign it' },
   { name: 'make',                                       usage: 'make site',         help: 'make your own site, like this one' },

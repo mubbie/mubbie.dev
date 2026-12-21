@@ -23,7 +23,7 @@ function cover(item, eager) {
   // A link to a whole list (the Times' 100 best books, say) gets a drawn card, not a cover
   const list = item.list;
   const art = list
-    ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list ↗</span></span>`
+    ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list<i class="arrow"></i></span></span>`
     : img
       ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
       : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
@@ -110,7 +110,8 @@ function layout() {
   for (const section of document.querySelectorAll('.shelf')) {
     const n = Number(section.dataset.n);
     const at = foldAt(section);
-    const long = n > at;
+    // a button to show one more cover is clutter, so a shelf just one over shows everything
+    const long = n > at + 1;
     const open = long && section.classList.contains('open');
     section.classList.toggle('fold', long && !open);
     section.querySelectorAll('.cover').forEach((c, i) => c.classList.toggle('past', i >= at));

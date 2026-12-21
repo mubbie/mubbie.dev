@@ -97,7 +97,7 @@ export const mountRecords = (function () {
         <div class="rec-player" data-state="loading">
           <div class="rec-embed"></div>
           <div class="rec-wait" aria-hidden="true"><span class="rec-mini"></span><i></i><i></i><i></i></div>
-          <a class="rec-out" target="_blank" rel="noopener">Open in Spotify ↗</a>
+          <a class="rec-out" target="_blank" rel="noopener">Open in Spotify<i class="arrow" aria-hidden="true"></i></a>
         </div>
       </div>
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;

@@ -84,8 +84,10 @@
   position: absolute;
   inset: 0 -9px;
 }
-.jump a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .jump a:hover {
+    color: var(--ink);
+  }
 }
 /* Quiet until picked. The accent marks only the picked tab */
 .jump a[aria-current] {
@@ -263,9 +265,11 @@
   font-size: 22px;
   padding: 18px 24px;
 }
-.cover:hover,
-.cover:hover .t {
-  color: inherit;
+@media (hover: hover) {
+  .cover:hover,
+  .cover:hover .t {
+    color: inherit;
+  }
 }
 a.cover:hover .art,
 a.cover:focus-visible .art {
@@ -301,9 +305,11 @@ a.cover:nth-child(even):focus-visible .art {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-a.cover:hover .t {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  a.cover:hover .t {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .cover .by {
   display: block;
@@ -370,8 +376,10 @@ a.cover:hover .t {
   cursor: pointer;
   container-type: inline-size;
 }
-.sp:hover {
-  color: #fff;
+@media (hover: hover) {
+  .sp:hover {
+    color: #fff;
+  }
 }
 .sp-cover {
   position: absolute;

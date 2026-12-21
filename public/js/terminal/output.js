@@ -87,7 +87,9 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       ? '<div class="terminal-help-hint">tap the prompt, type a command, and hit enter.</div>'
       : '<div class="terminal-help-hint">press <kbd>/</kbd> from anywhere to jump here. <kbd>Tab</kbd> to autocomplete. <kbd>↑</kbd><kbd>↓</kbd> for history.</div>');
     historyEl.appendChild(table);
-    scrollToBottom();
+    // The list is long, so start at its top, with the "$ help" line above it, not at its end
+    const start = table.previousElementSibling ?? table;
+    historyEl.scrollTop += start.getBoundingClientRect().top - historyEl.getBoundingClientRect().top;
   }
 
   function addImage(src, alt, href) {

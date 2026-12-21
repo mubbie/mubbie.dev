@@ -1878,8 +1878,8 @@ test('races: the first and last stops can be tapped at every width', async ({ pa
       const n = await pins.count();
       for (const [from, to] of [[n - 1, 0], [0, n - 1]]) {
         await page.locator(`#trail-${y} .scrubber`).evaluate((s, v) => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, from);
-        // centered, the way you'd look at it, so the back-to-top circle in the corner stays clear
-        await page.locator(`#trail-${y}`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        // at the bottom edge, where the back-to-top circle would sit on the last stop if it didn't step aside
+        await page.locator(`#trail-${y}`).scrollIntoViewIfNeeded();
         const dot = await pins.nth(to).locator('span').boundingBox();
         await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
         await expect(pins.nth(to), `${width}px ${y} stop ${to}`).toHaveAttribute('aria-pressed', 'true');
@@ -2953,7 +2953,7 @@ test.describe('places', () => {
     await vienna.click();
     const out = page.locator('.rec-ticket .rec-out');
     await expect(out).toBeVisible({ timeout: 12_000 });
-    await expect(out).toHaveText('Open in Spotify ↗');
+    await expect(out).toHaveText('Open in Spotify');
     await expect(out).toHaveAttribute('href', 'https://open.spotify.com/track/7gREIuHognJFspylIDJ94p');
   });
 
