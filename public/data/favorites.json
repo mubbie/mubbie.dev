@@ -3,6 +3,8 @@
     { "key": "books", "label": "Books", "kind": "book", "items": [
       {"title":"Never Split the Difference","by":"Chris Voss","img":"/img/favorites/books-never-split-the-difference.webp","url":"https://www.goodreads.com/book/show/123857637"},
       {"title":"The Field Guide to Understanding ‘Human Error’","by":"Sidney Dekker","img":"/img/favorites/books-the-field-guide-to-understanding-human-error.webp","url":"https://www.goodreads.com/book/show/376964"},
+      {"title":"In Dependence","by":"Sarah Ladipo Manyika","url":"https://www.goodreads.com/book/show/6310378","img":"/img/favorites/books-in-dependence.webp"},
+      {"title":"The Last Days at Forcados High School","by":"A. H. Mohammed","url":"https://www.goodreads.com/book/show/21205215","img":"/img/favorites/books-the-last-days-at-forcados-high-school.webp"},
       {"title":"The Unwritten Laws of Engineering","by":"W. J. King","url":"https://www.goodreads.com/book/show/18894457","img":"/img/favorites/books-the-unwritten-laws-of-engineering.webp"},
       {"title":"Poor Charlie’s Almanack","by":"Charlie Munger","img":"/img/favorites/books-poor-charlies-almanack.webp","url":"https://www.goodreads.com/book/show/944652"},
       {"title":"If You Can","by":"William J. Bernstein","note":"free PDF","img":"/img/favorites/next-books-if-you-can.webp","url":"https://efficientfrontier.com/ef/0adhoc/ifyoucan.pdf"},
