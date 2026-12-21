@@ -305,7 +305,11 @@
       {"title":"Love Is Not Enough, Vol. 2","by":"Young Jonn","url":"https://open.spotify.com/album/4Z8XKYQDIVxQx6s2LTqDiG","img":"/img/favorites/albums-love-is-not-enough-vol-2.webp"},
       {"title":"A Better Time","by":"Davido","url":"https://open.spotify.com/album/5Af7bJAiAKBCazSQU8BOsD","img":"/img/favorites/albums-a-better-time.webp"},
       {"title":"Baddest Guy Ever Liveth","by":"Olamide","url":"https://open.spotify.com/album/1ZghKqMTCsMb5QnSrTKOQP","img":"/img/favorites/albums-baddest-guy-ever-liveth.webp"},
-      {"title":"ESCAPE PLAN / MAFIA","by":"Travis Scott","url":"https://open.spotify.com/album/5FB5E1fwFeVqpz2CCzRSve","img":"/img/favorites/albums-escape-plan-mafia.webp"}
+      {"title":"ESCAPE PLAN / MAFIA","by":"Travis Scott","url":"https://open.spotify.com/album/5FB5E1fwFeVqpz2CCzRSve","img":"/img/favorites/albums-escape-plan-mafia.webp"},
+      {"title":"This One’s for You Too","by":"Luke Combs","url":"https://open.spotify.com/album/53Oa5Bu0UTU8o8qCTaHKoz","img":"/img/favorites/albums-this-ones-for-you-too.webp"},
+      {"title":"Blue","by":"Joni Mitchell","wiki":"Blue (Joni Mitchell album)","url":"https://open.spotify.com/album/1vz94WpXDVYIEGja8cjFNa","img":"/img/favorites/albums-blue.webp"},
+      {"title":"Scary Hours 2","by":"Drake","wiki":"Scary Hours 2","url":"https://open.spotify.com/album/6RxuBWYLCMtRHl7IpoVuhY","img":"/img/favorites/albums-scary-hours-2.webp"},
+      {"title":"This Is Now","by":"Mitch Murder","url":"https://open.spotify.com/album/41KnTJpTeX2kyJp5qTzVDt","img":"/img/favorites/albums-this-is-now.webp"}
     ]},
     { "key": "podcasts", "label": "Podcasts", "kind": "podcast", "items": [
       {"title":"Acquired","by":"Ben Gilbert and David Rosenthal","url":"https://www.acquired.fm","img":"/img/favorites/podcasts-acquired.webp"},
