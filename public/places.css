@@ -30,8 +30,7 @@ html:has(.places) {
   list-style: none;
 }
 
-/* Until the places arrive, hold their space so the page doesn't jump when they fill in */
-/* The chip is 36px tall: its tap area is 44 */
+/* The chip is 36px tall, with a 44px tap area */
 .telemetry::after {
   content: "";
   position: absolute;
@@ -112,8 +111,8 @@ html:has(.places) {
     margin: 0 -20px 8px;
     padding: 0 20px;
     overscroll-behavior-x: contain;
-    /* The next link fades at the edge, so it reads as more to swipe to */
-    mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+    /* Links fade at both edges. The left fade sits in the padding, so it only shows once scrolled */
+    mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
   }
 }
 @media (max-width: 365px) {
@@ -126,6 +125,7 @@ html:has(.places) {
 .stats:empty::before {
   content: "\a0";
 }
+/* Until the places arrive, hold their space so the page doesn't jump when they fill in */
 #places-status {
   min-height: 100vh;
 }
@@ -1254,7 +1254,7 @@ html:has(.places) {
   }
 }
 
-/* Stamp slot container (sized via --stamp-size for GPT's stamp kit & fallback) */
+/* Stamp slot, sized with --stamp-size */
 .stamp-slot {
   --stamp-size: 128px;
   width: var(--stamp-size);
@@ -1270,7 +1270,6 @@ html:has(.places) {
   min-height: calc(var(--stamp-size) * 17 / 22);
 }
 
-/* Fallback placeholder postage stamps (used ONLY when window.Stamps is not loaded) */
 /* Visited bucket-list strike-through + green Caveat note */
 .is-visited > .band-head .place-strike,
 .is-visited > .pnw-top .place-strike,
@@ -1847,8 +1846,6 @@ html:has(.places) {
   15% { opacity: 1; }
   100% { transform: translate(var(--x), -110px) rotate(var(--r)) scale(var(--s)); opacity: 0; }
 }
-
-/* The Bahamas stamp dances while the song plays */
 
 /* Now boarding. The player docks at the bottom like a boarding pass. The stub says where
    the song flies you, and Spotify's player shows once it is ready, so it never flashes white. */

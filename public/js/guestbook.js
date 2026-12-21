@@ -108,14 +108,14 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
       if (!note.message) { message('Write your note after "Message:".'); return; }
       // count characters the way people do (an emoji is one), same as the server
       const chars = [...note.message].length;
-      if (chars > 500) { message(`That's ${chars} characters. Keep it under 500.`); return; }
+      if (chars > 500) { message(`That’s ${chars} characters. Keep it under 500.`); return; }
       sending = true;
       if (!token) {
-        message('Checking you\'re human…', { sticky: true });
+        message('Checking you’re human…', { sticky: true });
         await waitForToken(8000);
         if (!token) {
           sending = false;
-          message('The bot check didn\'t finish. Try again in a moment?');
+          message('The bot check didn’t finish. Try again in a moment?');
           return;
         }
       }
@@ -138,7 +138,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
           if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
         }
       } catch {
-        message('Couldn\'t reach the server. Try again?');
+        message('Couldn’t reach the server. Try again?');
       } finally {
         sending = false;
       }
@@ -170,6 +170,6 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
       'error-callback': () => setToken(null),
     });
   } catch {
-    editor.message('Couldn\'t load the bot check. Refresh and try again?', { sticky: true });
+    editor.message('Couldn’t load the bot check. Refresh and try again?', { sticky: true });
   }
 }

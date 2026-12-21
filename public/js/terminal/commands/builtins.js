@@ -137,7 +137,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       }
       const def = COMMAND_DEFS.find((c) => c.name === resolved);
       out.addLine('$', trimmed, null);
-      out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` - ${def.help}` : ''}`);
+      out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` · ${def.help}` : ''}`);
       out.addLine(null, null, `\nSYNOPSIS\n    ${def?.usage || resolved}`);
       out.addLine(null, null, `\nDESCRIPTION\n    ${page}`);
     },

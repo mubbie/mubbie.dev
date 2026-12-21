@@ -55,7 +55,7 @@ const ICON = {
 };
 
 function onRepeat() {
-  const drawing = '<img src="/img/scenes/dancing-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async">';
+  const drawing = '<img src="/img/scenes/dancing-480.webp?v=2" width="480" height="480" alt="" loading="lazy" decoding="async">';
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
 <div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
 <div class="dancers" role="img" aria-label="Mubbie and Officecat dancing"><span>${drawing}</span><span>${drawing}</span></div>

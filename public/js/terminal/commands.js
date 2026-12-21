@@ -75,8 +75,8 @@ export const NEOFETCH_LINES = [
 ];
 
 // ─── Command registry ───
-// Single source of truth: name, aliases, help text.
-// Adding a command? Add one entry here + a handler in commands/ (the file for its theme).
+// Every command's name, aliases and help text. A new command needs an entry here
+// and a handler in commands/, in the file for its theme.
 
 export const COMMAND_DEFS = [
   { name: 'help',     aliases: ['?'],                   usage: 'help',               help: 'show this list' },

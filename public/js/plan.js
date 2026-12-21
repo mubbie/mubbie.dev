@@ -181,7 +181,7 @@ function initPlan(data) {
       if (!all.hasChildNodes()) all.innerHTML = fullPlan(months, data.extras);
       return;
     }
-    q('#subtitle').textContent = m.year === '2026' ? 'A little head start on next year. First up, pointers and file systems.' : intro;
+    q('#subtitle').textContent = m.year === '2026' ? 'A little head start on 2027. First up, pointers and file systems.' : intro;
     route.hidden = q('.pager').hidden = year.length < 2;
     q('#month').textContent = m.name;
     q('.topic').textContent = m.topic;

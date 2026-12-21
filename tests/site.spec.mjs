@@ -1321,7 +1321,7 @@ test('review: shell details (quotes, pipes, exit codes, man, history position)',
   expect(await run(page, 'grep "half marathon"')).not.toContain('no matches');
   await run(page, 'false | cat');
   expect(await run(page, 'echo $?')).toContain('0');
-  expect(await run(page, 'man sl')).not.toMatch(/sl - \n/);
+  expect(await run(page, 'man sl')).not.toMatch(/sl · \n/);
   expect(await run(page, 'matrix | cat')).toContain('needs a screen');
   expect(await page.locator('#matrix-canvas.on').count()).toBe(0);
   expect(await run(page, 'cocktail random | wc')).toContain('needs a screen');
@@ -1386,7 +1386,7 @@ test('terminal: every alias runs its command', async ({ page }) => {
     if (name !== 'clear') expect.soft(out, `${alias} → ${name}`).toContain(alias);
   }
   // man resolves aliases to their command's page
-  expect(await run(page, 'man cls')).toContain('clear -');
+  expect(await run(page, 'man cls')).toContain('clear · ');
 });
 
 test('terminal: clear empties the screen down to the welcome line; history -c forgets', async ({ page }) => {
@@ -1490,7 +1490,7 @@ const COMMANDS = [
   ['ls nope', 'No such file or directory'],
   ['hangout', 'next hangout:'],
   ['ls cycling', 'STP'],
-  ['grep vancouver', 'races/2027/'],
+  ['grep vancouver', 'races/cycling/'],
   ['grep party', 'Ride from Seattle to Vancouver and Party ('],
   ['cat /dev/secrets.txt', 'uncharted 4'],
   ['cat secrets.txt', 'uncharted 4'],
@@ -1525,7 +1525,7 @@ const COMMANDS = [
   ['cocktail', 'conjure your next drink'],
   ['cocktail foo bar', 'unknown incantation'],
   ['man ls', 'NAME'],
-  ['man ll', 'ls - '],
+  ['man ll', 'ls · '],
   ['man zzz', 'no manual entry'],
   ['man', 'what manual page'],
   ['curl', 'usage: curl'],
@@ -1679,7 +1679,7 @@ test('terminal: timed animations finish, and clear cancels them', async ({ page 
 
 test('terminal: cocktail opens sorcery with the right mood', async ({ page }) => {
   await load(page);
-  await run(page, 'cocktail archmage brooding', { wait: 4300 });
+  await run(page, 'cocktail archmage brooding');
   expect(await page.evaluate(() => window.__opened.at(-1))).toBe('https://sorcery.lol?tier=archmage&mood=brooding');
 });
 

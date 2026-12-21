@@ -2,7 +2,7 @@
 
 import { PROJECTS } from '../commands.js';
 import { fetchJSON } from '../../dom.js';
-import { calendarDate, shortDate } from '../../util.js';
+import { shortDate } from '../../util.js';
 import { SEASONS } from '../../races.js';
 
 // These fetch the site's own data, so like web.js's they can't feed a pipe
@@ -81,13 +81,13 @@ export function meCommands({ out }) {
         return;
       }
       out.addLine('$', trimmed, null);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      // the same "today" as the race section: Seattle's date
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
       return Promise.all(Object.values(SEASONS).map((s) => fetchJSON(s.file).catch(() => null)))
         .then(out.guard((seasons) => {
           if (seasons.every((s) => !Array.isArray(s))) throw new Error('no races');
           const next = seasons.filter(Array.isArray).flat()
-            .filter((r) => calendarDate(r.date) >= today)
+            .filter((r) => r.completed === undefined && (r.endDate || r.date) >= today)
             .sort((a, b) => a.date.localeCompare(b.date))[0];
           if (!next) {
             out.addLine(null, null, 'nothing on the calendar yet. try: cd races');

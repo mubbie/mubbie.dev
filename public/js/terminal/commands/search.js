@@ -25,7 +25,7 @@ const SECTIONS = [
     const date = el.querySelector('.race-date')?.textContent || '';
     return has(name + loc) ? `${name}: ${loc}, ${date}` : null;
   }],
-  ['races/2027/', '.rail-race', (el, has) => {
+  ['races/cycling/', '.rail-race', (el, has) => {
     // full official name when there is one (it's the row's hover title)
     const name = el.title || el.querySelector('.rail-name')?.textContent || '';
     // the · separators are CSS-only, so join the detail parts explicitly

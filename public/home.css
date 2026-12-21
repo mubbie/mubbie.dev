@@ -2525,7 +2525,7 @@ header nav a:last-child {
   margin-top: 96px;
 }
 
-/* ─── Say hi: the invite, a group chat you can answer, and the guestbook ───
+/* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───
    On wide screens the guestbook sits under the invite, level with the WhatsApp button */
 .hangout {
   display: grid;
@@ -2820,7 +2820,7 @@ header nav a:last-child {
     color: var(--accent);
   }
 }
-/* Back to top: a small circle in the corner, only once you've scrolled */
+/* Back to top is a small circle in the corner, shown once you've scrolled */
 .totop {
   position: fixed;
   right: 24px;
@@ -2945,7 +2945,7 @@ header nav a:last-child {
   }
 }
 
-/* ─── Quieter rows: no rules between them, and the ↗ only shows on hover ─── */
+/* ─── Quieter rows, with no rules between them. The arrow only shows on hover ─── */
 #page #writing .post:after,
 #page .now a[href]:after,
 #page .project svg:last-child {

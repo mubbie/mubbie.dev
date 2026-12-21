@@ -118,15 +118,9 @@ export function funCommands({ out }) {
         out.addLine('$', trimmed, 'cocktail: opens a tab, so it needs a screen, not a pipe', true);
         return;
       }
+      // open right away: a tab opened seconds after the keypress gets blocked as a popup
       out.addLine('$', trimmed, null);
-      playSteps(out, [
-        ['🧙 consulting the apothecary...', 0],
-        ['🌿 gathering rare ingredients...', 700],
-        ['⚗️ mixing the elixir...', 1400],
-        ['channeling flavor spirits...', 2100],
-        ['🔮 divining the perfect concoction...', 2800],
-      ], { text: '🍸 your elixir awaits. opening sorcery...', delay: 3500 });
-      out.later(() => openUrl(out, url, 'sorcery'), 4100);
+      if (openUrl(out, url, 'sorcery.lol')) out.addOk('opening sorcery.lol');
     },
 
     ssh(trimmed, arg) {
