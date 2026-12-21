@@ -37,6 +37,23 @@ function initThemeButton() {
   sync();
 }
 
+// The round arrow at the bottom right shows up once you've scrolled a screen or so
+function initTopButton() {
+  const button = q('.totop');
+  if (!button) return;
+  const sync = () => button.classList.toggle('on', scrollY > 600);
+  addEventListener('scroll', sync, { passive: true });
+  sync();
+  button.addEventListener('click', (e) => {
+    // a keyboard press keeps the plain jump, so focus lands at the top too
+    if (e.detail === 0) return;
+    e.preventDefault();
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    button.blur();
+  });
+}
+
 const SECTION_KEYS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
 
 function onKey(e) {
@@ -82,6 +99,7 @@ safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);
 safely('drawer', initDrawer);
+safely('top button', initTopButton);
 document.addEventListener('keydown', onKey);
 
 // A click shouldn't leave a focus ring behind. Chrome shows one on the clicked control as soon
@@ -103,4 +121,3 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || (!MODIFIERS.has(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey)) unmark();
 }, true);
-document.getElementById('copyright-year')?.replaceChildren(String(new Date().getFullYear()));

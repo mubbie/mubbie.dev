@@ -48,6 +48,12 @@ export function webCommands({ out, focusInput }) {
       }
     },
 
+    credits(trimmed) {
+      out.addLine('$', trimmed, null);
+      out.addLinks(['the dock is inspired by ', { text: 'Vitoria Lima', href: 'https://www.vitorialima.com/' }]);
+      out.addLinks(['road maps on /places are © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ' and Natural Earth, routed with OSRM']);
+    },
+
     repo(trimmed) {
       out.addLine('$', trimmed, null);
       if (openUrl(out, 'https://github.com/mubbie/mubbie.dev', 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');

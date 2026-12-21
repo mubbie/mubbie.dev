@@ -50,10 +50,10 @@ async function openTerm(page) {
   return page.locator('#terminal-input');
 }
 
-// clear empties the screen down to the welcome line and its suggestions
+// clear empties the screen down to the welcome line
 async function expectClearedToIntro(page) {
   await expect(page.locator('#terminal-history > *')).toHaveCount(1);
-  await expect(page.locator('#terminal-history .intro .try-list button')).toHaveCount(3);
+  await expect(page.locator('#terminal-history .intro')).toHaveText('This is my terminal. Type help to see what it can do.');
 }
 
 // Type a command into the terminal and return its output
@@ -90,7 +90,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
   await expect(page.locator('.dock-item')).toHaveCount(8);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
-  await expect(page.locator('.connect-link')).toHaveCount(9);
+  await expect(page.locator('.connect-link')).toHaveCount(7);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
@@ -100,7 +100,6 @@ test('homepage renders every section with no script errors', async ({ page }) =>
     'Hiring? Here’s my résumé.',
   ]);
   await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#writing');
-  await expect(page.locator('#copyright-year')).toHaveText(String(new Date().getFullYear()));
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
@@ -511,40 +510,39 @@ test('Officecat: the footer says he isn’t a real cat and points to the project
   const note = page.locator('.cat-note');
   await expect(note).toHaveText('I’d get a real cat if I weren’t allergic. Officecat is the next best thing.');
   await expect(note.locator('a')).toHaveAttribute('href', 'https://github.com/mubbie/officecat');
-  // Beside the copyright line, or above it on phones; never on top of it
+  // The last line before the skyline, centered
   const noteBox = await note.boundingBox();
-  const footerBox = await page.locator('#credit').boundingBox();
-  if (isMobile(testInfo)) expect(noteBox.y + noteBox.height).toBeLessThanOrEqual(footerBox.y + 1);
-  else expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(footerBox.x + 1);
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(Math.abs(noteBox.x + noteBox.width / 2 - width / 2)).toBeLessThan(2);
+  const skyTop = await page.locator('#connect .panorama').evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  const noteBottom = await note.evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
+  expect(skyTop - noteBottom).toBeGreaterThan(16);
+  expect(skyTop - noteBottom).toBeLessThan(48);
 });
 
-test('recruiters: the intro links the résumé, and so do the footer and the terminal', async ({ page }) => {
+test('recruiters: the intro links the résumé, and so does the terminal', async ({ page }) => {
   await load(page);
   await expect(page.locator('.punch')).toContainText('Hiring? Here’s my résumé.');
   await expect(page.locator('.punch a', { hasText: 'my résumé' })).toHaveAttribute('href', '/resume');
-  await expect(page.locator('#connect .social a', { hasText: 'Résumé' })).toHaveAttribute('href', '/resume');
   await run(page, 'sudo hire-me');
   await expect(page.locator('#terminal-history a', { hasText: 'the full résumé' })).toHaveAttribute('href', '/resume');
 });
 
-test('the hero keeps just the terminal bar, and the terminal offers lines to run', async ({ page }) => {
+test('the hero keeps just the terminal bar, and the terminal just points to help', async ({ page }) => {
   await load(page);
   await expect(page.locator('.home .starter button')).toHaveCount(1);
-  await expect(page.locator('.quick [data-run="cowsay"], .quick [data-run="coffee"]')).toHaveCount(0);
   await page.locator('.starter .enter').click();
-  const tries = page.locator('#terminal .intro .try-list button');
-  await expect(tries).toHaveText(['$ cowsay', '$ coffee', '$ make site # want a site like this?']);
+  // No suggested lines or shortcut row: help and clear in the top bar are the only buttons
+  await expect(page.locator('#console [data-run]')).toHaveText(['help', 'clear']);
+  await expect(page.locator('#terminal .intro')).toHaveText('This is my terminal. Type help to see what it can do.');
   for (const width of [320, 390, 711, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const intro = page.locator('#terminal .intro');
     expect(await intro.evaluate((r) => r.scrollWidth <= r.clientWidth + 1), `${width}px`).toBe(true);
-    for (const box of await tries.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box, `${width}px: one line each`).toBeLessThan(50);
   }
-  await tries.nth(1).click();
-  await expect(page.locator('#terminal-history')).toContainText('$ coffee');
 });
 
-test('Say hi links: one row, or three rows of three, in page order', async ({ page }) => {
+test('Say hi links: centered rows, in page order', async ({ page }) => {
   await load(page);
   for (const width of [320, 356, 390, 711, 800, 841, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -558,17 +556,41 @@ test('Say hi links: one row, or three rows of three, in page order', async ({ pa
       }
       return [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row.sort((a, b) => a[0] - b[0]).map(([, t]) => t));
     });
-    expect(rows.map((r) => r.length).join('/'), `${width}px`).toMatch(/^(9|3\/3\/3)$/);
-    expect(rows.flat(), `${width}px`).toEqual(['hi@mubbie.dev', 'GitHub', 'Résumé', 'Strava', 'LinkedIn', 'X', 'Instagram', 'Threads', 'Substack']);
+    expect(rows.length, `${width}px`).toBeLessThanOrEqual(width < 711 ? 3 : 1);
+    expect(rows.flat(), `${width}px`).toEqual(['hi@mubbie.dev', 'GitHub', 'Strava', 'LinkedIn', 'X', 'Instagram', 'Threads']);
+    // centered: the room left of the links matches the room right of them
+    const [left, right] = await page.locator('#connect .social').evaluate((box) => {
+      const links = [...box.children].map((a) => a.getBoundingClientRect());
+      const b = box.getBoundingClientRect();
+      const first = links.filter((r) => Math.round(r.top) === Math.round(links[0].top));
+      return [first[0].left - b.left, b.right - first.at(-1).right];
+    });
+    expect(Math.abs(left - right), `${width}px`).toBeLessThan(2);
   }
+});
+
+test('Say hi: the guestbook sits beside the chat on wide screens, under it on phones', async ({ page }, testInfo) => {
+  await load(page);
+  const guest = await page.locator('#connect .guest').boundingBox();
+  const join = await page.locator('#connect .join').boundingBox();
+  const invite = await page.locator('#connect .invite').boundingBox();
+  if (isMobile(testInfo)) {
+    expect(guest.y).toBeGreaterThan(join.y + join.height + 24);
+    expect(guest.y).toBeLessThan(join.y + join.height + 64);
+  } else {
+    expect(guest.x).toBeLessThan(join.x);
+    expect(Math.abs(guest.x - invite.x)).toBeLessThan(2);
+    expect(Math.abs(guest.y + guest.height / 2 - (join.y + join.height / 2))).toBeLessThan(16);
+  }
+  await expect(page.locator('#connect .sign p')).toHaveCount(0);
+  await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await load(page);
-  await page.locator('.starter .enter').click();
-  await page.locator('.try-list [data-run="make site"]').click();
+  await run(page, 'make site');
   const history = page.locator('#terminal-history');
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
@@ -711,13 +733,8 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   }
   expect(await page.locator('#site').evaluate((s) => s.inert)).toBe(false);
 
-  // The lines in the intro run in the drawer
-  await page.locator('.starter .enter').click();
-  await page.locator('.try-list [data-run="cowsay"]').click();
-  await expect(shade).toBeVisible();
-  await expect(page.locator('#terminal-history')).toContainText('(oo)');
-  // Quick chips too, and cd keeps the drawer open while the page moves behind it
-  await page.locator('.quick [data-run="cd cycling"]').click();
+  // cd keeps the drawer open while the page moves behind it
+  await run(page, 'cd cycling');
   await expect(shade).toBeVisible();
   await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
   await expect(promptOf(page)).toHaveText(/~\/mubbie\/races\/cycling \$/);
@@ -735,7 +752,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(45);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(46);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -748,7 +765,7 @@ test('guestbook: the page invites you, and the terminal does the signing', async
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'love the dock', createdAt: '2026-10-28T12:00:00Z' }] });
   await load(page);
   await page.locator('#connect .guest').click();
-  await expect(page.locator('.editor-overlay textarea')).toHaveValue(/^;; I learned Emacs in CS50 and loved it\./);
+  await expect(page.locator('.editor-overlay textarea')).toHaveValue(/^;; I learned Emacs in CS50 at Dartmouth and loved it\./);
   await expect(page.locator('#shade')).toBeVisible();
   await expect(page.locator('.editor-overlay')).toHaveCount(1);
   await expect(page.locator('.editor-mode-line')).toContainText('guestbook');
@@ -829,7 +846,7 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await expect(page.locator('.character .portrait')).toBeVisible();
   await expect(page.locator('.project-card')).toHaveCount(4);
   await expect(page.locator('.chat li').last()).toBeVisible();
-  await expect(page.locator('.connect-link')).toHaveCount(9);
+  await expect(page.locator('.connect-link')).toHaveCount(7);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
   await expect(page.locator('#shade')).toBeHidden();
   await page.goto('/lena');
@@ -866,9 +883,12 @@ test('keyboard: number keys jump to sections, and are left alone in the terminal
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
   await expect(input).toHaveValue('2');
   await page.keyboard.press('Escape');
-  // Back to top goes to the top
-  await page.locator('#credit .top').click();
+  // The round arrow in the corner goes back to the top
+  const top = page.locator('.totop');
+  await expect(top).toBeVisible();
+  await top.click();
   await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(5);
+  await expect(top).toBeHidden();
 });
 
 // Stand-ins for the guestbook API and Cloudflare Turnstile (no outside calls in tests)
@@ -1369,20 +1389,17 @@ test('terminal: every alias runs its command', async ({ page }) => {
   expect(await run(page, 'man cls')).toContain('clear -');
 });
 
-test('terminal: clear empties the screen and brings back the suggestions; history -c forgets', async ({ page }) => {
+test('terminal: clear empties the screen down to the welcome line; history -c forgets', async ({ page }) => {
   await load(page);
   await run(page, 'whoami');
   await run(page, 'clear');
   await expectClearedToIntro(page);
-  // the suggestions still run
-  await page.locator('#terminal-history .try-list [data-run="cowsay"]').click();
-  await expect(page.locator('#terminal-history')).toContainText('(oo)');
   expect(await run(page, 'history')).toContain('whoami');
   expect(await run(page, 'help')).toContain('clear the screen');
   expect(await run(page, 'man history')).toContain('history -c     delete saved commands');
-  // focus on a suggestion that clear takes away stays in the drawer
-  await page.locator('.termTop [data-run="clear"]').click();
-  await page.locator('#terminal-history .try-list button').first().focus();
+  // focus on a link that clear takes away stays in the drawer
+  await run(page, 'credits');
+  await page.locator('#terminal-history a', { hasText: 'Vitoria Lima' }).focus();
   await page.locator('.termTop [data-run="clear"]').evaluate((b) => b.click());
   await expectClearedToIntro(page);
   expect(await page.evaluate(() => document.activeElement !== document.body
@@ -1861,7 +1878,8 @@ test('races: the first and last stops can be tapped at every width', async ({ pa
       const n = await pins.count();
       for (const [from, to] of [[n - 1, 0], [0, n - 1]]) {
         await page.locator(`#trail-${y} .scrubber`).evaluate((s, v) => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, from);
-        await page.locator(`#trail-${y}`).scrollIntoViewIfNeeded();
+        // centered, the way you'd look at it, so the back-to-top circle in the corner stays clear
+        await page.locator(`#trail-${y}`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
         const dot = await pins.nth(to).locator('span').boundingBox();
         await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
         await expect(pins.nth(to), `${width}px ${y} stop ${to}`).toHaveAttribute('aria-pressed', 'true');
@@ -1922,7 +1940,7 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
-  await page.locator('.try-list [data-run]').first().click();
+  await page.locator('.termTop [data-run="help"]').click();
   await expect(page.locator('#terminal-history')).toContainText('The terminal didn’t load. Refresh the page to try again.');
 });
 
@@ -1947,25 +1965,24 @@ test('terminal: closing it while its code loads drops the button you pressed', a
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
-  await page.locator('.try-list [data-run="cowsay"]').click();
+  await page.locator('.termTop [data-run="help"]').click();
   await page.locator('[data-close-terminal]').click();
   await expect(page.locator('#shade')).toBeHidden();
   release();
   await expect(page.locator('#terminal[data-ready]')).toHaveCount(1);
   await page.waitForTimeout(300);
-  await expect(page.locator('#terminal-history')).not.toContainText('(oo)');
+  await expect(page.locator('#terminal-history')).not.toContainText('guestbook [sign]');
 });
 
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
   await load(page);
-  await page.locator('.starter .enter').click();
-  await page.locator('.try-list [data-run="coffee"]').click();
+  await run(page, 'coffee');
   await expect(page.locator('#terminal-history')).toContainText('grinding');
-  await page.locator('.quick [data-run="whoami"]').click();
+  await page.locator('.termTop [data-run="help"]').click();
   await page.waitForTimeout(4000);
-  const lines = (await page.locator('#terminal-history').innerText()).split('\n').filter((l) => l.trim());
-  expect(lines.at(-1)).toBe('mubbie idoko');
-  expect(lines.join('\n')).not.toContain('brewing');
+  const text = await page.locator('#terminal-history').innerText();
+  expect(text).toContain('guestbook [sign]');
+  expect(text).not.toContain('brewing');
 });
 
 test('long unbroken words wrap instead of widening the page', async ({ page }, testInfo) => {

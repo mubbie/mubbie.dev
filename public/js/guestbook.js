@@ -43,7 +43,7 @@ function loadTurnstile() {
 
 // Built with explicit spaces: editors strip trailing whitespace from template literals
 const TEMPLATE = [
-  ';; I learned Emacs in CS50 and loved it. Now I just talk to agents, lol.',
+  ';; I learned Emacs in CS50 at Dartmouth and loved it. Now I just talk to agents, lol.',
   ';; So humor me and write this one by hand. C-c C-c or the button sends it.',
   ';; I read every note before it shows up. No links, emails or phone numbers.',
   ';; Up to 500 characters. C-x C-c to leave without sending.',
