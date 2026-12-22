@@ -138,9 +138,6 @@ dialog :focus-visible {
   outline-color: #ebcfa7;
 }
 @media (max-width: 860px) {
-  header nav {
-    gap: 16px;
-  }
   .hero {
     padding: 44px 0;
   }
@@ -152,15 +149,6 @@ dialog :focus-visible {
   }
 }
 @media (max-width: 710px) {
-  header nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 14px;
-    border-top: 1px solid var(--line);
-    margin-top: 4px;
-  }
   .hero {
     grid-template-columns: 52% 48%;
     row-gap: 0;
@@ -284,9 +272,6 @@ dialog :focus-visible {
   }
   .enter {
     font-size: 15px;
-  }
-  .secondary {
-    display: none;
   }
 }
 @media (max-width: 370px) {
@@ -1796,7 +1781,6 @@ body:has(dialog[open]) {
   padding-right: 28px;
 }
 .home #writing .meta,
-.home #writing .writing-time,
 .home #writing .meta time {
   font: 400 13px/1.35 var(--mono);
   color: var(--muted);
@@ -1838,8 +1822,7 @@ body:has(dialog[open]) {
     font-size: 17px;
   }
   .home #writing .meta,
-  .home #writing .meta time,
-  .home #writing .writing-time {
+  .home #writing .meta time {
     font-size: 12px;
   }
   #console .termTop button {
@@ -2061,8 +2044,7 @@ body:has(dialog[open]) {
     letter-spacing: -0.02em;
   }
   .home #writing .meta,
-  .home #writing .meta time,
-  .home #writing .meta .writing-time {
+  .home #writing .meta time {
     font-size: 13px;
   }
   #projects .outlinks,
@@ -2200,9 +2182,6 @@ body:has(dialog[open]) {
   }
 }
 
-.home .bio p strong {
-  white-space: nowrap;
-}
 #officecat {
   scroll-margin: clamp(80px, 20vh, 180px);
 }
@@ -2215,24 +2194,9 @@ body:has(dialog[open]) {
   }
 }
 
-header nav a,
 .racebar .share {
   min-width: 44px;
   justify-content: center;
-}
-header nav a:last-child {
-  text-align: right;
-  justify-content: flex-end;
-}
-@media (min-width: 711px) and (max-width: 810px) {
-  header nav {
-    gap: 16px;
-  }
-}
-@media (min-width: 941px) and (max-width: 1070px) {
-  header nav {
-    gap: 20px;
-  }
 }
 
 .home .bio .punch p {
@@ -2958,14 +2922,16 @@ header nav a:last-child {
 /* ─── Quieter rows, with no rules between them. The arrow only shows on hover ─── */
 #page #writing .post:after,
 #page .now a[href]:after,
-#page .project svg:last-child {
+#page .project svg:last-child,
+#page #where a svg {
   opacity: 0;
   transition: opacity 0.15s;
 }
 @media (hover: hover) {
   #page #writing .post:hover:after,
   #page .now a[href]:hover:after,
-  #page .project:hover svg:last-child {
+  #page .project:hover svg:last-child,
+  #page #where a:hover svg {
     opacity: 1;
   }
 }
@@ -2997,4 +2963,42 @@ header nav a:last-child {
   .home .bio .punch {
     margin-top: 24px;
   }
+}
+
+/* gx has its docs beside the name. The name's link covers the whole row */
+.project.gx {
+  position: relative;
+}
+.gx h3 a:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.gx h3 a:first-child:focus-visible {
+  outline: none;
+}
+.gx:has(h3 a:first-child:focus-visible) {
+  outline: 3px solid var(--hot);
+  outline-offset: 3px;
+}
+.gx .docs {
+  position: relative;
+  z-index: 1;
+  margin-left: 10px;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gx .docs::before {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
+/* The race's arrow sits outside the line, so the hidden arrow doesn't pull the name off center */
+#page #where a svg {
+  position: absolute;
+  margin: 0.25em 0 0 0.3em;
 }

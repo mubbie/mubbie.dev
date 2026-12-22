@@ -95,7 +95,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch p')).toHaveText([
-    'At Microsoft Security, I build software to catch cyberattacks.',
+    'Engineer at Microsoft Security.',
     'After hours, I write and work on Lena.',
     'Hiring? Here’s my résumé.',
   ]);
@@ -107,18 +107,33 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('writing: titles, dates with the year, and read times', async ({ page }) => {
+test('writing: titles and dates with the year, no read times', async ({ page }) => {
   await load(page);
   const items = page.locator('.writing-item');
   for (const [i, post] of POSTS.entries()) {
     await expect(items.nth(i).locator('h3')).toHaveText(post.title);
     await expect(items.nth(i).locator('time')).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, 2026$/);
-    await expect(items.nth(i).locator('.writing-time')).toHaveText(`${Math.max(1, Math.round(post.wordcount / 250))} min read`);
+    await expect(items.nth(i).locator('.meta')).not.toContainText('min read');
     await expect(items.nth(i)).toHaveAttribute('href', post.canonical_url);
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
   // The "more" link stays after the posts, then the plan
   await expect(page.locator('#writing > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
+});
+
+test('home: no section menu, and gx docs sit beside the gx name', async ({ page }) => {
+  await load(page);
+  await expect(page.locator('header nav')).toHaveCount(0);
+  const gx = page.locator('#projects .gx');
+  await expect(gx.locator('h3 a').first()).toHaveAttribute('href', 'https://github.com/mubbie/gx-cli');
+  await expect(gx.locator('.docs')).toHaveAttribute('href', 'https://gx.mubbie.dev');
+  await expect(page.locator('#projects .outlinks a')).toHaveText(['More on GitHub']);
+  await gx.scrollIntoViewIfNeeded();
+  // a tap on the description still opens the repo, and docs stays its own link
+  const box = await gx.locator('p').boundingBox();
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('a')?.href, [box.x + 10, box.y + box.height / 2])).toBe('https://github.com/mubbie/gx-cli');
+  const docs = await gx.locator('.docs').boundingBox();
+  expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('a')?.href, [docs.x + docs.width / 2, docs.y + docs.height / 2])).toBe('https://gx.mubbie.dev/');
 });
 
 test('races: opens on the right season and event, and every control walks it', async ({ page }, testInfo) => {
@@ -1275,7 +1290,7 @@ test('editors: one at a time, and the page behind is unreachable while open', as
   await run(page, 'emacs');
   await expect(page.locator('.editor-overlay')).toHaveCount(1);
   // links behind the editor can't be reached by Tab
-  expect(await page.locator('header nav a').first().evaluate((a) => a.closest('[inert]') !== null)).toBe(true);
+  expect(await page.locator('header .brand').evaluate((a) => a.closest('[inert]') !== null)).toBe(true);
   // and a second editor refuses to open on top
   await page.evaluate(async () => (await import('/js/guestbook.js')).signGuestbook());
   await page.waitForTimeout(300);
@@ -1509,9 +1524,9 @@ const COMMANDS = [
   ['8ball', 'ask me a question'],
   ['8ball will it ship?', '.'],
   ['ping', 'pong'],
-  ['claude', 'I did a lot of typing'],
-  ['exit', 'no escape'],
-  ['quit', 'no escape'],
+  ['claude', 'helped build'],
+  ['exit', 'bye for now.'],
+  ['quit', 'bye for now.'],
   ['rm -rf /', 'permission denied'],
   ['sudo hire-me', 'access granted'],
   ['sudo hire-me', 'microsoft sentinel graph'],
@@ -1522,7 +1537,7 @@ const COMMANDS = [
   ['sudo ls', 'nice try'],
   ['sudo apt install -rf', 'nice try'],
   ['neofetch', 'os: human 1.0'],
-  ['cocktail', 'conjure your next drink'],
+  ['cocktail', 'pick a shelf and a mood'],
   ['cocktail foo bar', 'unknown incantation'],
   ['man ls', 'NAME'],
   ['man ll', 'ls · '],
@@ -1535,7 +1550,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of: gx, officecat, portctl, chaos-pong'],
+  ['project', 'usage: project <name>. try one of gx, officecat, portctl, chaos-pong'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],

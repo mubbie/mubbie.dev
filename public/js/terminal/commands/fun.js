@@ -197,7 +197,7 @@ export function funCommands({ out }) {
     },
 
     claude(trimmed) {
-      out.addLine('$', trimmed, 'Mubbie had the ideas and the taste. I did a lot of typing.');
+      out.addLine('$', trimmed, 'I helped build this site, you\'re welcome 😎');
     },
 
     ping(trimmed) {

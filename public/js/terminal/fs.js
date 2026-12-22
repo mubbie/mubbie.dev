@@ -28,7 +28,7 @@ const DIRS = {
   '/dev': { dirs: [], files: () => DEV_FILES },
   '/home': { dirs: ['mubbie'], files: () => [] },
   [HOME]: { dirs: ['projects', 'writing', 'lately', 'races', 'bucketlist', 'connect'], files: () => ['about.txt', 'bucketlist.md', 'resume.md'] },
-  [`${HOME}/projects`]: { dirs: [], files: () => texts('.project-card h3') },
+  [`${HOME}/projects`]: { dirs: [], files: () => texts('.project-card h3', (el) => el.firstChild?.textContent || '') },
   [`${HOME}/writing`]: { dirs: [], files: () => texts('.writing-item h3') },
   [`${HOME}/lately`]: { dirs: ['tools'], files: () => texts('.currently-label') },
   [`${HOME}/lately/tools`]: { dirs: [], files: () => texts('.dock-item', (el) => el.querySelector('.dock-label')?.textContent || '') },
