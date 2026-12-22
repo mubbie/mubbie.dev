@@ -2117,12 +2117,13 @@ body:has(dialog[open]) {
   #tools {
     padding-bottom: 20px;
   }
+  /* Six apps share one line. The dock stops where the icons stop growing (52px), so its ends stay as tight as its top */
   #tools .dock {
     margin: 20px auto 12px;
     height: auto;
     display: flex;
     width: 100%;
-    max-width: 440px;
+    max-width: calc(6 * 52px + 5 * 4px + 18px);
     gap: 4px;
     padding: 8px;
     border-radius: 16px;
@@ -2497,8 +2498,7 @@ body:has(dialog[open]) {
   transform: translateX(25px) rotate(14deg);
 }
 
-/* ─── Tools: the dock, its caption and the favorites link sit centered, like a real dock.
-   The heading stays left, like every other section ─── */
+/* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock ─── */
 #tools {
   text-align: center;
 }
