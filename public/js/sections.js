@@ -31,7 +31,7 @@ function fill(id, html) {
 export function renderWriting(posts) {
   const rows = list(posts)
     .filter((p) => isText(p.title) && safeUrl(p.canonical_url))
-    .slice(0, 4)
+    .slice(0, 5)
     .map((p) => {
       const date = postDate(p.post_date);
       // Substack gives a word count; read at 250 words a minute, as the terminal does
@@ -121,7 +121,7 @@ export function initSections() {
       console.warn(`${id}:`, err);
       fail(id, message);
     });
-  load('/api/posts?limit=4', renderWriting, 'writing', 'Could not load posts right now.');
+  load('/api/posts?limit=5', renderWriting, 'writing', 'Could not load posts right now.');
   load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.');
   load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.');
   load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.');

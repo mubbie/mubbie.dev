@@ -24,6 +24,7 @@ const POSTS = [
   { title: 'ChatGPT Doesn’t Think. It Pays Attention.', slug: 'b', canonical_url: 'https://notebook.mubbie.dev/p/chatgpt', post_date: '2026-04-27T15:43:57.160Z', wordcount: 11639 },
   { title: 'Getting Lean Before GTA 6', slug: 'c', canonical_url: 'https://notebook.mubbie.dev/p/gta', post_date: '2026-02-21T18:19:33.159Z', wordcount: 6759 },
   { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
+  { title: 'A Fifth Post', slug: 'e', canonical_url: 'https://notebook.mubbie.dev/p/fifth', post_date: '2026-01-10T18:00:00.000Z', wordcount: 2000 },
 ];
 
 async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
@@ -32,7 +33,7 @@ async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   await stubWindowOpen(page);
   // The greeting is random on each visit; pin it ("What’s poppin’" is first) unless a test wants chance
   if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
-  if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
+  if (posts) await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
@@ -84,8 +85,8 @@ const seattleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 
 test('homepage renders every section with no script errors', async ({ page }) => {
   const errors = await load(page);
-  await expect(page.locator('.project-card')).toHaveCount(4);
-  await expect(page.locator('.writing-item')).toHaveCount(4);
+  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.writing-item')).toHaveCount(5);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
   await expect(page.locator('.dock-item')).toHaveCount(8);
@@ -339,7 +340,7 @@ test('lately, bucket list and dock render from data, and say so when they cannot
   }
 
   // Each section fails on its own
-  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=4']) {
+  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=5']) {
     await page.route(url, (r) => r.fulfill({ status: 503, body: 'down' }));
   }
   const errors = [];
@@ -361,7 +362,7 @@ test('data is text, never markup', async ({ page }) => {
   ] }));
   await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
   await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: '<i>pwn</i>', done: true, note: '<b>n</b>' }] }));
-  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
   await page.goto('/');
   await expect(page.locator('.dock-item')).toHaveCount(1);
   await expect(page.locator('.currently-value')).toHaveText('<script>window.__pwned=2</script>');
@@ -859,8 +860,8 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toBeVisible();
-  await expect(page.locator('.character .portrait')).toBeVisible();
-  await expect(page.locator('.project-card')).toHaveCount(4);
+  await expect(page.locator('.hero .me img')).toBeVisible();
+  await expect(page.locator('.project-card')).toHaveCount(5);
   await expect(page.locator('.chat li').last()).toBeVisible();
   await expect(page.locator('.connect-link')).toHaveCount(7);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
@@ -2009,7 +2010,7 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
   const races = await (await page.request.get('/data/races-2027.json')).json();
   await page.route('**/data/races-2027.json*', (r) => r.fulfill({ json: races.map((x) => ({ ...x, name: word, location: word })) }));
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('#y2027').click();
