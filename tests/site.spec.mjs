@@ -327,6 +327,7 @@ test('lately, bucket list and dock render from data, and say so when they cannot
     await expect.poll(() => items.nth(i).locator('img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   }
   const reason = page.locator('#reason');
+  await expect(reason).toHaveText('');
   await items.nth(2).focus();
   await expect(reason).toHaveText(`${tools[2].name} · ${tools[2].note}`);
   await expect(items.nth(2)).toHaveClass(/active/);
@@ -1840,8 +1841,8 @@ test.describe('phones', () => {
   test('dock: first tap explains an app, second tap opens it', async ({ page }) => {
     await load(page);
     const tools = await (await page.request.get('/data/uses.json')).json();
-    // On touch the first app is explained before anyone taps
-    await expect(page.locator('#reason')).toHaveText(`${tools[0].name} · ${tools[0].note}`);
+    // Nothing is explained until a tap
+    await expect(page.locator('#reason')).toHaveText('');
     const item = page.locator('.dock-item').nth(1);
     await item.scrollIntoViewIfNeeded();
     let popups = 0;
