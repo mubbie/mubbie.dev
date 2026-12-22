@@ -38,15 +38,15 @@
 }
 /* Side by side, Lately spreads its rows so it ends level with the bucket list */
 @media (min-width: 711px) {
-  #currently {
+  #lately {
     display: flex;
     flex-direction: column;
   }
-  #currently > .currently-item + .currently-item {
+  #lately > .currently-item + .currently-item {
     margin-top: auto;
   }
   /* With the rest of the bucket list open, Lately keeps its usual spacing */
-  .pair:has(#bucketlist details[open]) #currently > .currently-item + .currently-item {
+  .pair:has(#bucketlist details[open]) #lately > .currently-item + .currently-item {
     margin-top: 0;
   }
 }
@@ -1670,7 +1670,7 @@ body:has(dialog[open]) {
   min-width: 720px;
 }
 #projects,
-#writing {
+#notebook {
   display: flex;
   flex-direction: column;
 }
@@ -1678,30 +1678,30 @@ body:has(dialog[open]) {
   padding: 12px 0;
 }
 #projects .outlinks,
-#writing .outlinks {
+#notebook .outlinks {
   padding-top: 20px;
   display: flex;
   gap: 24px;
 }
 #projects .more,
-#writing .more {
+#notebook .more {
   display: inline-block;
   width: fit-content;
   margin: 0;
 }
-#writing .outlinks {
+#notebook .outlinks {
   padding-top: 14px;
 }
-#writing .post {
+#notebook .post {
   flex: 1;
   padding: 12px 0;
 }
-#writing .post h3 {
+#notebook .post h3 {
   font: 400 18px/1.39 var(--sans);
   letter-spacing: 0;
   text-wrap: pretty;
 }
-#writing .post time {
+#notebook .post time {
   flex: none;
 }
 @media (max-width: 710px) {
@@ -1726,7 +1726,7 @@ body:has(dialog[open]) {
   .home .character {
     display: contents;
   }
-  #writing .post {
+  #notebook .post {
     min-height: 64px;
     padding-block: 16px;
   }
@@ -1765,7 +1765,7 @@ body:has(dialog[open]) {
   font-weight: 500;
   letter-spacing: -0.025em;
 }
-.home #writing .post {
+.home #notebook .post {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1774,8 +1774,8 @@ body:has(dialog[open]) {
   position: relative;
   padding-right: 28px;
 }
-.home #writing .meta,
-.home #writing .meta time {
+.home #notebook .meta,
+.home #notebook .meta time {
   font: 400 13px/1.35 var(--mono);
   color: var(--muted);
   margin: 0;
@@ -1809,14 +1809,14 @@ body:has(dialog[open]) {
     grid-row: 6;
     margin-top: 16px;
   }
-  .home #writing .post {
+  .home #notebook .post {
     min-height: 76px;
   }
-  .home #writing .post h3 {
+  .home #notebook .post h3 {
     font-size: 17px;
   }
-  .home #writing .meta,
-  .home #writing .meta time {
+  .home #notebook .meta,
+  .home #notebook .meta time {
     font-size: 12px;
   }
   #console .termTop button {
@@ -1893,7 +1893,7 @@ body:has(dialog[open]) {
 .home #pose:active {
   color: var(--hot);
 }
-#writing .post:after,
+#notebook .post:after,
 .now a[href]:after {
   content: "";
   position: absolute;
@@ -2038,16 +2038,16 @@ body:has(dialog[open]) {
     line-height: 1;
     letter-spacing: -0.02em;
   }
-  .home #writing .meta,
-  .home #writing .meta time {
+  .home #notebook .meta,
+  .home #notebook .meta time {
     font-size: 13px;
   }
   #projects .outlinks,
-  #writing .outlinks {
+  #notebook .outlinks {
     padding-top: 8px;
   }
   #projects .more,
-  #writing .more {
+  #notebook .more {
     min-height: 44px;
   }
   #projects .project {
@@ -2235,7 +2235,7 @@ body:has(dialog[open]) {
 #page .starter .enter {
   letter-spacing: 0;
 }
-#page #writing .post:after,
+#page #notebook .post:after,
 #page .now a[href]:after {
   content: "";
   width: 16px;
@@ -2297,7 +2297,7 @@ body:has(dialog[open]) {
 #page #where a {
   font-size: 21px;
 }
-#page #writing .post h3 {
+#page #notebook .post h3 {
   font-size: 17px;
 }
 #page .starter .enter {
@@ -2378,20 +2378,20 @@ body:has(dialog[open]) {
 /* ─── Projects and notebook: four rows each, so the two lists line up ─── */
 @media (min-width: 711px) {
   #page #projects .project,
-  #page #writing .post {
+  #page #notebook .post {
     flex: none;
     min-height: 80px;
     padding-block: 0;
     align-content: center;
   }
-  #page #writing .post {
+  #page #notebook .post {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
   }
   #page #projects .outlinks,
-  #page #writing .outlinks {
+  #page #notebook .outlinks {
     align-items: center;
     height: 30px;
     margin: 24px 0 16px;
@@ -2402,7 +2402,7 @@ body:has(dialog[open]) {
 /* Narrow columns wrap the descriptions, so every row gets a little taller */
 @media (min-width: 711px) and (max-width: 940px) {
   #page #projects .project,
-  #page #writing .post {
+  #page #notebook .post {
     min-height: 96px;
   }
 }
@@ -2950,7 +2950,7 @@ body:has(dialog[open]) {
 }
 
 /* ─── Quieter rows, with no rules between them. The arrow only shows on hover ─── */
-#page #writing .post:after,
+#page #notebook .post:after,
 #page .now a[href]:after,
 #page .project svg:last-child,
 #page #where a svg {
@@ -2958,7 +2958,7 @@ body:has(dialog[open]) {
   transition: opacity 0.15s;
 }
 @media (hover: hover) {
-  #page #writing .post:hover:after,
+  #page #notebook .post:hover:after,
   #page .now a[href]:hover:after,
   #page .project:hover svg:last-child,
   #page #where a:hover svg {
@@ -2966,7 +2966,7 @@ body:has(dialog[open]) {
   }
 }
 #page #projects .outlinks .more::after,
-#page #writing .outlinks .more::after {
+#page #notebook .outlinks .more::after {
   display: none;
 }
 
@@ -3203,14 +3203,14 @@ body:has(dialog[open]) {
     margin-top: 0;
   }
   #page #projects .outlinks,
-  #page #writing .outlinks {
+  #page #notebook .outlinks {
     margin-top: auto;
     padding-top: 24px;
     box-sizing: content-box;
   }
   /* A two-line description gets room to breathe instead of filling its row */
   #page #projects .project,
-  #page #writing .post {
+  #page #notebook .post {
     padding-block: 10px;
   }
 }
@@ -3228,7 +3228,7 @@ body:has(dialog[open]) {
 }
 
 /* Until the posts arrive, the notebook keeps their room, so nothing below jumps */
-#writing .loading {
+#notebook .loading {
   min-height: 400px;
   margin: 0;
   padding-top: 16px;
@@ -3253,7 +3253,7 @@ body:has(dialog[open]) {
 
 /* Touch screens have no hover, so the small arrows stay on and show which rows open something */
 @media (hover: none) {
-  #page #writing .post:after,
+  #page #notebook .post:after,
   #page .now a[href]:after,
   #page .project svg:last-child,
   #page #where a svg {

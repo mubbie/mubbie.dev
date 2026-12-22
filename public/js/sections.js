@@ -43,7 +43,7 @@ export function renderWriting(posts) {
       return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
     });
   if (!rows.length) throw new Error('no posts');
-  fill('writing', rows.join(''));
+  fill('notebook', rows.join(''));
 }
 
 export function renderLately(items) {
@@ -54,7 +54,7 @@ export function renderLately(items) {
       return `<div class="now currently-item"><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
     });
   if (!rows.length) throw new Error('nothing lately');
-  fill('currently', rows.join(''));
+  fill('lately', rows.join(''));
 }
 
 function tick(x) {
@@ -125,8 +125,8 @@ export function initSections() {
       fail(id, message);
     });
   return [
-    load('/api/posts?limit=5', renderWriting, 'writing', 'Could not load posts right now.'),
-    load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.'),
+    load('/api/posts?limit=5', renderWriting, 'notebook', 'Could not load posts right now.'),
+    load('/data/currently.json', renderLately, 'lately', 'Could not load Lately right now.'),
     load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.'),
     load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.'),
   ];

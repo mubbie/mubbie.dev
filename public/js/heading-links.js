@@ -40,3 +40,16 @@ export function initHeadingLinks(sections) {
     timer = setTimeout(() => { note.textContent = ''; }, 1800);
   });
 }
+
+// Older links used #writing and #currently, so they land on the new names
+const RENAMED = { writing: 'notebook', currently: 'lately' };
+export function followRenamedHash() {
+  const go = () => {
+    const id = RENAMED[location.hash.slice(1)];
+    if (!id) return;
+    history.replaceState(null, '', `#${id}`);
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  };
+  go();
+  addEventListener('hashchange', go);
+}

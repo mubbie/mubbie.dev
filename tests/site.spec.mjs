@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 
 const isMobile = (testInfo) => ['iphone', 'android'].includes(testInfo.project.name);
-const SECTIONS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
+const SECTIONS = ['projects', 'notebook', 'lately', 'races', 'bucketlist', 'connect'];
 
 // Record window.open calls instead of opening tabs. `window.__blockPopups = true` simulates a blocker.
 async function stubWindowOpen(page) {
@@ -100,7 +100,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
     'After hours, I write and work on Lena.',
     'Hiring? Here’s my résumé.',
   ]);
-  await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#writing');
+  await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#notebook');
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
@@ -119,7 +119,7 @@ test('writing: titles, dates with the year, and read times', async ({ page }) =>
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
   // The "more" link stays after the posts, then the plan
-  await expect(page.locator('#writing > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
+  await expect(page.locator('#notebook > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
 });
 
 test('home: no section menu, and gx docs sit beside the gx name', async ({ page }) => {
@@ -346,11 +346,11 @@ test('lately, bucket list and dock render from data, and say so when they cannot
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.reload();
-  await expect(page.locator('#currently .section-fallback')).toBeVisible();
+  await expect(page.locator('#lately .section-fallback')).toBeVisible();
   await expect(page.locator('#bucketlist .section-fallback')).toBeVisible();
   await expect(page.locator('#tools .section-fallback')).toBeVisible();
-  await expect(page.locator('#writing .section-fallback')).toHaveText('Could not load posts right now.');
-  await expect(page.locator('#writing .more')).toBeVisible();
+  await expect(page.locator('#notebook .section-fallback')).toHaveText('Could not load posts right now.');
+  await expect(page.locator('#notebook .more')).toBeVisible();
   await expect(page.locator('.race-item')).toHaveCount(16); // the rest of the page is fine
   expect(errors).toEqual([]);
 });
@@ -1669,7 +1669,7 @@ test('terminal: random, flip, uptime, date', async ({ page }) => {
 
 test('terminal: cd scrolls to sections', async ({ page }) => {
   await load(page);
-  for (const [arg, id] of [['races', 'races'], ['bucket', 'bucketlist'], ['now', 'currently'], ['tools', 'tools'], ['cycling', 'races']]) {
+  for (const [arg, id] of [['races', 'races'], ['bucket', 'bucketlist'], ['now', 'lately'], ['tools', 'tools'], ['cycling', 'races']]) {
     await run(page, `cd ${arg}`);
     await scrollSettled(page);
     expect(await page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)), `cd ${arg}`)
@@ -2534,7 +2534,7 @@ test.describe('plan', () => {
 
   test('my notebook and favorite things link here', async ({ page }) => {
     await load(page);
-    const link = page.locator('#writing .planLink');
+    const link = page.locator('#notebook .planLink');
     await expect(link).toHaveText('Reading and writing');
     await link.scrollIntoViewIfNeeded();
     await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
@@ -3161,7 +3161,7 @@ test('section headings carry a # link that copies the address', async ({ page, b
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await load(page);
-  for (const id of ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect']) {
+  for (const id of ['projects', 'notebook', 'lately', 'races', 'bucketlist', 'connect']) {
     await expect(page.locator(`a.hlink[href="#${id}"]`)).toHaveCount(1);
   }
   const link = page.locator('a.hlink[href="#races"]');
@@ -3171,4 +3171,13 @@ test('section headings carry a # link that copies the address', async ({ page, b
   await expect(page).toHaveURL(/#races$/);
   await expect(page.locator('a.hlink[href="#races"] + .hcopied')).toHaveText('link copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/#races$/);
+});
+
+test('old #writing and #currently links land on #notebook and #lately', async ({ page }) => {
+  await load(page, '/#writing');
+  await expect(page).toHaveURL(/#notebook$/);
+  await expect(page.locator('#notebook')).toBeInViewport();
+  await page.evaluate(() => { location.hash = 'currently'; });
+  await expect(page).toHaveURL(/#lately$/);
+  await expect(page.locator('#lately')).toBeInViewport();
 });

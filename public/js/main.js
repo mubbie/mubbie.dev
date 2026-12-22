@@ -11,7 +11,7 @@ import { initPoster } from './poster.js';
 import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
 import { initFooter } from './footer.js';
-import { initHeadingLinks } from './heading-links.js';
+import { initHeadingLinks, followRenamedHash } from './heading-links.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
 
@@ -71,7 +71,7 @@ function initTopButton() {
   });
 }
 
-const SECTION_KEYS = ['projects', 'writing', 'races', 'currently', 'bucketlist', 'connect'];
+const SECTION_KEYS = ['projects', 'notebook', 'races', 'lately', 'bucketlist', 'connect'];
 
 function onKey(e) {
   if (e.defaultPrevented || e.isComposing) return;
@@ -107,6 +107,7 @@ safely('greeting', initGreeting);
 const loads = [];
 safely('sections', () => loads.push(...initSections()));
 safely('races', () => { const p = initRaces(); loads.push(p); return p; });
+safely('old links', followRenamedHash);
 safely('landing', () => landOnHash(loads));
 safely('poster', initPoster);
 safely('hangout', initHangout);
