@@ -89,6 +89,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
   let token = null;
   let widgetId = null;
   let sending = false;
+  let sent = false;
   let closeTimer = null;
   let editorClosed = false;
   // Sending before the bot check finishes waits for it instead of failing
@@ -136,6 +137,8 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          // stays "sending" while the thanks shows, so another C-c C-c can't send it twice
+          sent = true;
           message(data.message || 'Thanks. It’ll show up once I’ve read it.', { sticky: true });
           closeTimer = setTimeout(() => exit('sent'), 1400);
           onDone({ ok: true, text: 'note sent. it’ll show up once I’ve read it.' });
@@ -148,7 +151,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
       } catch {
         message('Couldn’t reach the server. Try again?');
       } finally {
-        sending = false;
+        sending = sent;
       }
     },
     onExit: () => {

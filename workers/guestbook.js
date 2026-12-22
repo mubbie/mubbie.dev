@@ -13,18 +13,15 @@
 // (length, links, emails, phone numbers) → spam phrases → AI screening (Llama Guard,
 // when the AI binding exists) → pending queue. Nothing is public until approved.
 //
-// Storage (the existing KV namespace, under gb:). One key per note, so no two writes ever
-// touch the same key and a stale KV read can't drop a note:
-//   gb:p:<id>        pending note
-//   gb:a:<id>        published note
-//   gb:r:<id>        auto-rejected or rejected note, kept 30 days for a look, then gone
-//   gb:rate:<hash>   submissions this hour from one visitor
-//   gb:block:<hash>  blocked visitor
-// Ids sort newest first. Visitors are identified by a salted SHA-256 of their IP; the raw
-// IP is never stored.
+// Storage: one Durable Object (env.GUESTBOOK, guestbook-store.js) holds every note, block
+// and hourly count, and takes one request at a time, so review actions and the limits are
+// exact. This file does the slow work first (bot check, rules, AI screen) and then asks the
+// store to keep the note. Ids sort newest first. Visitors are identified by a salted SHA-256
+// of their IP; the raw IP is never stored.
 //
 // Config (missing pieces fail closed):
-//   TURNSTILE_SITE_KEY (var) + TURNSTILE_SECRET + GUESTBOOK_SALT (secrets) → accepts notes
+//   TURNSTILE_SITE_KEY (var) + TURNSTILE_SECRET + GUESTBOOK_SALT (secrets) + GUESTBOOK
+//   (Durable Object)                                         → accepts notes
 //   AI binding                                              → AI screening
 //   GUESTBOOK_EMAIL send_email binding + NOTIFY_FROM, NOTIFY_TO (vars) → email when a note waits
 //   ACCESS_TEAM_DOMAIN + ACCESS_AUD (vars)                  → admin via Cloudflare Access
@@ -33,20 +30,17 @@
 import { json, methodNotAllowed, text, bearerMatches } from './http.js';
 import { verifyAccessJwt } from './access.js';
 import LOOKALIKES from './lookalikes.js';
+import { MAX_PENDING } from './guestbook-store.js';
 
 const MAX_NAME = 40;
 const MAX_MESSAGE = 500;
-const RATE_LIMIT = 3; // notes per visitor per hour
-const RATE_WINDOW_SECONDS = 3600;
-const REJECTED_TTL_SECONDS = 30 * 24 * 3600;
 const MAX_PUBLISHED = 200; // shown publicly, newest first
-const MAX_ADMIN_LIST = 200; // per pile on the review page, so a spam wave can't break it
-const MAX_PENDING = MAX_ADMIN_LIST; // a full queue takes no more notes, so every waiting note is on the review page
+const MAX_ADMIN_LIST = MAX_PENDING; // per pile on the review page, so a spam wave can't break it
 const ALERT_WHILE_PENDING_UNDER = 5; // past this many waiting notes, no more emails until the queue is reviewed
 const PUBLIC_LIST_MAX_AGE = 60;
 const MAX_BODY_BYTES = 16 * 1024; // a note is ~2 KB at most; refuse anything bigger unread
-const KV_BULK_GET = 100; // KV's limit for one bulk get
 const AI_MODEL = '@cf/meta/llama-guard-3-8b';
+const AI_TIMEOUT_MS = 3000; // past this the note goes to review unchecked, so "Sending…" never hangs
 const SITE_ORIGIN = 'https://mubbie.dev';
 const THANKS = 'Thanks. It’ll show up once I’ve read it.';
 const OWNER_FLAG = 'name looks like yours';
@@ -64,7 +58,12 @@ const RULE_MESSAGES = {
   'phone-numbers-not-allowed': 'No phone numbers, please. Anyone can read these.',
 };
 
-const isOpen = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET && env.GUESTBOOK_SALT);
+const isOpen = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET && env.GUESTBOOK_SALT && env.GUESTBOOK);
+
+// The one Durable Object that holds the guestbook
+const storeOf = (env) => env.GUESTBOOK.get(env.GUESTBOOK.idFromName('guestbook'));
+const RATE_LIMITED = { error: 'rate-limited', message: 'That\'s a lot of notes. Try again in an hour.' };
+const QUEUE_FULL = { error: 'queue-full', message: 'I have a pile of notes to read first. Try again tomorrow?' };
 
 // ─── Text checks ───
 
@@ -118,7 +117,7 @@ async function visitorHashes(request, env) {
   return [current, legacy];
 }
 
-// Newest first when KV lists keys in lexicographic order
+// Newest first, since storage lists keys in lexicographic order
 function newId(now) {
   return `${String(9_999_999_999_999 - now).padStart(13, '0')}-${crypto.randomUUID().slice(0, 8)}`;
 }
@@ -414,11 +413,13 @@ async function verifyTurnstile(token, request, env) {
 
 // Llama Guard says "safe", or "unsafe" plus category codes ("unsafe\nS10"). Depending on the
 // API version the answer is that text, or an object { safe, categories }; accept both.
-// If the model is unavailable the note still goes to review, so nothing slips through.
+// If the model is unavailable or slow the note still goes to review, so nothing slips through.
 async function aiScreen(input, env) {
   if (!env.AI) return { checked: false };
+  let timer;
   try {
-    const { response } = await env.AI.run(AI_MODEL, { messages: [{ role: 'user', content: input }] });
+    const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`no answer in ${AI_TIMEOUT_MS} ms`)), AI_TIMEOUT_MS); });
+    const { response } = await Promise.race([env.AI.run(AI_MODEL, { messages: [{ role: 'user', content: input }] }), late]);
     // Only a clear "safe" or "unsafe" counts as checked; anything else goes to review unchecked
     if (response && typeof response === 'object') {
       if (response.safe === false) return { checked: true, unsafe: true, categories: [].concat(response.categories || []).join(',') };
@@ -432,6 +433,8 @@ async function aiScreen(input, env) {
   } catch (err) {
     console.error('ai screen failed:', err);
     return { checked: false };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -522,29 +525,10 @@ async function readCapped(request, maxBytes) {
 
 // ─── Storage ───
 
-// Notes under a prefix, newest first, read in bulk (one KV call per 100 keys, not per note)
-async function listNotes(kv, prefix, max) {
-  const names = [];
-  let cursor;
-  do {
-    const page = await kv.list({ prefix, cursor, limit: Math.min(1000, max - names.length) });
-    names.push(...page.keys.map((k) => k.name));
-    cursor = page.list_complete ? null : page.cursor;
-  } while (cursor && names.length < max);
-
-  const notes = [];
-  for (let i = 0; i < names.length; i += KV_BULK_GET) {
-    const batch = await kv.get(names.slice(i, i + KV_BULK_GET), 'json');
-    // a key listed but already deleted (KV lists lag) comes back null; skip it
-    for (const name of names.slice(i, i + KV_BULK_GET)) if (batch.get(name)) notes.push(batch.get(name));
-  }
-  return notes;
-}
-
 const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt });
 
-// The public list is kept a minute in this data center's cache: building it costs a KV
-// list plus bulk reads, and anyone can ask for it as often as they like. The cache key
+// The public list is kept a minute in this data center's cache: building it means a trip
+// to the Durable Object, wherever it runs, and anyone can ask for it as often as they like. The cache key
 // ignores the query string, so ?x=1 can't skip it. The Cache API keeps it for s-maxage.
 // Browsers keep nothing: only this cache is cleared after a review action, and the
 // reviewer should see the change at once. A cache hit comes back with the zone's browser
@@ -558,11 +542,11 @@ function forBrowsers(res) {
   return out;
 }
 
-async function publishedNotes(request, kv, ctx) {
+async function publishedNotes(request, env, ctx) {
   const cache = globalThis.caches?.default;
   const hit = cache && await cache.match(publishedKey(request));
   if (hit) return forBrowsers(hit);
-  const notes = await listNotes(kv, 'gb:a:', MAX_PUBLISHED);
+  const notes = await storeOf(env).published(MAX_PUBLISHED);
   const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=0, s-maxage=${PUBLIC_LIST_MAX_AGE}` });
   if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
   return forBrowsers(res);
@@ -585,24 +569,22 @@ async function isAdmin(request, env) {
 
 export async function handleGuestbook(request, env, ctx) {
   const { pathname } = new URL(request.url);
-  const kv = env.POSTS_CACHE;
-  if (!kv) return json({ error: 'unavailable' }, 503);
-
   if (pathname === '/api/guestbook/config') {
     return json({ open: isOpen(env), siteKey: isOpen(env) ? env.TURNSTILE_SITE_KEY : null });
   }
+  if (!env.GUESTBOOK) return json({ error: 'unavailable' }, 503);
   if (pathname === '/api/guestbook/admin') {
     if (!(await isAdmin(request, env))) return json({ error: 'unauthorized' }, 401);
-    return handleAdmin(request, env, kv);
+    return handleAdmin(request, env);
   }
   if (pathname !== '/api/guestbook') return json({ error: 'not-found' }, 404);
 
-  if (request.method === 'GET') return publishedNotes(request, kv, ctx);
+  if (request.method === 'GET') return publishedNotes(request, env, ctx);
   if (request.method !== 'POST') return methodNotAllowed('GET, POST');
-  return submitNote(request, env, ctx, kv);
+  return submitNote(request, env, ctx);
 }
 
-async function submitNote(request, env, ctx, kv) {
+async function submitNote(request, env, ctx) {
   // Closed until the bot check (and the salt that keeps visitor ids private) is configured
   if (!isOpen(env)) return json({ error: 'closed', message: 'The guestbook opens soon.' }, 503);
 
@@ -630,27 +612,23 @@ async function submitNote(request, env, ctx, kv) {
   const name = clean(body.name ?? '').replace(/\n/g, ' ');
   const message = clean(body.message ?? '');
 
-  const [who, legacy] = await visitorHashes(request, env);
-  // don't tell a blocked visitor; their notes just never appear
-  const blocked = await kv.get(`gb:block:${who}`) || (legacy !== who && await kv.get(`gb:block:${legacy}`));
-  if (blocked) return json({ ok: true, message: THANKS });
-
-  // KV counters are best effort under concurrency; each attempt also costs a fresh Turnstile pass
-  const rateKey = `gb:rate:${who}`;
-  const count = parseInt((await kv.get(rateKey)) || '0', 10);
-  if (count >= RATE_LIMIT) return json({ error: 'rate-limited', message: 'That\'s a lot of notes. Try again in an hour.' }, 429);
+  const visitors = await visitorHashes(request, env);
+  const store = storeOf(env);
+  // Asked before the AI screen, so a blocked or rate-limited visitor costs no AI call.
+  // Don't tell a blocked visitor; their notes just never appear.
+  const before = await store.check(visitors);
+  if (before.blocked) return json({ ok: true, message: THANKS });
+  if (before.limited) return json(RATE_LIMITED, 429);
 
   // A note that breaks the rules doesn't use up one of your tries
   const violation = ruleViolation(name, message);
   if (violation) return json({ error: violation, message: RULE_MESSAGES[violation] }, 400);
 
   // A spam wave that gets past the bot check fills the queue, not the storage and inbox
-  const pending = (await kv.list({ prefix: 'gb:p:', limit: MAX_PENDING })).keys.length;
-  if (pending >= MAX_PENDING) return json({ error: 'queue-full', message: 'I have a pile of notes to read first. Try again tomorrow?' }, 503);
-  await kv.put(rateKey, String(count + 1), { expirationTtl: RATE_WINDOW_SECONDS });
+  if (before.full) return json(QUEUE_FULL, 503);
 
   const now = Date.now();
-  const note = { id: newId(now), name, message, createdAt: new Date(now).toISOString(), visitor: who };
+  const note = { id: newId(now), name, message, createdAt: new Date(now).toISOString(), visitor: visitors[0] };
   // Kept in the queue for the reviewer to judge, with a note on why it needs a closer look
   if (looksLikeOwner(name)) note.flag = OWNER_FLAG;
 
@@ -658,52 +636,24 @@ async function submitNote(request, env, ctx, kv) {
   // The visitor sees the same thanks either way, so trolls learn nothing.
   const spam = spamPhrase(name, message);
   const ai = spam ? { checked: false } : await aiScreen(`${name}: ${message}`, env);
-  if (spam || ai.unsafe) {
-    note.rejectedFor = spam ? `spam: ${spam}` : `ai: ${ai.categories || 'unsafe'}`;
-    await kv.put(`gb:r:${note.id}`, JSON.stringify(note), { expirationTtl: REJECTED_TTL_SECONDS });
-  } else {
-    note.aiChecked = ai.checked;
-    await kv.put(`gb:p:${note.id}`, JSON.stringify(note));
-    // One email per waiting note, until a handful are waiting
-    if (pending < ALERT_WHILE_PENDING_UNDER) ctx.waitUntil(notify(note, env));
-  }
+  if (spam || ai.unsafe) note.rejectedFor = spam ? `spam: ${spam}` : `ai: ${ai.categories || 'unsafe'}`;
+  else note.aiChecked = ai.checked;
+
+  // The store checks the block, the limit and the queue again as it keeps the note, since
+  // another note may have landed while this one was screened
+  const { status, pending } = await store.add(note, note.rejectedFor ? 'r' : 'p', visitors);
+  if (status === 'rate-limited') return json(RATE_LIMITED, 429);
+  if (status === 'queue-full') return json(QUEUE_FULL, 503);
+  // One email per waiting note, until a handful are waiting
+  if (status === 'ok' && !note.rejectedFor && pending < ALERT_WHILE_PENDING_UNDER) ctx.waitUntil(notify(note, env));
   return json({ ok: true, message: THANKS });
 }
 
-const ADMIN_ACTIONS = {
-  async approve(kv, id, note) {
-    if (!note) return json({ error: 'not-found' }, 404);
-    const { rejectedFor, ...published } = note;
-    await kv.put(`gb:a:${id}`, JSON.stringify(published));
-    await Promise.all([kv.delete(`gb:p:${id}`), kv.delete(`gb:r:${id}`)]);
-    return json({ ok: true });
-  },
-  async reject(kv, id, note) {
-    if (!note) return json({ error: 'not-found' }, 404);
-    await kv.put(`gb:r:${id}`, JSON.stringify({ ...note, rejectedFor: 'you' }), { expirationTtl: REJECTED_TTL_SECONDS });
-    await Promise.all([kv.delete(`gb:p:${id}`), kv.delete(`gb:a:${id}`)]);
-    return json({ ok: true });
-  },
-  // remove a note from every pile
-  async delete(kv, id) {
-    await Promise.all(['p', 'a', 'r'].map((pile) => kv.delete(`gb:${pile}:${id}`)));
-    return json({ ok: true });
-  },
-  // hide the note and everything its sender writes from now on
-  async block(kv, id, note) {
-    if (!note?.visitor) return json({ error: 'not-found' }, 404);
-    await kv.put(`gb:block:${note.visitor}`, '1');
-    await kv.put(`gb:r:${id}`, JSON.stringify({ ...note, rejectedFor: 'blocked' }), { expirationTtl: REJECTED_TTL_SECONDS });
-    await Promise.all([kv.delete(`gb:p:${id}`), kv.delete(`gb:a:${id}`)]);
-    return json({ ok: true });
-  },
-};
+const ADMIN_ACTIONS = ['approve', 'reject', 'delete', 'block'];
 
-async function handleAdmin(request, env, kv) {
+async function handleAdmin(request, env) {
   if (request.method === 'GET') {
-    const [pending, approved, rejected] = await Promise.all(
-      ['gb:p:', 'gb:a:', 'gb:r:'].map((prefix) => listNotes(kv, prefix, MAX_ADMIN_LIST)),
-    );
+    const { pending, approved, rejected } = await storeOf(env).review(MAX_ADMIN_LIST);
     const emailAlerts = Boolean(env.GUESTBOOK_EMAIL && env.NOTIFY_FROM && env.NOTIFY_TO);
     return json({
       pending, approved, rejected,
@@ -716,9 +666,13 @@ async function handleAdmin(request, env, kv) {
   }
   if (request.method !== 'POST') return methodNotAllowed('GET, POST');
 
-  // Only the review page may change things: JSON from this site, never a cross-site form post
+  // Only the review page may change things: JSON from this site, never a cross-site form post.
+  // Browsers send Origin on every POST, so a signed-in browser without one is refused too;
+  // only the admin token (scripts, local dev) may leave it out.
   const origin = request.headers.get('Origin');
-  if (origin && origin !== SITE_ORIGIN && origin !== new URL(request.url).origin) return json({ error: 'forbidden' }, 403);
+  if (origin ? origin !== SITE_ORIGIN && origin !== new URL(request.url).origin : !bearerMatches(request, env.ADMIN_TOKEN)) {
+    return json({ error: 'forbidden' }, 403);
+  }
   if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) return json({ error: 'json-required' }, 415);
 
   let body;
@@ -729,12 +683,12 @@ async function handleAdmin(request, env, kv) {
   }
   const { action, id } = body && typeof body === 'object' ? body : {};
   if (!/^[\w-]{1,40}$/.test(String(id || ''))) return json({ error: 'bad-id' }, 400);
-  if (!Object.hasOwn(ADMIN_ACTIONS, action)) return json({ error: 'unknown-action' }, 400);
+  if (!ADMIN_ACTIONS.includes(action)) return json({ error: 'unknown-action' }, 400);
 
-  const note = (await kv.get(`gb:p:${id}`, 'json')) || (await kv.get(`gb:r:${id}`, 'json')) || (await kv.get(`gb:a:${id}`, 'json'));
-  const res = await ADMIN_ACTIONS[action](kv, id, note);
-  if (res.ok) await forgetPublished(request);
-  return res;
+  const { status } = await storeOf(env).act(action, id);
+  if (status !== 'ok') return json({ error: status }, 404);
+  await forgetPublished(request);
+  return json({ ok: true });
 }
 
 // The review page holds no data (the admin API does). With Cloudflare Access configured,

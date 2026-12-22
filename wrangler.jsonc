@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mubbie-personal-site",
-  "main": "workers/index.js",
+  "main": "workers/main.js",
   "compatibility_date": "2026-04-15",
   "compatibility_flags": [
     "nodejs_compat"
@@ -47,6 +47,13 @@
   // Email when a guestbook note is waiting. Needs Email Routing on for mubbie.dev (its DNS
   // records added) and the destination verified in Email Routing → Destination addresses.
   "send_email": [{ "name": "GUESTBOOK_EMAIL", "destination_address": "midoko.dev@gmail.com" }],
+  // The guestbook's notes, blocks and hourly counts live in one Durable Object
+  // (workers/guestbook-store.js), which takes one request at a time, so two review actions
+  // or two notes sent at once can't undo each other. SQLite-backed, as the free plan needs.
+  "durable_objects": {
+    "bindings": [{ "name": "GUESTBOOK", "class_name": "Guestbook" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Guestbook"] }],
   "kv_namespaces": [
     {
       "binding": "POSTS_CACHE",
