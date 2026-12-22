@@ -173,16 +173,11 @@ test('races: opens on the right season and event, and every control walks it', a
     await page.locator('#stop [data-step="-1"]').click();
     await page.locator('#stop [data-step="-1"]').click();
     await expect(where.locator('a')).toContainText(events[(start - 1 + events.length) % events.length].name);
-    // A pin (on phones, the scrubber) jumps straight there, and the tracker sits on it
+    // A pin (on phones, the scrubber) jumps straight there
     if (isMobile(testInfo)) await page.locator(`#trail-${year} .scrubber`).fill('2');
     else await page.locator(`#trail-${year} .pin`).nth(2).click();
     await expect(where.locator('a')).toContainText(events[2].name);
     await expect(page.locator(`#trail-${year} .pin`).nth(2)).toHaveAttribute('aria-pressed', 'true');
-    const [pinLeft, trackerLeft] = await page.evaluate((y) => [
-      document.querySelector(`#trail-${y} .pin[aria-pressed="true"]`).style.left,
-      document.querySelector(`#trail-${y} .tracker`).style.left,
-    ], year);
-    expect(trackerLeft).toBe(pinLeft);
     // The full list's locate buttons do the same
     await page.locator('#allEvents summary').click();
     await list.locator('.locate').last().click();
@@ -194,27 +189,38 @@ test('races: opens on the right season and event, and every control walks it', a
   await expect(page.locator('#totals')).toHaveText(
     `${done.filter((x) => x.completed).length} finishes · ${done.filter((x) => x.pr).length} PRs · ${done.filter((x) => x.completed === false).length} missed`,
   );
-  await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
+  await expect(page.locator('.raceintro h2')).toHaveText(/^My first 26\.2/);
+  await expect(page.locator('.raceintro .hlink')).toHaveAttribute('aria-label', 'Copy a link to My first 26.2');
   await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
   await page.locator('#y2027').click();
-  await expect(page.locator('.raceintro h2')).toHaveText('Riding to Vancouver');
+  await expect(page.locator('.raceintro h2')).toHaveText(/^Riding to Vancouver/);
+  await expect(page.locator('.raceintro .hlink')).toHaveAttribute('aria-label', 'Copy a link to Riding to Vancouver');
   await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
   // TBA dates say so instead of showing a made-up day
   for (const [i, r] of seasons[2027].entries()) {
     await expect(page.locator('#race-rail .race-date').nth(i)).toHaveText(r.tba ? /^[A-Z][a-z]{2} TBA$/ : /^[A-Z][a-z]{2} \d{1,2}(-\d{1,2})?$/);
   }
-  // The picture rides to the next stop
-  const before = await page.locator('#where a').innerText();
-  await page.locator('.raceArt').click();
-  await expect(page.locator('#where a')).not.toHaveText(before);
-  await expect(page.locator('.raceArt span')).toHaveText('tring tring');
   if (!isMobile(testInfo)) {
     // Arrow keys on a pin walk the trail and keep focus on the chosen pin
-    await page.locator('#trail-2027 .pin').first().focus();
+    await page.locator('#trail-2027 .pin').first().click();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#trail-2027 .pin').nth(1)).toBeFocused();
     await expect(page.locator('#trail-2027 .pin').nth(1)).toHaveAttribute('aria-pressed', 'true');
   }
+});
+
+test('races: a season picked while the other still loads shows once both are in', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/data/races.json', async (r) => { await gate; await r.continue(); });
+  await page.goto('/#races');
+  await page.locator('#y2027').click();
+  release();
+  await expect(page.locator('.raceintro h2')).toHaveText(/^Riding to Vancouver/);
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
 });
 
 test('races: the terminal picks the season, and bad or missing data never breaks the section', async ({ page }) => {
@@ -422,122 +428,6 @@ test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
   expect(seen.size).toBeGreaterThan(1);
 });
 
-test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
-  await load(page);
-  const img = page.locator('.character .portrait');
-  const initialSrc = await img.getAttribute('src');
-  const initialSrcset = await img.getAttribute('srcset');
-  await expect(img).toHaveAttribute('src', '/img/scenes/running-900.webp?v=2');
-  const caption = page.locator('#pose');
-  const doing = page.locator('#doing');
-  // One line: "probably" in ink, then the activity
-  await expect(caption).toHaveText('probably running one more mile');
-  await expect(caption).toHaveAttribute('aria-label', 'Probably running one more mile. Show another activity');
-  await caption.click();
-  await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp?v=2');
-  await expect(img).toHaveAttribute('srcset', '/img/scenes/karaoke-480.webp?v=2 480w, /img/scenes/karaoke-900.webp?v=2 900w');
-  await expect(doing).toHaveText('singing karaoke');
-  await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
-  await page.locator('.character .drawing').click();
-  await expect(caption).toHaveText('He was supposed to sing backup.');
-  await expect(page.locator('#probably')).toHaveText('');
-  await expect(caption).toHaveText('probably singing karaoke', { timeout: 6000 });
-  // Every activity fits on one line under the drawing
-  const lines = await caption.evaluate((el) => {
-    const probably = el.querySelector('#probably');
-    const doing = el.querySelector('#doing');
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
-    const longest = ['rewriting the first sentence', 'looking for the racing line', 'trying to get the ball back'];
-    return longest.map((text) => {
-      doing.textContent = text;
-      const word = probably.getClientRects();
-      const rest = doing.getClientRects();
-      const sameLine = Math.abs(word[word.length - 1].bottom - rest[0].bottom) < lineHeight / 2;
-      return word.length + rest.length - (sameLine ? 1 : 0);
-    });
-  });
-  expect(lines).toEqual([1, 1, 1]);
-  if (!isMobile(testInfo)) {
-    await page.locator('.character .drawing').focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(img).toHaveAttribute('src', initialSrc);
-    await expect(img).toHaveAttribute('srcset', initialSrcset);
-  }
-  // Every scene loads
-  const missing = await page.evaluate(async () => {
-    const names = ['running', 'cycling', 'soccer', 'basketball', 'frisbee', 'coding', 'writing', 'woodworking', 'lifting', 'calisthenics', 'dancing', 'reading', 'gaming', 'karting', 'flying', 'karaoke'];
-    const bad = [];
-    for (const n of names) for (const w of [480, 900]) {
-      const res = await fetch(`/img/scenes/${n}-${w}.webp?v=2`);
-      if (!res.ok || !(res.headers.get('content-type') || '').includes('webp')) bad.push(`${n}-${w}`);
-    }
-    return bad;
-  });
-  expect(missing).toEqual([]);
-});
-
-test('Officecat: each scene plays its own effect and the z’s rise from the right armrest', async ({ page }) => {
-  await load(page);
-  const { scenes, sleep } = await page.evaluate(async () => {
-    const drawing = document.querySelector('.character .drawing');
-    const img = drawing.querySelector('img');
-    const next = document.querySelector('#pose');
-    const scenes = [];
-    const sleep = [];
-    for (let i = 0; i < 16; i++) {
-      const name = img.src.match(/scenes\/([a-z]+)-/)[1];
-      // Let the browser select the new responsive source before asking it to decode.
-      while (!img.currentSrc.includes(`/scenes/${name}-`)) await new Promise(requestAnimationFrame);
-      await img.decode();
-      drawing.click();
-      const effect = drawing.querySelector('.trick, .prints');
-      if (!effect?.childElementCount) throw new Error(`No effect for ${name}`);
-      scenes.push(name);
-      if (name === 'reading') {
-        const frame = drawing.getBoundingClientRect();
-        for (const bit of effect.children) {
-          const [animation] = bit.getAnimations();
-          animation.pause();
-          animation.currentTime = 750;
-          const rect = bit.getBoundingClientRect();
-          sleep.push({
-            text: bit.textContent,
-            x: (rect.x + rect.width / 2 - frame.x) / frame.width,
-            y: (rect.y + rect.height / 2 - frame.y) / frame.height,
-          });
-        }
-      }
-      next.click();
-      if (drawing.querySelector('.trick, .prints')) throw new Error(`Stale effect after ${name}`);
-    }
-    return { scenes, sleep };
-  });
-  expect(new Set(scenes).size).toBe(16);
-  expect(sleep).toHaveLength(3);
-  for (const { text, x, y } of sleep) {
-    expect(text).toBe('z');
-    expect(x).toBeGreaterThan(0.74);
-    expect(x).toBeLessThan(0.97);
-    expect(y).toBeLessThan(0.45);
-    expect(y).toBeGreaterThan(0.1);
-  }
-});
-
-test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }, testInfo) => {
-  await load(page);
-  const note = page.locator('.cat-note');
-  await expect(note).toHaveText('I’d get a real cat if I weren’t allergic. Officecat is the next best thing.');
-  await expect(note.locator('a')).toHaveAttribute('href', 'https://github.com/mubbie/officecat');
-  // The last line before the skyline, centered
-  const noteBox = await note.boundingBox();
-  const width = await page.evaluate(() => document.documentElement.clientWidth);
-  expect(Math.abs(noteBox.x + noteBox.width / 2 - width / 2)).toBeLessThan(2);
-  const skyTop = await page.locator('#connect .panorama').evaluate((el) => el.getBoundingClientRect().top + scrollY);
-  const noteBottom = await note.evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
-  expect(skyTop - noteBottom).toBeGreaterThan(16);
-  expect(skyTop - noteBottom).toBeLessThan(48);
-});
-
 test('recruiters: the intro links the résumé, and so does the terminal', async ({ page }) => {
   await load(page);
   await expect(page.locator('.punch')).toContainText('Hiring? Here’s my résumé.');
@@ -623,12 +513,12 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
 test('focus rings: a click leaves none behind, the keyboard still gets one', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'keyboard focus');
   await load(page);
-  const drawing = page.locator('.character .drawing');
+  const wave = page.locator('.greetings .wave');
   const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-  await drawing.click();
+  await wave.click();
   // Chrome would otherwise draw the ring here, e.g. when Shift is pressed for a screenshot
   await page.keyboard.press('Shift');
-  if (await drawing.evaluate((el) => el === document.activeElement)) expect(await ring()).toBe('none');
+  if (await wave.evaluate((el) => el === document.activeElement)) expect(await ring()).toBe('none');
   // Tabbing is keyboard use: the ring comes back
   await page.keyboard.press('Tab');
   expect(await ring()).not.toBe('none');
@@ -644,15 +534,12 @@ test('things rotate on their own, and hold still for reduced motion', async ({ p
   await page.mouse.move(0, 0);
   await idea.scrollIntoViewIfNeeded();
   await expect(idea).not.toHaveText(firstIdea, { timeout: 9000 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator('.character .portrait')).not.toHaveAttribute('src', /running/, { timeout: 12_000 });
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.locator('.dock-item').first()).toBeVisible();
   await page.waitForTimeout(9500);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
-  await expect(page.locator('.character .portrait')).toHaveAttribute('src', /running/);
   await expect(idea).toHaveText('game night');
   // Popcorn becomes a quiet emoji
   await page.locator('#helloText').click();
@@ -674,7 +561,7 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   await page.locator('.chat').scrollIntoViewIfNeeded();
   await expect(page.locator('.chat .waiting')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.chat .dots')).toHaveCount(0);
-  await expect(lines.last()).toContainText('so 9');
+  await expect(lines.last()).toContainText('so 21:00');
   // Nothing below moved while it played
   expect(await height()).toBe(before);
   const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });
@@ -771,12 +658,12 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(46);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(47);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
   else await expect(hint).toContainText('to autocomplete');
-  expect(await run(page, 'officecat')).toContain('meow.');
+  expect(await run(page, 'officecat')).toContain('officecat reads Word docs in your terminal');
   expect(await run(page, 'man sky')).toContain('sky live');
 });
 
@@ -1312,8 +1199,8 @@ test('editors: one at a time, and the page behind is unreachable while open', as
   // (on desktop the chord buttons are hidden unless there's something to send)
   await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
-  // only the page behind the terminal drawer stays out of reach
-  expect(await page.locator('[inert]').evaluateAll((els) => els.map((e) => e.id))).toEqual(['site']);
+  // only the page behind the terminal drawer (and its back-to-top link) stays out of reach
+  expect(await page.locator('[inert]').evaluateAll((els) => els.map((e) => e.id || e.className))).toEqual(['site', 'totop']);
   expect(await page.evaluate(() => document.body.classList.contains('editor-open'))).toBe(false);
   await page.keyboard.press('Escape');
   expect(await page.locator('[inert]').count()).toBe(0);
@@ -1564,7 +1451,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of gx, officecat, portctl, chaos-pong'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
@@ -1575,7 +1462,7 @@ const COMMANDS = [
   ['lena', 'Schools run on Lena, even when the internet is down.'],
   ['lena', 'see what I built'],
   ['meow', 'meow.'],
-  ['which meow', 'meow: aliased to officecat'],
+  ['which meow', 'meow not found'],
   ['blah', "command not found: blah. try 'help'"],
   // Object.prototype names must not resolve to anything
   ['constructor', 'command not found: constructor'],
@@ -2169,13 +2056,12 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
     expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
     const player = songs.frameLocator('iframe');
-    const moves = () => songs.locator('.dancers span').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
     await player.getByText('other').click();
-    expect(await moves()).toEqual(['none', 'none']);
+    await expect(songs).not.toHaveClass(/playing/);
     await player.getByText('play').click();
-    await expect.poll(moves).toEqual(['sway', 'hop']);
+    await expect(songs).toHaveClass(/playing/);
     await player.getByText('pause').click();
-    await expect.poll(moves).toEqual(['none', 'none']);
+    await expect(songs).not.toHaveClass(/playing/);
     // The player going quiet stops us too
     await player.getByText('play').click();
     await expect(songs).toHaveClass(/playing/);
@@ -2187,7 +2073,6 @@ other.onclick = () => tell('ready', false);</script>` }));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await player.getByText('play').click();
     await expect(songs).toHaveClass(/playing/);
-    expect(await moves()).toEqual(['none', 'none']);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
@@ -2403,8 +2288,8 @@ test.describe('lena', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
-      const [cat, stage] = await Promise.all([page.locator('.courier').boundingBox(), page.locator('.route').boundingBox()]);
-      expect(cat.x >= stage.x && cat.x + cat.width <= stage.x + stage.width, `${width}px`).toBe(true);
+      const stage = await page.locator('.route').boundingBox();
+      expect(stage.x >= 0 && stage.x + stage.width <= width, `${width}px`).toBe(true);
     }
   });
 });
@@ -2453,15 +2338,12 @@ test.describe('plan', () => {
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
-  test('arrows and arrow keys step through the year, and Officecat follows', async ({ page }, testInfo) => {
+  test('arrows and arrow keys step through the year, and the route marks the month', async ({ page }, testInfo) => {
     await open(page, '#2027-06');
     await expect(page.locator('#month')).toHaveText('June');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.locator('#month')).toHaveText('July');
-    await expect.poll(async () => {
-      const [cat, stop] = await Promise.all([page.locator('.marker').boundingBox(), pressed(page).boundingBox()]);
-      return Math.abs(cat.x + cat.width / 2 - stop.x - stop.width / 2) < 2 && cat.y < stop.y + stop.height;
-    }).toBe(true);
+    await expect(pressed(page)).toHaveAttribute('data-month', '2027-07');
     await page.goto('/plan#2027-12');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.locator('#month')).toHaveText('January');
@@ -3137,17 +3019,17 @@ test('review page: says when email alerts are paused and when the queue is full'
 
 // ─── Caching ───
 
-test('browsers keep fonts and pictures for good, and styles, scripts and data for five minutes', async ({ page }) => {
+test('browsers keep fonts and pictures for good, and check styles, scripts and data on every visit', async ({ page }) => {
   const cache = async (path) => {
     const res = await page.request.get(path);
     expect(res.status(), path).toBe(200);
     return res.headers();
   };
-  for (const path of ['/fonts/caveat-500.woff2', '/img/scenes/running-480.webp?v=2', '/img/thumbs/240/next-books-code.webp']) {
+  for (const path of ['/fonts/caveat-500.woff2', '/img/me-480.avif', '/img/thumbs/240/next-books-code.webp']) {
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
   }
   for (const path of ['/base.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
-    expect((await cache(path))['cache-control'], path).toBe('public, max-age=300, stale-while-revalidate=86400');
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=0, must-revalidate');
   }
   // Pages are asked for again on every visit, and keep their security headers
   for (const path of ['/', '/places', '/favorites']) {
@@ -3155,13 +3037,14 @@ test('browsers keep fonts and pictures for good, and styles, scripts and data fo
     expect(headers['cache-control'], path).toBe('public, max-age=0, must-revalidate');
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options'], path).toBe('nosniff');
+    expect(headers['strict-transport-security'], path).toBe('max-age=31536000; includeSubDomains');
   }
 });
 
 test('terminal: about prints the short bio, and project lena works', async ({ page }) => {
   await page.goto('/');
   expect(await run(page, 'about')).toContain('software engineer at microsoft security in seattle');
-  expect(await run(page, 'project lena')).toContain('Keeps schools learning offline. AI grades, teachers decide.');
+  expect(await run(page, 'project lena')).toContain('Keeps schools learning on a weak connection. AI grades, teachers decide.');
   expect(await run(page, 'sudo hire-me')).not.toMatch(/now:|school:/);
 });
 

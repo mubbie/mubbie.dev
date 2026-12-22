@@ -439,34 +439,6 @@ a.cover:nth-child(even):focus-visible .art {
   background: var(--surface);
   color-scheme: normal;
 }
-.dancers {
-  grid-area: dancers;
-  position: relative;
-  aspect-ratio: 1;
-  align-self: end;
-}
-.dancers span {
-  position: absolute;
-  inset: 0;
-  transform-origin: 62% 96%;
-  /* Me: everything but Officecat's corner */
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 29.5% 100%, 29.5% 57%, 0 57%);
-}
-.dancers span + span {
-  transform-origin: 18% 96%;
-  clip-path: polygon(0 57%, 29.5% 57%, 29.5% 100%, 0 100%);
-}
-.dancers img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.playing .dancers span {
-  animation: sway 1.1s ease-in-out infinite alternate;
-}
-.playing .dancers span + span {
-  animation: hop 0.55s ease-in-out infinite alternate;
-}
 @keyframes sway {
   from { transform: rotate(-3.5deg); }
   50% { transform: translateY(-2%); }
@@ -687,10 +659,6 @@ a.cover:nth-child(even):focus-visible .art {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .playing .dancers span,
-  .playing .dancers span + span {
-    animation: none;
-  }
   .art {
     transition: none;
   }

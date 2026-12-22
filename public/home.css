@@ -17,20 +17,6 @@
   margin: 20px 24px 0 0;
   text-wrap: pretty;
 }
-.drawing {
-  grid-area: 1/2/3;
-  position: relative;
-  display: block;
-  width: 100%;
-  transform: rotate(1deg);
-}
-.drawing img {
-  width: 99%;
-  display: block;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
-}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -159,11 +145,6 @@ textarea {
     align-self: center;
     margin-bottom: 36px;
   }
-  .drawing {
-    grid-area: 1/2;
-    width: 104%;
-    margin-left: -4%;
-  }
   .bio p {
     grid-column: 1/3;
     margin: 16px 0 0;
@@ -198,9 +179,6 @@ textarea {
 }
 .bio p {
   margin-top: 16px;
-}
-[data-theme="dark"] .drawing img {
-  filter: drop-shadow(1px 0px 0 #f6e6c6) drop-shadow(-1px 0px 0 #f6e6c6) drop-shadow(0 1px 0 #f6e6c6);
 }
 #races {
   position: relative;
@@ -582,15 +560,6 @@ body.editor-open {
 #page {
   padding-bottom: 0;
 }
-.character {
-  grid-area: 1/2/3;
-  min-width: 0;
-}
-.character .drawing {
-  width: 96%;
-  margin: auto;
-  transform: none;
-}
 #stop button,
 .termTop button,
 .posterhead button {
@@ -598,16 +567,10 @@ body.editor-open {
   height: 44px;
   font: 500 20px var(--sans);
 }
-#pose {
-  text-align: center;
-  cursor: pointer;
-  min-width: 120px;
-}
 @media (hover: hover) {
-  .character button:hover,
   .termTop button:hover,
-  .racebar button:hover,
-  #stop button:hover {
+.racebar button:hover,
+#stop button:hover {
     color: var(--accent);
   }
 }
@@ -799,26 +762,6 @@ body.editor-open {
   color: var(--muted);
   margin-top: 20px;
 }
-.raceArt {
-  display: block;
-  position: relative;
-  width: 34%;
-}
-.raceArt img {
-  display: block;
-  width: 87%;
-  margin-left: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
-}
-.raceArt span {
-  position: absolute;
-  left: -6%;
-  top: 15%;
-  font: 500 24px Caveat;
-  color: var(--hot);
-  transform: rotate(-12deg);
-}
 .trail {
   position: relative;
   height: 117px;
@@ -827,8 +770,7 @@ body.editor-open {
 .trail > svg {
   display: block;
 }
-.pin,
-.tracker {
+.pin {
   display: flex;
   position: absolute;
   align-items: center;
@@ -876,17 +818,6 @@ body.editor-open {
   .pin:hover span {
     transform: scale(1.25);
   }
-}
-.tracker {
-  pointer-events: none;
-  transition:
-    top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: translate(-50%, -50%) translateY(-32px);
-}
-.tracker svg {
-  width: 32px;
-  height: 32px;
 }
 #stop {
   justify-content: space-between;
@@ -1135,10 +1066,6 @@ body:has(dialog[open]) {
   margin-top: 8px;
 }
 @media (max-width: 940px) {
-  .raceArt span {
-    font-size: 20px;
-    left: -8%;
-  }
   .raceintro p {
     font-size: 17px;
   }
@@ -1169,18 +1096,6 @@ body:has(dialog[open]) {
   }
   .enter {
     height: 48px;
-  }
-  .character {
-    grid-area: 1/2;
-    width: 100%;
-    margin: 0;
-  }
-  .character .drawing {
-    width: 100%;
-    margin: 0;
-  }
-  #pose {
-    min-width: 0;
   }
   .home .bio p {
     margin-top: 8px;
@@ -1223,23 +1138,6 @@ body:has(dialog[open]) {
     font-size: 13px;
     margin: 12px 0 0;
   }
-  .raceArt {
-    grid-area: 1/2;
-    width: 100%;
-    margin-bottom: 12px;
-  }
-  .raceArt img {
-    width: 100%;
-  }
-  .raceArt span {
-    font-size: 16px;
-    transform: rotate(-11deg);
-    position: absolute;
-    bottom: -18px;
-    left: 0;
-    right: 0;
-    top: auto;
-  }
   .pin span {
     width: 11px;
     height: 11px;
@@ -1248,13 +1146,6 @@ body:has(dialog[open]) {
     width: 17px;
     height: 17px;
     font-size: 12px;
-  }
-  .tracker svg {
-    width: 26px;
-    height: 26px;
-  }
-  .tracker {
-    transform: translate(-50%, -50%) translateY(-27px);
   }
   #where small {
     font-size: 14px;
@@ -1351,11 +1242,6 @@ body:has(dialog[open]) {
 .home .raceintro p {
   max-width: 510px;
 }
-[data-theme="dark"] body .character .portrait,
-[data-theme="dark"] body .raceArt img {
-  filter: drop-shadow(0.8px 0 0 #eee9) drop-shadow(-0.8px 0 0 #eee9) drop-shadow(0 -0.8px 0 #eee9)
-    drop-shadow(0 0.8px 0 #eee9);
-}
 @media (max-width: 355px) {
   .racebar .share svg {
     display: none;
@@ -1386,37 +1272,8 @@ body:has(dialog[open]) {
   letter-spacing: 0;
   min-width: 1.2em;
 }
-.home .character .drawing {
-  margin: auto;
-  overflow: visible;
-  position: relative;
-  isolation: isolate;
-  outline-offset: 6px;
-}
-.home .character figcaption {
-  position: relative;
-  margin-inline: 0;
-  min-height: 44px;
-}
-@media (hover: hover) {
-  .home .character #pose:hover {
-    text-underline-offset: 4px;
-  }
-}
-.home .character button.drawing[data-frame="14"] img {
-  clip-path: ellipse(50% 50% at center);
-}
-[data-theme="dark"] body.home .character .portrait,
-[data-theme="dark"] body.home .raceArt img {
-  filter: drop-shadow(0.4px 0.4px 0.6px #fff8);
-}
 .home .raceintro {
   position: relative;
-}
-.home .raceArt span {
-  color: var(--accent);
-  left: -15%;
-  top: 8%;
 }
 .home .prints {
   position: absolute;
@@ -1517,23 +1374,6 @@ body:has(dialog[open]) {
   .home .greetings button.wave {
     font-size: 0.72em;
   }
-  .home .character #pose {
-    min-width: 0;
-    line-height: 1;
-    padding: 0 2px;
-    max-width: 100%;
-  }
-  .home .raceArt span {
-    font-size: 18px;
-    height: 24px;
-    display: block;
-    transform: rotate(-4deg);
-    position: absolute;
-    bottom: -22px;
-    left: 0;
-    right: 0;
-    top: auto;
-  }
   .home .greetings .longer {
     font-size: 0.8em;
   }
@@ -1543,22 +1383,6 @@ body:has(dialog[open]) {
   .home .raceintro .prints {
     bottom: -8%;
   }
-}
-.home .drawing .prints {
-  top: auto;
-  bottom: 0;
-  right: auto;
-  left: 0;
-  height: 11%;
-  transform: rotate(-3deg);
-}
-.home .drawing .prints svg {
-  stroke: none;
-  right: auto;
-  max-width: 5%;
-}
-.home .drawing .prints svg.lead {
-  max-width: 8%;
 }
 .home .raceintro .prints {
   transform: rotate(-2deg);
@@ -1608,16 +1432,8 @@ body:has(dialog[open]) {
     transform: rotate(12deg);
   }
 }
-.home .character .drawing:focus:not(:focus-visible),
 .home .greetings button:focus:not(:focus-visible) {
   outline: 0;
-}
-.home .drawing .trick {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 4;
 }
 .home .trick .bit {
   position: absolute;
@@ -1635,37 +1451,6 @@ body:has(dialog[open]) {
   filter: drop-shadow(0 0 2px var(--bg));
 }
 /* One handwritten line, in the same hand as the greeting: "probably" in ink, the activity in green */
-.home .character figcaption {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  line-height: 1.1;
-  margin-top: 8px;
-  text-align: center;
-}
-.home .character #pose {
-  color: var(--ink);
-  font: 500 clamp(22px, 2.5vw, 30px) / 1.1 Caveat;
-  transform: rotate(-2deg);
-  letter-spacing: 0;
-  text-decoration: none;
-  text-wrap: balance;
-  margin: 0;
-  text-align: center;
-  min-height: 44px;
-  line-height: 1.12;
-  width: fit-content;
-}
-.home .character #pose b {
-  font-weight: 500;
-  color: var(--accent);
-}
-@media (hover: hover) {
-  .home .character #pose:hover,
-  .home .character #pose:hover b {
-    color: var(--accent);
-  }
-}
 .home #connect .panorama canvas {
   min-width: 720px;
 }
@@ -1723,15 +1508,11 @@ body:has(dialog[open]) {
     bottom: 1.3cqw;
     min-width: 22px;
   }
-  .home .character {
-    display: contents;
-  }
   #notebook .post {
     min-height: 64px;
     padding-block: 16px;
   }
 }
-.home .character .drawing:focus-visible,
 .home .greetings button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -1875,9 +1656,6 @@ body:has(dialog[open]) {
   line-height: 1.55;
   text-wrap: pretty;
 }
-.home .character .drawing {
-  width: 85%;
-}
 .home .greetings button.wave,
 .home .greetings #helloText,
 #stop button,
@@ -1889,9 +1667,6 @@ body:has(dialog[open]) {
 }
 .home .greetings button.wave:before {
   display: none;
-}
-.home #pose:active {
-  color: var(--hot);
 }
 #notebook .post:after,
 .now a[href]:after {
@@ -2014,9 +1789,6 @@ body:has(dialog[open]) {
   .scrubber::-moz-range-track {
     background: transparent;
   }
-  .trail:has(.scrubber:active) .tracker {
-    transition: none;
-  }
 }
 @media (max-width: 710px) {
   .home .bio p {
@@ -2025,9 +1797,6 @@ body:has(dialog[open]) {
     margin: 8px 0 0;
     line-height: 1.5;
     max-width: 100%;
-  }
-  .home .character #pose {
-    font-size: clamp(22px, 6.4vw, 25px);
   }
   .home .bio .wave {
     bottom: 0;
@@ -2156,9 +1925,6 @@ body:has(dialog[open]) {
   }
   .raceintro h2 {
     font-size: calc(29px * var(--h-big));
-  }
-  .raceArt span {
-    font-size: 14px;
   }
   .posterset {
     gap: 4px;
@@ -2331,19 +2097,6 @@ body:has(dialog[open]) {
   }
   .home .bio h1 em {
     display: inline;
-  }
-  .home .character .drawing {
-    touch-action: pan-y pinch-zoom;
-    grid-area: 2/1;
-    width: min(78%, 340px);
-    margin: 16px auto 0;
-  }
-  .home .character figcaption {
-    height: 44px;
-    gap: 4px;
-    min-height: 44px;
-    grid-area: 3/1;
-    margin: 8px 0 0;
   }
   .home .bio .punch {
     grid-area: 4/1;
@@ -2742,19 +2495,6 @@ body:has(dialog[open]) {
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 6px;
 }
-#connect .cat-note {
-  max-width: none;
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--muted);
-  text-wrap: balance;
-}
-#connect .cat-note a {
-  color: var(--ink);
-  font-weight: 500;
-  text-decoration: underline 1px var(--accent);
-  text-underline-offset: 4px;
-}
 #connect .social {
   display: flex;
   flex-wrap: wrap;
@@ -2782,9 +2522,6 @@ body:has(dialog[open]) {
 .colophon {
   margin: 20px 0 28px;
   text-align: center;
-}
-#connect .cat-note {
-  margin: 0;
 }
 #credit {
   padding: 0;
@@ -2986,10 +2723,6 @@ body:has(dialog[open]) {
 
 /* Phones: a smaller runner, so the intro shows on the first screen */
 @media (max-width: 710px) {
-  .home .character .drawing {
-    width: min(58%, 250px);
-    margin-top: 8px;
-  }
   .home .bio .punch {
     margin-top: 24px;
   }
@@ -3071,6 +2804,9 @@ body:has(dialog[open]) {
   opacity: 0.7;
   transform: rotate(-5deg);
 }
+.home .hero .me picture {
+  display: contents;
+}
 .home .hero .me img {
   display: block;
   width: 100%;
@@ -3148,9 +2884,6 @@ body:has(dialog[open]) {
 .home .pin.goal[aria-pressed="true"]::before {
   color: var(--hot);
 }
-.home .tracker {
-  display: none;
-}
 @media (max-width: 710px) {
   .home .pin[aria-pressed="true"] span {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
@@ -3180,7 +2913,6 @@ body:has(dialog[open]) {
     margin-bottom: 12px;
   }
 }
-
 
 /* Desktop: the intro starts level with the top of the photo and the terminal line ends level
    with its bottom. Below, both columns end together: the "More on" links and the fan links

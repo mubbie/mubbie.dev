@@ -220,19 +220,6 @@ h1 em {
   background: var(--accent);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
-.marker {
-  position: absolute;
-  pointer-events: none;
-  transform: translate(-50%, calc(-100% - 12px));
-  width: 27px;
-  transition:
-    top 0.32s,
-    left 0.32s;
-}
-.marker svg {
-  width: 100%;
-  height: auto;
-}
 /* Monthly reading and writing */
 .monthhead {
   gap: 14px;
@@ -577,10 +564,6 @@ h1 em {
     height: 9px;
     width: 9px;
   }
-  .marker {
-    width: 22px;
-    transform: translate(-50%, calc(-100% - 10px));
-  }
   .columns {
     display: block;
   }
@@ -758,9 +741,8 @@ h1 em {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .plan .marker,
   .plan .stop:before,
-  .plan .book img {
+.plan .book img {
     transition: none;
   }
   .plan .book:hover img {
@@ -769,9 +751,6 @@ h1 em {
 }
 
 /* The chosen month's pin already shows where you are */
-.marker {
-  display: none;
-}
 /* The outbound arrow only shows on hover or keyboard focus. It keeps its space, so nothing moves */
 .last-word svg {
   opacity: 0;

@@ -15,6 +15,10 @@ import { handleGuestbook, handleAdminPage } from './guestbook.js';
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
 
+  // The read-only APIs answer GET (and HEAD) only
+  if ((pathname === '/api/posts' || pathname === '/api/xkcd') && !['GET', 'HEAD'].includes(request.method)) {
+    return json({ error: 'method-not-allowed' }, 405, { Allow: 'GET, HEAD' });
+  }
   if (pathname === '/api/posts') return handlePosts(request, env, ctx);
   if (pathname === '/api/xkcd') return handleXkcd(request);
   if (pathname === '/api/guestbook' || pathname.startsWith('/api/guestbook/')) return handleGuestbook(request, env, ctx);

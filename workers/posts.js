@@ -38,19 +38,38 @@ async function fetchUpstream(url, userAgent, cacheTtl) {
   return res.json();
 }
 
-function validPosts(list) {
-  return Array.isArray(list) && list.every((post) =>
-    typeof post?.title === 'string' && typeof post.canonical_url === 'string' &&
-    typeof post.post_date === 'string' && typeof post.slug === 'string');
-}
+const validPost = (post) =>
+  typeof post?.title === 'string' && typeof post.canonical_url === 'string' &&
+  typeof post.post_date === 'string' && typeof post.slug === 'string';
+
+// A saved list is usable if it has at least one post and every post is whole
+const validPosts = (list) => Array.isArray(list) && list.length > 0 && list.every(validPost);
 
 async function fetchPosts() {
   const body = await fetchUpstream(`${SUBSTACK_BASE}?limit=${POSTS_MAX_LIMIT}`, 'mubbie.dev writing list');
   // Substack used to return a bare array; since Nov 2026 it wraps it as { posts: [...] }
   const list = Array.isArray(body) ? body : body?.posts;
-  if (!validPosts(list)) throw new UpstreamError('bad-shape');
+  if (!Array.isArray(list)) throw new UpstreamError('bad-shape');
+  // One broken post is skipped rather than failing the whole list. An empty answer
+  // never replaces good saved posts.
+  const posts = list.filter(validPost);
+  if (!posts.length) throw new UpstreamError('no-posts');
   // Keep only what the site uses; full posts (body_html etc.) run to ~500 KB
-  return list.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount }));
+  return posts.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount }));
+}
+
+// Saves the new list. With ctx the save finishes after the answer is sent.
+async function refreshPosts(kv, ctx) {
+  const posts = await fetchPosts();
+  if (kv) {
+    const save = kv.put(POSTS_CACHE_KEY, JSON.stringify(posts), {
+      expirationTtl: POSTS_CACHE_TTL_SECONDS + STALE_GRACE_SECONDS,
+      metadata: { fetchedAt: Date.now() },
+    });
+    if (ctx) ctx.waitUntil(save);
+    else await save;
+  }
+  return posts;
 }
 
 // One cache entry holds the latest POSTS_MAX_LIMIT posts; every ?limit is a slice of it.
@@ -67,23 +86,26 @@ export async function handlePosts(request, env, ctx) {
   if (kv) {
     try {
       const { value, metadata } = await kv.getWithMetadata(POSTS_CACHE_KEY, 'json');
-      if (!force && validPosts(value) && metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000) {
-        return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'HIT-KV' });
+      if (validPosts(value)) {
+        const fresh = metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000;
+        if (!force && fresh) {
+          return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'HIT-KV' });
+        }
+        // An older copy answers at once while Substack is asked in the background, so a
+        // visitor never waits on Substack when a saved list exists
+        if (!force) {
+          ctx.waitUntil(refreshPosts(kv).catch((err) => console.error('posts refresh failed:', err)));
+          return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'STALE-REFRESH' });
+        }
+        stale = value;
       }
-      if (validPosts(value)) stale = value;
     } catch {
       // KV read failure: fall through to upstream
     }
   }
 
   try {
-    const posts = await fetchPosts();
-    if (kv) {
-      ctx.waitUntil(kv.put(POSTS_CACHE_KEY, JSON.stringify(posts), {
-        expirationTtl: POSTS_CACHE_TTL_SECONDS + STALE_GRACE_SECONDS,
-        metadata: { fetchedAt: Date.now() },
-      }));
-    }
+    const posts = await refreshPosts(kv, ctx);
     return json(posts.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': force ? 'BYPASS' : 'MISS' });
   } catch (err) {
     console.error('posts upstream failed:', err);

@@ -201,9 +201,13 @@ export function mountRoadMap(el, place) {
   }
 
   // Fetch the map when it gets close, drive once when it's on screen, and pause while it's away
+  // One request however many observers ask, and one place that handles its failure
+  let loading = null;
   const load = () => {
-    if (data) return Promise.resolve();
-    return fetchJSON('/data/pch-map.json').then((d) => { data = d; draw(); new ResizeObserver(draw).observe(el); });
+    loading ??= fetchJSON('/data/pch-map.json')
+      .then((d) => { data = d; draw(); new ResizeObserver(draw).observe(el); })
+      .catch((err) => { box.hidden = true; throw err; });
+    return loading;
   };
   box.style.height = `${(innerWidth < 711 ? PHONE : WIDE).height}px`;
   if (!('IntersectionObserver' in window)) {
@@ -211,12 +215,12 @@ export function mountRoadMap(el, place) {
     return;
   }
   const near = new IntersectionObserver((entries) => {
-    if (entries.some((e) => e.isIntersecting)) { near.disconnect(); load().catch(() => { box.hidden = true; }); }
+    if (entries.some((e) => e.isIntersecting)) { near.disconnect(); load().catch(() => {}); }
   }, { rootMargin: '600px 0px' });
   near.observe(el);
   const seen = new IntersectionObserver((entries) => {
     for (const e of entries) {
-      if (e.isIntersecting && !driven) setTimeout(() => { if (!driven) load().then(() => drive(total, true)); }, 350);
+      if (e.isIntersecting && !driven) setTimeout(() => { if (!driven) load().then(() => drive(total, true), () => {}); }, 350);
       if (!e.isIntersecting && running) { stop(); parked = true; }
       else if (e.isIntersecting && parked) { parked = false; drive(total, true); }
     }

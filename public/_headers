@@ -16,6 +16,7 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 # Fonts and pictures keep their names and change rarely, so browsers keep them a year without
 # asking again. Give a changed file a new name (or a new ?v=) to replace it.
@@ -24,14 +25,15 @@
 /img/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Styles, scripts and data keep their names when they change, so browsers use their copy for five
-# minutes, then show it once more while they fetch the new one in the background, for up to a day.
+# Styles, scripts and data keep their names when they change, so browsers check for a new copy
+# on every visit (a quick "not modified" when nothing changed). Keeping old copies for a while
+# let a visitor get new HTML with old scripts after a deploy, which could break a page.
 /*.css
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 /js/*
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 /data/*.json
-  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+  Cache-Control: public, max-age=0, must-revalidate
 
 # The résumé opens in the browser and saves under this name. Keep it the same as the PDF's
 # own title, which shows in the browser tab (the integration tests check they match).

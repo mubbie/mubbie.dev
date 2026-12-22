@@ -111,15 +111,12 @@ function drawTrail(months) {
   q('#legs').innerHTML = rows.join('');
 }
 
-function positionMarker(m) {
+// Marks the month being read on the route
+function pressStop(m) {
   if (q('#monthly').hidden || q('.route').hidden) return;
   const stops = qa('.stop');
   const pin = stops.find(btn => btn.dataset.month === m.month);
   for (const btn of stops) btn.setAttribute('aria-pressed', String(pin === btn));
-  const marker = q('.marker');
-  // A share of the width, so a narrower screen never leaves the marker past its edge
-  marker.style.left = (pin.offsetLeft + pin.offsetWidth / 2) / q('.route').offsetWidth * 100 + '%';
-  marker.style.top = (pin.parentElement.offsetTop + pin.offsetHeight * m.y / 100) + 'px';
 }
 
 function initPlan(data) {
@@ -174,7 +171,7 @@ function initPlan(data) {
     q('#content').innerHTML = `<div class="columns" role="group" aria-label="${m.name} ${m.year}, ${esc(m.topic)}">
       ${reading(m)}${writing(m)}</div>`;
     externalLinks(q('#content'));
-    positionMarker(m);
+    pressStop(m);
   }
 
   // A month can be shared without filling the visitor's Back history on each swipe.
@@ -230,8 +227,8 @@ function initPlan(data) {
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  small.addEventListener('change', () => { drawTrail(year); positionMarker(active); });
-  new ResizeObserver(() => positionMarker(active)).observe(route);
+  small.addEventListener('change', () => { drawTrail(year); pressStop(active); });
+  new ResizeObserver(() => pressStop(active)).observe(route);
   window.addEventListener('hashchange', readHash);
   readHash();
   q('#plan-status').hidden = true;
