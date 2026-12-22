@@ -1839,20 +1839,19 @@ test.describe('phones', () => {
     await expect(page.locator('#shade')).toBeHidden();
   });
 
-  test('dock: first tap explains an app, second tap opens it', async ({ page }) => {
+  test('dock: a tap opens the app, and every app sits on one line on screen', async ({ page }) => {
     await load(page);
     const tools = await (await page.request.get('/data/uses.json')).json();
-    // Nothing is explained until a tap
-    await expect(page.locator('#reason')).toHaveText('');
-    const item = page.locator('.dock-item').nth(1);
-    await item.scrollIntoViewIfNeeded();
-    let popups = 0;
-    page.context().on('page', () => popups++);
-    await item.tap();
-    await expect(page.locator('#reason')).toHaveText(`${tools[1].name} · ${tools[1].note} · Tap again to open`);
-    await page.waitForTimeout(500);
-    expect(popups, 'first tap should only explain').toBe(0);
-    const [popup] = await Promise.all([page.waitForEvent('popup'), item.tap()]);
+    const items = page.locator('.dock-item');
+    await items.first().scrollIntoViewIfNeeded();
+    const width = page.viewportSize().width;
+    const boxes = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(2);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    const [popup] = await Promise.all([page.waitForEvent('popup'), items.nth(1).tap()]);
     expect(popup.url()).toContain(new URL(tools[1].url).hostname);
   });
 
