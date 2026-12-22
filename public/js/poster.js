@@ -8,7 +8,6 @@
 
 import { q } from './util.js';
 import { SEASONS, dateLabel, currentYear, cleanRaces } from './races.js';
-import { sceneSrc } from './scenes.js';
 
 const FETCH_TIMEOUT_MS = 10500;
 const FRESH_MS = 60_000;
@@ -76,13 +75,46 @@ function showError(id) {
   q('#retry', dialog).hidden = false;
 }
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
+// One real photo per sport, cropped to 4:5
+const PHOTOS = { run: '/img/races/run.jpg', ride: '/img/races/ride.jpg' };
+const photos = {};
+
+// A photo that fails to load leaves the poster without one
+function photo(kind) {
+  photos[kind] ??= new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`image ${src}`));
-    img.src = src;
+    img.onerror = () => resolve(null);
+    img.src = PHOTOS[kind];
   });
+  return photos[kind];
+}
+
+// The photo as a tilted print with a strip of tape
+function drawSticker(g, img, cx, cy, w, h, tilt, accent) {
+  const pad = 14;
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(tilt);
+  g.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  g.shadowBlur = 28;
+  g.shadowOffsetY = 10;
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.roundRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 16);
+  g.fill();
+  g.shadowColor = 'transparent';
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 8);
+  g.save();
+  g.clip();
+  g.drawImage(img, -w / 2, -h / 2, w, h);
+  g.restore();
+  g.rotate(-tilt * 2.4);
+  g.globalAlpha = 0.7;
+  g.fillStyle = accent;
+  g.fillRect(-62, -h / 2 - pad - 16, 124, 34);
+  g.restore();
 }
 
 async function renderRows(events, y, id) {
@@ -102,8 +134,8 @@ async function renderRows(events, y, id) {
   const orange = black ? '#fb9044' : '#b84608';
 
   const fonts = ['500 110px "Source Serif 4"', 'italic 500 110px "Source Serif 4"', '600 32px "IBM Plex Sans"', '500 26px "IBM Plex Mono"'];
-  const [illustration] = await Promise.all([
-    loadImage(sceneSrc(season.scene)),
+  const [img] = await Promise.all([
+    photo(ride ? 'ride' : 'run'),
     ...fonts.map((f) => document.fonts?.load(f).catch(() => {})),
   ]);
   if (stale(id)) return;
@@ -143,17 +175,10 @@ async function renderRows(events, y, id) {
   say(headline[1], 57, 315 + o + dy, `italic ${head}`, accent, 579);
   say(goal ? [goal.location, dateLabel(goal), goal.distance || (marathon ? '26.2 mi' : '')].filter(Boolean).join('  /  ') : `${events.length} events`, 61, 365 + o + dy, mono, ink, 574);
 
-  const size = tall ? 400 : 324;
-  const w = illustration.naturalWidth;
-  const v = illustration.naturalHeight;
-  const f = size / Math.max(w, v);
-  g.save();
-  if (black) {
-    g.shadowBlur = 3;
-    g.shadowColor = '#ddd';
+  if (img) {
+    const w = tall ? 290 : 228;
+    drawSticker(g, img, 868, tall ? 460 : 272, w, w * 1.25, ride ? -0.06 : 0.06, accent);
   }
-  g.drawImage(illustration, 1030 - f * w, 97 + o + (size - v * f) / 2, w * f, v * f);
-  g.restore();
 
   const top = o + (tall ? 530 : 438);
   const bottom = h - (tall ? 250 : 107);

@@ -178,7 +178,7 @@ export function funCommands({ out }) {
     },
 
     officecat(trimmed) {
-      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Word docs in your terminal. try open officecat');
+      out.addLine('$', trimmed, 'officecat reads Word docs in your terminal. To get it, open officecat');
     },
 
     popcorn(trimmed) {

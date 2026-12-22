@@ -102,7 +102,7 @@ main[aria-busy] .plan-bar {
   font: 500 14px var(--sans);
   color: var(--ink);
 }
-/* Heading and the two Officecat illustrations */
+/* Heading */
 .mast {
   justify-content: space-between;
   gap: 2%;
@@ -775,4 +775,9 @@ h1 em {
   .plan .book:hover img {
     transform: none;
   }
+}
+
+/* The chosen month's pin already shows where you are */
+.marker {
+  display: none;
 }

@@ -29,17 +29,17 @@ public/                 the site (static, no build step)
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
-  img/scenes/           the sixteen Officecat scenes, 480px and 900px WebP
+  img/me.jpg            my photo at the top of the home page (me-960.jpg for sharp screens)
+  img/races/            the run and ride photos on the race section and the poster
   js/main.js            entry: starts each part on its own, global keys
   js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
   js/races.js           season picker, trail, full list (data/races*.json)
-  js/favorites.js       the cover shelves, and On repeat: Spotify’s player with us dancing to it
+  js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/lena.js            the demos: offline hand-in, load race, agent, search
   js/page-header.js     clock and theme button for /favorites, /plan and /lena
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
-  js/scenes.js          Officecat scenes, captions and tap tricks
   js/hangout.js         the Seattle Hangouters invite and its group chat
   js/sky.js             the pixel Seattle waterfront, following real Seattle light
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)

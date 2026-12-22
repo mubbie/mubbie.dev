@@ -13,12 +13,12 @@ function whenSeen(el, run, threshold = 0.35) {
   }, { threshold }).observe(el);
 }
 
-// ─── Offline: Officecat carries the essay as far as the network allows ───
+// ─── Offline: the essay travels as far as the network allows ───
 
 function initRoute() {
   const route = q('.route');
   const path = q('.footpath path');
-  const cat = q('.courier');
+  const parcel = q('.parcel');
   const status = q('.status');
   const dataSwitch = q('.switch.data');
   const powerSwitch = q('.switch.power');
@@ -32,7 +32,7 @@ function initRoute() {
   const put = (share) => {
     at = share;
     const { x, y } = path.getPointAtLength(share * path.getTotalLength());
-    cat.style.transform = `translate(${x}px, ${y}px)`;
+    parcel.style.transform = `translate(${x}px, ${y}px)`;
   };
 
   // The path joins three things that move with the width, so it's drawn from where they are

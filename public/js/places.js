@@ -376,11 +376,8 @@ function renderCompass() {
 
     <g class="compass-sea-btn" id="sea-hub" aria-hidden="true">
       <circle cx="190" cy="190" r="20" fill="transparent"/>
-      <circle cx="190" cy="190" r="12" fill="#fff" stroke="var(--accent)" stroke-width="2"/>
-      <path d="M184 186l-1-5 4.5 2.5q2.5-.8 5 0L197 181l-1 5q2.5 6.5-6 6.5t-6-6.5Z" fill="#141414"/>
-      <circle cx="187.8" cy="186.6" r="0.9" fill="#fff"/>
-      <circle cx="192.2" cy="186.6" r="0.9" fill="#fff"/>
-      <path d="M189 188.7h2l-1 1.2Z" fill="var(--hot)"/>
+      <circle cx="190" cy="190" r="12" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
+      <circle cx="190" cy="190" r="5" fill="var(--accent)"/>
     </g>
   </svg>`;
 

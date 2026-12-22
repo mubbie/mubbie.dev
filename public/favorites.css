@@ -711,3 +711,41 @@ a.cover:nth-child(even):focus-visible .art {
     transform: none;
   }
 }
+
+/* Me, listening. A small print that bobs along once the music plays */
+.songs .me {
+  grid-area: dancers;
+  align-self: end;
+  margin: 0;
+  padding: 8px 8px 28px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.16);
+  transform: rotate(3deg);
+}
+.songs .me img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+.playing .songs .me,
+.songs.playing .me {
+  animation: bob 1.2s ease-in-out infinite alternate;
+}
+@keyframes bob {
+  from { transform: rotate(3deg); }
+  to { transform: rotate(-2deg) translateY(-4px); }
+}
+@media (max-width: 710px) {
+  .songs .me {
+    padding: 6px 6px 18px;
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playing .songs .me,
+  .songs.playing .me {
+    animation: none;
+  }
+}

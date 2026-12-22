@@ -5,7 +5,6 @@
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS, externalLinks } from './util.js';
 import { initGreeting } from './greeting.js';
-import { initScenes, changePose } from './scenes.js';
 import { initSections } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
 import { initPoster } from './poster.js';
@@ -88,12 +87,7 @@ function onKey(e) {
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    if (e.target.closest?.('.character')) {
-      e.preventDefault();
-      changePose(e.key === 'ArrowLeft' ? -1 : 1);
-    } else {
-      onRaceKey(e);
-    }
+    onRaceKey(e);
     return;
   }
   if (/^[1-6]$/.test(e.key)) {
@@ -108,7 +102,6 @@ safely('theme', initTheme);
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
 safely('greeting', initGreeting);
-safely('scenes', initScenes);
 safely('sections', initSections);
 safely('races', initRaces);
 safely('poster', initPoster);

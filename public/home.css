@@ -2411,7 +2411,7 @@ body:has(dialog[open]) {
   }
 }
 
-/* The fan for /lena: a phone, a graded paper and Officecat */
+/* The fan for /lena: a phone, a graded paper and the Lena Agent mark */
 .lenaLink {
   width: fit-content;
   margin: 0;
@@ -2420,7 +2420,7 @@ body:has(dialog[open]) {
 .lenaLink .fan {
   width: 74px;
 }
-.fan :is(.phone, .graded, .kitty) {
+.fan :is(.phone, .graded, .agent) {
   position: absolute;
   bottom: 0;
   left: 50%;
@@ -2470,23 +2470,29 @@ body:has(dialog[open]) {
   color: #137a38;
   transform: rotate(-6deg);
 }
-.fan .kitty {
+.fan .agent {
   z-index: 2;
-  bottom: -2px;
-  width: 30px;
-  transform: translateX(9px) rotate(8deg);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  margin-left: -14px;
+  border-radius: 7px;
+  background: #0f2a1a;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
+  transform: translateX(20px) rotate(9deg);
 }
-.fan .kitty svg {
-  display: block;
-  width: 30px;
-  height: 27px;
-  filter: drop-shadow(0 0 1.2px var(--bg)) drop-shadow(0 0 1.2px var(--bg));
+/* The four-point star from the Lena apps */
+.fan .agent svg {
+  width: 18px;
+  height: 18px;
+  fill: #17e681;
 }
 .lenaLink:is(:hover, :focus-visible) .phone {
   transform: translateX(-24px) rotate(-17deg);
 }
-.lenaLink:is(:hover, :focus-visible) .kitty {
-  transform: translateX(15px) rotate(12deg);
+.lenaLink:is(:hover, :focus-visible) .agent {
+  transform: translateX(25px) rotate(14deg);
 }
 
 /* ─── Tools: on the page's left edge like every other section, with room above for the app's name ─── */
@@ -2903,7 +2909,7 @@ body:has(dialog[open]) {
   #shade:not([hidden]) #console {
     animation: none;
   }
-  .fan :is(.phone, .graded, .kitty),
+  .fan :is(.phone, .graded, .agent),
   .join svg,
   .chat .react {
     transition: none;
@@ -2996,4 +3002,62 @@ body:has(dialog[open]) {
 #page #where a svg {
   position: absolute;
   margin: 0.25em 0 0 0.3em;
+}
+
+/* A real photo in place of the drawing. One column: photo, greeting, intro, terminal */
+.home .hero {
+  grid-template-columns: 1fr;
+}
+.home .hero .bio {
+  display: block;
+  align-self: start;
+}
+.home .bio .me {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 0 32px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+.home .bio .punch {
+  max-width: 560px;
+}
+@media (max-width: 710px) {
+  .home .hero .bio {
+    display: block;
+  }
+  .home .bio .me {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 16px;
+  }
+  .home .bio .punch {
+    margin-top: 24px;
+  }
+}
+
+/* Races: a real photo as a small tilted print. The chosen pin already shows where you are */
+.home .raceArt img,
+[data-theme="dark"] body.home .raceArt img {
+  width: 72%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border: 6px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  transform: rotate(3deg);
+  filter: none;
+}
+.home .tracker {
+  display: none;
+}
+@media (max-width: 710px) {
+  .home .raceArt img,
+  [data-theme="dark"] body.home .raceArt img {
+    width: 84%;
+    margin: 0 auto;
+  }
 }

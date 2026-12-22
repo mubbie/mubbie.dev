@@ -1,8 +1,7 @@
-// ─── Races: a season picker, a trail of pins Officecat walks along, and the full list ───
+// ─── Races: a season picker, a trail of pins, and the full list ───
 
 import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
-import { prints, sceneSrc, sceneSrcset, CAT_SVG } from './scenes.js';
 import { bell } from './sound.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
@@ -12,11 +11,10 @@ export const SEASONS = {
     listId: 'race-rail',
     rowClass: 'rail-race',
     plan: true,
-    scene: 1,
+    photo: '/img/races/ride.jpg',
     title: 'Next stop, <em>Vancouver</em>',
     intro: 'In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.',
-    artLabel: 'Ring the bell and ride to the next event',
-    cheer: 'tring tring',
+    artLabel: 'Me on the bike. Ring the bell and go to the next event',
     goalNote: 'goal ride',
   },
   2026: {
@@ -24,11 +22,10 @@ export const SEASONS = {
     listId: 'races-list',
     rowClass: 'race-item',
     plan: false,
-    scene: 0,
+    photo: '/img/races/run.jpg',
     title: 'My first <em>26.2</em>',
     intro: 'I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.',
-    artLabel: 'Race Officecat to the next stop',
-    cheer: 'by a whisker',
+    artLabel: 'Me running. Go to the next event',
     goalNote: 'first marathon',
   },
 };
@@ -41,7 +38,6 @@ const data = {};
 const choice = {};
 let year = null;
 let pendingYear = null;
-let cheerTimer = null;
 
 export function dateLabel(x) {
   const date = calendarDate(x.date);
@@ -109,7 +105,7 @@ function trail(y, events) {
     const cls = ['pin', e.goal && 'goal', e.completed && 'done', e.completed === false && 'miss'].filter(Boolean).join(' ');
     return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
   }).join('');
-  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${SEASONS[y].plan ? '4 5' : '0'}" vector-effect="non-scaling-stroke"/></svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"><div class="tracker" aria-hidden="true">${CAT_SVG}</div></div>`;
+  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${SEASONS[y].plan ? '4 5' : '0'}" vector-effect="non-scaling-stroke"/></svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"><div class="tracker" aria-hidden="true"></div></div>`;
 }
 
 function calendar(y, events) {
@@ -144,14 +140,10 @@ export function chooseYear(y, i = choice[y]) {
   q('.raceintro h2').innerHTML = season.title;
   q('.raceintro p').textContent = season.intro;
   q('#totals').textContent = totals(events, season);
-  // Only a different scene changes the picture, so the first one isn't asked for twice
+  // Only a different photo changes the picture, so the first one isn't asked for twice
   const art = q('.raceArt img');
-  if (art.getAttribute('src') !== sceneSrc(season.scene, 480)) {
-    art.srcset = sceneSrcset(season.scene);
-    art.src = sceneSrc(season.scene, 480);
-  }
+  if (art.getAttribute('src') !== season.photo) art.src = season.photo;
   q('.raceArt').setAttribute('aria-label', season.artLabel);
-  q('.raceArt span').textContent = '';
   q('#allEvents summary').textContent = events.length === 1 ? `The one event in ${y}` : `All ${events.length} events in ${y}`;
   chooseEvent(i ?? defaultEvent(events));
 }
@@ -191,20 +183,14 @@ export function step(n) {
   chooseEvent((((choice[year] ?? 0) + n) % events.length + events.length) % events.length);
 }
 
-// The picture walks (or rides) to the next stop
+// The photo takes you to the next stop. The bike one rings its bell.
 function advance() {
   if (!data[year]) return;
-  const season = SEASONS[year];
-  if (season.plan) bell();
-  else prints(q('.raceintro'));
+  if (SEASONS[year].plan) bell();
   step(1);
-  const bubble = q('.raceArt span');
-  bubble.textContent = season.cheer;
   if (!reducedMotion.matches) {
-    q('.raceArt img').animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 330 });
+    q('.raceArt img').animate?.([{ transform: 'rotate(3deg)' }, { transform: 'translateY(-4px) rotate(1deg)' }, { transform: 'rotate(3deg)' }], { duration: 330 });
   }
-  clearTimeout(cheerTimer);
-  cheerTimer = setTimeout(() => { bubble.textContent = ''; }, 1250);
 }
 
 // Used by the terminal: cd running, cd cycling

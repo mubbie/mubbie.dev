@@ -38,7 +38,7 @@
 }
 .lena .opening {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 400px);
+  grid-template-columns: minmax(0, 720px);
   align-items: center;
   gap: 40px;
   padding: 32px 0 64px;
@@ -331,29 +331,22 @@
   text-align: center;
   margin: 0 0 12px;
 }
-.courier {
+.parcel {
   position: absolute;
   left: 0;
   top: 0;
-  width: 68px;
-  margin: -54px 0 0 -34px;
+  width: 29px;
+  height: 37px;
+  margin: -37px 0 0 -14px;
   pointer-events: none;
   z-index: 3;
 }
-.courier > svg {
-  width: 68px;
-  height: 62px;
-  display: block;
-}
-.courier .carry {
+.parcel .carry {
   position: absolute;
-  width: 29px;
-  height: 37px;
+  inset: 0;
   background: #fffdf7;
   border-radius: 3px;
   box-shadow: 0 0 0 1px #0004;
-  right: -20px;
-  top: 20px;
   transform: rotate(9deg);
   background-image: repeating-linear-gradient(#0000 0 6px, #cfcabb 6px 8px);
   background-clip: content-box;
@@ -723,19 +716,10 @@
     left: 230px;
     font-size: 34px;
   }
-  .courier {
-    width: 54px;
-    margin: -43px 0 0 -27px;
-  }
-  .courier > svg {
-    width: 54px;
-    height: 49px;
-  }
-  .courier .carry {
+  .parcel {
     width: 23px;
     height: 29px;
-    right: -15px;
-    top: 16px;
+    margin: -29px 0 0 -11px;
   }
   .paper {
     padding: 20px 16px;
@@ -890,19 +874,12 @@
     font-size: clamp(22px, 7.4vw, 30px);
     white-space: nowrap;
   }
-  .courier {
-    width: 46px;
-    margin: -36px 0 0 -23px;
-  }
-  .courier > svg {
-    width: 46px;
-    height: 42px;
-  }
-  .courier .carry {
+  .parcel {
     width: 20px;
     height: 25px;
-    right: -13px;
-    top: 14px;
+    margin: -25px 0 0 -10px;
+  }
+  .parcel .carry {
     padding: 2px 3px;
   }
   .race {
