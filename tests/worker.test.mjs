@@ -19,6 +19,7 @@ register(`data:text/javascript,${encodeURIComponent(`export async function resol
 
 const { default: worker } = await import('../workers/index.js');
 const { resetAccessCache } = await import('../workers/access.js');
+const { GuestbookStore } = await import('../workers/guestbook-store.js');
 
 const POST = {
   title: 'T', slug: 's', canonical_url: 'https://x/p/s', post_date: '2026-01-01',
@@ -51,11 +52,73 @@ function makeKV() {
       store.delete(key);
     },
     async list({ prefix }) {
-      const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name }));
+      const keys = [...store.keys()].filter((k) => k.startsWith(prefix)).sort()
+        .map((name) => ({ name, ...(store.get(name).ttl && { expiration: Math.floor(Date.now() / 1000) + store.get(name).ttl }) }));
       return { keys, list_complete: true };
     },
   };
 }
+
+// Durable Object storage in memory: values are copied in and out, keys list in order, and
+// one call takes at most 128 keys, as on Cloudflare (local workerd doesn't check that)
+function makeStorage() {
+  const map = new Map();
+  const copy = (v) => (v === undefined ? v : structuredClone(v));
+  const most128 = (n) => { if (n > 128) throw new Error(`${n} keys in one call; the limit is 128`); };
+  return {
+    map,
+    alarm: null,
+    async get(key) {
+      if (!Array.isArray(key)) return copy(map.get(key));
+      most128(key.length);
+      return new Map(key.filter((k) => map.has(k)).map((k) => [k, copy(map.get(k))]));
+    },
+    async put(key, value) {
+      if (typeof key === 'object') {
+        most128(Object.keys(key).length);
+        for (const [k, v] of Object.entries(key)) map.set(k, copy(v));
+      } else map.set(key, copy(value));
+    },
+    async delete(key) {
+      if (!Array.isArray(key)) return map.delete(key);
+      most128(key.length);
+      return key.filter((k) => map.delete(k)).length;
+    },
+    async list({ prefix = '', limit = Infinity } = {}) {
+      const keys = [...map.keys()].filter((k) => k.startsWith(prefix)).sort().slice(0, limit);
+      return new Map(keys.map((k) => [k, copy(map.get(k))]));
+    },
+    async getAlarm() { return this.alarm; },
+    async setAlarm(at) { this.alarm = at; },
+  };
+}
+
+// The guestbook's Durable Object, one per KV namespace (as in a deployment): the real
+// GuestbookStore on in-memory storage, with calls run one at a time and their arguments
+// and answers copied, as RPC does. The KV move runs first, as blockConcurrencyWhile does.
+const guestbooks = new WeakMap();
+function guestbookFor(kv, env) {
+  if (!guestbooks.has(kv)) {
+    const storage = makeStorage();
+    const store = new GuestbookStore(storage, env);
+    let queue = store.moveFromKV();
+    const stub = new Proxy({}, {
+      get: (_, method) => (method === 'then' ? undefined : (...args) => {
+        const run = queue.then(() => store[method](...structuredClone(args))).then((r) => structuredClone(r));
+        queue = run.catch(() => {});
+        return run;
+      }),
+    });
+    guestbooks.set(kv, { storage, store, stub });
+  }
+  const { stub } = guestbooks.get(kv);
+  return { idFromName: (name) => name, get: () => stub };
+}
+// What the guestbook holds for a KV namespace's site, as key → { value: JSON text }
+const gbStore = (kv) => new Map([...(guestbooks.get(kv)?.storage.map ?? [])]
+  .filter(([k]) => !k.startsWith('gb:meta:'))
+  .map(([k, v]) => [k, { value: JSON.stringify(v), raw: v }]));
+const gbStorage = (kv) => guestbooks.get(kv).storage;
 
 // Upstream mock: tests assign `upstream = async (url, init) => Response`
 let upstream;
@@ -72,6 +135,8 @@ beforeEach(() => {
 });
 
 async function call(path, env, headers = {}, init = {}) {
+  // every test env gets the guestbook's Durable Object unless it brings its own (or opts out)
+  if (!('GUESTBOOK' in env)) env.GUESTBOOK = guestbookFor(env.POSTS_CACHE ?? env, env);
   const pending = [];
   const ctx = { waitUntil: (p) => pending.push(p) };
   const res = await worker.fetch(new Request(`http://test${path}`, { headers, ...init }), env, ctx);
@@ -358,7 +423,7 @@ test('guestbook: a failed bot check is refused before anything is stored', async
   upstream = async () => Response.json({ success: false });
   const res = await post({ POSTS_CACHE: KV, ASSETS, ...GB_OPEN }, NOTE);
   assert.equal(res.res.status, 403);
-  assert.equal(KV.store.size, 0);
+  assert.equal(gbStore(KV).size, 0);
   const sent = upstreamCalls[0];
   assert.match(sent.url, /turnstile\/v0\/siteverify/);
   assert.equal(sent.init.body.get('secret'), 'secret');
@@ -383,7 +448,7 @@ test('guestbook: hard rules reject links, emails, phone numbers, empty and overs
     const res = await post({ POSTS_CACHE: KV, ASSETS, ...GB_OPEN }, { ...NOTE, ...patch });
     assert.equal(res.res.status, 400, JSON.stringify(patch));
     assert.equal(res.body.error, error);
-    assert.ok(![...KV.store.keys()].some((k) => k.startsWith('gb:p:')), 'nothing queued');
+    assert.ok(![...gbStore(KV).keys()].some((k) => k.startsWith('gb:p:')), 'nothing queued');
   }
 });
 
@@ -394,9 +459,9 @@ test('guestbook: a good note waits in the pending queue; the public list shows o
   const res = await post(env, { ...NOTE, message: 'line one\n\n\n\nline two' });
   assert.equal(res.res.status, 200);
   assert.equal(res.body.ok, true);
-  const pendingKeys = [...KV.store.keys()].filter((k) => k.startsWith('gb:p:'));
+  const pendingKeys = [...gbStore(KV).keys()].filter((k) => k.startsWith('gb:p:'));
   assert.equal(pendingKeys.length, 1);
-  const stored = JSON.parse(KV.store.get(pendingKeys[0]).value);
+  const stored = JSON.parse(gbStore(KV).get(pendingKeys[0]).value);
   assert.equal(stored.message, 'line one\n\nline two', 'runs of blank lines collapse');
   assert.match(stored.visitor, /^[0-9a-f]{64}$/, 'visitor is a hash');
   assert.ok(!JSON.stringify(stored).includes('203.0.113.7'), 'raw IP never stored');
@@ -414,8 +479,9 @@ test('guestbook: rate limited to 3 notes an hour per visitor', async () => {
   assert.equal(fourth.res.status, 429);
   const other = await post(env, NOTE, { 'CF-Connecting-IP': '198.51.100.9' });
   assert.equal(other.res.status, 200, 'a different visitor is unaffected');
-  const rate = [...KV.store.entries()].find(([k]) => k.startsWith('gb:rate:'));
-  assert.equal(rate[1].ttl, 3600);
+  const rate = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:rate:'));
+  assert.equal(rate[1].raw.length, 3, 'when each of the three came in');
+  assert.ok(gbStorage(KV).alarm > Date.now(), 'a cleanup is booked for when they expire');
 });
 
 test('guestbook: spam and AI-flagged notes are set aside quietly; AI outages still queue for review', async () => {
@@ -424,29 +490,29 @@ test('guestbook: spam and AI-flagged notes are set aside quietly; AI outages sti
   let KV = makeKV();
   let res = await post({ POSTS_CACHE: KV, ASSETS, ...GB_OPEN }, { ...NOTE, message: 'great crypto opportunity' });
   assert.equal(res.res.status, 200, 'same thanks either way');
-  assert.equal([...KV.store.keys()].filter((k) => k.startsWith('gb:p:')).length, 0);
-  const rejected = [...KV.store.entries()].find(([k]) => k.startsWith('gb:r:'));
+  assert.equal([...gbStore(KV).keys()].filter((k) => k.startsWith('gb:p:')).length, 0);
+  const rejected = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:r:'));
   assert.match(JSON.parse(rejected[1].value).rejectedFor, /^spam/);
-  assert.equal(rejected[1].ttl, 30 * 24 * 3600);
+  assert.ok(Math.abs(rejected[1].raw.rejectedAt - Date.now()) < 5000, 'kept 30 days from now');
 
   // AI says unsafe
   KV = makeKV();
   const AI = { run: async (model, input) => { assert.match(model, /llama-guard/); assert.match(input.messages[0].content, /Ada: /); return { response: 'unsafe\nS10' }; } };
   res = await post({ POSTS_CACHE: KV, ASSETS, AI, ...GB_OPEN }, NOTE);
   assert.equal(res.res.status, 200);
-  const flagged = [...KV.store.entries()].find(([k]) => k.startsWith('gb:r:'));
+  const flagged = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:r:'));
   assert.match(JSON.parse(flagged[1].value).rejectedFor, /ai: s10/i);
 
   // AI says safe
   KV = makeKV();
   await post({ POSTS_CACHE: KV, ASSETS, AI: { run: async () => ({ response: 'safe' }) }, ...GB_OPEN }, NOTE);
-  const safe = [...KV.store.entries()].find(([k]) => k.startsWith('gb:p:'));
+  const safe = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:p:'));
   assert.equal(JSON.parse(safe[1].value).aiChecked, true);
 
   // AI down: still queued, marked unchecked
   KV = makeKV();
   await post({ POSTS_CACHE: KV, ASSETS, AI: { run: async () => { throw new Error('down'); } }, ...GB_OPEN }, NOTE);
-  const queued = [...KV.store.entries()].find(([k]) => k.startsWith('gb:p:'));
+  const queued = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:p:'));
   assert.equal(JSON.parse(queued[1].value).aiChecked, false);
 });
 
@@ -521,6 +587,11 @@ test('guestbook admin: Cloudflare Access JWTs are verified (signature, audience,
   assert.equal(await asAdmin(await sign(good, other.privateKey)), 401, 'forged signature');
   assert.equal((await call('/admin/guestbook', env, { 'Cf-Access-Jwt-Assertion': await sign(good) })).body, 'asset', 'page loads for a signed-in admin');
   assert.equal((await call('/admin/guestbook', env)).res.status, 401, 'page refused without Access');
+  // a browser sends Origin on every POST, so a signed-in request without one is refused
+  const act = async (headers) => (await call('/api/guestbook/admin', env, { 'Cf-Access-Jwt-Assertion': await sign(good), 'Content-Type': 'application/json', ...headers },
+    { method: 'POST', body: JSON.stringify({ action: 'delete', id: 'x' }) })).res.status;
+  assert.equal(await act({}), 403, 'no Origin');
+  assert.equal(await act({ Origin: 'https://mubbie.dev' }), 200);
 });
 
 test('guestbook hardening: malformed bodies, non-strings, and oversized requests are refused cleanly', async () => {
@@ -535,7 +606,7 @@ test('guestbook hardening: malformed bodies, non-strings, and oversized requests
   }
   assert.equal((await post(env, { ...NOTE, token: 42 })).res.status, 403, 'token must be a string');
   assert.equal((await raw(JSON.stringify({ ...NOTE, pad: 'z'.repeat(20_000) }))).res.status, 413);
-  assert.equal(env.POSTS_CACHE.store.size, 0, 'nothing stored, rate limit untouched');
+  assert.equal(gbStore(env.POSTS_CACHE).size, 0, 'nothing stored, rate limit untouched');
 });
 
 test('guestbook hardening: invisible and direction-override characters are stripped; emoji count once; lookalikes are folded', async () => {
@@ -544,7 +615,7 @@ test('guestbook hardening: invisible and direction-override characters are strip
   const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN };
   assert.equal((await post(env, { ...NOTE, name: '​​﻿' })).body.error, 'name-required', 'an invisible name is no name');
   await post(env, { ...NOTE, name: 'Ada‮ecilam‍' });
-  const stored = JSON.parse([...KV.store.entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
+  const stored = JSON.parse([...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
   assert.equal(stored.name, 'Adaecilam', 'bidi override and joiners removed');
   assert.equal((await post({ ...env, POSTS_CACHE: makeKV() }, { ...NOTE, message: '😀'.repeat(400) })).res.status, 200, '400 emoji is 400 characters');
   assert.equal((await post({ ...env, POSTS_CACHE: makeKV() }, { ...NOTE, message: '😀'.repeat(501) })).body.error, 'message-too-long');
@@ -636,7 +707,7 @@ test('guestbook: approving two notes back to back publishes both (one key per no
   for (const n of queue.pending) assert.equal((await admin({ action: 'approve', id: n.id })).res.status, 200);
   const pub = (await call('/api/guestbook', env)).body.map((n) => n.message);
   assert.deepEqual(pub.sort(), ['first', 'second'], 'both published');
-  assert.ok([...env.POSTS_CACHE.store.keys()].every((k) => !k.startsWith('gb:p:')), 'nothing left pending');
+  assert.ok([...gbStore(env.POSTS_CACHE).keys()].every((k) => !k.startsWith('gb:p:')), 'nothing left pending');
 });
 
 test('guestbook admin POST: JSON only, same origin only, object bodies only', async () => {
@@ -660,18 +731,19 @@ test('guestbook: closed without the visitor-id salt; AI verdicts as text or obje
     const KV = makeKV();
     const AI = { run: async () => ({ response }) };
     await post({ POSTS_CACHE: KV, ASSETS, ...GB_OPEN, AI }, NOTE);
-    const rejected = [...KV.store.entries()].find(([k]) => k.startsWith('gb:r:'));
+    const rejected = [...gbStore(KV).entries()].find(([k]) => k.startsWith('gb:r:'));
     assert.ok(rejected, `flagged: ${JSON.stringify(response)}`);
     assert.match(JSON.parse(rejected[1].value).rejectedFor, /S10/);
   }
 });
 
-test('worker: a KV failure answers with JSON, not a platform error page', async () => {
-  const broken = { list: async () => { throw new Error('kv down'); }, get: async () => { throw new Error('kv down'); } };
+test('worker: a storage failure answers with JSON, not a platform error page', async () => {
+  const down = async () => { throw new Error('storage down'); };
+  const broken = { idFromName: (n) => n, get: () => ({ published: down, check: down, review: down, act: down, add: down }) };
   const origError = console.error;
   console.error = () => {};
   try {
-    const { res, body } = await call('/api/guestbook', { POSTS_CACHE: broken, ASSETS });
+    const { res, body } = await call('/api/guestbook', { POSTS_CACHE: makeKV(), GUESTBOOK: broken, ASSETS });
     assert.equal(res.status, 500);
     assert.deepEqual(body, { error: 'server-error' });
     assert.equal(res.headers.get('Cache-Control'), 'no-store');
@@ -760,7 +832,7 @@ test('guestbook: a block made against a full IPv6 address still holds', async ()
   await KV.put(`gb:block:${oldHash}`, '1');
   const res = await post(env, NOTE, { 'CF-Connecting-IP': ip });
   assert.equal(res.res.status, 200);
-  assert.ok(![...KV.store.keys()].some((k) => k.startsWith('gb:p:')), 'blocked note is not queued');
+  assert.ok(![...gbStore(KV).keys()].some((k) => k.startsWith('gb:p:')), 'blocked note is not queued');
 });
 
 test('guestbook: blank-looking names, hidden tag text, stacked marks and line separators are cleaned', async () => {
@@ -770,7 +842,7 @@ test('guestbook: blank-looking names, hidden tag text, stacked marks and line se
     const e = env();
     const res = await post(e, { ...NOTE, ...patch });
     assert.equal(res.res.status, 200, JSON.stringify(res.body));
-    return JSON.parse([...e.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
+    return JSON.parse([...gbStore(e.POSTS_CACHE).entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
   };
   for (const blank of ['ㅤ', '⠀⠀', 'ᅟᅠ', 'ﾠ 　', '\u{E0041}\u{E0042}']) {
     assert.equal((await post(env(), { ...NOTE, name: blank })).body.error, 'name-required', JSON.stringify(blank));
@@ -815,14 +887,14 @@ test('guestbook: a full review queue takes no more notes, and email alerts stop 
   assert.equal(sent.length, 5, 'one email per note until five are waiting');
   assert.equal(sent[0].to, 'me@example.com');
 
-  for (let i = 0; i < 200; i++) await KV.put(`gb:p:${String(i).padStart(13, '0')}-x`, JSON.stringify({ id: String(i), name: 'n', message: 'm' }));
-  const rateKeys = () => [...KV.store.keys()].filter((k) => k.startsWith('gb:rate:')).length;
+  for (let i = 0; i < 200; i++) await gbStorage(KV).put(`gb:p:${String(i).padStart(13, '0')}-x`, { id: String(i), name: 'n', message: 'm' });
+  const rateKeys = () => [...gbStore(KV).keys()].filter((k) => k.startsWith('gb:rate:')).length;
   const before = rateKeys();
   const full = await post(env, NOTE, { 'CF-Connecting-IP': '203.0.113.200' });
   assert.equal(full.res.status, 503);
   assert.equal(full.body.error, 'queue-full');
   assert.equal(rateKeys(), before, 'a refused note does not use up a try');
-  assert.equal([...KV.store.keys()].filter((k) => k.startsWith('gb:p:')).length, 208, 'nothing added');
+  assert.equal([...gbStore(KV).keys()].filter((k) => k.startsWith('gb:p:')).length, 208, 'nothing added');
 });
 
 test('guestbook: the public list is built once a minute per data center, whatever the query string', async () => {
@@ -836,11 +908,15 @@ test('guestbook: the public list is built once a minute per data center, whateve
     upstream = turnstileOk;
     const KV = makeKV();
     let lists = 0;
-    const list = KV.list.bind(KV);
-    KV.list = (opts) => { if (opts.prefix === 'gb:a:') lists++; return list(opts); };
+    const published = GuestbookStore.prototype.published;
+    GuestbookStore.prototype.published = function (...args) { lists++; return published.apply(this, args); };
     const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
-    for (let i = 0; i < 50; i++) assert.equal((await call(`/api/guestbook${i % 2 ? `?bust=${i}` : ''}`, env)).res.status, 200);
-    assert.equal(lists, 1, '50 reads, one KV list');
+    try {
+      for (let i = 0; i < 50; i++) assert.equal((await call(`/api/guestbook${i % 2 ? `?bust=${i}` : ''}`, env)).res.status, 200);
+    } finally {
+      GuestbookStore.prototype.published = published;
+    }
+    assert.equal(lists, 1, '50 reads, one trip to the store');
 
     await post(env, NOTE);
     const admin = (body) => call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
@@ -897,7 +973,7 @@ async function queued(patch) {
   const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
   const res = await post(env, { ...NOTE, ...patch });
   assert.equal(res.res.status, 200, JSON.stringify(res.body));
-  return JSON.parse([...env.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
+  return JSON.parse([...gbStore(env.POSTS_CACHE).entries()].find(([k]) => k.startsWith('gb:p:'))[1].value);
 }
 const tags = (s) => [...s].map((c) => String.fromCodePoint(0xE0000 + c.codePointAt(0))).join('');
 
@@ -1062,7 +1138,7 @@ test('guestbook admin: the review page is told when email alerts pause and when 
     return { emailAlerts: body.emailAlerts, alertsPaused: body.alertsPaused, queueFull: body.queueFull };
   };
   const fill = async (from, to) => {
-    for (let i = from; i < to; i++) await KV.put(`gb:p:${String(i).padStart(13, '0')}-x`, JSON.stringify({ id: String(i), name: 'n', message: 'm' }));
+    for (let i = from; i < to; i++) await gbStorage(KV).put(`gb:p:${String(i).padStart(13, '0')}-x`, { id: String(i), name: 'n', message: 'm' });
   };
   assert.deepEqual(await status(), { emailAlerts: true, alertsPaused: false, queueFull: false });
   await fill(0, 4);
@@ -1234,7 +1310,7 @@ test('guestbook: spam phrases and links are found through lookalikes, accents an
     const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
     const res = await post(env, { ...NOTE, message: 'cheap сrypto here' });
     assert.equal(res.res.status, 200);
-    return JSON.parse([...env.POSTS_CACHE.store.entries()].find(([k]) => k.startsWith('gb:r:'))[1].value);
+    return JSON.parse([...gbStore(env.POSTS_CACHE).entries()].find(([k]) => k.startsWith('gb:r:'))[1].value);
   })();
   assert.equal(note.rejectedFor, 'spam: crypto');
 });
@@ -1526,4 +1602,171 @@ test('read-only APIs refuse other methods', async () => {
     assert.equal(res.status, 405, path);
     assert.equal(res.headers.get('Allow'), 'GET, HEAD');
   }
+});
+
+// ─── Guestbook storage: one Durable Object, so actions and limits can't race ───
+
+const adminFor = (env) => (body) => call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
+  body ? { method: 'POST', body: JSON.stringify(body) } : {});
+const piles = (kv, id) => ['p', 'a', 'r'].filter((pile) => gbStore(kv).has(`gb:${pile}:${id}`));
+
+test('guestbook: two review actions at once leave the note in exactly one pile', async () => {
+  upstream = turnstileOk;
+  const pairs = [['approve', 'reject'], ['reject', 'approve'], ['approve', 'block'], ['block', 'approve'], ['approve', 'delete'], ['reject', 'reject']];
+  for (const [first, second] of pairs) {
+    const KV = makeKV();
+    const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+    const admin = adminFor(env);
+    await post(env, NOTE);
+    const { id } = (await admin()).body.pending[0];
+    await Promise.all([admin({ action: first, id }), admin({ action: second, id })]);
+    const where = piles(KV, id);
+    const expected = { approve: ['a'], reject: ['r'], block: ['r'], delete: [] }[second];
+    assert.deepEqual(where, expected, `${first} then ${second}: the second one wins, nothing lost or doubled`);
+  }
+});
+
+test('guestbook: notes sent at once still stop at three an hour, and the queue cap holds', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN };
+  const burst = await Promise.all(Array.from({ length: 6 }, () => post(env, NOTE)));
+  assert.deepEqual(burst.map((r) => r.res.status).sort(), [200, 200, 200, 429, 429, 429]);
+  assert.equal([...gbStore(KV).keys()].filter((k) => k.startsWith('gb:p:')).length, 3);
+
+  // 198 waiting: of five notes sent together by five people, two get in
+  for (let i = 0; i < 195; i++) await gbStorage(KV).put(`gb:p:${String(i).padStart(13, '0')}-x`, { id: String(i), name: 'n', message: 'm' });
+  const five = await Promise.all(Array.from({ length: 5 }, (_, i) => post(env, NOTE, { 'CF-Connecting-IP': `198.51.100.${i + 20}` })));
+  assert.deepEqual(five.map((r) => r.res.status).sort(), [200, 200, 503, 503, 503]);
+  assert.equal([...gbStore(KV).keys()].filter((k) => k.startsWith('gb:p:')).length, 200);
+});
+
+test('guestbook: the limit is three in any hour, not an hour of quiet after the third', async () => {
+  upstream = turnstileOk;
+  const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN };
+  const realNow = Date.now;
+  const start = realNow();
+  const at = (minutes) => { Date.now = () => start + minutes * 60_000; return post(env, NOTE); };
+  try {
+    for (const m of [0, 40, 50]) assert.equal((await at(m)).res.status, 200, `note at ${m} min`);
+    assert.equal((await at(59)).res.status, 429, 'three in the last hour');
+    assert.equal((await at(61)).res.status, 200, 'the first one is over an hour old');
+    assert.equal((await at(62)).res.status, 429, 'three again: 40, 50 and 61');
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('guestbook: notes and blocks kept in KV come over on first use, once', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const note = (id, extra) => JSON.stringify({ id, name: 'Old', message: `from KV ${id}`, createdAt: '2026-11-01T00:00:00.000Z', visitor: 'v', ...extra });
+  await KV.put('gb:a:0000000000001-a', note('0000000000001-a'));
+  await KV.put('gb:p:0000000000002-p', note('0000000000002-p'));
+  await KV.put('gb:r:0000000000003-r', note('0000000000003-r', { rejectedFor: 'you' }), { expirationTtl: 10 * 24 * 3600 });
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pepper:203.0.113.66'));
+  await KV.put(`gb:block:${Buffer.from(digest).toString('hex')}`, '1');
+  await KV.put('gb:rate:someone', '2', { expirationTtl: 3600 });
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+
+  assert.deepEqual((await call('/api/guestbook', env)).body.map((n) => n.message), ['from KV 0000000000001-a']);
+  const review = (await adminFor(env)()).body;
+  assert.deepEqual(review.pending.map((n) => n.id), ['0000000000002-p']);
+  assert.deepEqual(review.rejected.map((n) => n.id), ['0000000000003-r']);
+  const days = (Date.now() - review.rejected[0].rejectedAt) / 86_400_000;
+  assert.ok(days > 19.9 && days < 20.1, `rejected 20 days ago by its KV expiry (got ${days})`);
+  assert.ok(!gbStore(KV).has('gb:rate:someone'), 'hourly counts start fresh');
+  assert.equal((await post(env, NOTE, { 'CF-Connecting-IP': '203.0.113.66' })).res.status, 200);
+  assert.equal(review.pending.length, (await adminFor(env)()).body.pending.length, 'the blocked visitor still goes nowhere');
+  assert.ok(KV.store.has('gb:a:0000000000001-a'), 'KV keeps its copies');
+
+  // a second start (a new instance) doesn't copy again over notes reviewed since
+  const { storage } = guestbooks.get(KV);
+  await adminFor(env)({ action: 'delete', id: '0000000000001-a' });
+  await new GuestbookStore(storage, env).moveFromKV();
+  assert.ok(!storage.map.has('gb:a:0000000000001-a'));
+});
+
+test('guestbook: the cleanup drops rejected notes after 30 days, the oldest past 1000, and spent hourly counts', async () => {
+  const storage = makeStorage();
+  const store = new GuestbookStore(storage);
+  const now = Date.now();
+  const day = 86_400_000;
+  const id = (i) => String(9_999_999_999_999 - i).padStart(13, '0');
+  await storage.put('gb:r:old', { id: 'old', rejectedAt: now - 31 * day });
+  // the two notes written first were rejected last, and the two written last were rejected first
+  for (let i = 0; i < 1002; i++) await storage.put(`gb:r:${id(i)}`, { id: id(i), rejectedAt: now - day + (i < 2 ? 3600_000 : i >= 1000 ? -3600_000 : 0) });
+  await storage.put('gb:rate:spent', [now - 2 * 3600_000]);
+  await storage.put('gb:rate:mixed', [now - 2 * 3600_000, now - 60_000]);
+  for (let i = 0; i < 200; i++) await storage.put(`gb:rate:v${i}`, [now - 2 * 3600_000, now - 60_000]);
+  assert.ok(!(await store.review(5000, now)).rejected.some((n) => n.id === 'old'), 'the review page hides it before the cleanup runs');
+
+  await store.prune(now);
+  const left = [...storage.map.keys()].filter((k) => k.startsWith('gb:r:'));
+  assert.equal(left.length, 1000);
+  assert.ok(!storage.map.has('gb:r:old'), 'past 30 days');
+  assert.ok(!storage.map.has(`gb:r:${id(1000)}`) && !storage.map.has(`gb:r:${id(1001)}`), 'past 1000, the two rejected longest ago go');
+  assert.ok(storage.map.has(`gb:r:${id(0)}`) && storage.map.has(`gb:r:${id(1)}`), 'not the two written longest ago');
+  assert.ok(!storage.map.has('gb:rate:spent'));
+  assert.deepEqual(storage.map.get('gb:rate:mixed'), [now - 60_000]);
+  assert.deepEqual(storage.map.get('gb:rate:v199'), [now - 60_000], '201 counts trimmed, 128 at a time');
+  assert.equal(storage.alarm, now + 3600_000, 'comes back while anything can still expire');
+
+  for (const key of [...storage.map.keys()]) storage.map.delete(key);
+  storage.alarm = null;
+  await store.prune(now);
+  assert.equal(storage.alarm, null, 'and not once nothing is left');
+});
+
+test('guestbook: a slow AI screen sends the note to review unchecked, not a hanging "Sending…"', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, AI: { run: () => new Promise(() => {}) } };
+  const realTimeout = globalThis.setTimeout;
+  const waits = [];
+  globalThis.setTimeout = (fn, ms, ...rest) => { waits.push(ms); return realTimeout(fn, 0, ...rest); };
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    const res = await post(env, NOTE);
+    assert.equal(res.res.status, 200);
+  } finally {
+    globalThis.setTimeout = realTimeout;
+    console.error = origError;
+  }
+  assert.ok(waits.includes(3000), 'gives the model 3 seconds');
+  assert.equal([...gbStore(KV).values()].find((v) => v.raw.message)?.raw.aiChecked, false);
+});
+
+test('guestbook: closed without its Durable Object', async () => {
+  upstream = turnstileOk;
+  const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN, GUESTBOOK: undefined };
+  assert.deepEqual((await call('/api/guestbook/config', env)).body, { open: false, siteKey: null });
+  assert.equal((await post(env, NOTE)).res.status, 503);
+  assert.equal(upstreamCalls.length, 0);
+});
+
+test('guestbook: reads are tried once more when the store was reset mid-call; writes are not', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const real = guestbookFor(KV, { POSTS_CACHE: KV });
+  const calls = { published: 0, add: 0 };
+  const reset = () => Object.assign(new Error('Durable Object reset because its code was updated.'), { retryable: true });
+  const stub = real.get();
+  const flaky = {
+    published: async (...a) => { if (calls.published++ === 0) throw reset(); return stub.published(...a); },
+    check: (...a) => stub.check(...a),
+    add: async () => { calls.add++; throw reset(); },
+  };
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, GUESTBOOK: { idFromName: (n) => n, get: (id, opts) => { assert.deepEqual(opts, { locationHint: 'wnam' }); return flaky; } } };
+  assert.equal((await call('/api/guestbook', env)).res.status, 200);
+  assert.equal(calls.published, 2);
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await post(env, NOTE)).res.status, 500);
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(calls.add, 1, 'a note is never sent twice');
 });
