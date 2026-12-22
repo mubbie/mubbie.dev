@@ -173,16 +173,11 @@ test('races: opens on the right season and event, and every control walks it', a
     await page.locator('#stop [data-step="-1"]').click();
     await page.locator('#stop [data-step="-1"]').click();
     await expect(where.locator('a')).toContainText(events[(start - 1 + events.length) % events.length].name);
-    // A pin (on phones, the scrubber) jumps straight there, and the tracker sits on it
+    // A pin (on phones, the scrubber) jumps straight there
     if (isMobile(testInfo)) await page.locator(`#trail-${year} .scrubber`).fill('2');
     else await page.locator(`#trail-${year} .pin`).nth(2).click();
     await expect(where.locator('a')).toContainText(events[2].name);
     await expect(page.locator(`#trail-${year} .pin`).nth(2)).toHaveAttribute('aria-pressed', 'true');
-    const [pinLeft, trackerLeft] = await page.evaluate((y) => [
-      document.querySelector(`#trail-${y} .pin[aria-pressed="true"]`).style.left,
-      document.querySelector(`#trail-${y} .tracker`).style.left,
-    ], year);
-    expect(trackerLeft).toBe(pinLeft);
     // The full list's locate buttons do the same
     await page.locator('#allEvents summary').click();
     await list.locator('.locate').last().click();
@@ -194,27 +189,38 @@ test('races: opens on the right season and event, and every control walks it', a
   await expect(page.locator('#totals')).toHaveText(
     `${done.filter((x) => x.completed).length} finishes · ${done.filter((x) => x.pr).length} PRs · ${done.filter((x) => x.completed === false).length} missed`,
   );
-  await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
+  await expect(page.locator('.raceintro h2')).toHaveText(/^My first 26\.2/);
+  await expect(page.locator('.raceintro .hlink')).toHaveAttribute('aria-label', 'Copy a link to My first 26.2');
   await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
   await page.locator('#y2027').click();
-  await expect(page.locator('.raceintro h2')).toHaveText('Riding to Vancouver');
+  await expect(page.locator('.raceintro h2')).toHaveText(/^Riding to Vancouver/);
+  await expect(page.locator('.raceintro .hlink')).toHaveAttribute('aria-label', 'Copy a link to Riding to Vancouver');
   await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
   // TBA dates say so instead of showing a made-up day
   for (const [i, r] of seasons[2027].entries()) {
     await expect(page.locator('#race-rail .race-date').nth(i)).toHaveText(r.tba ? /^[A-Z][a-z]{2} TBA$/ : /^[A-Z][a-z]{2} \d{1,2}(-\d{1,2})?$/);
   }
-  // The picture rides to the next stop
-  const before = await page.locator('#where a').innerText();
-  await page.locator('.raceArt').click();
-  await expect(page.locator('#where a')).not.toHaveText(before);
-  await expect(page.locator('.raceArt span')).toHaveText('tring tring');
   if (!isMobile(testInfo)) {
     // Arrow keys on a pin walk the trail and keep focus on the chosen pin
-    await page.locator('#trail-2027 .pin').first().focus();
+    await page.locator('#trail-2027 .pin').first().click();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#trail-2027 .pin').nth(1)).toBeFocused();
     await expect(page.locator('#trail-2027 .pin').nth(1)).toHaveAttribute('aria-pressed', 'true');
   }
+});
+
+test('races: a season picked while the other still loads shows once both are in', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/data/races.json', async (r) => { await gate; await r.continue(); });
+  await page.goto('/#races');
+  await page.locator('#y2027').click();
+  release();
+  await expect(page.locator('.raceintro h2')).toHaveText(/^Riding to Vancouver/);
+  await expect(page.locator('#y2027')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
 });
 
 test('races: the terminal picks the season, and bad or missing data never breaks the section', async ({ page }) => {
@@ -312,7 +318,7 @@ test('share my year: a poster from fresh data, saved as a PNG', async ({ page },
   await expect(dialog).toBeHidden();
 });
 
-test('lately, bucket list and dock render from data, and say so when they cannot', async ({ page }, testInfo) => {
+test('lately, bucket list and dock come built from data, and a failed posts refresh keeps the list', async ({ page }, testInfo) => {
   await load(page);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   const featured = bucket.filter((b) => b.featured).sort((a, b) => a.featured - b.featured);
@@ -340,35 +346,28 @@ test('lately, bucket list and dock render from data, and say so when they cannot
     await expect(reason).toContainText(tools[4].note);
   }
 
-  // Each section fails on its own
-  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=5']) {
-    await page.route(url, (r) => r.fulfill({ status: 503, body: 'down' }));
-  }
+  // The built sections are in the page before any script runs, and need no data requests
+  const asked = [];
+  page.on('request', (r) => { if (/\/data\/(currently|bucketlist|uses)\.json/.test(r.url())) asked.push(r.url()); });
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ status: 503, body: 'down' }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.reload();
-  await expect(page.locator('#lately .section-fallback')).toBeVisible();
-  await expect(page.locator('#bucketlist .section-fallback')).toBeVisible();
-  await expect(page.locator('#tools .section-fallback')).toBeVisible();
-  await expect(page.locator('#notebook .section-fallback')).toHaveText('Could not load posts right now.');
-  await expect(page.locator('#notebook .more')).toBeVisible();
-  await expect(page.locator('.race-item')).toHaveCount(16); // the rest of the page is fine
+  const html = await (await page.request.get('/')).text();
+  for (const id of ['notebook', 'lately', 'bucketlist', 'tools']) expect(html, id).toContain(`<section id="${id}" tabindex="-1" data-built>`);
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  expect(asked).toEqual([]);
+  // Posts couldn't refresh: the built list stays, with no error note
+  await expect(page.locator('#notebook .writing-item').first()).toBeVisible();
+  await expect(page.locator('#notebook .section-fallback')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
+// The built sections' escaping is checked in tests/sections.test.mjs. Posts also refresh in
+// the page, so a new post from Substack goes through the same code there.
 test('data is text, never markup', async ({ page }) => {
-  await page.route('**/data/uses.json', (r) => r.fulfill({ json: [
-    { icon: 'img/tools/notion.webp', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
-    { icon: 'javascript:alert(1)', name: 'bad icon', note: 'n', url: 'javascript:alert(1)' },
-  ] }));
-  await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
-  await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: '<i>pwn</i>', done: true, note: '<b>n</b>' }] }));
   await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
   await page.goto('/');
-  await expect(page.locator('.dock-item')).toHaveCount(1);
-  await expect(page.locator('.currently-value')).toHaveText('<script>window.__pwned=2</script>');
-  await expect(page.locator('.currently-value')).not.toHaveAttribute('href', /.*/);
-  await expect(page.locator('.bucket-text')).toHaveText('<i>pwn</i>');
   await expect(page.locator('.writing-item h3')).toHaveText('<img src=x onerror=window.__pwned=3>');
   await expect(page.locator('.writing-item .meta')).toHaveText('');
   expect(await page.locator('#pwn, img[src="x"], main script').count()).toBe(0);
@@ -420,122 +419,6 @@ test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
     seen.add(await page.locator('#helloText').innerText());
   }
   expect(seen.size).toBeGreaterThan(1);
-});
-
-test('Officecat scenes: the caption button rotates, a tap plays a quip, arrows switch', async ({ page }, testInfo) => {
-  await load(page);
-  const img = page.locator('.character .portrait');
-  const initialSrc = await img.getAttribute('src');
-  const initialSrcset = await img.getAttribute('srcset');
-  await expect(img).toHaveAttribute('src', '/img/scenes/running-900.webp?v=2');
-  const caption = page.locator('#pose');
-  const doing = page.locator('#doing');
-  // One line: "probably" in ink, then the activity
-  await expect(caption).toHaveText('probably running one more mile');
-  await expect(caption).toHaveAttribute('aria-label', 'Probably running one more mile. Show another activity');
-  await caption.click();
-  await expect(img).toHaveAttribute('src', '/img/scenes/karaoke-900.webp?v=2');
-  await expect(img).toHaveAttribute('srcset', '/img/scenes/karaoke-480.webp?v=2 480w, /img/scenes/karaoke-900.webp?v=2 900w');
-  await expect(doing).toHaveText('singing karaoke');
-  await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0)).toBe(true);
-  await page.locator('.character .drawing').click();
-  await expect(caption).toHaveText('He was supposed to sing backup.');
-  await expect(page.locator('#probably')).toHaveText('');
-  await expect(caption).toHaveText('probably singing karaoke', { timeout: 6000 });
-  // Every activity fits on one line under the drawing
-  const lines = await caption.evaluate((el) => {
-    const probably = el.querySelector('#probably');
-    const doing = el.querySelector('#doing');
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
-    const longest = ['rewriting the first sentence', 'looking for the racing line', 'trying to get the ball back'];
-    return longest.map((text) => {
-      doing.textContent = text;
-      const word = probably.getClientRects();
-      const rest = doing.getClientRects();
-      const sameLine = Math.abs(word[word.length - 1].bottom - rest[0].bottom) < lineHeight / 2;
-      return word.length + rest.length - (sameLine ? 1 : 0);
-    });
-  });
-  expect(lines).toEqual([1, 1, 1]);
-  if (!isMobile(testInfo)) {
-    await page.locator('.character .drawing').focus();
-    await page.keyboard.press('ArrowLeft');
-    await expect(img).toHaveAttribute('src', initialSrc);
-    await expect(img).toHaveAttribute('srcset', initialSrcset);
-  }
-  // Every scene loads
-  const missing = await page.evaluate(async () => {
-    const names = ['running', 'cycling', 'soccer', 'basketball', 'frisbee', 'coding', 'writing', 'woodworking', 'lifting', 'calisthenics', 'dancing', 'reading', 'gaming', 'karting', 'flying', 'karaoke'];
-    const bad = [];
-    for (const n of names) for (const w of [480, 900]) {
-      const res = await fetch(`/img/scenes/${n}-${w}.webp?v=2`);
-      if (!res.ok || !(res.headers.get('content-type') || '').includes('webp')) bad.push(`${n}-${w}`);
-    }
-    return bad;
-  });
-  expect(missing).toEqual([]);
-});
-
-test('Officecat: each scene plays its own effect and the z’s rise from the right armrest', async ({ page }) => {
-  await load(page);
-  const { scenes, sleep } = await page.evaluate(async () => {
-    const drawing = document.querySelector('.character .drawing');
-    const img = drawing.querySelector('img');
-    const next = document.querySelector('#pose');
-    const scenes = [];
-    const sleep = [];
-    for (let i = 0; i < 16; i++) {
-      const name = img.src.match(/scenes\/([a-z]+)-/)[1];
-      // Let the browser select the new responsive source before asking it to decode.
-      while (!img.currentSrc.includes(`/scenes/${name}-`)) await new Promise(requestAnimationFrame);
-      await img.decode();
-      drawing.click();
-      const effect = drawing.querySelector('.trick, .prints');
-      if (!effect?.childElementCount) throw new Error(`No effect for ${name}`);
-      scenes.push(name);
-      if (name === 'reading') {
-        const frame = drawing.getBoundingClientRect();
-        for (const bit of effect.children) {
-          const [animation] = bit.getAnimations();
-          animation.pause();
-          animation.currentTime = 750;
-          const rect = bit.getBoundingClientRect();
-          sleep.push({
-            text: bit.textContent,
-            x: (rect.x + rect.width / 2 - frame.x) / frame.width,
-            y: (rect.y + rect.height / 2 - frame.y) / frame.height,
-          });
-        }
-      }
-      next.click();
-      if (drawing.querySelector('.trick, .prints')) throw new Error(`Stale effect after ${name}`);
-    }
-    return { scenes, sleep };
-  });
-  expect(new Set(scenes).size).toBe(16);
-  expect(sleep).toHaveLength(3);
-  for (const { text, x, y } of sleep) {
-    expect(text).toBe('z');
-    expect(x).toBeGreaterThan(0.74);
-    expect(x).toBeLessThan(0.97);
-    expect(y).toBeLessThan(0.45);
-    expect(y).toBeGreaterThan(0.1);
-  }
-});
-
-test('Officecat: the footer says he isn’t a real cat and points to the project', async ({ page }, testInfo) => {
-  await load(page);
-  const note = page.locator('.cat-note');
-  await expect(note).toHaveText('I’d get a real cat if I weren’t allergic. Officecat is the next best thing.');
-  await expect(note.locator('a')).toHaveAttribute('href', 'https://github.com/mubbie/officecat');
-  // The last line before the skyline, centered
-  const noteBox = await note.boundingBox();
-  const width = await page.evaluate(() => document.documentElement.clientWidth);
-  expect(Math.abs(noteBox.x + noteBox.width / 2 - width / 2)).toBeLessThan(2);
-  const skyTop = await page.locator('#connect .panorama').evaluate((el) => el.getBoundingClientRect().top + scrollY);
-  const noteBottom = await note.evaluate((el) => el.getBoundingClientRect().bottom + scrollY);
-  expect(skyTop - noteBottom).toBeGreaterThan(16);
-  expect(skyTop - noteBottom).toBeLessThan(48);
 });
 
 test('recruiters: the intro links the résumé, and so does the terminal', async ({ page }) => {
@@ -623,12 +506,12 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
 test('focus rings: a click leaves none behind, the keyboard still gets one', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'keyboard focus');
   await load(page);
-  const drawing = page.locator('.character .drawing');
+  const wave = page.locator('.greetings .wave');
   const ring = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-  await drawing.click();
+  await wave.click();
   // Chrome would otherwise draw the ring here, e.g. when Shift is pressed for a screenshot
   await page.keyboard.press('Shift');
-  if (await drawing.evaluate((el) => el === document.activeElement)) expect(await ring()).toBe('none');
+  if (await wave.evaluate((el) => el === document.activeElement)) expect(await ring()).toBe('none');
   // Tabbing is keyboard use: the ring comes back
   await page.keyboard.press('Tab');
   expect(await ring()).not.toBe('none');
@@ -644,15 +527,12 @@ test('things rotate on their own, and hold still for reduced motion', async ({ p
   await page.mouse.move(0, 0);
   await idea.scrollIntoViewIfNeeded();
   await expect(idea).not.toHaveText(firstIdea, { timeout: 9000 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator('.character .portrait')).not.toHaveAttribute('src', /running/, { timeout: 12_000 });
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(page.locator('.dock-item').first()).toBeVisible();
   await page.waitForTimeout(9500);
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
-  await expect(page.locator('.character .portrait')).toHaveAttribute('src', /running/);
   await expect(idea).toHaveText('game night');
   // Popcorn becomes a quiet emoji
   await page.locator('#helloText').click();
@@ -674,7 +554,7 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   await page.locator('.chat').scrollIntoViewIfNeeded();
   await expect(page.locator('.chat .waiting')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.chat .dots')).toHaveCount(0);
-  await expect(lines.last()).toContainText('so 9');
+  await expect(lines.last()).toContainText('so 9pm');
   // Nothing below moved while it played
   expect(await height()).toBe(before);
   const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });
@@ -694,7 +574,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
+  await expect(page.locator('#credit time')).toHaveText(/^(1[0-2]|[1-9]):[0-5]\d\u00a0[ap]m$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
@@ -771,12 +651,12 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(46);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(47);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
   else await expect(hint).toContainText('to autocomplete');
-  expect(await run(page, 'officecat')).toContain('meow.');
+  expect(await run(page, 'officecat')).toContain('officecat reads Word docs in your terminal');
   expect(await run(page, 'man sky')).toContain('sky live');
 });
 
@@ -966,6 +846,11 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(await run(page, 'ls races | head -2')).toContain(`${races[0].name}`);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   expect(await run(page, 'cat bucketlist.md | grep -c "[x]"')).toContain(`\n${bucket.filter((b) => b.done).length}`);
+  // A count of nothing is still a failed grep, so && stops and || runs
+  // (the first line is the command itself)
+  const none = (await run(page, 'echo green | grep -c orange && echo PASSED')).split('\n').slice(1);
+  expect(none).toEqual(['0']);
+  expect((await run(page, 'echo green | grep -c orange || echo NONE')).split('\n').slice(1)).toEqual(['0', 'NONE']);
   expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
   expect(await run(page, 'random | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
@@ -1261,7 +1146,7 @@ test('shell: || runs the next command only after a failure', async ({ page }) =>
 });
 
 test('shell: && and || wait for a network command, and stop when it is interrupted', async ({ page }) => {
-  await page.route('https://wttr.in/**', (route) => route.abort());
+  await page.route('**/api/weather', (route) => route.abort());
   await load(page);
   const history = page.locator('#terminal-history');
   const printed = (text) => history.locator('.terminal-output, .terminal-ok', { hasText: text });
@@ -1274,10 +1159,10 @@ test('shell: && and || wait for a network command, and stop when it is interrupt
   expect((await history.innerText()).indexOf('could not fetch weather')).toBeLessThan((await history.innerText()).indexOf('\nfallback'));
 
   // A reply that never comes in time: clear stops the rest of the line
-  await page.unroute('https://wttr.in/**');
+  await page.unroute('**/api/weather');
   let release;
   const gate = new Promise((done) => { release = done; });
-  await page.route('https://wttr.in/**', async (route) => { await gate; await route.abort(); });
+  await page.route('**/api/weather', async (route) => { await gate; await route.abort(); });
   await run(page, 'weather; echo AFTER');
   await expect(history).toContainText('fetching seattle weather');
   await page.locator('.termTop [data-run="clear"]').click();
@@ -1312,8 +1197,8 @@ test('editors: one at a time, and the page behind is unreachable while open', as
   // (on desktop the chord buttons are hidden unless there's something to send)
   await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
-  // only the page behind the terminal drawer stays out of reach
-  expect(await page.locator('[inert]').evaluateAll((els) => els.map((e) => e.id))).toEqual(['site']);
+  // only the page behind the terminal drawer (and its back-to-top link) stays out of reach
+  expect(await page.locator('[inert]').evaluateAll((els) => els.map((e) => e.id || e.className))).toEqual(['site', 'totop']);
   expect(await page.evaluate(() => document.body.classList.contains('editor-open'))).toBe(false);
   await page.keyboard.press('Escape');
   expect(await page.locator('[inert]').count()).toBe(0);
@@ -1458,16 +1343,15 @@ test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', asyn
 });
 
 test('terminal: weather shows live conditions, and degrades gracefully', async ({ page }) => {
-  // Stand in for wttr.in so the test never depends on an outside service
-  const conditions = { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
-    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] };
-  await page.route('https://wttr.in/**', (route) => route.fulfill({ json: conditions }));
+  // Stand in for /api/weather so the test never depends on wttr.in
+  const conditions = { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 };
+  await page.route('**/api/weather', (route) => route.fulfill({ json: conditions }));
   await load(page);
   await run(page, 'weather');
   await expect(page.locator('#terminal-history')).toContainText('seattle, sunny, 55°F/13°C · NW 5mph · 70% humidity');
 
-  await page.unroute('https://wttr.in/**');
-  await page.route('https://wttr.in/**', (route) => route.abort());
+  await page.unroute('**/api/weather');
+  await page.route('**/api/weather', (route) => route.abort());
   await run(page, 'weather');
   await expect(page.locator('#terminal-history')).toContainText('could not fetch weather. try again later.');
 });
@@ -1564,7 +1448,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of gx, officecat, portctl, chaos-pong'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
@@ -1575,7 +1459,7 @@ const COMMANDS = [
   ['lena', 'Schools run on Lena, even when the internet is down.'],
   ['lena', 'see what I built'],
   ['meow', 'meow.'],
-  ['which meow', 'meow: aliased to officecat'],
+  ['which meow', 'meow not found'],
   ['blah', "command not found: blah. try 'help'"],
   // Object.prototype names must not resolve to anything
   ['constructor', 'command not found: constructor'],
@@ -1949,7 +1833,7 @@ test('share my year: Copy works even when the calendar check is slow', async ({ 
 
 test('terminal: typing before its code arrives shows, and Enter runs once it loads', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'hardware keyboard');
-  await page.route('**/js/terminal/index.js', async (r) => {
+  await page.route(TERMINAL_CODE, async (r) => {
     await new Promise((done) => setTimeout(done, 2500));
     await r.fulfill({ response: await r.fetch() });
   });
@@ -1963,8 +1847,11 @@ test('terminal: typing before its code arrives shows, and Enter runs once it loa
   await expect(page.locator('#terminal-history')).toContainText('mubbie idoko', { timeout: 10_000 });
 });
 
+// The terminal's code: /js/terminal/index.js unbundled, /assets/terminal-<hash>.js once built
+const TERMINAL_CODE = /\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/;
+
 test('terminal: if its code cannot load, the drawer says so', async ({ page }) => {
-  await page.route('**/js/terminal/index.js', (r) => r.abort());
+  await page.route(TERMINAL_CODE, (r) => r.abort());
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
@@ -1974,7 +1861,7 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
 
 test('terminal: its code loads only when you head for it, and uptime counts from page load', async ({ page }, testInfo) => {
   const asked = [];
-  page.on('request', (r) => { if (r.url().includes('/js/terminal/index.js')) asked.push(r.url()); });
+  page.on('request', (r) => { if (TERMINAL_CODE.test(r.url())) asked.push(r.url()); });
   await load(page);
   await page.waitForTimeout(3500);
   expect(asked).toHaveLength(0);
@@ -1989,7 +1876,7 @@ test('terminal: its code loads only when you head for it, and uptime counts from
 test('terminal: closing it while its code loads drops the button you pressed', async ({ page }) => {
   let release;
   const gate = new Promise((done) => { release = done; });
-  await page.route('**/js/terminal/index.js', async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
+  await page.route(TERMINAL_CODE, async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
@@ -2169,13 +2056,12 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
     expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
     const player = songs.frameLocator('iframe');
-    const moves = () => songs.locator('.dancers span').evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
     await player.getByText('other').click();
-    expect(await moves()).toEqual(['none', 'none']);
+    await expect(songs).not.toHaveClass(/playing/);
     await player.getByText('play').click();
-    await expect.poll(moves).toEqual(['sway', 'hop']);
+    await expect(songs).toHaveClass(/playing/);
     await player.getByText('pause').click();
-    await expect.poll(moves).toEqual(['none', 'none']);
+    await expect(songs).not.toHaveClass(/playing/);
     // The player going quiet stops us too
     await player.getByText('play').click();
     await expect(songs).toHaveClass(/playing/);
@@ -2187,7 +2073,6 @@ other.onclick = () => tell('ready', false);</script>` }));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await player.getByText('play').click();
     await expect(songs).toHaveClass(/playing/);
-    expect(await moves()).toEqual(['none', 'none']);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
@@ -2243,12 +2128,38 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('#articles .art.none').first()).toHaveText('Mechanical Habits');
   });
 
-  test('a deep link lands on its shelf, and the data failing leaves a note', async ({ page }) => {
+  test('a deep link lands on its shelf; shelves come built with their first covers, the rest after load', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('/data/favorites.json')) asked.push(r.url()); });
+    const html = await (await page.request.get('/favorites')).text();
+    expect(html).toContain('<div id="shelves" data-built>');
+    expect(html).toContain('data-shown="14"');
     await page.goto('/favorites#games');
     await expect.poll(() => page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
-    await page.route('**/data/favorites.json', (r) => r.fulfill({ status: 503, body: 'down' }));
-    await page.reload();
-    await expect(page.locator('.oops')).toBeVisible();
+    await expect(page.locator('#shelves')).toHaveClass(/laid/);
+    // Every shelf ends up whole, in order, and the page stays on games
+    await expect(page.locator('#shelves [data-shown]')).toHaveCount(0);
+    expect(asked).toHaveLength(1);
+    const shelves = await page.locator('.shelf').evaluateAll((all) => all.map((el) => [el.id, Number(el.dataset.n), el.querySelectorAll('.cover').length]));
+    for (const [id, n, covers] of shelves) expect(covers, id).toBe(n);
+    expect(await page.locator('#albums .rest').evaluate((b) => b === b.parentElement.lastElementChild)).toBe(true);
+    expect(await page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
+  });
+
+  test('a shelf opened before the rest of its covers arrive shows them all once they do', async ({ page }) => {
+    let release;
+    const gate = new Promise((done) => { release = done; });
+    await page.route('**/data/favorites.json', async (route) => { await gate; await route.continue(); });
+    await page.goto('/favorites');
+    const books = page.locator('#books');
+    await books.locator('.all').click();
+    await expect(books).toHaveClass(/open/);
+    const n = Number(await books.getAttribute('data-n'));
+    expect(await books.locator('.cover').count()).toBe(14);
+    release();
+    await expect(books.locator('.cover')).toHaveCount(n);
+    await expect(books).toHaveClass(/open/);
+    await expect(books.locator('.cover.past').first()).toBeVisible();
   });
 
   test('theme button works here too, and the clock stays on home', async ({ page }) => {
@@ -2323,7 +2234,7 @@ test.describe('lena', () => {
     await server.click();
     await data.click();
     await expect(data).toHaveAttribute('aria-checked', 'true');
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     await server.click();
     await expect(status).toHaveText('handed in, right on time');
     await server.click();
@@ -2337,12 +2248,53 @@ test.describe('lena', () => {
     await data.click();
     await page.waitForTimeout(150);
     await server.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     // and the inbox keeps it when the data goes off again
     await data.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('the path runs out of the phone, into the mailbox and into the server at every width', async ({ page }) => {
+    for (const width of [320, 390, 768, 900, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      await page.evaluate(() => document.fonts.ready);
+      const ends = await page.evaluate(() => {
+        const path = document.querySelector('.footpath path');
+        const route = document.querySelector('.route').getBoundingClientRect();
+        const rect = (s) => document.querySelector(s).getBoundingClientRect();
+        const inside = (pt, r) => pt.x + route.left > r.left && pt.x + route.left < r.right && pt.y + route.top > r.top && pt.y + route.top < r.bottom;
+        const length = path.getTotalLength();
+        // The stop at the inbox is wherever the path is nearest the middle of the mailbox
+        const box = rect('.inbox svg');
+        let best = { d: Infinity };
+        for (let i = 0; i <= 400; i++) {
+          const pt = path.getPointAtLength((i / 400) * length);
+          const d = Math.hypot(pt.x + route.left - (box.left + box.width / 2), pt.y + route.top - (box.top + box.height / 2));
+          if (d < best.d) best = { d, pt };
+        }
+        return {
+          start: inside(path.getPointAtLength(0), rect('.handset')),
+          inbox: inside(best.pt, box),
+          end: inside(path.getPointAtLength(length), rect('.server .screen')),
+        };
+      });
+      expect(ends, `at ${width}px`).toEqual({ start: true, inbox: true, end: true });
+    }
+  });
+
+  test('the handed in note stays green after the data goes off', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const status = page.locator('.status');
+    await page.getByRole('switch', { name: 'Mobile data' }).click();
+    await expect(status).toHaveText('handed in, right on time');
+    const green = await status.evaluate((el) => getComputedStyle(el).color);
+    await page.getByRole('switch', { name: 'Mobile data' }).click();
+    await expect(status).toHaveText('handed in, right on time');
+    expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(green);
   });
 
   test('the agent fills in the papers, and nothing is stamped until you approve it', async ({ page }) => {
@@ -2403,8 +2355,8 @@ test.describe('lena', () => {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);
-      const [cat, stage] = await Promise.all([page.locator('.courier').boundingBox(), page.locator('.route').boundingBox()]);
-      expect(cat.x >= stage.x && cat.x + cat.width <= stage.x + stage.width, `${width}px`).toBe(true);
+      const stage = await page.locator('.route').boundingBox();
+      expect(stage.x >= 0 && stage.x + stage.width <= width, `${width}px`).toBe(true);
     }
   });
 });
@@ -2453,15 +2405,12 @@ test.describe('plan', () => {
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
 
-  test('arrows and arrow keys step through the year, and Officecat follows', async ({ page }, testInfo) => {
+  test('arrows and arrow keys step through the year, and the route marks the month', async ({ page }, testInfo) => {
     await open(page, '#2027-06');
     await expect(page.locator('#month')).toHaveText('June');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.locator('#month')).toHaveText('July');
-    await expect.poll(async () => {
-      const [cat, stop] = await Promise.all([page.locator('.marker').boundingBox(), pressed(page).boundingBox()]);
-      return Math.abs(cat.x + cat.width / 2 - stop.x - stop.width / 2) < 2 && cat.y < stop.y + stop.height;
-    }).toBe(true);
+    await expect(pressed(page)).toHaveAttribute('data-month', '2027-07');
     await page.goto('/plan#2027-12');
     await page.getByRole('button', { name: 'Next month' }).click();
     await expect(page.locator('#month')).toHaveText('January');
@@ -3065,8 +3014,7 @@ test('security headers: the page, terminal, guestbook and poster run without a s
     document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'hi', createdAt: '2026-01-01T00:00:00Z' }] });
-  await page.route('https://wttr.in/**', (r) => r.fulfill({ json: { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
-    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] } }));
+  await page.route('**/api/weather', (r) => r.fulfill({ json: { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 } }));
   await page.route('**/api/xkcd', (r) => r.fulfill({ json: { num: 1, title: 'Barrel', alt: 'x', img: 'https://imgs.xkcd.com/comics/barrel.png' } }));
   await page.route('https://imgs.xkcd.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
 
@@ -3137,17 +3085,21 @@ test('review page: says when email alerts are paused and when the queue is full'
 
 // ─── Caching ───
 
-test('browsers keep fonts and pictures for good, and styles, scripts and data for five minutes', async ({ page }) => {
+test('browsers keep fonts, pictures and bundles for good, and check pages and data on every visit', async ({ page }) => {
   const cache = async (path) => {
     const res = await page.request.get(path);
     expect(res.status(), path).toBe(200);
     return res.headers();
   };
-  for (const path of ['/fonts/caveat-500.woff2', '/img/scenes/running-480.webp?v=2', '/img/thumbs/240/next-books-code.webp']) {
+  // Bundled scripts and styles are named after their content, so they're kept for good too
+  const home = await (await page.request.get('/')).text();
+  const bundled = [...home.matchAll(/(?:src|href)="(\/assets\/[\w-]+\.(?:js|css))"/g)].map((m) => m[1]);
+  expect(bundled.length).toBeGreaterThanOrEqual(3);
+  for (const path of ['/fonts/caveat-500.woff2', '/img/me-480.avif', '/img/thumbs/240/next-books-code.webp', ...bundled]) {
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
   }
   for (const path of ['/base.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {
-    expect((await cache(path))['cache-control'], path).toBe('public, max-age=300, stale-while-revalidate=86400');
+    expect((await cache(path))['cache-control'], path).toBe('public, max-age=0, must-revalidate');
   }
   // Pages are asked for again on every visit, and keep their security headers
   for (const path of ['/', '/places', '/favorites']) {
@@ -3155,13 +3107,14 @@ test('browsers keep fonts and pictures for good, and styles, scripts and data fo
     expect(headers['cache-control'], path).toBe('public, max-age=0, must-revalidate');
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options'], path).toBe('nosniff');
+    expect(headers['strict-transport-security'], path).toBe('max-age=31536000; includeSubDomains');
   }
 });
 
 test('terminal: about prints the short bio, and project lena works', async ({ page }) => {
   await page.goto('/');
   expect(await run(page, 'about')).toContain('software engineer at microsoft security in seattle');
-  expect(await run(page, 'project lena')).toContain('Keeps schools learning offline. AI grades, teachers decide.');
+  expect(await run(page, 'project lena')).toContain('Keeps schools learning on a weak connection. AI grades, teachers decide.');
   expect(await run(page, 'sudo hire-me')).not.toMatch(/now:|school:/);
 });
 
@@ -3188,4 +3141,30 @@ test('old #writing and #currently links land on #notebook and #lately', async ({
   await page.evaluate(() => { location.hash = 'currently'; });
   await expect(page).toHaveURL(/#lately$/);
   await expect(page.locator('#lately')).toBeInViewport();
+});
+
+test('places: the coast map shows no stop names until it can put them in their places', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/data/pch-map.json', async (route) => { await gate; await route.continue(); });
+  await page.goto('/places');
+  const names = page.locator('.atlas .target');
+  await expect(names.first()).toBeAttached();
+  await page.locator('.atlas').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await expect(names.first()).toBeHidden();
+  release();
+  await expect(names.first()).toBeVisible();
+  const tops = await names.evaluateAll((all) => new Set(all.map((n) => Math.round(n.getBoundingClientRect().top))).size);
+  expect(tops).toBeGreaterThan(5);
+});
+
+test('plan: arrows on a book link change the month and keep keyboard focus', async ({ page }) => {
+  await page.goto('/plan#2027-01');
+  const link = page.locator('#schedule a[href]').first();
+  await link.focus();
+  const before = await page.locator('.stop[aria-pressed=true]').textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.stop[aria-pressed=true]')).not.toHaveText(before);
+  expect(await page.evaluate(() => document.activeElement?.matches('.stop[aria-pressed=true]'))).toBe(true);
 });

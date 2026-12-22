@@ -16,7 +16,7 @@ export const FILES = {
 
 // The projects on the home page, with the same one-liners
 export const PROJECTS = [
-  { name: 'lena', line: 'Keeps schools learning offline. AI grades, teachers decide.', href: 'https://lena.africa' },
+  { name: 'lena', line: 'Keeps schools learning on a weak connection. AI grades, teachers decide.', href: 'https://lena.africa' },
   { name: 'gx', line: 'Undo a Git mistake. Then undo the undo.', href: 'https://github.com/mubbie/gx-cli', docs: 'https://gx.mubbie.dev' },
   { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
   { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },

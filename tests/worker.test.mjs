@@ -138,9 +138,13 @@ test('posts: expired entry is refetched', async () => {
   await call('/api/posts', env);
   KV.store.get('posts-v3').metadata.fetchedAt = Date.now() - 31 * 60 * 1000;
 
+  // The saved copy answers at once and Substack is asked in the background
   upstream = async () => Response.json([{ ...POST, title: 'NEW' }]);
+  const first = await call('/api/posts', env);
+  assert.equal(first.res.headers.get('X-Cache'), 'STALE-REFRESH');
+  assert.equal(first.body[0].title, POST.title);
   const { res, body } = await call('/api/posts', env);
-  assert.equal(res.headers.get('X-Cache'), 'MISS');
+  assert.equal(res.headers.get('X-Cache'), 'HIT-KV');
   assert.equal(body[0].title, 'NEW');
 });
 
@@ -154,9 +158,29 @@ test('posts: expired entry + Substack failure serves stale', async () => {
   upstream = tooManyRequests;
   const { res, body } = await call('/api/posts?limit=1', env);
   assert.equal(res.status, 200);
-  assert.equal(res.headers.get('X-Cache'), 'STALE');
-  assert.match(res.headers.get('X-Upstream-Error'), /429/);
+  assert.equal(res.headers.get('X-Cache'), 'STALE-REFRESH');
   assert.equal(body.length, 1);
+  assert.equal(JSON.parse(KV.store.get('posts-v3').value).length, 2, 'a failed refresh keeps the saved posts');
+});
+
+test('posts: one broken post is skipped, the rest still refresh', async () => {
+  upstream = async () => Response.json({ posts: [{ title: 'partial' }, { ...POST, title: 'WHOLE' }] });
+  const { res, body } = await call('/api/posts', { POSTS_CACHE: makeKV(), ASSETS });
+  assert.equal(res.status, 200);
+  assert.deepEqual(body.map((p) => p.title), ['WHOLE']);
+});
+
+test('posts: an empty answer from Substack never replaces saved posts', async () => {
+  const KV = makeKV();
+  const env = { POSTS_CACHE: KV, ASSETS };
+  upstream = async () => Response.json([POST]);
+  await call('/api/posts', env);
+  KV.store.get('posts-v3').metadata.fetchedAt = 0;
+  upstream = async () => Response.json({ posts: [] });
+  await call('/api/posts', env);
+  assert.equal(JSON.parse(KV.store.get('posts-v3').value)[0].slug, POST.slug);
+  const fresh = await call('/api/posts', { POSTS_CACHE: makeKV(), ASSETS });
+  assert.equal(fresh.res.status, 502, 'with nothing saved, an empty answer is an error');
 });
 
 test('posts: no cache + Substack failure → 502, never cached', async () => {
@@ -268,6 +292,33 @@ test('xkcd: bad num → 400, missing comic → 502, neither cached', async () =>
   const missing = await call('/api/xkcd?num=404', { ASSETS });
   assert.equal(missing.res.status, 502);
   assert.equal(missing.res.headers.get('Cache-Control'), 'no-store');
+});
+
+// ─── /api/weather ───
+
+const WTTR_NOW = { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny ' }], temp_F: '55', temp_C: '13',
+  winddir16Point: 'NW', windspeedMiles: '5', humidity: '70', FeelsLikeF: '50' }], weather: ['x'.repeat(40000)] };
+
+test('weather: only the fields the site shows, with wttr.in cached for 15 minutes', async () => {
+  upstream = async () => Response.json(WTTR_NOW);
+  const { res, body } = await call('/api/weather', { ASSETS });
+  assert.deepEqual(body, { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 });
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=600');
+  assert.equal(upstreamCalls[0].url, 'https://wttr.in/Seattle?format=j1');
+  assert.deepEqual(upstreamCalls[0].init.cf, { cacheTtl: 900, cacheEverything: true });
+});
+
+test('weather: a missing or odd field, or a wttr.in error, is a 502 nobody caches', async () => {
+  const odd = [{}, { current_condition: [] }, { current_condition: [{ ...WTTR_NOW.current_condition[0], temp_F: '<b>' }] },
+    { current_condition: [{ ...WTTR_NOW.current_condition[0], weatherDesc: [{ value: 'x'.repeat(500) }] }] }];
+  for (const data of odd) {
+    upstream = async () => Response.json(data);
+    const { res } = await call('/api/weather', { ASSETS });
+    assert.equal(res.status, 502, JSON.stringify(data).slice(0, 80));
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  }
+  upstream = async () => new Response('', { status: 503 });
+  assert.equal((await call('/api/weather', { ASSETS })).res.status, 502);
 });
 
 // ─── routing ───
@@ -419,7 +470,7 @@ test('guestbook admin: locked without auth; a valid token approves, deletes, and
   const pub = await call('/api/guestbook', env);
   assert.deepEqual(Object.keys(pub.body[0]).sort(), ['createdAt', 'message', 'name'], 'public notes carry no visitor hash or id');
   assert.equal(pub.body[0].message, 'love the dock');
-  assert.equal(pub.res.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60');
+  assert.equal(pub.res.headers.get('Cache-Control'), 'no-cache');
 
   assert.equal((await admin({ action: 'block', id })).res.status, 200);
   assert.deepEqual((await call('/api/guestbook', env)).body, [], 'blocking also unpublishes');
@@ -653,7 +704,7 @@ test('posts: malformed entries cannot replace a usable stale response', async ()
   KV.store.get('posts-v3').metadata.fetchedAt = 0;
   upstream = async () => Response.json({ posts: [{ title: 'partial' }] });
   const { res, body } = await call('/api/posts', env);
-  assert.equal(res.headers.get('X-Cache'), 'STALE');
+  assert.equal(res.headers.get('X-Cache'), 'STALE-REFRESH');
   assert.equal(body[0].slug, POST.slug);
   assert.equal(JSON.parse(KV.store.get('posts-v3').value)[0].slug, POST.slug);
 });
@@ -908,7 +959,7 @@ test('guestbook: browsers always recheck the public list; only the data center k
   const KV = makeKV();
   const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
   // otherwise the owner's own browser shows the old list for a minute after approving
-  assert.equal((await call('/api/guestbook', env)).res.headers.get('Cache-Control'), 'public, max-age=0, s-maxage=60');
+  assert.equal((await call('/api/guestbook', env)).res.headers.get('Cache-Control'), 'no-cache');
 
   // a runtime with a caches object but no default cache must not break review actions
   globalThis.caches = {};
@@ -1466,5 +1517,13 @@ test('guestbook: ordinary words next to WhatsApp, Seo and Dutch vlag are not spa
   }
   for (const text of ['call +49 30 1990-2020', 'call 2022 2023 24', '+1 206 2022 2023']) {
     assert.equal(ruleViolation('Ada', text), 'phone-numbers-not-allowed', text);
+  }
+});
+
+test('read-only APIs refuse other methods', async () => {
+  for (const path of ['/api/posts', '/api/xkcd', '/api/weather']) {
+    const { res } = await call(path, { POSTS_CACHE: makeKV(), ASSETS }, {}, { method: 'DELETE' });
+    assert.equal(res.status, 405, path);
+    assert.equal(res.headers.get('Allow'), 'GET, HEAD');
   }
 });

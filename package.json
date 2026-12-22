@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
-    "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs tests/shell.test.mjs",
+    "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs tests/shell.test.mjs tests/sections.test.mjs",
     "test:integration": "node --test --no-warnings tests/integration.test.mjs",
     "test:browser": "playwright test",
     "favorites": "node scripts/favorites.mjs",
@@ -14,6 +15,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
+    "esbuild": "0.28.2",
     "wrangler": "^4.173.1",
     "sharp": "^0.35.5"
   }

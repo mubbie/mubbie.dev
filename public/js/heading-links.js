@@ -1,17 +1,26 @@
 // A small # after each section heading on home. It puts the section in the address bar
 // (mubbie.dev/#races) and copies the link, so a section can be shared.
+// The heading's own words, without the # link and its "Copied" note
+const headingName = (h2) => [...h2.childNodes]
+  .filter((n) => !n.classList?.contains('hlink') && !n.classList?.contains('hcopied'))
+  .map((n) => n.textContent).join('').replace(/^\/\/\s*/, '').trim();
+
+// For a heading whose words change, like the races title when the season switches
+export function relabelHeadingLink(h2) {
+  h2.querySelector('.hlink')?.setAttribute('aria-label', `Copy a link to ${headingName(h2)}`);
+}
+
 export function addHeadingLink(h2, id = h2.closest('section[id]')?.id) {
   if (!id || h2.querySelector('.hlink')) return;
-  const name = h2.textContent.replace(/^\/\/\s*/, '').trim();
   const link = document.createElement('a');
   link.className = 'hlink';
   link.href = `#${id}`;
   link.textContent = '#';
-  link.setAttribute('aria-label', `Copy a link to ${name}`);
   const note = document.createElement('span');
   note.className = 'hcopied';
   note.setAttribute('role', 'status');
   h2.append(link, note);
+  relabelHeadingLink(h2);
 }
 
 // Each section's first heading gets one

@@ -116,6 +116,7 @@
 }
 .handset {
   position: absolute;
+  z-index: 2;
   left: 0;
   top: 10px;
   width: 248px;
@@ -264,6 +265,7 @@
 }
 .inbox {
   position: absolute;
+  z-index: 2;
   left: 49%;
   top: 84px;
   width: 140px;
@@ -293,6 +295,7 @@
 }
 .server {
   position: absolute;
+  z-index: 2;
   right: 16px;
   top: 170px;
   width: 250px;
@@ -341,7 +344,8 @@
   height: 37px;
   margin: -37px 0 0 -14px;
   pointer-events: none;
-  z-index: 3;
+  /* Under the phone, the mailbox and the server, so it slides out of one and into the next */
+  z-index: 1;
 }
 .parcel .carry {
   position: absolute;
@@ -369,7 +373,7 @@
   text-align: center;
 }
 .held .status,
-.route:not(.on) .status {
+.route:not(.on):not(.done) .status {
   color: var(--hot);
 }
 
@@ -990,7 +994,7 @@
     right: 10px;
   }
   .inbox {
-    right: -8px;
+    right: 0;
   }
   .switch {
     font-size: 12px;

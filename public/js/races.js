@@ -2,6 +2,7 @@
 
 import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
+import { relabelHeadingLink } from './heading-links.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
 export const SEASONS = {
@@ -33,6 +34,8 @@ const data = {};
 const choice = {};
 let year = null;
 let pendingYear = null;
+// Set once every season's trail and list are on the page
+let built = false;
 
 export function dateLabel(x) {
   const date = calendarDate(x.date);
@@ -121,6 +124,11 @@ function totals(events, season) {
 }
 
 export function chooseYear(y, i = choice[y]) {
+  // A season picked while the others still load is shown once they're all in
+  if (!built) {
+    pendingYear = y;
+    return;
+  }
   if (!data[y]?.length) return;
   year = y;
   const season = SEASONS[y];
@@ -137,6 +145,7 @@ export function chooseYear(y, i = choice[y]) {
   const extras = [...heading.querySelectorAll('.hlink, .hcopied')];
   heading.innerHTML = season.title;
   heading.append(...extras);
+  relabelHeadingLink(heading);
   q('.raceintro p').textContent = season.intro;
   q('#totals').textContent = totals(events, season);
   q('#allEvents summary').textContent = events.length === 1 ? `The one event in ${y}` : `All ${events.length} events in ${y}`;
@@ -150,6 +159,7 @@ export function chooseEvent(i, scroll = false) {
   choice[year] = i;
   const r = events[i];
   const rail = q(`#trail-${year}`);
+  if (!rail) return;
   qa('.pin', rail).forEach((pin, k) => pin.setAttribute('aria-pressed', String(k === i)));
   const scrub = rail.querySelector('.scrubber');
   scrub.value = i;
@@ -174,7 +184,7 @@ export function step(n) {
 // Used by the terminal: cd running, cd cycling
 export function selectRaceTab(y) {
   const n = Number(y);
-  if (data[n]?.length) chooseYear(n);
+  if (built && data[n]?.length) chooseYear(n);
   else pendingYear = n;
 }
 
@@ -251,6 +261,7 @@ export function initRaces() {
       details.insertAdjacentHTML('beforeend', loaded.map((y) => calendar(y, data[y])).join(''));
       externalLinks(details);
       const seasons = Object.fromEntries(loaded.map((y) => [y, data[y]]));
+      built = true;
       chooseYear(pendingYear && data[pendingYear]?.length ? pendingYear : defaultYear(seasons));
     });
 }

@@ -1,4 +1,4 @@
-// ─── Shared weather fetch via wttr.in JSON API ───
+// ─── Seattle weather for the footer and the terminal, from /api/weather (workers/weather.js) ───
 
 const WEATHER_EMOJI = {
   113: '☀️',    // Sunny / Clear
@@ -52,26 +52,17 @@ const WEATHER_EMOJI = {
 };
 
 export function fetchWeather(timeoutMs = 5000) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  return fetch('https://wttr.in/Seattle?format=j1', { signal: controller.signal })
+  return fetch('/api/weather', { signal: AbortSignal.timeout(timeoutMs) })
     .then((res) => {
       if (!res.ok) throw new Error(res.status);
       return res.json();
     })
-    .then((data) => {
-      const w = data?.current_condition?.[0];
-      if (!w) return null;
-      const code = parseInt(w.weatherCode, 10);
-      return {
-        emoji: WEATHER_EMOJI[code] || '🌡️',
-        desc: w.weatherDesc?.[0]?.value || '',
-        f: w.temp_F,
-        c: w.temp_C,
-        wind: `${w.winddir16Point} ${w.windspeedMiles}mph`,
-        humidity: `${w.humidity}%`,
-      };
-    })
-    .finally(() => clearTimeout(timeoutId));
+    .then((w) => ({
+      emoji: WEATHER_EMOJI[w.code] || '🌡️',
+      desc: w.desc,
+      f: w.f,
+      c: w.c,
+      wind: `${w.windDir} ${w.windMph}mph`,
+      humidity: `${w.humidity}%`,
+    }));
 }

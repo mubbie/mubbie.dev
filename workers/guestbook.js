@@ -419,14 +419,16 @@ async function aiScreen(input, env) {
   if (!env.AI) return { checked: false };
   try {
     const { response } = await env.AI.run(AI_MODEL, { messages: [{ role: 'user', content: input }] });
+    // Only a clear "safe" or "unsafe" counts as checked; anything else goes to review unchecked
     if (response && typeof response === 'object') {
-      return response.safe === false
-        ? { checked: true, unsafe: true, categories: [].concat(response.categories || []).join(',') }
-        : { checked: true, unsafe: false };
+      if (response.safe === false) return { checked: true, unsafe: true, categories: [].concat(response.categories || []).join(',') };
+      if (response.safe === true) return { checked: true, unsafe: false };
+      return { checked: false };
     }
     const verdict = String(response ?? '').trim();
     if (/^unsafe/i.test(verdict)) return { checked: true, unsafe: true, categories: verdict.split(/\s+/).slice(1).join(',') };
-    return { checked: true, unsafe: false };
+    if (/^safe\b/i.test(verdict)) return { checked: true, unsafe: false };
+    return { checked: false };
   } catch (err) {
     console.error('ai screen failed:', err);
     return { checked: false };
@@ -543,19 +545,27 @@ const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt
 
 // The public list is kept a minute in this data center's cache: building it costs a KV
 // list plus bulk reads, and anyone can ask for it as often as they like. The cache key
-// ignores the query string, so ?x=1 can't skip it. Browsers keep nothing (max-age=0):
-// only this cache is cleared after a review action, and the reviewer should see the
-// change at once. The Cache API keeps it for s-maxage.
+// ignores the query string, so ?x=1 can't skip it. The Cache API keeps it for s-maxage.
+// Browsers keep nothing: only this cache is cleared after a review action, and the
+// reviewer should see the change at once. A cache hit comes back with the zone's browser
+// cache time (4 hours) written into it, so every answer gets its header set again here.
 const publishedKey = (request) => new Request(new URL('/api/guestbook', request.url));
+const BROWSER_CACHE = 'no-cache';
+
+function forBrowsers(res) {
+  const out = new Response(res.body, res);
+  out.headers.set('Cache-Control', BROWSER_CACHE);
+  return out;
+}
 
 async function publishedNotes(request, kv, ctx) {
   const cache = globalThis.caches?.default;
   const hit = cache && await cache.match(publishedKey(request));
-  if (hit) return hit;
+  if (hit) return forBrowsers(hit);
   const notes = await listNotes(kv, 'gb:a:', MAX_PUBLISHED);
   const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=0, s-maxage=${PUBLIC_LIST_MAX_AGE}` });
   if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
-  return res;
+  return forBrowsers(res);
 }
 
 // After a review action, so the change shows here right away (elsewhere within a minute)

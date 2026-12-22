@@ -8,11 +8,19 @@ import { openEmacs } from './terminal/editor.js';
 
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+// Only a real answer is kept. A failed request is asked again next time, so one bad
+// moment doesn't close the guestbook until the page reloads.
 let configPromise = null;
 export function getConfig() {
   configPromise ??= fetch('/api/guestbook/config')
-    .then((r) => (r.ok ? r.json() : { open: false }))
-    .catch(() => ({ open: false }));
+    .then((r) => {
+      if (!r.ok) throw new Error(`config ${r.status}`);
+      return r.json();
+    })
+    .catch(() => {
+      configPromise = null;
+      return { open: false };
+    });
   return configPromise;
 }
 

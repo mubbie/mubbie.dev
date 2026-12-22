@@ -1,0 +1,183 @@
+// ─── Build: public/ → dist/, which is what the Worker serves ───
+//
+// Each page's scripts become one bundle (plus shared chunks), and every bundle and
+// stylesheet gets a name that changes with its content, under /assets/. Those never
+// change once deployed, so browsers keep them for a year without asking, and a deploy
+// is seen on the next page view: the HTML is always checked and points at the new names.
+//
+// wrangler runs this before `wrangler dev` and `wrangler deploy` (see wrangler.jsonc).
+// Everything else in public/ is copied as is.
+
+import { build } from 'esbuild';
+import { cp, rm, readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { join, basename, extname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const SRC = join(root, 'public');
+const OUT = join(root, 'dist');
+const ASSETS = 'assets';
+
+// The module each page starts from
+const ENTRIES = {
+  main: 'js/main.js',
+  favorites: 'js/favorites.js',
+  places: 'js/places.js',
+  plan: 'js/plan.js',
+  lena: 'js/lena.js',
+  // Loaded on demand, named so they're easy to spot
+  terminal: 'js/terminal/index.js',
+  guestbook: 'js/guestbook.js',
+};
+
+const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+
+const SUBSTACK = 'https://notebook.mubbie.dev/api/v1/posts?limit=5';
+
+// The latest posts for the page as built. The page asks again after it loads, so a post
+// published between deploys still shows. Without a network the page loads them as before.
+async function latestPosts() {
+  try {
+    const res = await fetch(SUBSTACK, { headers: { 'User-Agent': 'mubbie.dev build', Accept: 'application/json' }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok) throw new Error(`${res.status}`);
+    const body = await res.json();
+    const posts = Array.isArray(body) ? body : body?.posts;
+    return posts.map(({ title, canonical_url, post_date, wordcount }) => ({ title, canonical_url, post_date, wordcount }));
+  } catch (err) {
+    console.warn(`build: posts not built in (${err.message})`);
+    return null;
+  }
+}
+
+// The favorites shelves, from the same code the browser uses
+async function buildFavorites() {
+  const html = await import(pathToFileURL(join(SRC, 'js/favorites-html.js')));
+  const data = JSON.parse(await readFile(join(SRC, 'data/favorites.json'), 'utf8'));
+  const page = join(OUT, 'favorites.html');
+  let out = await readFile(page, 'utf8');
+  for (const [label, before, after] of [
+    ['links', '<nav class="jump" aria-label="Shelves"></nav>', `<nav class="jump" aria-label="Shelves">${html.navHTML(html.navItems(data))}</nav>`],
+    ['shelves', '<div id="shelves" aria-busy="true"></div>', `<div id="shelves" data-built>${html.shelvesHTML(data, html.BUILT_COVERS)}</div>`],
+  ]) {
+    if (!out.includes(before)) throw new Error(`build: favorites has no ${label} slot`);
+    out = out.replace(before, after);
+  }
+  await writeFile(page, out);
+}
+
+// Home's sections, filled at build time from the same code the browser uses, so they show
+// with the first paint instead of after the scripts and data arrive
+async function buildHome() {
+  const rows = await import(pathToFileURL(join(SRC, 'js/section-html.js')));
+  const data = async (name) => JSON.parse(await readFile(join(SRC, 'data', name), 'utf8'));
+  const page = join(OUT, 'index.html');
+  let html = await readFile(page, 'utf8');
+  const put = (label, before, after) => {
+    if (!html.includes(before)) throw new Error(`build: home has no ${label} slot`);
+    html = html.replace(before, after);
+  };
+  const posts = await latestPosts();
+  if (posts) {
+    put('notebook', '<section id="notebook" tabindex="-1"><h2>My notebook</h2>\n<p class="loading" role="status">Loading posts…</p>',
+      `<section id="notebook" tabindex="-1" data-built><h2>My notebook</h2>${rows.writingRows(posts)}`);
+  }
+  put('lately', '<section id="lately" tabindex="-1"><h2>Lately</h2>',
+    `<section id="lately" tabindex="-1" data-built><h2>Lately</h2>${rows.latelyRows(await data('currently.json'))}`);
+  put('bucket list', '<section id="bucketlist" tabindex="-1"><h2>The bucket list</h2>',
+    `<section id="bucketlist" tabindex="-1" data-built><h2>The bucket list</h2>${rows.bucketRows(await data('bucketlist.json'))}`);
+  put('tools', '<section id="tools" tabindex="-1"><h2>My favorite tools</h2><div class="dock"></div>',
+    `<section id="tools" tabindex="-1" data-built><h2>My favorite tools</h2><div class="dock">${rows.dockItems(await data('uses.json'))}</div>`);
+  // Races are drawn by the script; start fetching their data with the page, not after it
+  const raceData = ['/data/races-2027.json', '/data/races.json'];
+  html = html.replace('</head>', `${raceData.map((href) => `  <link rel="preload" as="fetch" href="${href}" crossorigin>\n`).join('')}</head>`);
+  await writeFile(page, html);
+}
+
+async function htmlFiles(dir) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await htmlFiles(path));
+    else if (entry.name.endsWith('.html')) out.push(path);
+  }
+  return out;
+}
+
+export async function buildSite({ quiet = false } = {}) {
+  await rm(OUT, { recursive: true, force: true });
+  await cp(SRC, OUT, { recursive: true });
+  await mkdir(join(OUT, ASSETS), { recursive: true });
+  // The row builders run in the browser; give them the two things they look up there
+  globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
+  globalThis.location ??= { href: 'https://mubbie.dev/' };
+  await buildHome();
+  await buildFavorites();
+
+  // Scripts: one bundle per page, shared code split into chunks, lazy parts (the
+  // terminal, the guestbook) kept lazy
+  const result = await build({
+    absWorkingDir: root,
+    entryPoints: Object.fromEntries(Object.entries(ENTRIES).map(([name, file]) => [name, join('public', file)])),
+    bundle: true,
+    splitting: true,
+    format: 'esm',
+    target: 'es2022',
+    minify: true,
+    legalComments: 'none',
+    outdir: join(OUT, ASSETS),
+    entryNames: '[name]-[hash]',
+    chunkNames: 'chunk-[hash]',
+    metafile: true,
+    logLevel: 'warning',
+  });
+
+  // For each page script: its bundle, and the chunks it needs at once (fetched alongside it)
+  const scripts = {};
+  for (const [file, info] of Object.entries(result.metafile.outputs)) {
+    if (!info.entryPoint) continue;
+    const src = `/${info.entryPoint.replace(/^public\//, '')}`;
+    const url = (f) => `/${f.replace(/^dist\//, '')}`;
+    const eager = info.imports.filter((i) => i.kind === 'import-statement').map((i) => url(i.path));
+    scripts[src] = { bundle: url(file), eager };
+  }
+
+  // Styles: same content, a name that follows it
+  const styles = {};
+  for (const name of await readdir(SRC)) {
+    if (extname(name) !== '.css') continue;
+    const css = await readFile(join(SRC, name));
+    const hashed = `${basename(name, '.css')}-${hash(css)}.css`;
+    await writeFile(join(OUT, ASSETS, hashed), css);
+    styles[`/${name}`] = `/${ASSETS}/${hashed}`;
+  }
+
+  // Point every page at the new names
+  for (const page of await htmlFiles(OUT)) {
+    let html = await readFile(page, 'utf8');
+    html = html.replace(/<link rel="stylesheet" href="(\/[\w-]+\.css)">/g, (tag, href) =>
+      (styles[href] ? `<link rel="stylesheet" href="${styles[href]}">` : tag));
+    const preloads = [];
+    html = html.replace(/<script type="module" src="(\/js\/[\w/-]+\.js)"><\/script>/g, (tag, src) => {
+      const s = scripts[src];
+      if (!s) return tag;
+      preloads.push(...s.eager);
+      return `<script type="module" src="${s.bundle}"></script>`;
+    });
+    // Chunks the page script imports right away start loading with the page, not after it
+    if (preloads.length) {
+      html = html.replace('</head>', `${preloads.map((href) => `  <link rel="modulepreload" href="${href}">\n`).join('')}</head>`);
+    }
+    await writeFile(page, html);
+  }
+
+  if (!quiet) {
+    const bytes = Object.entries(result.metafile.outputs).reduce((n, [, o]) => n + o.bytes, 0);
+    console.log(`built dist/: ${Object.keys(scripts).length} page bundles, ${Object.keys(result.metafile.outputs).length} script files (${Math.round(bytes / 1024)} KB), ${Object.keys(styles).length} stylesheets`);
+  }
+  return { scripts, styles };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await buildSite();
+}

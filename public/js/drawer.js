@@ -88,6 +88,9 @@ export function openTerminal(cmd) {
     previous = document.activeElement;
     els.shade.hidden = false;
     els.site.inert = true;
+    // The back-to-top link sits outside #site, so it's shut out from the terminal too
+    const top = document.querySelector('.totop');
+    if (top) top.inert = true;
     document.body.classList.add('inShell');
   }
   fitViewport();
@@ -108,6 +111,8 @@ export function closeTerminal() {
   session?.then((s) => s.stop()).catch(() => {});
   els.shade.hidden = true;
   els.site.inert = false;
+  const top = document.querySelector('.totop');
+  if (top) top.inert = false;
   document.body.classList.remove('inShell');
   els.shade.style.height = '';
   els.shade.style.top = '';

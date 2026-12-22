@@ -585,7 +585,7 @@ function renderLedgerRowHTML(place) {
   const againAttr = place.again ? ' data-again="true"' : '';
   const song = place.song;
   const recordSlot = song
-    ? `<div class="record-slot" data-record="${esc(place.id)}" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}" data-track="${esc(song.url.split('/').pop())}" data-note="${esc(place.note || '')}" data-code="${esc(place.code || '')}"></div>`
+    ? `<div class="record-slot" data-record="${esc(place.id)}" data-title="${esc(song.title)}" data-artist="${esc(song.artist)}" data-track="${esc(song.url?.split('/').pop() || '')}" data-note="${esc(place.note || '')}" data-code="${esc(place.code || '')}"></div>`
     : '';
 
   return `
@@ -963,8 +963,11 @@ function initFolds() {
   });
   // A link from somewhere else to a place or a group opens it too
   // (the terminal's places spin links to one place by its id, like /places#kenya)
+  // Any other anchor on the page (like #where-next) is scrolled to again once the
+  // sections above it are drawn. A broken %-escape in the link is ignored.
   const fromHash = () => {
-    const key = decodeURIComponent(location.hash.slice(1));
+    let key = '';
+    try { key = decodeURIComponent(location.hash.slice(1)); } catch { return; }
     if (!key) return;
     const target = document.getElementById(key);
     if (target && q('#places-sections').contains(target)) {
@@ -973,10 +976,15 @@ function initFolds() {
     } else if (state.placeById.has(key)) {
       focusCompass(key);
       scrollToPlace(key);
+    } else if (target) {
+      target.scrollIntoView({ block: 'start' });
     }
   };
-  addEventListener('hashchange', fromHash);
-  fromHash();
+  const safeFromHash = () => {
+    try { fromHash(); } catch (err) { console.error('places link:', err); }
+  };
+  addEventListener('hashchange', safeFromHash);
+  safeFromHash();
 }
 
 function boot() {

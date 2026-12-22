@@ -36,27 +36,34 @@ function initRoute() {
     parcel.style.transform = `translate(${x}px, ${y}px)`;
   };
 
-  // The path joins three things that move with the width, so it's drawn from where they are
+  // The path joins three things that move with the width, so it's drawn from where they are.
+  // Each stop sits behind its drawing (the phone, the mailbox, the laptop screen), so the essay
+  // slides out of the phone, into the inbox and on into the server.
   const layOut = () => {
-    const box = (selector) => {
-      const el = q(selector);
-      return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    const box = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    const inRoute = (el) => {
+      // Where an element sits inside the route, whatever it is nested in
+      const r = el.getBoundingClientRect();
+      const o = route.getBoundingClientRect();
+      return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
     };
-    const phone = box('.handset');
-    const inbox = box('.inbox');
-    const server = box('.server');
-    const screen = q('.server .screen').offsetHeight;
-    const edge = phone.x + phone.w;
-    const small = matchMedia('(max-width: 710px)').matches; // the stacked layout in lena.css
-    const from = small ? [edge + 26, phone.h - 16] : [edge + 46, phone.y + phone.h - 84];
-    const via = small ? [edge + 26, inbox.y + 80] : [inbox.x + inbox.w / 2, inbox.y + inbox.h + 76];
-    const to = small ? [(edge + server.x - 13) / 2, server.y + 94] : [server.x - 64, server.y + screen + 14];
-    const first = small
-      ? `M${from}Q${from[0] + 10} ${(from[1] + via[1]) / 2} ${via}`
-      : `M${from}C${from[0] + 80} ${from[1] + 30} ${via[0] - 80} ${via[1] + 6} ${via}`;
-    const second = small
-      ? `Q${via[0] - 8} ${(via[1] + to[1]) / 2} ${to}`
-      : `C${via[0] + (to[0] - via[0]) * 0.5} ${via[1] - 4} ${to[0] - (to[0] - via[0]) * 0.45} ${to[1] + 14} ${to}`;
+    const phone = box(q('.handset'));
+    const server = box(q('.server'));
+    const screen = inRoute(q('.server .screen'));
+    const mailbox = inRoute(q('.inbox svg'));
+    const scale = mailbox.w / 92; // the mailbox is drawn on a 92 unit grid, its box from 24 to 62 down
+    const stacked = server.y + server.h < mailbox.y; // phones put the server above the inbox
+    const from = [phone.x + phone.w - 22, phone.y + phone.h * (stacked ? 0.78 : 0.6)];
+    const via = [mailbox.x + mailbox.w / 2, mailbox.y + 58 * scale];
+    const to = [screen.x + screen.w / 2, screen.y + screen.h / 2];
+    const reach = (via[0] - from[0]) / 2;
+    const first = `M${from}C${from[0] + reach} ${from[1]} ${via[0] - reach} ${via[1]} ${via}`;
+    // On a phone the server is up and to the left, so the path leaves the mailbox the way it came
+    // and climbs the gap beside the server, clear of its switch
+    const lane = server.x - (server.x - phone.x - phone.w) * 0.55;
+    const second = stacked
+      ? `C${lane} ${via[1] - 14} ${lane} ${to[1]} ${to}`
+      : `C${via[0] + (to[0] - via[0]) / 2} ${via[1]} ${to[0] - (to[0] - via[0]) / 2} ${to[1]} ${to}`;
     path.setAttribute('d', first);
     const half = path.getTotalLength();
     path.setAttribute('d', first + second);
@@ -71,7 +78,7 @@ function initRoute() {
     route.classList.toggle('held', stop === 1);
     route.classList.toggle('done', stop === 2);
     if (stop === 0) status.textContent = 'saved on the phone, for now';
-    else if (stop === 1) status.textContent = 'server’s down, but it’s in by 23:58';
+    else if (stop === 1) status.textContent = 'server’s down, but it’s in by 11:58 pm';
     else status.textContent = power ? 'handed in, right on time' : 'too late, it’s already in';
   }
 
@@ -79,11 +86,15 @@ function initRoute() {
     cancelAnimationFrame(frame);
     const from = at;
     const start = performance.now();
+    // Say what's true while it moves; arrive() says where it landed
+    status.textContent = to > from ? 'sending it now' : to ? 'back to the inbox' : 'heading back to the phone';
     const duration = Math.max(350, Math.abs(to - from) * 1700);
     const tick = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
       put(from + (to - from) * eased);
+      // Past the edge inbox it's been handed in there, even if it hasn't stopped
+      if (at >= stops[1]) reached = Math.max(reached, 1);
       if (t < 1) frame = requestAnimationFrame(tick);
       else arrive();
     };
@@ -112,7 +123,8 @@ function initRoute() {
 
   dataSwitch.addEventListener('click', () => { data = !data; update(); });
   powerSwitch.addEventListener('click', () => { power = !power; update(); });
-  addEventListener('resize', layOut);
+  if ('ResizeObserver' in window) new ResizeObserver(() => layOut()).observe(route);
+  else addEventListener('resize', layOut);
   document.fonts?.ready.then(layOut);
   layOut();
 }
@@ -170,7 +182,7 @@ const graded = (name, [argument, evidence, grammar], query) => ({
   stamp: `${argument + evidence + grammar}/15`,
 });
 const week = (name, topic) => ({ name, rows: [['Topic', topic], ['Notes', 'done'], ['Quiz', '10 qs']], stamp: 'live' });
-const missing = (name) => ({ name, rows: [['Essay 2', 'missing', true], ['Due', '23:59'], ['Quiz 4', 'done']], stamp: 'sent' });
+const missing = (name) => ({ name, rows: [['Essay 2', 'missing', true], ['Due', '11:59 pm'], ['Quiz 4', 'done']], stamp: 'sent' });
 
 // Each job: three papers, then the steps you approve (button, what the agent says, papers it stamps)
 const JOBS = [
