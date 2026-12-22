@@ -637,7 +637,6 @@
   gap: 12px;
   font: 500 clamp(25px, 3.6vw, 40px) / 1.2 "Newsreader", Georgia, serif;
   letter-spacing: -0.03em;
-  border-bottom: 1px solid var(--line);
 }
 .finder li span {
   font: 400 17px var(--sans);
