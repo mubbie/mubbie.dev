@@ -3004,60 +3004,150 @@ body:has(dialog[open]) {
   margin: 0.25em 0 0 0.3em;
 }
 
-/* A real photo in place of the drawing. One column: photo, greeting, intro, terminal */
+/* A real photo where the drawing was: a tilted print with a strip of tape, like the one
+   on the race poster. It straightens up when you point at it. */
 .home .hero {
-  grid-template-columns: 1fr;
+  grid-template-columns: 55% 45%;
+  padding-bottom: 48px;
 }
 .home .hero .bio {
+  grid-area: 1 / 1;
+}
+.home .hero .starter {
+  grid-area: 2 / 1;
+}
+.home .hero .me {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: center;
+  align-self: center;
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0;
+  padding: 12px 12px 48px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.05);
+  transform: rotate(3deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home .hero .me::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 112px;
+  height: 30px;
+  margin-left: -56px;
+  background: var(--accent);
+  opacity: 0.7;
+  transform: rotate(-5deg);
+}
+.home .hero .me img {
   display: block;
-  align-self: start;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
 }
-.home .bio .me {
-  display: block;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin: 0 0 32px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.1);
-}
-.home .bio .punch {
-  max-width: 560px;
-}
-@media (max-width: 710px) {
-  .home .hero .bio {
-    display: block;
+@media (hover: hover) {
+  .home .hero .me:hover {
+    transform: rotate(-1deg) translateY(-4px);
   }
-  .home .bio .me {
-    width: 72px;
-    height: 72px;
-    margin-bottom: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .hero .me {
+    transition: none;
+  }
+}
+/* Phones: the print sits beside the greeting, then the intro and the terminal below */
+@media (max-width: 710px) {
+  .home .hero {
+    grid-template-columns: minmax(0, 1fr) 38%;
+    column-gap: 16px;
+  }
+  .home .hero .bio {
+    display: contents;
+  }
+  .home .hero .welcomeText {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .home .hero .me {
+    grid-area: 1 / 2;
+    width: 100%;
+    padding: 6px 6px 22px;
+    transform: rotate(4deg);
+  }
+  .home .hero .me::before {
+    top: -9px;
+    width: 56px;
+    height: 18px;
+    margin-left: -28px;
   }
   .home .bio .punch {
-    margin-top: 24px;
+    grid-area: 2 / 1 / 3 / 3;
+    margin-top: 28px;
+  }
+  .home .hero .starter {
+    grid-area: 3 / 1 / 4 / 3;
   }
 }
 
-/* Races: a real photo as a small tilted print. The chosen pin already shows where you are */
-.home .raceArt img,
-[data-theme="dark"] body.home .raceArt img {
-  width: 72%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  border: 6px solid #fff;
-  border-radius: 4px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
-  transform: rotate(3deg);
-  filter: none;
+/* Races: the chosen stop gets a ring and its number above, as on the old site */
+.home .pin[aria-pressed="true"] {
+  z-index: 1;
+}
+.home .pin[aria-pressed="true"] span {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
+}
+.home .pin[aria-pressed="true"] span:empty {
+  width: 18px;
+  height: 18px;
+}
+.home .pin[aria-pressed="true"]::before {
+  content: attr(data-stop);
+  position: absolute;
+  bottom: calc(50% + 20px);
+  color: var(--accent);
+  font: 600 13px var(--mono);
+}
+.home .pin.goal[aria-pressed="true"] span {
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--hot);
+}
+.home .pin.goal[aria-pressed="true"]::before {
+  color: var(--hot);
 }
 .home .tracker {
   display: none;
 }
 @media (max-width: 710px) {
-  .home .raceArt img,
-  [data-theme="dark"] body.home .raceArt img {
-    width: 84%;
-    margin: 0 auto;
+  .home .pin[aria-pressed="true"] span {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  }
+  .home .pin[aria-pressed="true"] span:empty {
+    width: 14px;
+    height: 14px;
+  }
+}
+/* With no picture beside it, the race intro is just its words */
+.home .raceintro {
+  min-height: 0;
+  margin-bottom: 24px;
+}
+.home .raceintro > div {
+  width: auto;
+  max-width: 640px;
+}
+@media (max-width: 710px) {
+  .home .raceintro {
+    display: block;
+  }
+  .home .raceintro > div {
+    display: block;
+  }
+  .home .raceintro h2 {
+    margin-bottom: 12px;
   }
 }
