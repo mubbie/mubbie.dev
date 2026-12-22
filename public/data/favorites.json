@@ -342,7 +342,7 @@
       {"title":"StrongLifts","by":"lifting","url":"https://stronglifts.com","img":"/img/favorites/apps-stronglifts.webp"},
       {"title":"Runna","by":"running","note":"got me to my first marathon","url":"https://www.runna.com","img":"/img/favorites/apps-runna.webp"},
       {"title":"MyWhoosh","by":"indoor cycling","note":"for rainy Seattle days","url":"https://mywhoosh.com","img":"/img/favorites/apps-mywhoosh.webp"},
-      {"title":"Listy","by":"lists","note":"what to watch, play and read","url":"https://listy.is","img":"/img/favorites/apps-listy.webp"},
+      {"title":"Listy","note":"what to watch, play and read","url":"https://listy.is","img":"/img/favorites/apps-listy.webp"},
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [

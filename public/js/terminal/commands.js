@@ -9,9 +9,9 @@ export const FILES = {
   '/dev/mood': 'counting down to the vancouver ride in august',
   '/dev/about.txt': 'software engineer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
-  'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
+  'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write, train and help build lena, which keeps schools running on weak internet and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
   'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow · microsoft sentinel graph, since 2024\n- designed dynamic expressions (data pipelines from config alone, ~470B records a day)\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena, offline-first learning in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool · dartmouth, B.E. computer engineering, high honors\n\nfor the full one, run open resume',
-  'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
+  'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write, train and help build lena, which keeps schools running on weak internet and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
 };
 
 // The projects on the home page, with the same one-liners
