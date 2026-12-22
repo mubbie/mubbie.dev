@@ -1009,3 +1009,6 @@
 .feature.green :focus-visible {
   outline-color: #22c55e;
 }
+.lena .lede + .lede {
+  margin-top: 14px;
+}

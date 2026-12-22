@@ -45,9 +45,12 @@ function book(item) {
     <small>${esc(item.by)}</small>${detail ? `<span class="detail">${esc(detail)}</span>` : ''}</span>`, 'book');
 }
 
+// This month's books are the ones I'm reading now
+const thisMonth = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 7);
+
 function reading(m) {
   const papers = m.papers.map(p => `<p>${link(p, titled(p))}<small>${esc(p.by)}</small></p>`).join('');
-  return `<section class="column"><h3 class="colhead">${read}Reading</h3>
+  return `<section class="column"><h3 class="colhead">${read}${m.month === thisMonth() ? 'Reading now' : 'Reading'}</h3>
     ${m.books.map(book).join('')}
     ${m.other?.length ? `<div class="other">Also reading · ${m.other.map(esc).join(' and ')}</div>` : ''}
     ${m.optional ? `<div class="alt">Optional · ${link(m.optional, titled(m.optional))}</div>` : ''}
@@ -128,7 +131,8 @@ function initPlan(data) {
   const years = [...new Set(months.map(m => m.year))].reverse();
   const current = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 7);
   const selected = new Map(years.map(y => [y, months.find(m => m.year === y && m.month === current) || months.find(m => m.year === y)]));
-  let active = selected.get(years[0]);
+  // Open on this year; the tabs stay newest first
+  let active = selected.get(current.slice(0, 4)) || selected.get(years[0]);
   let overview = false;
   let year = [];
   const intro = q('#subtitle').textContent;

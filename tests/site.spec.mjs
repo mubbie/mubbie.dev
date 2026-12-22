@@ -2308,7 +2308,7 @@ test.describe('lena', () => {
     await expect(fan).toHaveText(/What I build at Lena$/);
     await fan.click();
     await expect(page).toHaveURL(/\/lena$/);
-    await expect(page.locator('h1')).toHaveText('After hours, I build Lena');
+    await expect(page.locator('h1')).toHaveText('After hours, I help build Lena');
     await page.locator('.brand').click();
     await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   });
@@ -2426,6 +2426,13 @@ test.describe('plan', () => {
     });
     await open(page);
     const { months } = await (await page.request.get('/data/plan.json')).json();
+    // It opens on this year, with this month's books as the ones I'm reading now
+    const now = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 7);
+    if (months.some((m) => m.month === now)) {
+      await expect(page.locator(`.years [data-year="${now.slice(0, 4)}"]`)).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.colhead').first()).toHaveText('Reading now');
+    }
+    await page.locator('.years [data-year="2027"]').click();
     const year = months.filter((m) => m.month.startsWith('2027'));
     await expect(page.locator('#stats')).toHaveText(
       `${new Set(year.flatMap((m) => m.books.map((b) => b.title))).size} books${year.length} essays${year.flatMap((m) => m.posts).length} short posts`);
