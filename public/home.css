@@ -642,9 +642,13 @@ body.editor-open {
   font-weight: 400;
 }
 .dock {
+  --dock-icon: 64px;
   display: flex;
   gap: 8px;
   justify-content: center;
+  /* Icons sit on the dock's floor, so a magnified one grows up and out */
+  align-items: flex-end;
+  height: calc(var(--dock-icon) + 18px);
   width: fit-content;
   max-width: 100%;
   margin: 44px auto 16px;
@@ -654,14 +658,25 @@ body.editor-open {
   border-radius: 24px;
 }
 .dock a {
-  width: 64px;
-  aspect-ratio: 1;
+  flex: 0 0 auto;
+  width: var(--dock-icon);
+  height: var(--dock-icon);
   position: relative;
   display: block;
-  transition:
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    margin 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: bottom center;
+  transition: width 0.18s ease, height 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The app you're on gets a tiny dot under it, like the Mac dock */
+.dock a.active::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--muted);
 }
 .dock img {
   width: 100%;
@@ -718,15 +733,16 @@ body.editor-open {
 .placesLink:focus-visible .fan img:nth-child(3) {
   transform: translateX(22px) rotate(16deg);
 }
-@media (hover: hover) and (min-width: 820px) {
-  .dock .active {
-    transform: scale(1.38);
-    margin: 0 16px;
-    z-index: 1;
+/* Magnify: the hovered icon grows most, its neighbors a little. Width, not scale, so the others shift over */
+@media (hover: hover) and (min-width: 711px) {
+  .dock a:hover {
+    width: calc(var(--dock-icon) * 1.45);
+    height: calc(var(--dock-icon) * 1.45);
   }
-  .dock .near {
-    transform: scale(1.12);
-    margin: 0 4px;
+  .dock a:hover + a,
+  .dock a:has(+ a:hover) {
+    width: calc(var(--dock-icon) * 1.2);
+    height: calc(var(--dock-icon) * 1.2);
   }
 }
 #races {
@@ -1132,8 +1148,8 @@ body:has(dialog[open]) {
   .raceintro {
     min-height: 226px;
   }
-  .dock a {
-    max-width: 7.8vw;
+  .dock {
+    --dock-icon: min(64px, 7.8vw);
   }
 }
 @media (max-width: 710px) {
@@ -1282,12 +1298,9 @@ body:has(dialog[open]) {
   }
   .dock a {
     width: min(15vw, 58px);
+    height: auto;
+    aspect-ratio: 1;
     max-width: unset;
-  }
-  .dock a.active {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-    border-radius: 14px;
   }
   /* A tap opens the app, so the line that names it on hover has nothing to say on a phone */
   #reason {
@@ -2106,6 +2119,7 @@ body:has(dialog[open]) {
   }
   #tools .dock {
     margin: 20px auto 12px;
+    height: auto;
     display: flex;
     width: 100%;
     max-width: 440px;
@@ -2839,6 +2853,8 @@ body:has(dialog[open]) {
   #tools .dock a {
     flex: 1 1 0;
     width: auto;
+    height: auto;
+    aspect-ratio: 1;
     min-width: 0;
     max-width: 52px;
   }
@@ -2846,11 +2862,6 @@ body:has(dialog[open]) {
     content: "";
     position: absolute;
     inset: -8px -2px;
-  }
-  #tools .dock a.active {
-    outline-width: 1.5px;
-    outline-offset: 1px;
-    border-radius: 24%;
   }
   #tools .dock {
     margin-top: 20px;

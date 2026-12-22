@@ -88,12 +88,10 @@ export function renderDock(tools) {
 function setupDock(dock, apps) {
   const links = qa('.dock-item', dock);
   const reason = q('#reason');
+  let lastPointer = 'mouse';
   function show(i) {
-    // The line under the dock stays empty until an app is hovered, focused or tapped
-    links.forEach((link, j) => {
-      link.classList.toggle('active', j === i);
-      link.classList.toggle('near', i >= 0 && Math.abs(i - j) === 1);
-    });
+    // The line under the dock stays empty until an app is hovered or focused
+    links.forEach((link, j) => link.classList.toggle('active', j === i));
     if (!reason) return;
     if (i < 0) {
       reason.textContent = '';
@@ -108,7 +106,10 @@ function setupDock(dock, apps) {
     });
     link.addEventListener('focus', () => show(i));
   });
-  dock.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(-1); });
+  dock.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; });
+  dock.addEventListener('keydown', () => { lastPointer = 'mouse'; });
+  // WebKit fires compatibility mouse-leave events right after a tap; only a real mouse should clear the line
+  dock.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && lastPointer === 'mouse') show(-1); });
   dock.addEventListener('focusout', (e) => {
     if (!dock.contains(e.relatedTarget)) show(-1);
   });
