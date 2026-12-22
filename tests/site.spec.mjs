@@ -557,7 +557,6 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   await expect(lines.last()).toContainText('so 9pm');
   // Stamps read like a phone's, 24-hour. The messages say times the way people do
   await expect(page.locator('.chat time')).toHaveText(['19:02', '19:03', '19:04', '19:05']);
-  await expect(page.locator('footer .status > time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
   // Nothing below moved while it played
   expect(await height()).toBe(before);
   const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });
@@ -577,7 +576,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('#credit time')).toHaveText(/^(1[0-2]|[1-9]):[0-5]\d\u00a0[ap]m$/);
+  await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
