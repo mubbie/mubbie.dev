@@ -54,7 +54,7 @@ export function createRouter(base) {
         return null;
       },
       addOk(text) { self.lines.push(text); },
-      addHelpTable(items) { items.forEach((h) => self.lines.push(`${h.c.padEnd(28)}${h.d}`)); },
+      addHelpTable(items) { items.forEach((h) => self.lines.push(h.h ? `# ${h.h}` : `${h.c.padEnd(28)}${h.d}`)); },
       addImage(src, alt) { self.lines.push(alt || src); },
       addLink(text) { self.lines.push(text); },
       addLinks(parts) { self.lines.push(`→ ${parts.map((p) => (typeof p === 'string' ? p : p.text)).join('')}`); },
