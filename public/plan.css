@@ -772,3 +772,12 @@ h1 em {
 .marker {
   display: none;
 }
+/* The outbound arrow only shows on hover or keyboard focus. It keeps its space, so nothing moves */
+.last-word svg {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+a:hover .last-word svg,
+a:focus-visible .last-word svg {
+  opacity: 1;
+}
