@@ -2497,18 +2497,13 @@ body:has(dialog[open]) {
   transform: translateX(25px) rotate(14deg);
 }
 
-/* ─── Tools: the dock and its caption sit centered, like a real dock. The heading and the
-   link under it stay left, like every other section ─── */
+/* ─── Tools: the dock, its caption and the favorites link sit centered, like a real dock.
+   The heading stays left, like every other section ─── */
 #tools {
   text-align: center;
 }
 #tools > h2 {
   text-align: left;
-}
-#tools > .shelfLink {
-  display: flex;
-  width: fit-content;
-  margin-inline: 0;
 }
 #tools .dock {
   margin-top: 32px;
