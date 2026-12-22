@@ -2502,9 +2502,6 @@ body:has(dialog[open]) {
 #tools {
   text-align: center;
 }
-#tools > h2 {
-  text-align: left;
-}
 #tools .dock {
   margin-top: 32px;
 }
@@ -2798,6 +2795,30 @@ body:has(dialog[open]) {
 }
 #credit {
   padding: 0;
+  text-align: center;
+}
+#credit p {
+  max-width: none;
+  margin: 0;
+  font: 500 13px/1.6 var(--mono);
+  color: var(--muted);
+}
+#credit .status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+}
+#credit .status time {
+  color: var(--ink);
+}
+#credit .status > :not(:first-child)::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--muted);
+}
+#credit .copy {
+  margin-top: 4px;
 }
 .live {
   margin-top: 6px;

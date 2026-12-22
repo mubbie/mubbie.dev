@@ -693,7 +693,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('header .clock time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
+  await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
@@ -2250,9 +2250,9 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('.oops')).toBeVisible();
   });
 
-  test('theme button and clock work here too', async ({ page }) => {
+  test('theme button works here too, and the clock stays on home', async ({ page }) => {
     await page.goto('/favorites');
-    await expect(page.locator('header .clock time')).toHaveText(/^\d\d:\d\d$/);
+    await expect(page.locator('header .clock')).toHaveCount(0);
     const before = await page.evaluate(() => document.documentElement.dataset.theme);
     await page.locator('header .mode').click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);

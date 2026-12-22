@@ -10,6 +10,7 @@ import { initRaces, onRaceKey } from './races.js';
 import { initPoster } from './poster.js';
 import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
+import { initFooter } from './footer.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
 
@@ -109,6 +110,7 @@ safely('landing', () => landOnHash(loads));
 safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);
+safely('footer', initFooter);
 safely('drawer', initDrawer);
 safely('top button', initTopButton);
 document.addEventListener('keydown', onKey);

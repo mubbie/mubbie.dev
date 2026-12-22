@@ -1431,14 +1431,16 @@ html:has(.places) {
 }
 
 /* The map credit gets a line of its own, with a plain inline link */
-.map-credit {
-  flex-basis: 100%;
-  margin: 0;
-  font: 400 13px/1.5 var(--sans);
+/* OpenStreetMap asks for credit beside the map. The rest is in `credits`. */
+.osm {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font: 400 11px/1.4 var(--sans);
   color: var(--muted);
+  text-decoration: none;
 }
-.map-credit a {
-  color: inherit;
+.osm:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
