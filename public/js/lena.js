@@ -221,7 +221,7 @@ const graded = (name, [argument, evidence, grammar], query) => ({
   stamp: `${argument + evidence + grammar}/15`,
 });
 const week = (name, topic) => ({ name, rows: [['Topic', topic], ['Notes', 'done'], ['Quiz', '10 qs']], stamp: 'live' });
-const missing = (name) => ({ name, rows: [['Essay 2', 'missing', true], ['Due', '11:59 pm'], ['Quiz 4', 'done']], stamp: 'sent' });
+const missing = (name) => ({ name, rows: [['Essay 2', 'missing', true], ['Due', '23:59'], ['Quiz 4', 'done']], stamp: 'sent' });
 
 // Each job: three papers, then the steps you approve (button, what the agent says, papers it stamps)
 const JOBS = [

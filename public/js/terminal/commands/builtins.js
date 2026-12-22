@@ -60,7 +60,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       const h = Math.floor(seconds / 3600);
       const m = Math.floor((seconds % 3600) / 60);
       const parts = [h && `${h}h`, m && `${m}m`, `${seconds % 60}s`].filter(Boolean);
-      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(Date.now() - elapsed).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, ' ').toLowerCase()}`);
+      out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(Date.now() - elapsed).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
     },
 
     random(trimmed) {
