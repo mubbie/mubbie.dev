@@ -1,6 +1,6 @@
 // ─── Shell builtins: help, echo, env, export, which, history, man, theme, … ───
 
-import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS } from '../commands.js';
+import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
 import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
 import { applyTheme, toggleTheme, setThemePreference, useSystemTheme } from '../../theme.js';
@@ -35,6 +35,10 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
     help(trimmed) {
       out.addLine('$', trimmed, null);
       out.addHelpTable(HELP_ITEMS);
+    },
+
+    about(trimmed) {
+      out.addLine('$', trimmed, FILES['about.txt']);
     },
 
     whoami(trimmed) {

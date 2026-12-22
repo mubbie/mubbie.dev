@@ -147,7 +147,7 @@ b {
   }
 }
 :focus-visible {
-  outline: 3px solid var(--hot);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 a,

@@ -55,7 +55,7 @@ export function funCommands({ out }) {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for recruiter: ••••••••');
         out.addOk('access granted. the short version:');
-        out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+the full one:.*$/, '')}\n`);
+        out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+for the full one.*$/, '')}\n`);
         out.addLink('→ the full résumé', OPENABLES.find((o) => o.name === 'resume').href);
         out.addLine(null, null, 'or say hi at hi@mubbie.dev');
       } else if (isRmRf(lower)) {

@@ -288,7 +288,7 @@ a.cover:nth-child(even):focus-visible .art {
   outline: none;
 }
 .cover:focus-visible .art {
-  outline: 3px solid var(--hot);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .cover .t {
@@ -509,7 +509,7 @@ a.cover:nth-child(even):focus-visible .art {
 .tall .row { --cols: 4; }
 .square .row { --cols: 3; }
 .wide .row { --cols: 2; }
-.icon .row { --cols: 5; }
+.icon .row { --cols: 7; }
 .later.tall .row { --cols: 5; }
 @media (min-width: 900px) {
   .tall .row { --cols: 5; }
@@ -532,8 +532,8 @@ a.cover:nth-child(even):focus-visible .art {
   .lede {
     margin-bottom: 6px;
   }
-  /* The links slide sideways in one row that sticks. They fade at both edges, and the left
-     fade sits in the padding, so it only shows once the row has scrolled */
+  /* The links slide sideways in one row that sticks. No fade at the edges, since a faded edge is
+     see-through, and the shelves scrolling under it showed through */
   .jump {
     flex-wrap: nowrap;
     margin: 0 calc(-1 * var(--gutter)) 6px;
@@ -541,7 +541,6 @@ a.cover:nth-child(even):focus-visible .art {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 20px), transparent);
   }
   .jump::-webkit-scrollbar {
     display: none;
@@ -630,20 +629,12 @@ a.cover:nth-child(even):focus-visible .art {
     font-size: 16px;
     padding: 10px;
   }
-  /* A note is a paper tag pinned to the bottom of its cover, so it never makes the row taller */
-  .shelf:not(.open):not(.icon) .cover .note {
-    position: absolute;
-    left: -4px;
-    top: calc(var(--w) * var(--ar) - 10px);
-    max-width: calc(var(--w) + 2px);
-    background: var(--bg);
-    padding: 3px 8px 4px;
-    border-radius: 3px;
-    box-shadow: 0 3px 10px -2px rgb(0 0 0 / 0.28);
-    font-size: 17px;
-    line-height: 1;
-    margin: 0;
-    transform: translateY(-100%) rotate(-3deg);
+  /* A note sits under the title, as on wider screens, and never covers the art */
+  .shelf:not(.icon) .cover .note {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   /* The end of a folded row: a card that opens the whole shelf */
   .rest {
@@ -674,22 +665,18 @@ a.cover:nth-child(even):focus-visible .art {
   .shelf.open .row > .cover {
     width: auto;
   }
-  /* Five apps: one row, no swiping */
-  .icon .row {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-    overflow: visible;
-    margin: 0;
-    padding: 6px 0 4px;
-  }
+  /* Apps swipe like the other shelves, each wide enough for its name */
   .icon .cover {
-    width: auto;
+    --w: 96px;
+    --ar: 1;
   }
-  /* App names sit under small icons, so they stay small enough not to run into each other */
+  .icon .art {
+    max-width: 72px;
+  }
   .icon .cover .t {
     font-size: 12.5px;
     font-weight: 500;
+    overflow-wrap: anywhere;
   }
 
   .shelf,

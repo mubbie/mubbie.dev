@@ -611,7 +611,7 @@
   outline: 0;
   width: 100%;
   min-width: 0;
-  font: 500 clamp(50px, 11vw, 132px) / 1.25 var(--news);
+  font: 500 clamp(40px, 8vw, 96px) / 1.25 var(--news);
   letter-spacing: -0.05em;
   height: auto;
   padding: 0 0 0.08em;
@@ -664,7 +664,7 @@
   gap: 0 16px;
   border-top: 1px solid var(--line);
   padding: 8px 0 32px;
-  font: 14px var(--mono);
+  font: 15px/1.6 var(--sans);
 }
 .lena-footer a {
   min-height: 44px;
@@ -714,7 +714,7 @@
   }
   .status {
     left: 230px;
-    font-size: 34px;
+    font-size: 21px;
   }
   .parcel {
     width: 23px;
@@ -736,7 +736,7 @@
     font-size: 30px;
   }
   .paper .query {
-    font-size: 26px;
+    font-size: 16px;
   }
   .feature .words {
     gap: 34px;
@@ -865,14 +865,14 @@
     height: 96px;
   }
   .label {
-    font-size: 21px;
+    font-size: 13px;
   }
   .status {
     left: 0;
     bottom: 8px;
     text-align: left;
-    font-size: clamp(22px, 7.4vw, 30px);
-    white-space: nowrap;
+    font-size: clamp(17px, 5vw, 22px);
+    text-wrap: balance;
   }
   .parcel {
     width: 20px;
@@ -889,7 +889,7 @@
     font-size: 16px;
   }
   .lane .time span {
-    font-size: 70px;
+    font-size: 43px;
   }
   .lane .track {
     height: 20px;
@@ -939,7 +939,7 @@
     transform: rotate(-1deg);
   }
   .paper .query {
-    font-size: 28px;
+    font-size: 17px;
     margin-top: 16px;
   }
   .paper .stamp {
@@ -959,7 +959,7 @@
     gap: 16px;
   }
   .hint {
-    font-size: 27px;
+    font-size: 17px;
   }
   .tries,
   .tries button {
@@ -974,7 +974,7 @@
 }
 @media (max-width: 374px) {
   .lane .time span {
-    font-size: 58px;
+    font-size: 36px;
   }
   .lena h2 {
     font-size: calc(35px * var(--h-big));
@@ -994,7 +994,7 @@
     font-size: 12px;
   }
   .hint {
-    font-size: 22px;
+    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

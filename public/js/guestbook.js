@@ -9,7 +9,7 @@ import { openEmacs } from './terminal/editor.js';
 const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 let configPromise = null;
-function getConfig() {
+export function getConfig() {
   configPromise ??= fetch('/api/guestbook/config')
     .then((r) => (r.ok ? r.json() : { open: false }))
     .catch(() => ({ open: false }));

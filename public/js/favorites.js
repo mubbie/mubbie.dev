@@ -107,11 +107,19 @@ function foldAt(section) {
 function layout() {
   for (const section of document.querySelectorAll('.shelf')) {
     const n = Number(section.dataset.n);
+    const row = section.querySelector('.row');
+    row.style.removeProperty('--cols');
     const at = foldAt(section);
     // a button to show one more cover is clutter, so a shelf just one over shows everything
     const long = n > at + 1;
     const open = long && section.classList.contains('open');
     section.classList.toggle('fold', long && !open);
+    // Laid out as a grid, a shelf one cover past full rows takes a column more, so no cover sits alone
+    if (!phone.matches && n > at && (open || !long) && n % at === 1) {
+      let cols = at + 1;
+      while (n % cols === 1) cols++;
+      row.style.setProperty('--cols', String(cols));
+    }
     section.querySelectorAll('.cover').forEach((c, i) => c.classList.toggle('past', i >= at));
     const all = section.querySelector('.all');
     all.hidden = !long;
@@ -187,7 +195,7 @@ function render(data) {
   const songs = q('#songs') ? [['songs', 'On repeat', 'Songs']] : [];
   if (songs.length) initDancing();
   initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label]])
-    .concat(list.length ? [['list', 'On my list', 'list']] : []));
+    .concat(list.length ? [['list', 'On my list', 'List']] : []));
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }

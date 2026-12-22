@@ -207,6 +207,8 @@ function initPlan(data) {
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || overview || year.length < 2) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    // Arrows move the caret while typing, in the terminal or anywhere else
+    if (e.target.closest?.('input, textarea, [contenteditable]')) return;
     e.preventDefault();
     step(e.key === 'ArrowRight' ? 1 : -1);
     if (route.contains(e.target)) q('.stop[aria-pressed=true]').focus();

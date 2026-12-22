@@ -10,12 +10,13 @@ export const FILES = {
   '/dev/about.txt': 'software engineer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
   'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
-  'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow: microsoft sentinel graph, since 2024\n- designed dynamic expressions: data pipelines from config alone, ~470B records a day\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena: offline-first learning in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool: dartmouth, B.E. computer engineering, high honors\n\nthe full one: open resume',
+  'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow · microsoft sentinel graph, since 2024\n- designed dynamic expressions (data pipelines from config alone, ~470B records a day)\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena, offline-first learning in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool · dartmouth, B.E. computer engineering, high honors\n\nfor the full one, run open resume',
   'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
 };
 
 // The projects on the home page, with the same one-liners
 export const PROJECTS = [
+  { name: 'lena', line: 'Keeps schools learning offline. AI grades, teachers decide.', href: 'https://lena.africa' },
   { name: 'gx', line: 'Undo a Git mistake. Then undo the undo.', href: 'https://github.com/mubbie/gx-cli', docs: 'https://gx.mubbie.dev' },
   { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
   { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },
@@ -25,7 +26,6 @@ export const PROJECTS = [
 export const OPENABLES = [
   ...PROJECTS.map(({ name, href }) => ({ name, href })),
   { name: 'sorcery', href: 'https://sorcery.lol' },
-  { name: 'lena', href: 'https://lena.africa' },
   { name: 'github', href: 'https://github.com/mubbie' },
   { name: 'substack', href: 'https://notebook.mubbie.dev' },
   { name: 'notebook', href: 'https://notebook.mubbie.dev' },
@@ -84,6 +84,7 @@ export const COMMAND_DEFS = [
   { name: 'cd',                                         usage: 'cd <dir>',           help: 'move to a section (cd .., cd -, cd ~)' },
   { name: 'cat',                                        usage: 'cat <file>',         help: 'read a file' },
   { name: 'open',                                       usage: 'open <name>',        help: 'open a project, link or post by name' },
+  { name: 'about',                                      usage: 'about',              help: 'who I am, in a few lines' },
   { name: 'whoami',                                     usage: 'whoami',             help: 'who is this' },
   { name: 'theme',                                      usage: 'theme [mode]',       help: 'switch to dark, light or default' },
   { name: 'weather',                                    usage: 'weather',            help: 'seattle weather right now' },
@@ -151,7 +152,8 @@ export const MAN_PAGES = {
   ls:       'List directory contents. With no path, lists the current directory.\n\n  Paths:\n    ~, .        home directory (site sections)\n    ..          one level up\n    <section>   what\'s in a section (try ls lately or ls cycling)\n    /dev        hidden developer files\n\n  Options:\n    -l          long format\n    -a          include . and ..\n    -1          one entry per line\n\n  Aliases: ll, la',
   cd:       'Change directory. The prompt shows where you are, and the page scrolls there.\n\n  cd <section>   projects, writing, lately, races, bucketlist, connect\n  cd ..          up one level\n  cd -           back to the previous directory\n  cd ~ (or cd)   home\n  cd /dev        the hidden developer directory\n\n  Shortcuts work from anywhere: now, tools/uses, running, cycling, bucket.\n  cd running / cd cycling also open that year\'s race tab.',
   cat:      'Print a file. Paths are relative to where you are.\n\n  Try cat about.txt, cat bucketlist.md, cat /dev/secrets.txt\n  In ~/lately: cat reading, cat watching, …\n  Run ls or ls /dev to see what\'s there. Works in pipes: cat bucketlist.md | grep x',
-  open:     'Open a project, social link, or post in a new tab.\n\n  Projects: gx, officecat, portctl, chaos-pong, sorcery, lena\n  Social: github, linkedin, x, twitter, instagram, threads, strava\n  Community: hangouters\n  Links: substack, notebook\n  Special: open latest opens my newest notebook post\n\n  An exact name wins. If a name matches more than one link, open lists them.',
+  open:     'Open a project, social link, or post in a new tab.\n\n  Projects: lena, gx, officecat, portctl, chaos-pong, sorcery, lena\n  Social: github, linkedin, x, twitter, instagram, threads, strava\n  Community: hangouters\n  Links: substack, notebook\n  Special: open latest opens my newest notebook post\n\n  An exact name wins. If a name matches more than one link, open lists them.',
+  about:    'Who I am, in a few lines. The same as cat about.txt.',
   whoami:   'Print the current user identity.',
   theme:    'Toggle or set the color theme.\n\n  theme          toggle between dark and light\n  theme dark     switch to dark mode\n  theme light    switch to light mode\n  theme default  follow your device again (aliases: system, auto)\n\n  The site remembers an explicit choice. Without one, or after theme default, it follows your device.',
   weather:  'Fetch current weather for Seattle via wttr.in.\n\n  Displays temperature (°F/°C), wind, and humidity.',
@@ -199,7 +201,7 @@ export const MAN_PAGES = {
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
   false:    'Do nothing, unsuccessfully. Try false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
-  project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
+  project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: lena, gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
   read:     'The title, date and length of my newest post, with a link.\n\n  Usage: read latest\n  To open it right away: open latest',
   race:     'The next race on my calendar: when, where and how far.\n\n  Usage: race next\n  The whole season: cd races',
   favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, things\n\n  Alias: fav',
@@ -215,7 +217,7 @@ export const MAN_PAGES = {
 // help lists the commands in three groups, in this order
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'clear']],
-  ['about me', ['whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'make', 'credits', 'claude']],
+  ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'make', 'credits', 'claude']],
   ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));

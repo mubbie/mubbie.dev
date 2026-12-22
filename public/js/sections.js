@@ -122,8 +122,24 @@ export function initSections() {
       console.warn(`${id}:`, err);
       fail(id, message);
     });
-  load('/api/posts?limit=5', renderWriting, 'writing', 'Could not load posts right now.');
-  load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.');
-  load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.');
-  load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.');
+  return [
+    load('/api/posts?limit=5', renderWriting, 'writing', 'Could not load posts right now.'),
+    load('/data/currently.json', renderLately, 'currently', 'Could not load Lately right now.'),
+    load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.'),
+    load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.'),
+  ];
+}
+
+// Arriving from a link like /#bucketlist, the browser jumps before the sections above it fill
+// in, and they push the target down. Land on it again once they have, unless the visitor has
+// already scrolled.
+export function landOnHash(loads) {
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!target) return;
+  let moved = false;
+  const stop = () => { moved = true; };
+  for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+  Promise.allSettled(loads).then(() => requestAnimationFrame(() => {
+    if (!moved) target.scrollIntoView({ block: 'start' });
+  }));
 }

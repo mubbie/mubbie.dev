@@ -528,16 +528,7 @@ h1 em {
     gap: 16px;
   }
   .mast {
-    display: grid;
-    grid-template-columns: 61% 37%;
     margin-top: 20px;
-  }
-  .mast > div {
-    display: contents;
-  }
-  .mast h1,
-  .mast p {
-    grid-column: 1;
   }
   .mast h1 {
     font-size: calc(clamp(26px, 8.5vw, 38px) * var(--h-big));
@@ -610,7 +601,7 @@ h1 em {
   }
   .topic {
     grid-column: 1;
-    font-size: 23px;
+    font-size: 14px;
     transform: none;
   }
   .colhead {

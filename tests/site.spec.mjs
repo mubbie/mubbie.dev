@@ -599,7 +599,8 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
     expect(Math.abs(guest.x - invite.x)).toBeLessThan(2);
     expect(Math.abs(guest.y + guest.height / 2 - (join.y + join.height / 2))).toBeLessThan(16);
   }
-  await expect(page.locator('#connect .sign p')).toHaveCount(0);
+  // The closed-guestbook note stays hidden until the button is pressed
+  await expect(page.locator('#connect .sign-note')).toBeHidden();
   await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
@@ -890,7 +891,8 @@ test('keyboard: number keys jump to sections, and are left alone in the terminal
   test.skip(isMobile(testInfo), 'no physical keyboard on phones');
   await load(page);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('4');
+  // The keys follow the page's order, and races come third
+  await page.keyboard.press('3');
   await expect.poll(() => page.locator('#races').evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(200);
   await expect(page.locator('#races')).toBeFocused();
   const y = await scrollSettled(page);
@@ -1130,6 +1132,15 @@ test('editors on phones: chords are buttons', async ({ page }, testInfo) => {
   await run(page, 'vi');
   await page.locator('.editor-key', { hasText: ':q' }).tap();
   await expect(page.locator('#terminal-history')).toContainText('you escaped vim');
+});
+
+test('guestbook: the page button says when it is closed, without opening the terminal', async ({ page }) => {
+  await mockGuestbook(page, { open: false });
+  await load(page);
+  await page.locator('#connect .guest').click();
+  await expect(page.locator('#connect .sign-note')).toHaveText('The guestbook opens soon. Come back in a bit.');
+  await expect(page.locator('#terminal-history')).toBeHidden();
+  await expect(page.locator('.editor-overlay')).toHaveCount(0);
 });
 
 test('guestbook: empty, and closed until configured', async ({ page }) => {
@@ -2121,7 +2132,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     expect(await jump.evaluate((el) => el.offsetHeight)).toBeLessThan(50);
   });
 
-  test('phones: two covers and part of the next show at every width, and notes never stretch a row', async ({ page }, testInfo) => {
+  test('phones: two covers and part of the next show at every width, and notes sit under the art', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
     await page.goto('/favorites');
     for (const width of [320, 360, 375, 390, 414, 430]) {
@@ -2135,9 +2146,12 @@ other.onclick = () => tell('ready', false);</script>` }));
         expect(peek, `${id} at ${width}px`).toBeGreaterThan(0.3);
         expect(peek, `${id} at ${width}px`).toBeLessThan(0.6);
       }
-      // The games row has a long note far along it; the first covers' text still sits right under them
-      const gap = await page.locator('#games').evaluate((s) => s.querySelector('.row').getBoundingClientRect().bottom - s.querySelector('.cover').getBoundingClientRect().bottom);
-      expect(gap, `games at ${width}px`).toBeLessThan(40);
+      // A note sits under its title, never on top of the cover art
+      const over = await page.locator('#games').evaluate((s) => [...s.querySelectorAll('.cover')].filter((c) => {
+        const note = c.querySelector('.note');
+        return note && note.getBoundingClientRect().top < c.querySelector('.art').getBoundingClientRect().bottom;
+      }).length);
+      expect(over, `games at ${width}px`).toBe(0);
     }
   });
 
@@ -3129,4 +3143,11 @@ test('browsers keep fonts and pictures for good, and styles, scripts and data fo
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options'], path).toBe('nosniff');
   }
+});
+
+test('terminal: about prints the short bio, and project lena works', async ({ page }) => {
+  await page.goto('/');
+  expect(await run(page, 'about')).toContain('software engineer at microsoft security in seattle');
+  expect(await run(page, 'project lena')).toContain('Keeps schools learning offline. AI grades, teachers decide.');
+  expect(await run(page, 'sudo hire-me')).not.toMatch(/now:|school:/);
 });

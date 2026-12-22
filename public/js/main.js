@@ -5,7 +5,7 @@
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS, externalLinks } from './util.js';
 import { initGreeting } from './greeting.js';
-import { initSections } from './sections.js';
+import { initSections, landOnHash } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
 import { initPoster } from './poster.js';
 import { initHangout } from './hangout.js';
@@ -69,7 +69,7 @@ function initTopButton() {
   });
 }
 
-const SECTION_KEYS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
+const SECTION_KEYS = ['projects', 'writing', 'races', 'currently', 'bucketlist', 'connect'];
 
 function onKey(e) {
   if (e.defaultPrevented || e.isComposing) return;
@@ -102,8 +102,10 @@ safely('theme', initTheme);
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
 safely('greeting', initGreeting);
-safely('sections', initSections);
-safely('races', initRaces);
+const loads = [];
+safely('sections', () => loads.push(...initSections()));
+safely('races', () => { const p = initRaces(); loads.push(p); return p; });
+safely('landing', () => landOnHash(loads));
 safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);

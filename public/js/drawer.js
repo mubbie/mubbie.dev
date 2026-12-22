@@ -154,8 +154,9 @@ export function initDrawer() {
   // Buttons that run a command: in the drawer, the hero, the footer
   document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-run]');
-    if (button) {
-      forEditor = !isOpen() && button.matches('.guest');
+    if (button?.matches('.guest') && !isOpen()) signFromPage(button);
+    else if (button) {
+      forEditor = false;
       openTerminal(button.dataset.run);
     }
     else if (e.target.closest('[data-open-terminal]')) openTerminal();
@@ -192,3 +193,23 @@ export function initDrawer() {
 }
 
 const INTENT_EVENTS = ['pointerenter', 'focusin', 'touchstart'];
+
+// "Sign my guestbook" on the page. While signing is closed, a quiet note under the button
+// says so, instead of a terminal that opens only to print an error.
+async function signFromPage(button) {
+  const note = button.parentElement.querySelector('.sign-note');
+  if (note) note.textContent = '';
+  let open = true;
+  try {
+    const { getConfig } = await import('./guestbook.js');
+    ({ open } = await getConfig());
+  } catch {
+    // The terminal says what went wrong
+  }
+  if (!open && note) {
+    note.textContent = 'The guestbook opens soon. Come back in a bit.';
+    return;
+  }
+  forEditor = true;
+  openTerminal(button.dataset.run);
+}
