@@ -4,11 +4,9 @@
 // A bad row is skipped, a failed fetch leaves a short note, and nothing here can stop
 // another section from rendering.
 
-import { q, qa, esc, safeUrl, postDate, externalLinks } from './util.js';
+import { q, qa, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
-
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const list = (data) => (Array.isArray(data) ? data.filter((x) => x && typeof x === 'object') : []);
+import { writingRows, latelyRows, bucketRows, dockItems } from './section-html.js';
 
 function fail(id, message) {
   const section = document.getElementById(id);
@@ -31,63 +29,33 @@ function fill(id, html) {
 }
 
 export function renderWriting(posts) {
-  const rows = list(posts)
-    .filter((p) => isText(p.title) && safeUrl(p.canonical_url))
-    .slice(0, 5)
-    .map((p) => {
-      const date = postDate(p.post_date);
-      // Substack gives a word count; read at 250 words a minute, as the terminal does
-      const words = Number(p.wordcount);
-      const read = words > 0 ? `<span class="read">${Math.max(1, Math.round(words / 250))} min read</span>` : '';
-      const meta = [date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '', read].filter(Boolean).join(' · ');
-      return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
-    });
-  if (!rows.length) throw new Error('no posts');
-  fill('notebook', rows.join(''));
+  const html = writingRows(posts);
+  const section = document.getElementById('notebook');
+  const built = section && [...section.querySelectorAll('.writing-item')];
+  // The build put a list in the page. Swap it only if the latest posts differ.
+  if (built?.length) {
+    const fresh = document.createElement('div');
+    fresh.innerHTML = html;
+    const key = (rows) => rows.map((a) => `${a.getAttribute('href')} ${a.textContent}`).join('\n');
+    if (key([...fresh.querySelectorAll('.writing-item')]) === key(built)) return;
+    built.forEach((a) => a.remove());
+  }
+  fill('notebook', html);
 }
 
-export function renderLately(items) {
-  const rows = list(items)
-    .filter((x) => isText(x.label) && isText(x.value))
-    .map((x) => {
-      const url = safeUrl(x.url);
-      return `<div class="now currently-item"><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
-    });
-  if (!rows.length) throw new Error('nothing lately');
-  fill('lately', rows.join(''));
-}
-
-function tick(x) {
-  const text = x.done ? `<s>${esc(x.item)}</s>` : esc(x.item);
-  const note = isText(x.note) ? `<small class="bucket-note">${esc(x.note)}</small>` : '';
-  return `<div class="tick bucket-item${x.done ? ' done' : ''}"><span>${x.done ? '✓' : '○'}</span><div><span class="bucket-text">${text}</span>${note}</div></div>`;
-}
-
-// Featured items (numbered in the data) show first; the rest fold away
-export function renderBucket(items) {
-  const all = list(items).filter((x) => isText(x.item));
-  if (!all.length) throw new Error('empty bucket list');
-  let featured = all.filter((x) => Number(x.featured) > 0).sort((a, b) => a.featured - b.featured);
-  if (!featured.length) featured = all.slice(0, 5);
-  const rest = all.filter((x) => !featured.includes(x));
-  const more = rest.length ? `<details><summary>The rest of the list</summary>${rest.map(tick).join('')}</details>` : '';
-  fill('bucketlist', featured.map(tick).join('') + more);
-}
+export const renderLately = (items) => fill('lately', latelyRows(items));
+export const renderBucket = (items) => fill('bucketlist', bucketRows(items));
 
 export function renderDock(tools) {
-  const apps = list(tools).filter((t) => isText(t.name) && safeUrl(t.url));
   const dock = q('#tools .dock');
-  if (!dock || !apps.length) throw new Error('no tools');
-  dock.innerHTML = apps.map((t) => {
-    const src = /^img\/tools\/[\w.-]+\.(png|webp|svg)$/.test(t.icon) ? `/${t.icon}` : '';
-    return `<a class="dock-item" aria-label="${esc(t.name)}" data-note="${esc(t.note || '')}" href="${esc(safeUrl(t.url))}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"><span class="dock-label">${esc(t.name)}</span></a>`;
-  }).join('');
+  if (!dock) throw new Error('no dock');
+  dock.innerHTML = dockItems(tools);
   externalLinks(dock);
-  setupDock(dock, apps);
+  setupDock(dock);
 }
 
 // Hover or focus shows what an app is for. A tap opens it
-function setupDock(dock, apps) {
+function setupDock(dock) {
   const links = qa('.dock-item', dock);
   const reason = q('#reason');
   let lastPointer = 'mouse';
@@ -99,8 +67,7 @@ function setupDock(dock, apps) {
       reason.textContent = '';
       return;
     }
-    const { name, note } = apps[i];
-    reason.textContent = [name, note].filter(Boolean).join(' · ');
+    reason.textContent = [links[i].getAttribute('aria-label'), links[i].dataset.note].filter(Boolean).join(' · ');
   }
   links.forEach((link, i) => {
     link.addEventListener('pointerenter', (e) => {
@@ -118,12 +85,24 @@ function setupDock(dock, apps) {
   show(-1);
 }
 
+// Sections the build already filled (data-built) only need their behaviour. Posts are
+// asked for anyway, since a new one can appear between deploys.
 export function initSections() {
-  const load = (url, render, id, message) =>
-    fetchJSON(url).then(render).catch((err) => {
+  const built = (id) => document.getElementById(id)?.hasAttribute('data-built');
+  const load = (url, render, id, message) => {
+    if (built(id) && id !== 'notebook') {
+      const section = document.getElementById(id);
+      externalLinks(section);
+      if (id === 'tools') setupDock(q('#tools .dock'));
+      return Promise.resolve();
+    }
+    return fetchJSON(url).then(render).catch((err) => {
       console.warn(`${id}:`, err);
-      fail(id, message);
+      // A built list stays as it is when the refresh fails
+      if (!built(id)) fail(id, message);
     });
+  };
+  if (built('notebook')) externalLinks(document.getElementById('notebook'));
   return [
     load('/api/posts?limit=5', renderWriting, 'notebook', 'Could not load posts right now.'),
     load('/data/currently.json', renderLately, 'lately', 'Could not load Lately right now.'),
@@ -136,11 +115,14 @@ export function initSections() {
 // in, and they push the target down. Land on it again once they have, unless the visitor has
 // already scrolled.
 export function landOnHash(loads) {
-  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  let id = '';
+  try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+  const target = id && document.getElementById(id);
   if (!target) return;
+  // Any sign the visitor went somewhere else (a scroll, a click, a new #link) cancels it
   let moved = false;
   const stop = () => { moved = true; };
-  for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, stop, { once: true, passive: true });
+  for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'hashchange']) addEventListener(type, stop, { once: true, passive: true });
   Promise.allSettled(loads).then(() => requestAnimationFrame(() => {
     if (!moved) target.scrollIntoView({ block: 'start' });
   }));

@@ -18,6 +18,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
+# Bundled scripts and styles (scripts/build.mjs) are named after their content, so a name never
+# changes meaning: browsers keep them a year without asking. A deploy changes the names in the HTML.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Fonts and pictures keep their names and change rarely, so browsers keep them a year without
 # asking again. Give a changed file a new name (or a new ?v=) to replace it.
 /fonts/*
@@ -25,15 +30,8 @@
 /img/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Styles, scripts and data keep their names when they change, so browsers check for a new copy
-# on every visit (a quick "not modified" when nothing changed). Keeping old copies for a while
-# let a visitor get new HTML with old scripts after a deploy, which could break a page.
-/*.css
-  Cache-Control: public, max-age=0, must-revalidate
-/js/*
-  Cache-Control: public, max-age=0, must-revalidate
-/data/*.json
-  Cache-Control: public, max-age=0, must-revalidate
+# Everything else (pages, data, the unbundled /js/ and stylesheets, which pages no longer load)
+# gets the default: checked on every visit, a quick "not modified" when nothing changed.
 
 # The résumé opens in the browser and saves under this name. Keep it the same as the PDF's
 # own title, which shows in the browser tab (the integration tests check they match).

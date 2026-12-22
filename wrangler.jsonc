@@ -13,8 +13,14 @@
   "observability": {
     "enabled": true
   },
+  // scripts/build.mjs turns public/ into dist/ (bundled scripts, hashed names). wrangler
+  // runs it before every `wrangler dev` and `wrangler deploy`, and again when public/ changes.
+  "build": {
+    "command": "node scripts/build.mjs",
+    "watch_dir": ["public", "scripts"]
+  },
   "assets": {
-    "directory": "public",
+    "directory": "dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // These paths always go to the Worker. Listing any path here means unlisted ones are

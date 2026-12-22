@@ -318,7 +318,7 @@ test('share my year: a poster from fresh data, saved as a PNG', async ({ page },
   await expect(dialog).toBeHidden();
 });
 
-test('lately, bucket list and dock render from data, and say so when they cannot', async ({ page }, testInfo) => {
+test('lately, bucket list and dock come built from data, and a failed posts refresh keeps the list', async ({ page }, testInfo) => {
   await load(page);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   const featured = bucket.filter((b) => b.featured).sort((a, b) => a.featured - b.featured);
@@ -346,35 +346,28 @@ test('lately, bucket list and dock render from data, and say so when they cannot
     await expect(reason).toContainText(tools[4].note);
   }
 
-  // Each section fails on its own
-  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=5']) {
-    await page.route(url, (r) => r.fulfill({ status: 503, body: 'down' }));
-  }
+  // The built sections are in the page before any script runs, and need no data requests
+  const asked = [];
+  page.on('request', (r) => { if (/\/data\/(currently|bucketlist|uses)\.json/.test(r.url())) asked.push(r.url()); });
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ status: 503, body: 'down' }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.reload();
-  await expect(page.locator('#lately .section-fallback')).toBeVisible();
-  await expect(page.locator('#bucketlist .section-fallback')).toBeVisible();
-  await expect(page.locator('#tools .section-fallback')).toBeVisible();
-  await expect(page.locator('#notebook .section-fallback')).toHaveText('Could not load posts right now.');
-  await expect(page.locator('#notebook .more')).toBeVisible();
-  await expect(page.locator('.race-item')).toHaveCount(16); // the rest of the page is fine
+  const html = await (await page.request.get('/')).text();
+  for (const id of ['notebook', 'lately', 'bucketlist', 'tools']) expect(html, id).toContain(`<section id="${id}" tabindex="-1" data-built>`);
+  await expect(page.locator('.race-item')).toHaveCount(16);
+  expect(asked).toEqual([]);
+  // Posts couldn't refresh: the built list stays, with no error note
+  await expect(page.locator('#notebook .writing-item').first()).toBeVisible();
+  await expect(page.locator('#notebook .section-fallback')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
+// The built sections' escaping is checked in tests/sections.test.mjs. Posts also refresh in
+// the page, so a new post from Substack goes through the same code there.
 test('data is text, never markup', async ({ page }) => {
-  await page.route('**/data/uses.json', (r) => r.fulfill({ json: [
-    { icon: 'img/tools/notion.webp', name: '<b id="pwn">x</b>', note: '"><img src=x onerror=window.__pwned=1>', url: 'https://example.com' },
-    { icon: 'javascript:alert(1)', name: 'bad icon', note: 'n', url: 'javascript:alert(1)' },
-  ] }));
-  await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
-  await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: '<i>pwn</i>', done: true, note: '<b>n</b>' }] }));
   await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
   await page.goto('/');
-  await expect(page.locator('.dock-item')).toHaveCount(1);
-  await expect(page.locator('.currently-value')).toHaveText('<script>window.__pwned=2</script>');
-  await expect(page.locator('.currently-value')).not.toHaveAttribute('href', /.*/);
-  await expect(page.locator('.bucket-text')).toHaveText('<i>pwn</i>');
   await expect(page.locator('.writing-item h3')).toHaveText('<img src=x onerror=window.__pwned=3>');
   await expect(page.locator('.writing-item .meta')).toHaveText('');
   expect(await page.locator('#pwn, img[src="x"], main script').count()).toBe(0);
@@ -1836,7 +1829,7 @@ test('share my year: Copy works even when the calendar check is slow', async ({ 
 
 test('terminal: typing before its code arrives shows, and Enter runs once it loads', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'hardware keyboard');
-  await page.route('**/js/terminal/index.js', async (r) => {
+  await page.route(TERMINAL_CODE, async (r) => {
     await new Promise((done) => setTimeout(done, 2500));
     await r.fulfill({ response: await r.fetch() });
   });
@@ -1850,8 +1843,11 @@ test('terminal: typing before its code arrives shows, and Enter runs once it loa
   await expect(page.locator('#terminal-history')).toContainText('mubbie idoko', { timeout: 10_000 });
 });
 
+// The terminal's code: /js/terminal/index.js unbundled, /assets/terminal-<hash>.js once built
+const TERMINAL_CODE = /\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/;
+
 test('terminal: if its code cannot load, the drawer says so', async ({ page }) => {
-  await page.route('**/js/terminal/index.js', (r) => r.abort());
+  await page.route(TERMINAL_CODE, (r) => r.abort());
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
@@ -1861,7 +1857,7 @@ test('terminal: if its code cannot load, the drawer says so', async ({ page }) =
 
 test('terminal: its code loads only when you head for it, and uptime counts from page load', async ({ page }, testInfo) => {
   const asked = [];
-  page.on('request', (r) => { if (r.url().includes('/js/terminal/index.js')) asked.push(r.url()); });
+  page.on('request', (r) => { if (TERMINAL_CODE.test(r.url())) asked.push(r.url()); });
   await load(page);
   await page.waitForTimeout(3500);
   expect(asked).toHaveLength(0);
@@ -1876,7 +1872,7 @@ test('terminal: its code loads only when you head for it, and uptime counts from
 test('terminal: closing it while its code loads drops the button you pressed', async ({ page }) => {
   let release;
   const gate = new Promise((done) => { release = done; });
-  await page.route('**/js/terminal/index.js', async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
+  await page.route(TERMINAL_CODE, async (r) => { await gate; await r.fulfill({ response: await r.fetch() }); });
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('.starter .enter').click();
@@ -2128,12 +2124,14 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('#articles .art.none').first()).toHaveText('Mechanical Habits');
   });
 
-  test('a deep link lands on its shelf, and the data failing leaves a note', async ({ page }) => {
+  test('a deep link lands on its shelf, and the shelves come built, with no data request', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (r.url().includes('/data/favorites.json')) asked.push(r.url()); });
     await page.goto('/favorites#games');
     await expect.poll(() => page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
-    await page.route('**/data/favorites.json', (r) => r.fulfill({ status: 503, body: 'down' }));
-    await page.reload();
-    await expect(page.locator('.oops')).toBeVisible();
+    expect(await (await page.request.get('/favorites')).text()).toContain('<div id="shelves" data-built>');
+    await expect(page.locator('#shelves')).toHaveClass(/laid/);
+    expect(asked).toEqual([]);
   });
 
   test('theme button works here too, and the clock stays on home', async ({ page }) => {
@@ -3019,13 +3017,17 @@ test('review page: says when email alerts are paused and when the queue is full'
 
 // ─── Caching ───
 
-test('browsers keep fonts and pictures for good, and check styles, scripts and data on every visit', async ({ page }) => {
+test('browsers keep fonts, pictures and bundles for good, and check pages and data on every visit', async ({ page }) => {
   const cache = async (path) => {
     const res = await page.request.get(path);
     expect(res.status(), path).toBe(200);
     return res.headers();
   };
-  for (const path of ['/fonts/caveat-500.woff2', '/img/me-480.avif', '/img/thumbs/240/next-books-code.webp']) {
+  // Bundled scripts and styles are named after their content, so they're kept for good too
+  const home = await (await page.request.get('/')).text();
+  const bundled = [...home.matchAll(/(?:src|href)="(\/assets\/[\w-]+\.(?:js|css))"/g)].map((m) => m[1]);
+  expect(bundled.length).toBeGreaterThanOrEqual(3);
+  for (const path of ['/fonts/caveat-500.woff2', '/img/me-480.avif', '/img/thumbs/240/next-books-code.webp', ...bundled]) {
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=31536000, immutable');
   }
   for (const path of ['/base.css', '/places.css', '/js/main.js', '/js/terminal/index.js', '/data/places.json']) {

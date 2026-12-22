@@ -496,6 +496,38 @@ a.cover:nth-child(even):focus-visible .art {
   .later.tall .row { --cols: 7; }
 }
 
+/* Until the script lays the shelves out (it adds .laid), the built page shows one row per
+   shelf, as the script will, so covers past it don't load with the page */
+@media (max-width: 710px) {
+  #shelves:not(.laid) .shelf:not(.icon) .row > .cover:nth-child(n + 13) {
+    display: none;
+  }
+}
+@media (min-width: 711px) and (max-width: 899px) {
+  #shelves:not(.laid) .shelf.tall:not(.later) .row > .cover:nth-child(n + 5),
+  #shelves:not(.laid) .shelf.square .row > .cover:nth-child(n + 4),
+  #shelves:not(.laid) .shelf.wide .row > .cover:nth-child(n + 3),
+  #shelves:not(.laid) .shelf.later.tall .row > .cover:nth-child(n + 6) {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1066px) {
+  #shelves:not(.laid) .shelf.tall:not(.later) .row > .cover:nth-child(n + 6),
+  #shelves:not(.laid) .shelf.square .row > .cover:nth-child(n + 5),
+  #shelves:not(.laid) .shelf.wide .row > .cover:nth-child(n + 3),
+  #shelves:not(.laid) .shelf.later.tall .row > .cover:nth-child(n + 7) {
+    display: none;
+  }
+}
+@media (min-width: 1067px) {
+  #shelves:not(.laid) .shelf.tall:not(.later) .row > .cover:nth-child(n + 7),
+  #shelves:not(.laid) .shelf.square .row > .cover:nth-child(n + 6),
+  #shelves:not(.laid) .shelf.wide .row > .cover:nth-child(n + 4),
+  #shelves:not(.laid) .shelf.later.tall .row > .cover:nth-child(n + 8) {
+    display: none;
+  }
+}
+
 /* ── Phones: every shelf is a row you swipe, sized so two covers and part of the next always show ── */
 @media (max-width: 710px) {
   .favs h1 {
