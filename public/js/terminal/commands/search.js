@@ -6,7 +6,7 @@ import { FILTERS, unquote } from '../shell.js';
 // What grep searches on the page: [label, row selector, row → text when it matches or null]
 const SECTIONS = [
   ['projects/', '.project-card', (el, has) => {
-    const name = el.querySelector('h3')?.textContent || '';
+    const name = el.querySelector('h3')?.firstChild?.textContent || '';
     const desc = el.querySelector('p')?.textContent || '';
     return has(name) || has(desc) ? `${name}: ${desc}` : null;
   }],
