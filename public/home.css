@@ -3155,3 +3155,36 @@ body:has(dialog[open]) {
   }
 }
 
+
+/* Desktop: the intro starts level with the top of the photo and the terminal line ends level
+   with its bottom. Below, both columns end together: the "More on" links and the fan links
+   sit on the same lines however many rows each list has. */
+@media (min-width: 711px) {
+  .home .hero {
+    align-items: stretch;
+  }
+  .home .hero .bio {
+    align-self: start;
+    padding-top: 8px;
+  }
+  .home .hero .starter {
+    align-self: end;
+    margin-top: 24px;
+  }
+  .home .hero .me {
+    align-self: start;
+    width: 272px;
+    margin-top: 0;
+  }
+  #page #projects .outlinks,
+  #page #writing .outlinks {
+    margin-top: auto;
+    padding-top: 24px;
+    box-sizing: content-box;
+  }
+  /* A two-line description gets room to breathe instead of filling its row */
+  #page #projects .project,
+  #page #writing .post {
+    padding-block: 10px;
+  }
+}
