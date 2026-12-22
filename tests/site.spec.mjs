@@ -1524,7 +1524,7 @@ const COMMANDS = [
   ['8ball', 'ask me a question'],
   ['8ball will it ship?', '.'],
   ['ping', 'pong'],
-  ['claude', 'I did a lot of typing'],
+  ['claude', 'helped build'],
   ['exit', 'no escape'],
   ['quit', 'no escape'],
   ['rm -rf /', 'permission denied'],
