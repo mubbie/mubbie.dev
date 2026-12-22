@@ -59,23 +59,29 @@ function makeKV() {
   };
 }
 
-// Durable Object storage in memory: values are copied in and out, keys list in order
+// Durable Object storage in memory: values are copied in and out, keys list in order, and
+// one call takes at most 128 keys, as on Cloudflare (local workerd doesn't check that)
 function makeStorage() {
   const map = new Map();
   const copy = (v) => (v === undefined ? v : structuredClone(v));
+  const most128 = (n) => { if (n > 128) throw new Error(`${n} keys in one call; the limit is 128`); };
   return {
     map,
     alarm: null,
     async get(key) {
       if (!Array.isArray(key)) return copy(map.get(key));
+      most128(key.length);
       return new Map(key.filter((k) => map.has(k)).map((k) => [k, copy(map.get(k))]));
     },
     async put(key, value) {
-      if (typeof key === 'object') for (const [k, v] of Object.entries(key)) map.set(k, copy(v));
-      else map.set(key, copy(value));
+      if (typeof key === 'object') {
+        most128(Object.keys(key).length);
+        for (const [k, v] of Object.entries(key)) map.set(k, copy(v));
+      } else map.set(key, copy(value));
     },
     async delete(key) {
       if (!Array.isArray(key)) return map.delete(key);
+      most128(key.length);
       return key.filter((k) => map.delete(k)).length;
     },
     async list({ prefix = '', limit = Infinity } = {}) {
@@ -1688,18 +1694,22 @@ test('guestbook: the cleanup drops rejected notes after 30 days, the oldest past
   const day = 86_400_000;
   const id = (i) => String(9_999_999_999_999 - i).padStart(13, '0');
   await storage.put('gb:r:old', { id: 'old', rejectedAt: now - 31 * day });
-  for (let i = 0; i < 1002; i++) await storage.put(`gb:r:${id(i)}`, { id: id(i), rejectedAt: now - day });
+  // the two notes written first were rejected last, and the two written last were rejected first
+  for (let i = 0; i < 1002; i++) await storage.put(`gb:r:${id(i)}`, { id: id(i), rejectedAt: now - day + (i < 2 ? 3600_000 : i >= 1000 ? -3600_000 : 0) });
   await storage.put('gb:rate:spent', [now - 2 * 3600_000]);
   await storage.put('gb:rate:mixed', [now - 2 * 3600_000, now - 60_000]);
+  for (let i = 0; i < 200; i++) await storage.put(`gb:rate:v${i}`, [now - 2 * 3600_000, now - 60_000]);
   assert.ok(!(await store.review(5000, now)).rejected.some((n) => n.id === 'old'), 'the review page hides it before the cleanup runs');
 
   await store.prune(now);
   const left = [...storage.map.keys()].filter((k) => k.startsWith('gb:r:'));
   assert.equal(left.length, 1000);
   assert.ok(!storage.map.has('gb:r:old'), 'past 30 days');
-  assert.ok(!storage.map.has(`gb:r:${id(0)}`) && !storage.map.has(`gb:r:${id(1)}`), 'the two oldest past 1000 go');
+  assert.ok(!storage.map.has(`gb:r:${id(1000)}`) && !storage.map.has(`gb:r:${id(1001)}`), 'past 1000, the two rejected longest ago go');
+  assert.ok(storage.map.has(`gb:r:${id(0)}`) && storage.map.has(`gb:r:${id(1)}`), 'not the two written longest ago');
   assert.ok(!storage.map.has('gb:rate:spent'));
   assert.deepEqual(storage.map.get('gb:rate:mixed'), [now - 60_000]);
+  assert.deepEqual(storage.map.get('gb:rate:v199'), [now - 60_000], '201 counts trimmed, 128 at a time');
   assert.equal(storage.alarm, now + 3600_000, 'comes back while anything can still expire');
 
   for (const key of [...storage.map.keys()]) storage.map.delete(key);
@@ -1734,4 +1744,29 @@ test('guestbook: closed without its Durable Object', async () => {
   assert.deepEqual((await call('/api/guestbook/config', env)).body, { open: false, siteKey: null });
   assert.equal((await post(env, NOTE)).res.status, 503);
   assert.equal(upstreamCalls.length, 0);
+});
+
+test('guestbook: reads are tried once more when the store was reset mid-call; writes are not', async () => {
+  upstream = turnstileOk;
+  const KV = makeKV();
+  const real = guestbookFor(KV, { POSTS_CACHE: KV });
+  const calls = { published: 0, add: 0 };
+  const reset = () => Object.assign(new Error('Durable Object reset because its code was updated.'), { retryable: true });
+  const stub = real.get();
+  const flaky = {
+    published: async (...a) => { if (calls.published++ === 0) throw reset(); return stub.published(...a); },
+    check: (...a) => stub.check(...a),
+    add: async () => { calls.add++; throw reset(); },
+  };
+  const env = { POSTS_CACHE: KV, ASSETS, ...GB_OPEN, GUESTBOOK: { idFromName: (n) => n, get: (id, opts) => { assert.deepEqual(opts, { locationHint: 'wnam' }); return flaky; } } };
+  assert.equal((await call('/api/guestbook', env)).res.status, 200);
+  assert.equal(calls.published, 2);
+  const origError = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await post(env, NOTE)).res.status, 500);
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(calls.add, 1, 'a note is never sent twice');
 });

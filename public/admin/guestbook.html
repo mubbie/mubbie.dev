@@ -177,16 +177,17 @@
 
     // A note's buttons stay off until its action is done, so a double click sends it once
     async function act(action, id, row) {
-      if ((action === 'block' || action === 'delete') && !confirm(action === 'block' ? 'Block this sender? This hides their future notes.' : 'Delete this note for good?')) return;
       const buttons = [...row.querySelectorAll('button')];
       if (buttons.some((b) => b.disabled)) return;
+      if ((action === 'block' || action === 'delete') && !confirm(action === 'block' ? 'Block this sender? This hides their future notes.' : 'Delete this note for good?')) return;
       buttons.forEach((b) => { b.disabled = true; });
       try {
         await api({ method: 'POST', body: JSON.stringify({ action, id }) });
       } catch (err) {
         showError(err);
-        buttons.forEach((b) => { b.disabled = false; });
         return;
+      } finally {
+        buttons.forEach((b) => { b.disabled = false; });
       }
       load();
     }

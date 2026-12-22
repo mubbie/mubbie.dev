@@ -137,11 +137,16 @@ export class GuestbookStore {
   // hour while there's anything left to expire.
   async prune(now = Date.now()) {
     const rejected = await this.storage.list({ prefix: 'gb:r:' });
-    let kept = 0;
     const gone = [];
+    const live = [];
     for (const [key, note] of rejected) {
-      if (expired(note, now) || ++kept > MAX_REJECTED) gone.push(key);
+      if (expired(note, now)) gone.push(key);
+      else live.push([key, note]);
     }
+    // past the cap, the ones rejected longest ago go first (not the oldest notes: a note
+    // published long ago and rejected today is the newest here)
+    live.sort(([, a], [, b]) => (b.rejectedAt ?? 0) - (a.rejectedAt ?? 0));
+    gone.push(...live.slice(MAX_REJECTED).map(([key]) => key));
     const counts = await this.storage.list({ prefix: 'gb:rate:' });
     const writes = {};
     for (const [key, times] of counts) {
@@ -149,9 +154,10 @@ export class GuestbookStore {
       if (!recent.length) gone.push(key);
       else if (recent.length < times.length) writes[key] = recent;
     }
-    // delete() takes up to 128 keys at a time
+    // delete() and put() take up to 128 keys at a time
     for (let i = 0; i < gone.length; i += 128) await this.storage.delete(gone.slice(i, i + 128));
-    if (Object.keys(writes).length) await this.storage.put(writes);
+    const entries = Object.entries(writes);
+    for (let i = 0; i < entries.length; i += 128) await this.storage.put(Object.fromEntries(entries.slice(i, i + 128)));
     await this.wakeLater(now, true);
   }
 

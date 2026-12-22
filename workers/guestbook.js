@@ -60,8 +60,20 @@ const RULE_MESSAGES = {
 
 const isOpen = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET && env.GUESTBOOK_SALT && env.GUESTBOOK);
 
-// The one Durable Object that holds the guestbook
-const storeOf = (env) => env.GUESTBOOK.get(env.GUESTBOOK.idFromName('guestbook'));
+// The one Durable Object that holds the guestbook. It's made near Seattle (western North
+// America), where the reviewer and most visitors are; the hint only counts when it's created.
+const storeOf = (env) => env.GUESTBOOK.get(env.GUESTBOOK.idFromName('guestbook'), { locationHint: 'wnam' });
+
+// Reads are tried once more when the object was reset mid-call (a deploy, a restart).
+// Writes aren't: a retried add() could keep the same note twice.
+async function read(env, method, ...args) {
+  try {
+    return await storeOf(env)[method](...args);
+  } catch (err) {
+    if (!err?.retryable) throw err;
+    return storeOf(env)[method](...args);
+  }
+}
 const RATE_LIMITED = { error: 'rate-limited', message: 'That\'s a lot of notes. Try again in an hour.' };
 const QUEUE_FULL = { error: 'queue-full', message: 'I have a pile of notes to read first. Try again tomorrow?' };
 
@@ -546,7 +558,7 @@ async function publishedNotes(request, env, ctx) {
   const cache = globalThis.caches?.default;
   const hit = cache && await cache.match(publishedKey(request));
   if (hit) return forBrowsers(hit);
-  const notes = await storeOf(env).published(MAX_PUBLISHED);
+  const notes = await read(env, 'published', MAX_PUBLISHED);
   const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=0, s-maxage=${PUBLIC_LIST_MAX_AGE}` });
   if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
   return forBrowsers(res);
@@ -616,7 +628,7 @@ async function submitNote(request, env, ctx) {
   const store = storeOf(env);
   // Asked before the AI screen, so a blocked or rate-limited visitor costs no AI call.
   // Don't tell a blocked visitor; their notes just never appear.
-  const before = await store.check(visitors);
+  const before = await read(env, 'check', visitors);
   if (before.blocked) return json({ ok: true, message: THANKS });
   if (before.limited) return json(RATE_LIMITED, 429);
 
@@ -653,7 +665,7 @@ const ADMIN_ACTIONS = ['approve', 'reject', 'delete', 'block'];
 
 async function handleAdmin(request, env) {
   if (request.method === 'GET') {
-    const { pending, approved, rejected } = await storeOf(env).review(MAX_ADMIN_LIST);
+    const { pending, approved, rejected } = await read(env, 'review', MAX_ADMIN_LIST);
     const emailAlerts = Boolean(env.GUESTBOOK_EMAIL && env.NOTIFY_FROM && env.NOTIFY_TO);
     return json({
       pending, approved, rejected,
