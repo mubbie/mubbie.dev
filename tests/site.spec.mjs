@@ -128,7 +128,7 @@ test('home: no section menu, and gx docs sit beside the gx name', async ({ page 
   const gx = page.locator('#projects .gx');
   await expect(gx.locator('h3 a').first()).toHaveAttribute('href', 'https://github.com/mubbie/gx-cli');
   await expect(gx.locator('.docs')).toHaveAttribute('href', 'https://gx.mubbie.dev');
-  await expect(page.locator('#projects .outlinks a')).toHaveText(['More on GitHub']);
+  await expect(page.locator('#projects .outlinks a')).toHaveText(['More projects on GitHub']);
   await gx.scrollIntoViewIfNeeded();
   // a tap on the description still opens the repo, and docs stays its own link
   const box = await gx.locator('p').boundingBox();
