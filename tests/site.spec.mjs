@@ -574,7 +574,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
+  await expect(page.locator('#credit time')).toHaveText(/^(1[0-2]|[1-9]):[0-5]\d\u00a0[ap]m$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
