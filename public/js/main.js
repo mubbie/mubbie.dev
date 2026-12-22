@@ -11,6 +11,7 @@ import { initPoster } from './poster.js';
 import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
 import { initFooter } from './footer.js';
+import { initHeadingLinks } from './heading-links.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
 
@@ -113,6 +114,7 @@ safely('sky', initSky);
 safely('footer', initFooter);
 safely('drawer', initDrawer);
 safely('top button', initTopButton);
+safely('heading links', () => initHeadingLinks('.home section[id]'));
 document.addEventListener('keydown', onKey);
 
 // A click shouldn't leave a focus ring behind. Chrome shows one on the clicked control as soon

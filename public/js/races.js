@@ -132,7 +132,11 @@ export function chooseYear(y, i = choice[y]) {
     const list = document.getElementById(SEASONS[n].listId);
     if (list) list.hidden = n !== y;
   }
-  q('.raceintro h2').innerHTML = season.title;
+  // Swap the title but keep the heading's # link
+  const heading = q('.raceintro h2');
+  const extras = [...heading.querySelectorAll('.hlink, .hcopied')];
+  heading.innerHTML = season.title;
+  heading.append(...extras);
   q('.raceintro p').textContent = season.intro;
   q('#totals').textContent = totals(events, season);
   q('#allEvents summary').textContent = events.length === 1 ? `The one event in ${y}` : `All ${events.length} events in ${y}`;

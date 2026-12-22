@@ -3156,3 +3156,19 @@ test('terminal: about prints the short bio, and project lena works', async ({ pa
   expect(await run(page, 'project lena')).toContain('Keeps schools learning offline. AI grades, teachers decide.');
   expect(await run(page, 'sudo hire-me')).not.toMatch(/now:|school:/);
 });
+
+test('section headings carry a # link that copies the address', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await load(page);
+  for (const id of ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect']) {
+    await expect(page.locator(`a.hlink[href="#${id}"]`)).toHaveCount(1);
+  }
+  const link = page.locator('a.hlink[href="#races"]');
+  await expect(link).toHaveAttribute('aria-label', /^Copy a link to /);
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  await expect(page).toHaveURL(/#races$/);
+  await expect(page.locator('a.hlink[href="#races"] + .hcopied')).toHaveText('link copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/#races$/);
+});
