@@ -104,11 +104,15 @@ export const mountRecords = (function () {
         </div>
       </div>
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
-    // Closed, focus goes back to the record that opened it
-    pass.querySelector('.rec-close').addEventListener('click', () => {
+    // Closed, by × or Escape, focus goes back to the record that opened it
+    const close = () => {
       document.dispatchEvent(new CustomEvent('rec:stop'));
       ticket(false);
       opener?.focus();
+    };
+    pass.querySelector('.rec-close').addEventListener('click', close);
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pass.classList.contains('open') && !e.defaultPrevented) close();
     });
     // Off screen, nothing in it can be reached with Tab
     pass.inert = true;
@@ -185,7 +189,11 @@ export const mountRecords = (function () {
         stuck = setTimeout(() => { if (!f.ready) { f.pending = false; state('stuck'); } }, 8000);
       }
     }
+    // Closed, a player that wakes up late has no song to play
+    else active = '';
     pass.inert = !on;
+    // While it's up, Tab scrolls the page so the focused link stays above the ticket
+    document.documentElement.style.scrollPaddingBottom = on ? `${pass.offsetHeight + 16}px` : '';
     requestAnimationFrame(() => pass.classList.toggle('open', on));
   }
 

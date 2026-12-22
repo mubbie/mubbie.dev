@@ -196,7 +196,7 @@ test('races: opens on the right season and event, and every control walks it', a
   await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
   await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
   await page.locator('#y2027').click();
-  await expect(page.locator('.raceintro h2')).toHaveText('Next stop, Vancouver');
+  await expect(page.locator('.raceintro h2')).toHaveText('Riding to Vancouver');
   await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
   // TBA dates say so instead of showing a made-up day
   for (const [i, r] of seasons[2027].entries()) {
@@ -2327,13 +2327,18 @@ test.describe('lena', () => {
     await expect(status).toHaveText('handed in, right on time');
     await server.click();
     await expect(status).toHaveText('too late, it’s already in');
+    // Once it's in, turning the data off can't take it back
     await data.click();
-    await expect(status).toHaveText('saved on the phone, for now');
-    // Pulling the plug while Officecat is still on the way sends the essay to the inbox instead
-    await server.click();
+    await expect(data).toHaveAttribute('aria-checked', 'false');
+    await expect(status).toHaveText('too late, it’s already in');
+    // Pulling the plug while the essay is still on the way sends it to the inbox instead
+    await page.reload();
     await data.click();
     await page.waitForTimeout(150);
     await server.click();
+    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    // and the inbox keeps it when the data goes off again
+    await data.click();
     await expect(status).toHaveText('server’s down, but it’s in by 23:58');
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);

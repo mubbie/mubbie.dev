@@ -26,6 +26,7 @@ function initRoute() {
   let power = true;
   let stops = [0, 0.5, 1]; // the phone, the edge inbox, the server, as shares of the path
   let stop = 0;
+  let reached = 0; // the furthest the essay has got. It never goes back to the phone.
   let at = 0;
   let frame;
 
@@ -66,6 +67,7 @@ function initRoute() {
   };
 
   function arrive() {
+    reached = Math.max(reached, stop);
     route.classList.toggle('held', stop === 1);
     route.classList.toggle('done', stop === 2);
     if (stop === 0) status.textContent = 'saved on the phone, for now';
@@ -89,8 +91,8 @@ function initRoute() {
   };
 
   const update = () => {
-    // Once the server has it, unplugging the server can't take it back
-    const delivered = route.classList.contains('done');
+    // Once the essay leaves the phone it stays out. The edge inbox hands it on when the server is back,
+    // and once the server has it, unplugging the server can't take it back.
     route.classList.toggle('on', data);
     route.classList.toggle('down', !power);
     route.classList.remove('held', 'done');
@@ -98,7 +100,8 @@ function initRoute() {
     q('.face').textContent = power ? '^_^' : 'x_x';
     dataSwitch.setAttribute('aria-checked', String(data));
     powerSwitch.setAttribute('aria-checked', String(power));
-    stop = !data ? 0 : power || delivered ? 2 : 1;
+    const wanted = !data ? 0 : power ? 2 : 1;
+    stop = Math.max(wanted, reached === 1 && power ? 2 : reached);
     if (calm() || at === stops[stop]) {
       put(stops[stop]);
       arrive();

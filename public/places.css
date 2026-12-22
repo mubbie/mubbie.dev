@@ -337,7 +337,7 @@ html:has(.places) {
   fill: var(--accent);
 }
 .compass-node:focus-visible .node-hit {
-  stroke: var(--hot);
+  stroke: var(--accent);
   stroke-width: 1.5;
 }
 
@@ -1787,7 +1787,7 @@ html:has(.places) {
 [data-record="bahamas"] .rec-cover::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 34px; height: 18px; border-radius: 50%; border-top: 3px solid rgb(255 255 255 / .75); }
 .rec-art { position: absolute; right: -9px; top: -9px; width: 52px; height: 52px; fill: none; stroke: #f3e6c4; stroke-width: 1.6; opacity: .9; }
 .rec-art rect { fill: #f3e6c4; stroke: none; }
-.rec-cover b { position: relative; font: 500 19px/1 var(--news, Georgia, serif); }
+.rec-cover b { position: relative; font: 500 17px/1 var(--news, Georgia, serif); }
 .rec-cover small { position: relative; white-space: nowrap; font: 500 11px/1.4 var(--mono, monospace); color: inherit; margin-top: 0; }
 
 .rec-record { position: absolute; z-index: 1; top: 4%; left: 4%; width: 92%; height: 92%; transform: translateX(14%); transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1896,4 +1896,16 @@ html:has(.places) {
   .rec-ticket { grid-template-columns: 1fr; }
   .rec-stub { display: none; }
   .rec-route { display: inline; }
+}
+
+/* Focus rings that would be cut off by their row or card sit just inside instead */
+.jump a:focus-visible {
+  outline-offset: -2px;
+}
+.rec-close:focus-visible {
+  outline-offset: -4px;
+}
+/* The ride picture draws its own ring, so the button doesn't draw a second */
+.ride-btn:focus-visible {
+  outline: none;
 }

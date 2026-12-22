@@ -10,7 +10,7 @@ export const SEASONS = {
     listId: 'race-rail',
     rowClass: 'rail-race',
     plan: true,
-    title: 'Next stop, <em>Vancouver</em>',
+    title: 'Riding to <em>Vancouver</em>',
     intro: 'In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.',
     goalNote: 'goal ride',
   },
@@ -181,8 +181,11 @@ export function onRaceKey(e) {
   if (!e.target.closest?.('.trail, #stop') || !year) return false;
   if (e.target.matches('.scrubber')) return false; // the range input moves itself
   e.preventDefault();
+  // The race name is redrawn, so note where focus was before it goes
+  const onName = e.target.closest('#where');
   step(e.key === 'ArrowLeft' ? -1 : 1);
   if (e.target.closest('.trail')) q(`#trail-${year} [aria-pressed="true"]`)?.focus({ preventScroll: true });
+  else if (onName) q('#where a')?.focus({ preventScroll: true });
   return true;
 }
 

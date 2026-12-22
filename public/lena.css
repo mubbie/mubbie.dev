@@ -328,7 +328,9 @@
   border: 0;
 }
 .server .label {
-  text-align: center;
+  /* Centered even when it is wider than the server, so it hangs over both sides evenly */
+  display: flex;
+  justify-content: center;
   margin: 0 0 12px;
 }
 .parcel {
@@ -1001,4 +1003,9 @@
   .lena main * {
     transition: none;
   }
+}
+
+/* On the green desk the dark green ring is too faint, so it uses the bright one */
+.feature.green :focus-visible {
+  outline-color: #22c55e;
 }

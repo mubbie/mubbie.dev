@@ -134,9 +134,6 @@ textarea {
   padding: 12px;
   margin-top: 12px;
 }
-dialog :focus-visible {
-  outline-color: #ebcfa7;
-}
 @media (max-width: 860px) {
   .hero {
     padding: 44px 0;
@@ -310,7 +307,7 @@ dialog :focus-visible {
 }
 
 .terminal-history-line .terminal-error {
-  color: #f87171;
+  color: var(--hot);
 }
 
 .terminal-input-line {
@@ -1751,8 +1748,6 @@ body:has(dialog[open]) {
 .home .bio #helloText {
   line-height: 1;
   letter-spacing: -0.013em;
-  transform: rotate(-2.5deg);
-  transform-origin: 50% 75%;
 }
 .home .bio .wave {
   margin: 0 0 -2px;
@@ -1927,10 +1922,11 @@ body:has(dialog[open]) {
 .now a {
   flex: 1;
 }
+/* Every Lately row is the same height, even when a value wraps or a link is a little taller */
 .now {
-  align-items: baseline;
+  align-items: center;
   padding: 4px 0;
-  min-height: 51px;
+  min-height: 56px;
 }
 .now a:not([href]) {
   display: flex;
@@ -2209,9 +2205,6 @@ body:has(dialog[open]) {
   margin-top: 16px;
 }
 
-[data-theme="light"] .terminal-history-line .terminal-error {
-  color: #dc2626;
-}
 .section-fallback {
   color: var(--muted);
   font: 14px var(--mono);
@@ -3225,4 +3218,45 @@ body:has(dialog[open]) {
 /* The close button sits in the corner, so its focus ring goes inside it rather than past the edge */
 .posterhead button:focus-visible {
   outline-offset: -4px;
+}
+
+/* Between the phone layout and roomier tablets, the name shrinks with the window so it never reaches the photo */
+@media (min-width: 711px) and (max-width: 780px) {
+  .home .bio h1 {
+    font-size: calc(clamp(46px, 10.8vw, 84px) * var(--h-big));
+  }
+}
+
+/* Until the posts arrive, the notebook keeps their room, so nothing below jumps */
+#writing .loading {
+  min-height: 400px;
+  margin: 0;
+  padding-top: 16px;
+  font: 500 13px var(--mono);
+  color: var(--muted);
+}
+
+/* The Seattle section runs edge to edge for the skyline, but its divider stops at the column like the others */
+.home #connect {
+  position: relative;
+  border-top: 0;
+}
+.home #connect::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(90%, 960px);
+  transform: translateX(-50%);
+  border-top: 1px solid var(--line);
+}
+
+/* Touch screens have no hover, so the small arrows stay on and show which rows open something */
+@media (hover: none) {
+  #page #writing .post:after,
+  #page .now a[href]:after,
+  #page .project svg:last-child,
+  #page #where a svg {
+    opacity: 1;
+  }
 }

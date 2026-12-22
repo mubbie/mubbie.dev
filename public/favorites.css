@@ -614,9 +614,10 @@ a.cover:nth-child(even):focus-visible .art {
     --w: calc((100vw - var(--gutter) - 12px) / 1.3);
     --ar: 0.5625;
   }
+  /* Three lines, so long titles like "Designing Data-Intensive Applications" aren't cut mid-word */
   .shelf:not(.icon) .cover .t {
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

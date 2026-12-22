@@ -170,7 +170,7 @@ async function renderRows(events, y, id) {
   const goal = events.find((x) => x.goal);
   const destination = String(goal?.location ?? '').split(/\s+to\s+/)[1]?.trim();
   const marathon = !ride && Boolean(goal?.completed) && String(goal?.name ?? '').toLowerCase().includes('marathon');
-  const headline = destination ? ['Next stop,', destination] : marathon ? ['My first', 'marathon'] : [`My ${y}`, ride ? 'race plans' : 'race recap'];
+  const headline = destination ? ['Riding to', destination] : marathon ? ['My first', 'marathon'] : [`My ${y}`, ride ? 'race plans' : 'race recap'];
   say(headline[0], 56, 211 + o + dy, head, ink, 580);
   say(headline[1], 57, 315 + o + dy, `italic ${head}`, accent, 579);
   say(goal ? [goal.location, dateLabel(goal), goal.distance || (marathon ? '26.2 mi' : '')].filter(Boolean).join('  /  ') : `${events.length} events`, 61, 365 + o + dy, mono, ink, 574);

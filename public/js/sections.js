@@ -12,6 +12,7 @@ const list = (data) => (Array.isArray(data) ? data.filter((x) => x && typeof x =
 
 function fail(id, message) {
   const section = document.getElementById(id);
+  section?.querySelector('.loading')?.remove();
   if (!section || section.querySelector('.section-fallback')) return;
   const note = document.createElement('p');
   note.className = 'section-fallback';
@@ -23,6 +24,7 @@ function fail(id, message) {
 function fill(id, html) {
   const section = document.getElementById(id);
   if (!section) return null;
+  section.querySelector('.loading')?.remove();
   section.querySelector('h2').insertAdjacentHTML('afterend', html);
   externalLinks(section);
   return section;
