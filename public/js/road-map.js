@@ -41,7 +41,7 @@ export function mountRoadMap(el, place) {
   const total = stops[last].mile;
   const id = `map${++maps}`;
   el.innerHTML = `<div class="diagram"><div class="canvas"><svg class="plot" aria-hidden="true"></svg><ol class="targets" aria-label="Stops from ${stops[0].name} to ${stops[last].name}"></ol>
-    <button type="button" class="road-car" aria-label="Drive it" hidden>${CAR_SVG}</button></div><a class="osm" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div><div class="readout"><div class="focus"><strong></strong><small></small></div></div>`;
+    <button type="button" class="road-car" aria-label="Drive it" hidden>${CAR_SVG}</button></div></div><div class="readout"><div class="focus"><strong></strong><small></small></div></div>`;
   const box = el.querySelector('.diagram');
   const canvas = el.querySelector('.canvas');
   const svg = el.querySelector('.plot');
