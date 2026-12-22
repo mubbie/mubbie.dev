@@ -95,7 +95,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch p')).toHaveText([
-    'At Microsoft Security, I build software to catch cyberattacks.',
+    'Engineer at Microsoft Security.',
     'After hours, I write and work on Lena.',
     'Hiring? Here’s my résumé.',
   ]);

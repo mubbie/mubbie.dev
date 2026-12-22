@@ -2182,9 +2182,6 @@ body:has(dialog[open]) {
   }
 }
 
-.home .bio p strong {
-  white-space: nowrap;
-}
 #officecat {
   scroll-margin: clamp(80px, 20vh, 180px);
 }
