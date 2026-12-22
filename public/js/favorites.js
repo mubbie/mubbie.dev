@@ -2,7 +2,7 @@
 
 import { initHeader } from './page-header.js';
 import { q, externalLinks, scrollLinks } from './util.js';
-import { SPOTIFY, PLAYLIST, shelvesHTML, navItems, navHTML } from './favorites-html.js';
+import { SPOTIFY, PLAYLIST, shelvesHTML, navItems, navHTML, allShelves, coversFrom } from './favorites-html.js';
 
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
@@ -147,10 +147,34 @@ function render(data) {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
+const loadData = () => fetch('/data/favorites.json')
+  .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))));
+
+// The built page has each shelf's first covers. The rest go in once the page has loaded,
+// after anything already showing, so nothing moves and an open shelf stays open.
+function fillShelves(data) {
+  for (const [id, s] of allShelves(data)) {
+    const section = document.getElementById(id);
+    const from = Number(section?.dataset.shown);
+    if (!from) continue;
+    const rest = document.createElement('template');
+    rest.innerHTML = coversFrom(s, from);
+    externalLinks(rest.content);
+    section.querySelector('.rest').before(rest.content);
+    delete section.dataset.shown;
+  }
+  layout();
+}
+
 initHeader();
-if (q('#shelves').hasAttribute('data-built')) render();
-else fetch('/data/favorites.json')
-  .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+if (q('#shelves').hasAttribute('data-built')) {
+  render();
+  if (q('#shelves [data-shown]')) {
+    const later = () => loadData().then(fillShelves).catch(() => {});
+    if (document.readyState === 'complete') later();
+    else addEventListener('load', later, { once: true });
+  }
+} else loadData()
   .then(render)
   .catch(() => {
     q('#shelves').removeAttribute('aria-busy');

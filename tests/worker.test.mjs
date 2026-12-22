@@ -294,6 +294,33 @@ test('xkcd: bad num → 400, missing comic → 502, neither cached', async () =>
   assert.equal(missing.res.headers.get('Cache-Control'), 'no-store');
 });
 
+// ─── /api/weather ───
+
+const WTTR_NOW = { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny ' }], temp_F: '55', temp_C: '13',
+  winddir16Point: 'NW', windspeedMiles: '5', humidity: '70', FeelsLikeF: '50' }], weather: ['x'.repeat(40000)] };
+
+test('weather: only the fields the site shows, with wttr.in cached for 15 minutes', async () => {
+  upstream = async () => Response.json(WTTR_NOW);
+  const { res, body } = await call('/api/weather', { ASSETS });
+  assert.deepEqual(body, { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 });
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=600');
+  assert.equal(upstreamCalls[0].url, 'https://wttr.in/Seattle?format=j1');
+  assert.deepEqual(upstreamCalls[0].init.cf, { cacheTtl: 900, cacheEverything: true });
+});
+
+test('weather: a missing or odd field, or a wttr.in error, is a 502 nobody caches', async () => {
+  const odd = [{}, { current_condition: [] }, { current_condition: [{ ...WTTR_NOW.current_condition[0], temp_F: '<b>' }] },
+    { current_condition: [{ ...WTTR_NOW.current_condition[0], weatherDesc: [{ value: 'x'.repeat(500) }] }] }];
+  for (const data of odd) {
+    upstream = async () => Response.json(data);
+    const { res } = await call('/api/weather', { ASSETS });
+    assert.equal(res.status, 502, JSON.stringify(data).slice(0, 80));
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  }
+  upstream = async () => new Response('', { status: 503 });
+  assert.equal((await call('/api/weather', { ASSETS })).res.status, 502);
+});
+
 // ─── routing ───
 
 test('routing: unknown /api → JSON 404; everything else → static assets', async () => {
@@ -1494,7 +1521,7 @@ test('guestbook: ordinary words next to WhatsApp, Seo and Dutch vlag are not spa
 });
 
 test('read-only APIs refuse other methods', async () => {
-  for (const path of ['/api/posts', '/api/xkcd']) {
+  for (const path of ['/api/posts', '/api/xkcd', '/api/weather']) {
     const { res } = await call(path, { POSTS_CACHE: makeKV(), ASSETS }, {}, { method: 'DELETE' });
     assert.equal(res.status, 405, path);
     assert.equal(res.headers.get('Allow'), 'GET, HEAD');

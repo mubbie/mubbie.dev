@@ -18,7 +18,7 @@ const UPSTREAM_TIMEOUT_MS = 5000;
 const PUBLIC_CACHE = 'public, max-age=600';
 
 // Upstream failures carry a short code for headers and logs; raw error text stays in logs.
-class UpstreamError extends Error {
+export class UpstreamError extends Error {
   constructor(code) {
     super(code);
     this.code = code;
@@ -28,7 +28,7 @@ const errorCode = (err) => (err instanceof UpstreamError ? err.code : 'network')
 
 // cacheTtl (seconds) also keeps the upstream answer in Cloudflare's cache, so repeat
 // requests don't reach the upstream at all
-async function fetchUpstream(url, userAgent, cacheTtl) {
+export async function fetchUpstream(url, userAgent, cacheTtl) {
   const res = await fetch(url, {
     headers: { 'User-Agent': userAgent, Accept: 'application/json' },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),

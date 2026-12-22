@@ -50,8 +50,6 @@ async function latestPosts() {
   }
 }
 
-// Home's sections, filled at build time from the same code the browser uses, so they show
-// with the first paint instead of after the scripts and data arrive
 // The favorites shelves, from the same code the browser uses
 async function buildFavorites() {
   const html = await import(pathToFileURL(join(SRC, 'js/favorites-html.js')));
@@ -60,7 +58,7 @@ async function buildFavorites() {
   let out = await readFile(page, 'utf8');
   for (const [label, before, after] of [
     ['links', '<nav class="jump" aria-label="Shelves"></nav>', `<nav class="jump" aria-label="Shelves">${html.navHTML(html.navItems(data))}</nav>`],
-    ['shelves', '<div id="shelves" aria-busy="true"></div>', `<div id="shelves" data-built>${html.shelvesHTML(data)}</div>`],
+    ['shelves', '<div id="shelves" aria-busy="true"></div>', `<div id="shelves" data-built>${html.shelvesHTML(data, html.BUILT_COVERS)}</div>`],
   ]) {
     if (!out.includes(before)) throw new Error(`build: favorites has no ${label} slot`);
     out = out.replace(before, after);
@@ -68,6 +66,8 @@ async function buildFavorites() {
   await writeFile(page, out);
 }
 
+// Home's sections, filled at build time from the same code the browser uses, so they show
+// with the first paint instead of after the scripts and data arrive
 async function buildHome() {
   const rows = await import(pathToFileURL(join(SRC, 'js/section-html.js')));
   const data = async (name) => JSON.parse(await readFile(join(SRC, 'data', name), 'utf8'));

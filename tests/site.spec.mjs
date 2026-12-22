@@ -1141,7 +1141,7 @@ test('shell: || runs the next command only after a failure', async ({ page }) =>
 });
 
 test('shell: && and || wait for a network command, and stop when it is interrupted', async ({ page }) => {
-  await page.route('https://wttr.in/**', (route) => route.abort());
+  await page.route('**/api/weather', (route) => route.abort());
   await load(page);
   const history = page.locator('#terminal-history');
   const printed = (text) => history.locator('.terminal-output, .terminal-ok', { hasText: text });
@@ -1154,10 +1154,10 @@ test('shell: && and || wait for a network command, and stop when it is interrupt
   expect((await history.innerText()).indexOf('could not fetch weather')).toBeLessThan((await history.innerText()).indexOf('\nfallback'));
 
   // A reply that never comes in time: clear stops the rest of the line
-  await page.unroute('https://wttr.in/**');
+  await page.unroute('**/api/weather');
   let release;
   const gate = new Promise((done) => { release = done; });
-  await page.route('https://wttr.in/**', async (route) => { await gate; await route.abort(); });
+  await page.route('**/api/weather', async (route) => { await gate; await route.abort(); });
   await run(page, 'weather; echo AFTER');
   await expect(history).toContainText('fetching seattle weather');
   await page.locator('.termTop [data-run="clear"]').click();
@@ -1338,16 +1338,15 @@ test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', asyn
 });
 
 test('terminal: weather shows live conditions, and degrades gracefully', async ({ page }) => {
-  // Stand in for wttr.in so the test never depends on an outside service
-  const conditions = { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
-    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] };
-  await page.route('https://wttr.in/**', (route) => route.fulfill({ json: conditions }));
+  // Stand in for /api/weather so the test never depends on wttr.in
+  const conditions = { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 };
+  await page.route('**/api/weather', (route) => route.fulfill({ json: conditions }));
   await load(page);
   await run(page, 'weather');
   await expect(page.locator('#terminal-history')).toContainText('seattle, sunny, 55°F/13°C · NW 5mph · 70% humidity');
 
-  await page.unroute('https://wttr.in/**');
-  await page.route('https://wttr.in/**', (route) => route.abort());
+  await page.unroute('**/api/weather');
+  await page.route('**/api/weather', (route) => route.abort());
   await run(page, 'weather');
   await expect(page.locator('#terminal-history')).toContainText('could not fetch weather. try again later.');
 });
@@ -2124,14 +2123,38 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('#articles .art.none').first()).toHaveText('Mechanical Habits');
   });
 
-  test('a deep link lands on its shelf, and the shelves come built, with no data request', async ({ page }) => {
+  test('a deep link lands on its shelf; shelves come built with their first covers, the rest after load', async ({ page }) => {
     const asked = [];
     page.on('request', (r) => { if (r.url().includes('/data/favorites.json')) asked.push(r.url()); });
+    const html = await (await page.request.get('/favorites')).text();
+    expect(html).toContain('<div id="shelves" data-built>');
+    expect(html).toContain('data-shown="14"');
     await page.goto('/favorites#games');
     await expect.poll(() => page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
-    expect(await (await page.request.get('/favorites')).text()).toContain('<div id="shelves" data-built>');
     await expect(page.locator('#shelves')).toHaveClass(/laid/);
-    expect(asked).toEqual([]);
+    // Every shelf ends up whole, in order, and the page stays on games
+    await expect(page.locator('#shelves [data-shown]')).toHaveCount(0);
+    expect(asked).toHaveLength(1);
+    const shelves = await page.locator('.shelf').evaluateAll((all) => all.map((el) => [el.id, Number(el.dataset.n), el.querySelectorAll('.cover').length]));
+    for (const [id, n, covers] of shelves) expect(covers, id).toBe(n);
+    expect(await page.locator('#albums .rest').evaluate((b) => b === b.parentElement.lastElementChild)).toBe(true);
+    expect(await page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
+  });
+
+  test('a shelf opened before the rest of its covers arrive shows them all once they do', async ({ page }) => {
+    let release;
+    const gate = new Promise((done) => { release = done; });
+    await page.route('**/data/favorites.json', async (route) => { await gate; await route.continue(); });
+    await page.goto('/favorites');
+    const books = page.locator('#books');
+    await books.locator('.all').click();
+    await expect(books).toHaveClass(/open/);
+    const n = Number(await books.getAttribute('data-n'));
+    expect(await books.locator('.cover').count()).toBe(14);
+    release();
+    await expect(books.locator('.cover')).toHaveCount(n);
+    await expect(books).toHaveClass(/open/);
+    await expect(books.locator('.cover.past').first()).toBeVisible();
   });
 
   test('theme button works here too, and the clock stays on home', async ({ page }) => {
@@ -2945,8 +2968,7 @@ test('security headers: the page, terminal, guestbook and poster run without a s
     document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'hi', createdAt: '2026-01-01T00:00:00Z' }] });
-  await page.route('https://wttr.in/**', (r) => r.fulfill({ json: { current_condition: [{ weatherCode: '113', weatherDesc: [{ value: 'Sunny' }],
-    temp_F: '55', temp_C: '13', winddir16Point: 'NW', windspeedMiles: '5', humidity: '70' }] } }));
+  await page.route('**/api/weather', (r) => r.fulfill({ json: { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70 } }));
   await page.route('**/api/xkcd', (r) => r.fulfill({ json: { num: 1, title: 'Barrel', alt: 'x', img: 'https://imgs.xkcd.com/comics/barrel.png' } }));
   await page.route('https://imgs.xkcd.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
 

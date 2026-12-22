@@ -16,6 +16,10 @@ export const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 
 export const PLAYLIST = '37i9dQZF1EpkYE3fczIg2Z';
 const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ? src : '');
 
+// The build puts each shelf's first covers in the page, enough for a full first row at any
+// width (12 and the card on phones, at most 8 across on wide screens). The rest come after.
+export const BUILT_COVERS = 14;
+
 // The first covers load at once, and the first two before anything else on the page
 function cover(item, eager, first) {
   const url = safeUrl(item.url);
@@ -32,14 +36,28 @@ function cover(item, eager, first) {
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;
 }
 
-export function shelf(s, group, first) {
-  const id = group === 'list' ? `next-${s.key}` : s.key;
-  const items = s.items.filter((it) => typeof it?.title === 'string' && it.title);
+const shelfItems = (s) => (s.items ?? []).filter((it) => typeof it?.title === 'string' && it.title);
+const shelfId = (s, group) => (group === 'list' ? `next-${s.key}` : s.key);
+
+// A shelf's covers from one place on, for filling in a shelf the build cut short
+export const coversFrom = (s, from) => shelfItems(s).slice(from).map((it) => cover(it, false, false)).join('');
+
+// Every shelf with its id, so a page can find each one's section
+export const allShelves = (data) => [
+  ...(data.favorites ?? []).map((s) => [shelfId(s, 'fav'), s]),
+  ...(data.list ?? []).map((s) => [shelfId(s, 'list'), s]),
+];
+
+// With a limit, the shelf shows that many covers and says so in data-shown; the page adds the rest
+export function shelf(s, group, first, limit = Infinity) {
+  const id = shelfId(s, group);
+  const items = shelfItems(s);
+  const shown = items.slice(0, limit);
   const shape = SHAPE[s.kind] ?? 'tall';
   const h = group === 'list' ? 'h3' : 'h2';
-  return `<section class="shelf ${shape}${group === 'list' ? ' later' : ''} s-${esc(s.key)}" data-n="${items.length}" id="${esc(id)}" aria-labelledby="${esc(id)}-h">
+  return `<section class="shelf ${shape}${group === 'list' ? ' later' : ''} s-${esc(s.key)}" data-n="${items.length}"${shown.length < items.length ? ` data-shown="${shown.length}"` : ''} id="${esc(id)}" aria-labelledby="${esc(id)}-h">
 <div class="head"><${h} id="${esc(id)}-h">${esc(s.label)}</${h}><button class="all" type="button" aria-expanded="false" aria-controls="${esc(id)}-row" hidden>All ${items.length}</button></div>
-<div class="row" id="${esc(id)}-row">${items.map((it, i) => cover(it, first && i < 4, first && i < 2)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
+<div class="row" id="${esc(id)}-row">${shown.map((it, i) => cover(it, first && i < 4, first && i < 2)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
 <button class="fewer" type="button" hidden>Fewer</button>
 </section>`;
 }
@@ -62,11 +80,11 @@ export function onRepeat() {
 }
 
 // Every shelf, with On repeat before the albums, then the list of things still to try
-export function shelvesHTML(data) {
+export function shelvesHTML(data, limit) {
   const favs = data.favorites ?? [];
   const list = data.list ?? [];
-  return favs.map((s, i) => (s.key === 'albums' ? onRepeat() : '') + shelf(s, 'fav', i === 0)).join('')
-    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
+  return favs.map((s, i) => (s.key === 'albums' ? onRepeat() : '') + shelf(s, 'fav', i === 0, limit)).join('')
+    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2></div>${list.map((s) => shelf(s, 'list', false, limit)).join('')}` : '');
 }
 
 // The links at the top: [id, name, short name]
