@@ -640,6 +640,8 @@ body.editor-open {
 }
 .dock img {
   width: 100%;
+  /* The tag says 128 by 128 so space is held before it loads; the height follows the width */
+  height: auto;
   display: block;
 }
 /* The line under the dock names the app, so this stays hidden */
@@ -1127,8 +1129,10 @@ body:has(dialog[open]) {
     margin: 0;
     font-size: calc(clamp(33px, 8.7vw, 54px) * var(--h-big));
   }
-  .raceintro h2 em {
-    display: block;
+  .raceintro h2 em::before {
+    /* the second line starts here but stays inline, so the # link sits right after it */
+    content: "\A";
+    white-space: pre;
   }
   .raceintro p,
   #totals {
@@ -2290,8 +2294,10 @@ body:has(dialog[open]) {
   letter-spacing: -0.045em;
   white-space: nowrap;
 }
-.hangout h2 span {
-  display: block;
+.hangout h2 span::before {
+  /* "in Seattle?" starts a new line but stays inline, so the # link sits right after it */
+  content: "\A";
+  white-space: pre;
 }
 #connect .invite {
   max-width: none;
