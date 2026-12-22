@@ -554,7 +554,7 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   await page.locator('.chat').scrollIntoViewIfNeeded();
   await expect(page.locator('.chat .waiting')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.chat .dots')).toHaveCount(0);
-  await expect(lines.last()).toContainText('so 21:00');
+  await expect(lines.last()).toContainText('so 9pm');
   // Nothing below moved while it played
   expect(await height()).toBe(before);
   const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });
@@ -2234,7 +2234,7 @@ test.describe('lena', () => {
     await server.click();
     await data.click();
     await expect(data).toHaveAttribute('aria-checked', 'true');
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     await server.click();
     await expect(status).toHaveText('handed in, right on time');
     await server.click();
@@ -2248,12 +2248,53 @@ test.describe('lena', () => {
     await data.click();
     await page.waitForTimeout(150);
     await server.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     // and the inbox keeps it when the data goes off again
     await data.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('the path runs out of the phone, into the mailbox and into the server at every width', async ({ page }) => {
+    for (const width of [320, 390, 768, 900, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page);
+      await page.evaluate(() => document.fonts.ready);
+      const ends = await page.evaluate(() => {
+        const path = document.querySelector('.footpath path');
+        const route = document.querySelector('.route').getBoundingClientRect();
+        const rect = (s) => document.querySelector(s).getBoundingClientRect();
+        const inside = (pt, r) => pt.x + route.left > r.left && pt.x + route.left < r.right && pt.y + route.top > r.top && pt.y + route.top < r.bottom;
+        const length = path.getTotalLength();
+        // The stop at the inbox is wherever the path is nearest the middle of the mailbox
+        const box = rect('.inbox svg');
+        let best = { d: Infinity };
+        for (let i = 0; i <= 400; i++) {
+          const pt = path.getPointAtLength((i / 400) * length);
+          const d = Math.hypot(pt.x + route.left - (box.left + box.width / 2), pt.y + route.top - (box.top + box.height / 2));
+          if (d < best.d) best = { d, pt };
+        }
+        return {
+          start: inside(path.getPointAtLength(0), rect('.handset')),
+          inbox: inside(best.pt, box),
+          end: inside(path.getPointAtLength(length), rect('.server .screen')),
+        };
+      });
+      expect(ends, `at ${width}px`).toEqual({ start: true, inbox: true, end: true });
+    }
+  });
+
+  test('the handed in note stays green after the data goes off', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const status = page.locator('.status');
+    await page.getByRole('switch', { name: 'Mobile data' }).click();
+    await expect(status).toHaveText('handed in, right on time');
+    const green = await status.evaluate((el) => getComputedStyle(el).color);
+    await page.getByRole('switch', { name: 'Mobile data' }).click();
+    await expect(status).toHaveText('handed in, right on time');
+    expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(green);
   });
 
   test('the agent fills in the papers, and nothing is stamped until you approve it', async ({ page }) => {
