@@ -9,7 +9,7 @@ const SHAPE = {
   video: 'wide', article: 'wide',
 };
 // The links at the top are short; the menu that pins on phones has room for full names
-const SHORT = { tv: 'tv', documentaries: 'docs', games: 'games', videos: 'talks' };
+const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 'Talks' };
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
 // My On Repeat on Spotify. Spotify keeps the songs up to date
@@ -186,9 +186,9 @@ function render(data) {
     const button = e.target.closest('.all, .rest, .fewer');
     if (button) toggle(button.closest('.shelf'), e.detail === 0);
   });
-  const songs = q('#songs') ? [['songs', 'On repeat', 'songs']] : [];
+  const songs = q('#songs') ? [['songs', 'On repeat', 'Songs']] : [];
   if (songs.length) initDancing();
-  initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label.toLowerCase()]])
+  initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label]])
     .concat(list.length ? [['list', 'On my list', 'list']] : []));
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

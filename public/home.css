@@ -686,7 +686,7 @@ body.editor-open {
   letter-spacing: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   text-wrap: balance;
   min-height: 46px;
 }
@@ -1301,10 +1301,9 @@ body:has(dialog[open]) {
     outline-offset: 1px;
     border-radius: 14px;
   }
+  /* A tap opens the app, so the line that names it on hover has nothing to say on a phone */
   #reason {
-    font: 14px/1.4 var(--sans);
-    min-height: 55px;
-    text-wrap: balance;
+    display: none;
   }
   #connect {
     padding-top: 40px;
@@ -2118,7 +2117,7 @@ body:has(dialog[open]) {
     padding-bottom: 20px;
   }
   #tools .dock {
-    margin: 20px auto 12px;
+    margin: 20px 0 12px;
     display: flex;
     width: 100%;
     max-width: 440px;
@@ -2490,12 +2489,9 @@ body:has(dialog[open]) {
   transform: translateX(15px) rotate(12deg);
 }
 
-/* ─── Tools: centered, like a real dock, with room above for the app's name ─── */
-#tools {
-  text-align: center;
-}
+/* ─── Tools: on the page's left edge like every other section, with room above for the app's name ─── */
 #tools .dock {
-  margin-top: 96px;
+  margin: 64px 0 16px;
 }
 
 /* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───

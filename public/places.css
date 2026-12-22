@@ -717,7 +717,7 @@ html:has(.places) {
   height: 44px;
 }
 .hw-top b {
-  font: 700 21px/1 "DM Sans", sans-serif;
+  font: 600 21px/1 var(--sans);
   letter-spacing: 0.08em;
 }
 .hw-sh {
@@ -730,7 +730,7 @@ html:has(.places) {
   border-radius: 3px;
   background: #fff;
   color: #000;
-  font: 700 11px/1 "DM Sans", sans-serif;
+  font: 600 11px/1 var(--sans);
   font-style: normal;
   letter-spacing: 0.08em;
 }
@@ -756,7 +756,7 @@ html:has(.places) {
   justify-content: space-between;
   align-items: baseline;
   gap: 24px;
-  font: 700 27px/1.5 "DM Sans", sans-serif;
+  font: 600 27px/1.5 var(--sans);
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -1108,14 +1108,11 @@ html:has(.places) {
 
 .sign {
   position: relative;
-  padding: 18px 14px 16px;
-  border: 1.5px solid color-mix(in srgb, var(--ink) 75%, var(--line));
-  border-radius: 8px;
-  background: var(--bg);
+  padding: 6px 0 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
   gap: 6px;
   transition: border-color 0.2s;
 }
@@ -1623,7 +1620,7 @@ html:has(.places) {
     gap: 12px;
   }
   .sign {
-    padding: 14px 10px 12px;
+    padding: 4px 0 0;
   }
   .sign h4 {
     font-size: calc(20px * var(--h-mid));

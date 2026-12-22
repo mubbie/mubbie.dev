@@ -152,7 +152,7 @@ function renderNav() {
   const groups = state.groups;
   const jump = q('#jump');
   jump.innerHTML = groups
-    .map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.short || g.label.toLowerCase())}</a>`)
+    .map((g) => `<a href="#sec-${esc(g.id)}">${esc(g.short || g.label)}</a>`)
     .join('');
   // A group opens all the way when you jump to it
   jump.addEventListener('click', (e) => {

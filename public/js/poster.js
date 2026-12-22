@@ -101,7 +101,7 @@ async function renderRows(events, y, id) {
   const line = black ? '#343438' : '#dedee1';
   const orange = black ? '#fb9044' : '#b84608';
 
-  const fonts = ['500 110px Newsreader', 'italic 500 110px Newsreader', '600 32px "DM Sans"', '500 26px "IBM Plex Mono"'];
+  const fonts = ['500 110px "Source Serif 4"', 'italic 500 110px "Source Serif 4"', '600 32px "IBM Plex Sans"', '500 26px "IBM Plex Mono"'];
   const [illustration] = await Promise.all([
     loadImage(sceneSrc(season.scene)),
     ...fonts.map((f) => document.fonts?.load(f).catch(() => {})),
@@ -128,7 +128,7 @@ async function renderRows(events, y, id) {
   };
   const mono = '500 26px "IBM Plex Mono"';
   const small = '500 23px "IBM Plex Mono"';
-  const head = '500 107px Newsreader';
+  const head = '500 107px "Source Serif 4"';
   const o = tall ? 146 : 0;
   say('>_ mubbie.dev', 60, 62 + o, mono, accent);
   say(`${y}  /  ${ride ? 'My race plans' : 'My running year'}`, 1020, 62 + o, mono, muted, 650, 'right');
@@ -168,7 +168,7 @@ async function renderRows(events, y, id) {
     rule(ty);
     const base = ty + row / 2 + 10;
     say(dateLabel(x), 60, base, mono, x.goal ? accent : muted, 166);
-    const named = say(x.name, 239, base, `600 ${tall ? 35 : 32}px "DM Sans"`, col, 560);
+    const named = say(x.name, 239, base, `600 ${tall ? 35 : 32}px "IBM Plex Sans"`, col, 560);
     const status = x.completed === false
       ? 'Missed'
       : x.goal
@@ -178,7 +178,7 @@ async function renderRows(events, y, id) {
     say(status, 1020, base, mono, x.pr || x.goal ? accent : x.completed === false ? orange : muted, Math.max(204, 1020 - 239 - named - 32), 'right');
   });
   rule(bottom, accent);
-  say('Mubbie Idoko', 60, bottom + 58, '600 31px "DM Sans"', ink, 290);
+  say('Mubbie Idoko', 60, bottom + 58, '600 31px "IBM Plex Sans"', ink, 290);
   const count = (fn) => events.filter(fn).length;
   const summary = ride
     ? `${events.length} events · ${count((x) => x.tba)} dates to confirm`

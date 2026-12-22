@@ -1,10 +1,10 @@
 /* /lena: three things I built, each one something to press.
    The light paper and the green desk keep their colors in both themes. */
 
-/* Yoruba and Igbo vowels (ẹ ị ọ ụ, plain or with a grave or acute accent), cut from Newsreader 500
-   at the same optical size. The main file has none of them. */
+/* Yoruba and Igbo vowels (ẹ ị ọ ụ, plain or with a grave or acute accent), cut from Newsreader 500.
+   Source Serif's subset has none of them, so they slot into its family here */
 @font-face {
-  font-family: "Newsreader";
+  font-family: "Source Serif 4";
   src: url(/fonts/newsreader-500-dots.woff2) format("woff2");
   font-weight: 500;
   font-style: normal;
@@ -285,7 +285,7 @@
   transform: none;
 }
 .label {
-  font: 500 25px/1 Caveat, cursive;
+  font: 500 14px/1.2 var(--mono);
   color: var(--muted);
   display: block;
   white-space: nowrap;
@@ -368,7 +368,7 @@
   left: 290px;
   right: 0;
   bottom: 6px;
-  font: 500 40px/1.05 Caveat, cursive;
+  font: 500 20px/1.3 var(--sans);
   color: var(--accent);
   margin: 0;
   text-align: center;
@@ -392,7 +392,9 @@
   color: var(--muted);
 }
 .lane .time span {
-  font: 500 clamp(64px, 10vw, 118px) / 0.8 Caveat, cursive;
+  font: 500 clamp(44px, 7vw, 80px) / 0.9 var(--mono);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--hot);
   padding-right: 8px;
   white-space: nowrap;
@@ -539,7 +541,7 @@
   color: #b9460b;
 }
 .paper .query {
-  font: 500 31px/1 Caveat, cursive;
+  font: 500 20px/1.2 var(--mono);
   color: #b9460b;
   margin: 20px 0 0;
   opacity: 0;
@@ -589,7 +591,7 @@
   }
 }
 .hint {
-  font: 500 36px/1 Caveat, cursive;
+  font: 500 17px/1.3 var(--sans);
   color: #8fe0ac;
 }
 
@@ -616,8 +618,7 @@
   outline: 0;
   width: 100%;
   min-width: 0;
-  /* Newsreader, so the dotted vowels from its subset match the letters around them */
-  font: 500 clamp(50px, 11vw, 132px) / 1.25 "Newsreader", Georgia, serif;
+  font: 500 clamp(50px, 11vw, 132px) / 1.25 var(--news);
   letter-spacing: -0.05em;
   height: auto;
   padding: 0 0 0.08em;
@@ -635,7 +636,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 "Newsreader", Georgia, serif;
+  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 var(--news);
   letter-spacing: -0.03em;
 }
 .finder li span {

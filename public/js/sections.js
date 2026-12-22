@@ -84,12 +84,10 @@ export function renderDock(tools) {
   setupDock(dock, apps);
 }
 
-// Hover or focus shows what an app is for. On touch, the first tap explains and the second opens.
+// Hover or focus shows what an app is for. A tap opens it
 function setupDock(dock, apps) {
   const links = qa('.dock-item', dock);
   const reason = q('#reason');
-  let touched = -1;
-  let pointer = 'mouse';
   function show(i) {
     // The line under the dock stays empty until an app is hovered, focused or tapped
     links.forEach((link, j) => {
@@ -102,32 +100,17 @@ function setupDock(dock, apps) {
       return;
     }
     const { name, note } = apps[i];
-    reason.textContent = [name, note, touched === i ? 'Tap again to open' : ''].filter(Boolean).join(' · ');
+    reason.textContent = [name, note].filter(Boolean).join(' · ');
   }
   links.forEach((link, i) => {
     link.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') {
-        pointer = 'mouse';
-        show(i);
-      }
+      if (e.pointerType === 'mouse') show(i);
     });
     link.addEventListener('focus', () => show(i));
-    link.addEventListener('pointerdown', (e) => { pointer = e.pointerType; });
-    link.addEventListener('click', (e) => {
-      // e.detail is 0 for keyboard activation, which opens right away
-      if (e.detail && pointer !== 'mouse' && touched !== i) {
-        e.preventDefault();
-        touched = i;
-        show(i);
-      }
-    });
   });
   dock.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(-1); });
   dock.addEventListener('focusout', (e) => {
-    if (!dock.contains(e.relatedTarget)) {
-      touched = -1;
-      show(-1);
-    }
+    if (!dock.contains(e.relatedTarget)) show(-1);
   });
   show(-1);
 }

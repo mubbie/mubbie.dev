@@ -245,10 +245,7 @@ h1 em {
 }
 .topic {
   color: var(--accent);
-  font:
-    500 clamp(21px, 3.5vw, 29px) / 1.1 Caveat,
-    cursive;
-  transform: rotate(-2deg);
+  font: 500 clamp(15px, 2vw, 17px) / 1.3 var(--mono);
 }
 .pager {
   margin-left: auto;

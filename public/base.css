@@ -54,35 +54,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-/* DM Sans stays for the heavy stamp letters and the share poster. Newsreader stays for
-   Yoruba and Igbo vowels Source Serif's subset lacks. Browsers fetch them only when used */
-@font-face {
-  font-family: "DM Sans";
-  src: url(/fonts/dm-sans-400-900.woff2) format("woff2");
-  font-weight: 400 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Newsreader";
-  src: url(/fonts/newsreader-500.woff2) format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0323, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Newsreader";
-  src: url(/fonts/newsreader-500-italic.woff2) format("woff2");
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* Caveat is for handwritten notes only */
 @font-face {
   font-family: "Caveat";
   src: url(/fonts/caveat-500.woff2) format("woff2");
@@ -108,7 +80,7 @@
   --text-dim: var(--muted);
   --mono: "IBM Plex Mono", monospace;
   --sans: "IBM Plex Sans", system-ui, sans-serif;
-  --news: "Source Serif 4", "Newsreader", Georgia, serif;
+  --news: "Source Serif 4", Georgia, serif;
   /* Headings sit a step under their design size. Titles shrink more than subheads */
   --h-big: 0.88;
   --h-mid: 0.93;
