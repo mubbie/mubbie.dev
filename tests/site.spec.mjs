@@ -89,7 +89,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.writing-item')).toHaveCount(5);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
-  await expect(page.locator('.dock-item')).toHaveCount(7);
+  await expect(page.locator('.dock-item')).toHaveCount(6);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
   await expect(page.locator('.connect-link')).toHaveCount(7);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
