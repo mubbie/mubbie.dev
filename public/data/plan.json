@@ -32,7 +32,6 @@
       "spares": [
         "How disks schedule requests with FCFS, SSTF and LOOK",
         "What happens when you run ls",
-        "Databases",
         "What compaction does in an LSM tree",
         "RSUs, dilution and share classes"
       ]
@@ -57,7 +56,6 @@
         "RPC and gRPC",
         "Protocol Buffers",
         "How IPOs work",
-        "Git",
         "Options trading",
         "Why index funds beat stock picking",
         "How quorums work"
@@ -282,7 +280,7 @@
         {"title":"The Hitchhiker’s Guide to the Galaxy","by":"Douglas Adams","url":"https://www.goodreads.com/book/show/11","img":"/img/favorites/next-books-the-hitchhikers-guide-to-the-galaxy.webp","reread":true}
       ],
       "papers": [],
-      "essay": {"day":26,"title":"What a year of learning in public taught me"},
+      "essay": {"day":26,"title":"What I learned writing every Sunday for a year"},
       "posts": [
         {"day":5,"title":"Learning to swim as an adult"},
         {"day":12,"title":"Threads vs. processes"},

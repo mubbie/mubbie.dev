@@ -1,4 +1,4 @@
-// Seattle to LA on /places: a map of the coast with the road on it, and a car that drives it.
+// Seattle to San Diego on /places: a map of the coast with the road on it, and a car that drives it.
 // The stops and their miles come from places.json. The road and the state lines come from
 // /data/pch-map.json (scripts/pch-map.mjs builds it), fetched once the map is about to scroll in.
 // Each stop is a button that drives the car there. The car pauses and replays the whole drive.

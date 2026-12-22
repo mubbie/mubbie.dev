@@ -420,19 +420,6 @@ h1 em {
 .other {
   margin-top: 14px;
 }
-.bottom {
-  display: flex;
-  justify-content: center;
-  margin-top: 24px;
-  padding-block: 3px;
-}
-.bottom button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--accent);
-  font: 500 15px var(--sans);
-}
 /* Full plan */
 .yearrow {
   width: 100%;
@@ -493,7 +480,6 @@ h1 em {
   button:hover,
   .book:hover svg,
   .yearrow:hover strong,
-  .bottom button:hover,
   .years button:hover {
     color: var(--hot);
   }
@@ -699,9 +685,6 @@ h1 em {
   .yearrow strong {
     font-size: 16px;
   }
-  .bottom {
-    margin-top: 8px;
-  }
 }
 @media (max-width: 365px) {
   .features {
@@ -752,11 +735,6 @@ h1 em {
 .ideas summary:focus-visible {
   outline: 2px solid var(--hot);
   outline-offset: 1px;
-}
-.ideas summary small {
-  font: 500 12px var(--mono);
-  color: var(--muted);
-  margin-left: auto;
 }
 .ideas ul {
   padding: 0 0 10px 22px;

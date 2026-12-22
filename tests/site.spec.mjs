@@ -777,7 +777,7 @@ test('guestbook: the page invites you, and the terminal does the signing', async
   expect(await run(page, 'ls')).not.toContain('guestbook');
   await run(page, 'guestbook');
   await expect(page.locator('#terminal-history')).toContainText('"love the dock"');
-  await expect(page.locator('#terminal-history')).toContainText('1 note. add yours: guestbook sign');
+  await expect(page.locator('#terminal-history')).toContainText('1 note. run guestbook sign to add yours');
 });
 
 test('theme: the header button and the terminal agree, and the choice persists', async ({ page }) => {
@@ -946,7 +946,7 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(await run(page, 'ls races | head -2')).toContain(`${races[0].name}`);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   expect(await run(page, 'cat bucketlist.md | grep -c "[x]"')).toContain(`\n${bucket.filter((b) => b.done).length}`);
-  expect(await run(page, 'help | grep theme')).toContain('theme [dark|light|default]');
+  expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
   expect(await run(page, 'random | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
   expect(await run(page, 'weather | head')).toContain("can't be piped");
@@ -1119,7 +1119,7 @@ test('guestbook: empty, and closed until configured', async ({ page }) => {
   await mockGuestbook(page, { open: false });
   await load(page);
   await run(page, 'guestbook');
-  await expect(page.locator('#terminal-history')).toContainText('no notes yet. be the first: guestbook sign');
+  await expect(page.locator('#terminal-history')).toContainText('no notes yet. run guestbook sign to leave the first one');
   await run(page, 'guestbook sign');
   await expect(page.locator('#terminal-history')).toContainText('the guestbook opens soon');
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
@@ -1416,7 +1416,7 @@ test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', asyn
   for (const cmd of ['exit', 'quit', 'q']) {
     await run(page, cmd);
     await expect(page.locator('#shade'), cmd).toBeHidden();
-    await expect(page.locator('#terminal-history')).toContainText('there is no escape');
+    await expect(page.locator('#terminal-history')).toContainText('bye for now.');
   }
   if (!isMobile(testInfo)) {
     const input = await openTerm(page);
@@ -1435,7 +1435,7 @@ test('terminal: weather shows live conditions, and degrades gracefully', async (
   await page.route('https://wttr.in/**', (route) => route.fulfill({ json: conditions }));
   await load(page);
   await run(page, 'weather');
-  await expect(page.locator('#terminal-history')).toContainText('seattle: ☀️ 55°F/13°C · NW 5mph · 70% humidity');
+  await expect(page.locator('#terminal-history')).toContainText('seattle, sunny, 55°F/13°C · NW 5mph · 70% humidity');
 
   await page.unroute('https://wttr.in/**');
   await page.route('https://wttr.in/**', (route) => route.abort());
@@ -1507,7 +1507,7 @@ const COMMANDS = [
   ['theme blue', 'use: dark, light, default'],
   ['echo hello <b>x</b>', 'hello <b>x</b>'],
   ['8ball', 'ask me a question'],
-  ['8ball will it ship?', '🎱'],
+  ['8ball will it ship?', '.'],
   ['ping', 'pong'],
   ['claude', 'helped build'],
   ['exit', 'no escape'],
@@ -2545,7 +2545,7 @@ test.describe('places', () => {
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
     // Every stamp has its slot now, and is drawn as it comes near (see the next test)
     await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
-    await expect(page.locator('#stats')).toContainText(`${toGo.length} places`);
+    await expect(page.locator('#stats')).toContainText(`${toGo.length} to go`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
@@ -2818,7 +2818,7 @@ test.describe('places', () => {
     await open(page);
     const chip = page.locator('#telemetry');
     await expect(chip).toContainText('Vancouver');
-    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.getByRole('button', { name: 'Pick another' }).click();
     await expect(chip).not.toContainText('Vancouver');
     const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
     await chip.click();
@@ -3033,7 +3033,7 @@ test('security headers: the page, terminal, guestbook and poster run without a s
   expect(headers['x-content-type-options']).toBe('nosniff');
 
   await run(page, 'weather');
-  await expect(page.locator('#terminal-history')).toContainText('seattle:');
+  await expect(page.locator('#terminal-history')).toContainText('seattle, ');
   await run(page, 'curl xkcd');
   await expect(page.locator('.terminal-image')).toHaveJSProperty('complete', true);
   await run(page, 'guestbook');

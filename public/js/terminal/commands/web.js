@@ -32,7 +32,7 @@ export function webCommands({ out, focusInput }) {
       if (target === null) return;
       const lower = target.toLowerCase();
       if (!target) {
-        out.addLine('$', trimmed, 'usage: open <project|link> (try: open gx, open latest)', true);
+        out.addLine('$', trimmed, 'usage: open <project|link> (try open gx or open latest)', true);
         return;
       }
       if (['latest', 'substack latest', 'notebook latest'].includes(lower)) return openLatestPost(trimmed);
@@ -42,9 +42,9 @@ export function webCommands({ out, focusInput }) {
         out.addLine('$', trimmed, null);
         if (openUrl(out, matches[0].href, matches[0].name)) out.addOk(`opening ${matches[0].name}`);
       } else if (matches.length > 1) {
-        out.addLine('$', trimmed, `open: ambiguous '${target}'. did you mean: ${matches.map((m) => m.name).join(', ')}?`, true);
+        out.addLine('$', trimmed, `open: ambiguous '${target}'. did you mean ${matches.map((m) => m.name).join(', ')}?`, true);
       } else {
-        out.addLine('$', trimmed, `open: '${target}' not found. try: open gx, open latest, open substack`, true);
+        out.addLine('$', trimmed, `open: '${target}' not found. try open gx, open latest or open substack`, true);
       }
     },
 
@@ -66,7 +66,7 @@ export function webCommands({ out, focusInput }) {
       return fetchWeather()
         .then(out.guard((w) => {
           if (!w) failed();
-          else out.addOk(`seattle: ${w.emoji} ${w.f}°F/${w.c}°C · ${w.wind} · ${w.humidity} humidity`);
+          else out.addOk(`seattle, ${w.desc.trim().toLowerCase()}, ${w.f}°F/${w.c}°C · ${w.wind} · ${w.humidity} humidity`);
         }))
         .catch(out.guard(failed));
     },
@@ -78,7 +78,7 @@ export function webCommands({ out, focusInput }) {
         return;
       }
       if (target !== 'xkcd' && target !== 'xkcd random') {
-        out.addLine('$', trimmed, `curl: unsupported target '${target}'. try: curl xkcd`, true);
+        out.addLine('$', trimmed, `curl: unsupported target '${target}'. try curl xkcd`, true);
         return;
       }
       out.addLine('$', trimmed, null);
@@ -107,7 +107,7 @@ export function webCommands({ out, focusInput }) {
         return;
       }
       if (sub) {
-        out.addLine('$', trimmed, `guestbook: unknown option '${sub}'. try: guestbook, guestbook sign`, true);
+        out.addLine('$', trimmed, `guestbook: unknown option '${sub}'. try guestbook or guestbook sign`, true);
         return;
       }
       out.addLine('$', trimmed, null);
@@ -115,11 +115,11 @@ export function webCommands({ out, focusInput }) {
       return fetchNotes()
         .then(out.guard((notes) => {
           if (!notes.length) {
-            out.addLine(null, null, 'no notes yet. be the first: guestbook sign');
+            out.addLine(null, null, 'no notes yet. run guestbook sign to leave the first one');
             return;
           }
           notes.slice(0, 20).forEach((n) => out.addLine(null, null, `"${n.message}"\n  · ${n.name}, ${formatDate(n.createdAt)}`));
-          out.addLine(null, null, `\n${notes.length} note${notes.length === 1 ? '' : 's'}. add yours: guestbook sign`);
+          out.addLine(null, null, `\n${notes.length} note${notes.length === 1 ? '' : 's'}. run guestbook sign to add yours`);
         }))
         .catch(out.guard(() => out.addLine(null, null, 'could not load the guestbook. try again later.', true)));
     },

@@ -484,7 +484,7 @@ html:has(.places) {
   height: 100%;
 }
 
-/* Seattle to LA (js/road-map.js): the coast, the road on it, and every stop's name off to one side */
+/* Seattle to San Diego (js/road-map.js): the coast, the road on it, and every stop's name off to one side */
 .atlas {
   position: relative;
 }

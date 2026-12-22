@@ -51,7 +51,7 @@ export function searchCommands({ out, sh }) {
   return {
     grep(trimmed, arg) {
       if (!arg.trim()) {
-        out.addLine('$', trimmed, 'usage: grep <term>  (or: … | grep <pattern>)', true);
+        out.addLine('$', trimmed, 'usage: grep <term>  (or … | grep <pattern>)', true);
         return;
       }
       // grep <pattern> <file>: search a file, like a real grep

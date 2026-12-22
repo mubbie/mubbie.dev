@@ -34,13 +34,10 @@
       <h1 class="error-code">404</h1>
       <div class="terminal-block">
         <div class="terminal-line">
-          <span class="prompt">$ </span><span class="cmd">cd /this-page</span>
+          <span class="prompt">$ </span><span class="cmd">cd <span class="path">/this-page</span></span>
         </div>
         <div class="terminal-line">
-          <span class="err">bash: cd: /this-page: No such file or directory</span>
-        </div>
-        <div class="terminal-line">
-          <span class="prompt">$ </span><span class="comment"># did you rm -rf the wrong thing?</span>
+          <span class="err">bash: cd: <span class="path">/this-page</span>: No such file or directory</span>
         </div>
         <div class="terminal-line">
           <span class="prompt">$ </span><span class="cursor"></span>
@@ -50,5 +47,6 @@
       <a class="home-link" href="/" aria-label="cd ~, back to mubbie.dev">cd ~</a>
     </div>
   </main>
+  <script src="/js/not-found.js"></script>
 </body>
 </html>

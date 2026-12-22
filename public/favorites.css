@@ -484,10 +484,6 @@ a.cover:nth-child(even):focus-visible .art {
 .listhead h2 {
   margin-bottom: 8px;
 }
-.listhead p {
-  color: var(--muted);
-  margin-bottom: 16px;
-}
 .oops {
   color: var(--muted);
   padding: 24px 0;
@@ -583,9 +579,6 @@ a.cover:nth-child(even):focus-visible .art {
     margin: 56px 0 0;
     padding-top: 24px;
     border-top: 1px solid var(--line);
-  }
-  .listhead p {
-    margin-bottom: 0;
   }
 
   .row {

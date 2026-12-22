@@ -176,7 +176,7 @@ function render(data) {
   const favs = data.favorites ?? [];
   const list = data.list ?? [];
   q('#shelves').innerHTML = favs.map((s, i) => (s.key === 'albums' ? onRepeat() : '') + shelf(s, 'fav', i === 0)).join('')
-    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2><p>Next up, in no particular order.</p></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
+    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
   q('#shelves').removeAttribute('aria-busy');
   externalLinks(q('#shelves'));
   layout();

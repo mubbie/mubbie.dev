@@ -70,6 +70,13 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     table.className = 'terminal-history-line terminal-help-table';
 
     helpItems.forEach((h) => {
+      if (h.h) {
+        const head = document.createElement('div');
+        head.className = 'terminal-help-head';
+        head.textContent = h.h;
+        table.appendChild(head);
+        return;
+      }
       const row = document.createElement('div');
       row.className = 'terminal-help-row';
       const cmd = document.createElement('span');

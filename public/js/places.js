@@ -806,16 +806,8 @@ function syncVisitedFromData() {
 }
 
 function updateStats() {
-  const allPlaces = (state.data.places || []).filter((p) => p.group !== 'been');
-  const total = allPlaces.length;
-  const roundTwos = allPlaces.filter((p) => p.again && !isPlaceDone(p)).length;
-
-  const parts = [`<span>${total} places</span>`];
-  if (roundTwos > 0) {
-    parts.push(`<span>${roundTwos} going back</span>`);
-  }
-  parts.push(`<span>${beenPlaces().length} been</span>`);
-  q('#stats').innerHTML = parts.join('');
+  const toGo = (state.data.places || []).filter((p) => p.group !== 'been' && !isPlaceDone(p)).length;
+  q('#stats').innerHTML = `<span>${toGo} to go</span><span>${beenPlaces().length} been</span>`;
 }
 
 // The town signs, the compass lines and the postmarks all start when they scroll into view

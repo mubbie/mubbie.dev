@@ -36,7 +36,7 @@ export function fileCommands({ out, sh }) {
       // the file is the first word that isn't a flag or the number after -n
       const fileArg = words.find((w, i) => !w.startsWith('-') && !(i > 0 && words[i - 1] === '-n'));
       if (!fileArg) {
-        out.addLine('$', trimmed, `${name}: reads from a pipe or a file. try: ls races | ${name}${name === 'head' || name === 'tail' ? ' -3' : ''}`, true);
+        out.addLine('$', trimmed, `${name}: reads from a pipe or a file. try ls races | ${name}${name === 'head' || name === 'tail' ? ' -3' : ''}`, true);
         return;
       }
       const file = readFile(sh.cwd, fileArg);
@@ -99,14 +99,14 @@ export function fileCommands({ out, sh }) {
       goTo(dest);
       // cd - prints where it went, like bash; the secret directory gets a welcome
       if (target === '-') out.addLine('$', trimmed, displayPath(dest));
-      else out.addLine('$', trimmed, firstDevVisit ? 'you found the secret directory. try: ls' : null);
+      else out.addLine('$', trimmed, firstDevVisit ? 'you found the secret directory. try ls' : null);
     },
 
     cat(trimmed, arg) {
       const target = rejectFlags(out, trimmed, 'cat', arg);
       if (target === null) return;
       if (!target) {
-        out.addLine('$', trimmed, 'usage: cat <file> (try: ls, then cat about.txt)', true);
+        out.addLine('$', trimmed, 'usage: cat <file> (try ls, then cat about.txt)', true);
         return;
       }
       const file = readFile(sh.cwd, target);

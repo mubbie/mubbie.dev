@@ -545,6 +545,16 @@ body.editor-open {
   font-size: 13px;
 }
 
+.terminal-help-head {
+  margin: 14px 0 2px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.terminal-help-head:first-child {
+  margin-top: 0;
+}
+
 .terminal-help-hint {
   margin-top: 8px;
   font-size: 12px;
