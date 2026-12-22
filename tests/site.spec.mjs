@@ -4,7 +4,7 @@
 import { test, expect } from '@playwright/test';
 
 const isMobile = (testInfo) => ['iphone', 'android'].includes(testInfo.project.name);
-const SECTIONS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
+const SECTIONS = ['projects', 'notebook', 'lately', 'races', 'bucketlist', 'connect'];
 
 // Record window.open calls instead of opening tabs. `window.__blockPopups = true` simulates a blocker.
 async function stubWindowOpen(page) {
@@ -24,6 +24,7 @@ const POSTS = [
   { title: 'ChatGPT Doesn’t Think. It Pays Attention.', slug: 'b', canonical_url: 'https://notebook.mubbie.dev/p/chatgpt', post_date: '2026-04-27T15:43:57.160Z', wordcount: 11639 },
   { title: 'Getting Lean Before GTA 6', slug: 'c', canonical_url: 'https://notebook.mubbie.dev/p/gta', post_date: '2026-02-21T18:19:33.159Z', wordcount: 6759 },
   { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
+  { title: 'A Fifth Post', slug: 'e', canonical_url: 'https://notebook.mubbie.dev/p/fifth', post_date: '2026-01-10T18:00:00.000Z', wordcount: 2000 },
 ];
 
 async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
@@ -32,7 +33,7 @@ async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   await stubWindowOpen(page);
   // The greeting is random on each visit; pin it ("What’s poppin’" is first) unless a test wants chance
   if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
-  if (posts) await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: POSTS }));
+  if (posts) await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
@@ -84,11 +85,11 @@ const seattleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 
 test('homepage renders every section with no script errors', async ({ page }) => {
   const errors = await load(page);
-  await expect(page.locator('.project-card')).toHaveCount(4);
-  await expect(page.locator('.writing-item')).toHaveCount(4);
+  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.writing-item')).toHaveCount(5);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
-  await expect(page.locator('.dock-item')).toHaveCount(8);
+  await expect(page.locator('.dock-item')).toHaveCount(6);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
   await expect(page.locator('.connect-link')).toHaveCount(7);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
@@ -99,7 +100,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
     'After hours, I write and work on Lena.',
     'Hiring? Here’s my résumé.',
   ]);
-  await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#writing');
+  await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#notebook');
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
@@ -118,7 +119,7 @@ test('writing: titles, dates with the year, and read times', async ({ page }) =>
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
   // The "more" link stays after the posts, then the plan
-  await expect(page.locator('#writing > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
+  await expect(page.locator('#notebook > .writing-item ~ .outlinks + .planLink:last-child')).toBeVisible();
 });
 
 test('home: no section menu, and gx docs sit beside the gx name', async ({ page }) => {
@@ -127,7 +128,7 @@ test('home: no section menu, and gx docs sit beside the gx name', async ({ page 
   const gx = page.locator('#projects .gx');
   await expect(gx.locator('h3 a').first()).toHaveAttribute('href', 'https://github.com/mubbie/gx-cli');
   await expect(gx.locator('.docs')).toHaveAttribute('href', 'https://gx.mubbie.dev');
-  await expect(page.locator('#projects .outlinks a')).toHaveText(['More on GitHub']);
+  await expect(page.locator('#projects .outlinks a')).toHaveText(['More projects on GitHub']);
   await gx.scrollIntoViewIfNeeded();
   // a tap on the description still opens the repo, and docs stays its own link
   const box = await gx.locator('p').boundingBox();
@@ -195,7 +196,7 @@ test('races: opens on the right season and event, and every control walks it', a
   await expect(page.locator('.raceintro h2')).toHaveText('My first 26.2');
   await expect(page.locator('.raceintro p')).toHaveText('I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.');
   await page.locator('#y2027').click();
-  await expect(page.locator('.raceintro h2')).toHaveText('Next stop, Vancouver');
+  await expect(page.locator('.raceintro h2')).toHaveText('Riding to Vancouver');
   await expect(page.locator('.raceintro p')).toHaveText('In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.');
   // TBA dates say so instead of showing a made-up day
   for (const [i, r] of seasons[2027].entries()) {
@@ -339,17 +340,17 @@ test('lately, bucket list and dock render from data, and say so when they cannot
   }
 
   // Each section fails on its own
-  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=4']) {
+  for (const url of ['**/data/currently.json', '**/data/bucketlist.json', '**/data/uses.json', '**/api/posts?limit=5']) {
     await page.route(url, (r) => r.fulfill({ status: 503, body: 'down' }));
   }
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.reload();
-  await expect(page.locator('#currently .section-fallback')).toBeVisible();
+  await expect(page.locator('#lately .section-fallback')).toBeVisible();
   await expect(page.locator('#bucketlist .section-fallback')).toBeVisible();
   await expect(page.locator('#tools .section-fallback')).toBeVisible();
-  await expect(page.locator('#writing .section-fallback')).toHaveText('Could not load posts right now.');
-  await expect(page.locator('#writing .more')).toBeVisible();
+  await expect(page.locator('#notebook .section-fallback')).toHaveText('Could not load posts right now.');
+  await expect(page.locator('#notebook .more')).toBeVisible();
   await expect(page.locator('.race-item')).toHaveCount(16); // the rest of the page is fine
   expect(errors).toEqual([]);
 });
@@ -361,7 +362,7 @@ test('data is text, never markup', async ({ page }) => {
   ] }));
   await page.route('**/data/currently.json', (r) => r.fulfill({ json: [{ label: 'reading', value: '<script>window.__pwned=2</script>', url: 'javascript:alert(1)' }] }));
   await page.route('**/data/bucketlist.json', (r) => r.fulfill({ json: [{ item: '<i>pwn</i>', done: true, note: '<b>n</b>' }] }));
-  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
   await page.goto('/');
   await expect(page.locator('.dock-item')).toHaveCount(1);
   await expect(page.locator('.currently-value')).toHaveText('<script>window.__pwned=2</script>');
@@ -598,7 +599,8 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
     expect(Math.abs(guest.x - invite.x)).toBeLessThan(2);
     expect(Math.abs(guest.y + guest.height / 2 - (join.y + join.height / 2))).toBeLessThan(16);
   }
-  await expect(page.locator('#connect .sign p')).toHaveCount(0);
+  // The closed-guestbook note stays hidden until the button is pressed
+  await expect(page.locator('#connect .sign-note')).toBeHidden();
   await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
@@ -691,7 +693,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
     return n;
   });
   expect(painted).toBeGreaterThan(20_000);
-  await expect(page.locator('header .clock time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
+  await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
   const next = order[(order.indexOf(live) + 1) % 4];
@@ -859,8 +861,8 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toBeVisible();
-  await expect(page.locator('.character .portrait')).toBeVisible();
-  await expect(page.locator('.project-card')).toHaveCount(4);
+  await expect(page.locator('.hero .me img')).toBeVisible();
+  await expect(page.locator('.project-card')).toHaveCount(5);
   await expect(page.locator('.chat li').last()).toBeVisible();
   await expect(page.locator('.connect-link')).toHaveCount(7);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
@@ -889,7 +891,8 @@ test('keyboard: number keys jump to sections, and are left alone in the terminal
   test.skip(isMobile(testInfo), 'no physical keyboard on phones');
   await load(page);
   await page.locator('body').click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press('4');
+  // The keys follow the page's order, and races come third
+  await page.keyboard.press('3');
   await expect.poll(() => page.locator('#races').evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(200);
   await expect(page.locator('#races')).toBeFocused();
   const y = await scrollSettled(page);
@@ -1129,6 +1132,15 @@ test('editors on phones: chords are buttons', async ({ page }, testInfo) => {
   await run(page, 'vi');
   await page.locator('.editor-key', { hasText: ':q' }).tap();
   await expect(page.locator('#terminal-history')).toContainText('you escaped vim');
+});
+
+test('guestbook: the page button says when it is closed, without opening the terminal', async ({ page }) => {
+  await mockGuestbook(page, { open: false });
+  await load(page);
+  await page.locator('#connect .guest').click();
+  await expect(page.locator('#connect .sign-note')).toHaveText('The guestbook opens soon. Come back in a bit.');
+  await expect(page.locator('#terminal-history')).toBeHidden();
+  await expect(page.locator('.editor-overlay')).toHaveCount(0);
 });
 
 test('guestbook: empty, and closed until configured', async ({ page }) => {
@@ -1657,7 +1669,7 @@ test('terminal: random, flip, uptime, date', async ({ page }) => {
 
 test('terminal: cd scrolls to sections', async ({ page }) => {
   await load(page);
-  for (const [arg, id] of [['races', 'races'], ['bucket', 'bucketlist'], ['now', 'currently'], ['tools', 'tools'], ['cycling', 'races']]) {
+  for (const [arg, id] of [['races', 'races'], ['bucket', 'bucketlist'], ['now', 'lately'], ['tools', 'tools'], ['cycling', 'races']]) {
     await run(page, `cd ${arg}`);
     await scrollSettled(page);
     expect(await page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)), `cd ${arg}`)
@@ -1838,20 +1850,19 @@ test.describe('phones', () => {
     await expect(page.locator('#shade')).toBeHidden();
   });
 
-  test('dock: first tap explains an app, second tap opens it', async ({ page }) => {
+  test('dock: a tap opens the app, and every app sits on one line on screen', async ({ page }) => {
     await load(page);
     const tools = await (await page.request.get('/data/uses.json')).json();
-    // Nothing is explained until a tap
-    await expect(page.locator('#reason')).toHaveText('');
-    const item = page.locator('.dock-item').nth(1);
-    await item.scrollIntoViewIfNeeded();
-    let popups = 0;
-    page.context().on('page', () => popups++);
-    await item.tap();
-    await expect(page.locator('#reason')).toHaveText(`${tools[1].name} · ${tools[1].note} · Tap again to open`);
-    await page.waitForTimeout(500);
-    expect(popups, 'first tap should only explain').toBe(0);
-    const [popup] = await Promise.all([page.waitForEvent('popup'), item.tap()]);
+    const items = page.locator('.dock-item');
+    await items.first().scrollIntoViewIfNeeded();
+    const width = page.viewportSize().width;
+    const boxes = await items.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(40);
+      expect(Math.abs(box.y - boxes[0].y)).toBeLessThan(2);
+      expect(box.right).toBeLessThanOrEqual(width);
+    }
+    const [popup] = await Promise.all([page.waitForEvent('popup'), items.nth(1).tap()]);
     expect(popup.url()).toContain(new URL(tools[1].url).hostname);
   });
 
@@ -2009,7 +2020,7 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
   const races = await (await page.request.get('/data/races-2027.json')).json();
   await page.route('**/data/races-2027.json*', (r) => r.fulfill({ json: races.map((x) => ({ ...x, name: word, location: word })) }));
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route('**/api/posts?limit=4', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('#y2027').click();
@@ -2121,7 +2132,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     expect(await jump.evaluate((el) => el.offsetHeight)).toBeLessThan(50);
   });
 
-  test('phones: two covers and part of the next show at every width, and notes never stretch a row', async ({ page }, testInfo) => {
+  test('phones: two covers and part of the next show at every width, and notes sit under the art', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
     await page.goto('/favorites');
     for (const width of [320, 360, 375, 390, 414, 430]) {
@@ -2135,9 +2146,12 @@ other.onclick = () => tell('ready', false);</script>` }));
         expect(peek, `${id} at ${width}px`).toBeGreaterThan(0.3);
         expect(peek, `${id} at ${width}px`).toBeLessThan(0.6);
       }
-      // The games row has a long note far along it; the first covers' text still sits right under them
-      const gap = await page.locator('#games').evaluate((s) => s.querySelector('.row').getBoundingClientRect().bottom - s.querySelector('.cover').getBoundingClientRect().bottom);
-      expect(gap, `games at ${width}px`).toBeLessThan(40);
+      // A note sits under its title, never on top of the cover art
+      const over = await page.locator('#games').evaluate((s) => [...s.querySelectorAll('.cover')].filter((c) => {
+        const note = c.querySelector('.note');
+        return note && note.getBoundingClientRect().top < c.querySelector('.art').getBoundingClientRect().bottom;
+      }).length);
+      expect(over, `games at ${width}px`).toBe(0);
     }
   });
 
@@ -2236,9 +2250,9 @@ other.onclick = () => tell('ready', false);</script>` }));
     await expect(page.locator('.oops')).toBeVisible();
   });
 
-  test('theme button and clock work here too', async ({ page }) => {
+  test('theme button works here too, and the clock stays on home', async ({ page }) => {
     await page.goto('/favorites');
-    await expect(page.locator('header .clock time')).toHaveText(/^\d\d:\d\d$/);
+    await expect(page.locator('header .clock')).toHaveCount(0);
     const before = await page.evaluate(() => document.documentElement.dataset.theme);
     await page.locator('header .mode').click();
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', before);
@@ -2313,13 +2327,18 @@ test.describe('lena', () => {
     await expect(status).toHaveText('handed in, right on time');
     await server.click();
     await expect(status).toHaveText('too late, it’s already in');
+    // Once it's in, turning the data off can't take it back
     await data.click();
-    await expect(status).toHaveText('saved on the phone, for now');
-    // Pulling the plug while Officecat is still on the way sends the essay to the inbox instead
-    await server.click();
+    await expect(data).toHaveAttribute('aria-checked', 'false');
+    await expect(status).toHaveText('too late, it’s already in');
+    // Pulling the plug while the essay is still on the way sends it to the inbox instead
+    await page.reload();
     await data.click();
     await page.waitForTimeout(150);
     await server.click();
+    await expect(status).toHaveText('server’s down, but it’s in by 23:58');
+    // and the inbox keeps it when the data goes off again
+    await data.click();
     await expect(status).toHaveText('server’s down, but it’s in by 23:58');
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
@@ -2515,7 +2534,7 @@ test.describe('plan', () => {
 
   test('my notebook and favorite things link here', async ({ page }) => {
     await load(page);
-    const link = page.locator('#writing .planLink');
+    const link = page.locator('#notebook .planLink');
     await expect(link).toHaveText('Reading and writing');
     await link.scrollIntoViewIfNeeded();
     await expect.poll(() => link.locator('img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
@@ -3129,4 +3148,36 @@ test('browsers keep fonts and pictures for good, and styles, scripts and data fo
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
     expect(headers['x-content-type-options'], path).toBe('nosniff');
   }
+});
+
+test('terminal: about prints the short bio, and project lena works', async ({ page }) => {
+  await page.goto('/');
+  expect(await run(page, 'about')).toContain('software engineer at microsoft security in seattle');
+  expect(await run(page, 'project lena')).toContain('Keeps schools learning offline. AI grades, teachers decide.');
+  expect(await run(page, 'sudo hire-me')).not.toMatch(/now:|school:/);
+});
+
+test('section headings carry a # link that copies the address', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await load(page);
+  for (const id of ['projects', 'notebook', 'lately', 'races', 'bucketlist', 'connect']) {
+    await expect(page.locator(`a.hlink[href="#${id}"]`)).toHaveCount(1);
+  }
+  const link = page.locator('a.hlink[href="#races"]');
+  await expect(link).toHaveAttribute('aria-label', /^Copy a link to /);
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  await expect(page).toHaveURL(/#races$/);
+  await expect(page.locator('a.hlink[href="#races"] + .hcopied')).toHaveText('link copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/#races$/);
+});
+
+test('old #writing and #currently links land on #notebook and #lately', async ({ page }) => {
+  await load(page, '/#writing');
+  await expect(page).toHaveURL(/#notebook$/);
+  await expect(page.locator('#notebook')).toBeInViewport();
+  await page.evaluate(() => { location.hash = 'currently'; });
+  await expect(page).toHaveURL(/#lately$/);
+  await expect(page.locator('#lately')).toBeInViewport();
 });

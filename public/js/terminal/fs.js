@@ -42,6 +42,7 @@ const DIRS = {
 export const SHORTCUTS = {
   projects: `${HOME}/projects`,
   writing: `${HOME}/writing`,
+  notebook: `${HOME}/writing`,
   lately: `${HOME}/lately`,
   currently: `${HOME}/lately`,
   now: `${HOME}/lately`,
@@ -60,8 +61,8 @@ export const SHORTCUTS = {
 const PAGE_TARGETS = {
   [HOME]: [null],
   [`${HOME}/projects`]: ['projects'],
-  [`${HOME}/writing`]: ['writing'],
-  [`${HOME}/lately`]: ['currently'],
+  [`${HOME}/writing`]: ['notebook'],
+  [`${HOME}/lately`]: ['lately'],
   [`${HOME}/lately/tools`]: ['tools'],
   [`${HOME}/races`]: ['races', '2026'],
   [`${HOME}/races/cycling`]: ['races', '2027'],

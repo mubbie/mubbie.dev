@@ -2,7 +2,6 @@
 import { q, qa, esc, safeUrl, calendarDate, shortDate, icon, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
-import { CAT_SVG } from './scenes.js';
 
 const calendar = icon('M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1');
 const read = icon('M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15');
@@ -109,29 +108,15 @@ function drawTrail(months) {
   q('#legs').innerHTML = rows.join('');
 }
 
-function positionCat(m) {
+function positionMarker(m) {
   if (q('#monthly').hidden || q('.route').hidden) return;
   const stops = qa('.stop');
   const pin = stops.find(btn => btn.dataset.month === m.month);
   for (const btn of stops) btn.setAttribute('aria-pressed', String(pin === btn));
   const marker = q('.marker');
-  // A share of the width, so a narrower screen never leaves the cat past its edge
+  // A share of the width, so a narrower screen never leaves the marker past its edge
   marker.style.left = (pin.offsetLeft + pin.offsetWidth / 2) / q('.route').offsetWidth * 100 + '%';
   marker.style.top = (pin.parentElement.offsetTop + pin.offsetHeight * m.y / 100) + 'px';
-}
-
-let quipTimer;
-function showArt(isWriting, tapped = false) {
-  const [a, b] = qa('.art img');
-  a.hidden = isWriting;
-  b.hidden = !isWriting;
-  const quip = q('.quip');
-  clearTimeout(quipTimer);
-  quip.textContent = '';
-  if (tapped) {
-    quip.textContent = isWriting ? 'That was my good draft.' : 'Asleep by page two.';
-    quipTimer = setTimeout(() => { quip.textContent = ''; }, 2350);
-  }
 }
 
 function initPlan(data) {
@@ -152,13 +137,11 @@ function initPlan(data) {
   const monthly = q('#monthly');
   const all = q('#yearview');
   q('.years').innerHTML = years.map(y => `<button type="button" data-year="${y}">${y}</button>`).join('');
-  q('.marker').innerHTML = CAT_SVG;
   q('[data-step="-1"]').innerHTML = back;
   q('[data-step="1"]').innerHTML = forward;
   q('.plan-bar').hidden = false;
 
   function render(m, showAll = false) {
-    if (showAll !== overview) showArt(showAll);
     overview = showAll;
     active = m;
     selected.set(m.year, m);
@@ -187,7 +170,7 @@ function initPlan(data) {
     q('#content').innerHTML = `<div class="columns" role="group" aria-label="${m.name} ${m.year}, ${esc(m.topic)}">
       ${reading(m)}${writing(m)}</div>`;
     externalLinks(q('#content'));
-    positionCat(m);
+    positionMarker(m);
   }
 
   // A month can be shared without filling the visitor's Back history on each swipe.
@@ -224,6 +207,8 @@ function initPlan(data) {
   document.addEventListener('keydown', e => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || overview || year.length < 2) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    // Arrows move the caret while typing, in the terminal or anywhere else
+    if (e.target.closest?.('input, textarea, [contenteditable]')) return;
     e.preventDefault();
     step(e.key === 'ArrowRight' ? 1 : -1);
     if (route.contains(e.target)) q('.stop[aria-pressed=true]').focus();
@@ -241,21 +226,14 @@ function initPlan(data) {
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  small.addEventListener('change', () => { drawTrail(year); positionCat(active); });
-  new ResizeObserver(() => positionCat(active)).observe(route);
+  small.addEventListener('change', () => { drawTrail(year); positionMarker(active); });
+  new ResizeObserver(() => positionMarker(active)).observe(route);
   window.addEventListener('hashchange', readHash);
   readHash();
   q('#plan-status').hidden = true;
 }
 
 initHeader();
-q('.art').addEventListener('click', () => showArt(!q('.art img').hidden, true));
-// The hidden picture loads once someone reaches for a button that shows it
-const warmArt = () => { qa('.art img')[1].loading = 'eager'; };
-for (const el of [q('.art'), q('.view')]) {
-  el.addEventListener('pointerenter', warmArt, { once: true });
-  el.addEventListener('focusin', warmArt, { once: true });
-}
 fetchJSON('/data/plan.json').then(initPlan).catch(() => {
   q('.plan-bar').hidden = q('#monthly').hidden = q('#yearview').hidden = true;
   q('#plan-status').textContent = 'Could not load my plan right now. Try again in a bit.';

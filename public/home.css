@@ -38,15 +38,15 @@
 }
 /* Side by side, Lately spreads its rows so it ends level with the bucket list */
 @media (min-width: 711px) {
-  #currently {
+  #lately {
     display: flex;
     flex-direction: column;
   }
-  #currently > .currently-item + .currently-item {
+  #lately > .currently-item + .currently-item {
     margin-top: auto;
   }
   /* With the rest of the bucket list open, Lately keeps its usual spacing */
-  .pair:has(#bucketlist details[open]) #currently > .currently-item + .currently-item {
+  .pair:has(#bucketlist details[open]) #lately > .currently-item + .currently-item {
     margin-top: 0;
   }
 }
@@ -133,9 +133,6 @@ textarea {
   background: #0003;
   padding: 12px;
   margin-top: 12px;
-}
-dialog :focus-visible {
-  outline-color: #ebcfa7;
 }
 @media (max-width: 860px) {
   .hero {
@@ -310,7 +307,7 @@ dialog :focus-visible {
 }
 
 .terminal-history-line .terminal-error {
-  color: #f87171;
+  color: var(--hot);
 }
 
 .terminal-input-line {
@@ -642,9 +639,13 @@ body.editor-open {
   font-weight: 400;
 }
 .dock {
+  --dock-icon: 64px;
   display: flex;
   gap: 8px;
   justify-content: center;
+  /* Icons sit on the dock's floor, so a magnified one grows up and out */
+  align-items: flex-end;
+  height: calc(var(--dock-icon) + 18px);
   width: fit-content;
   max-width: 100%;
   margin: 44px auto 16px;
@@ -654,31 +655,33 @@ body.editor-open {
   border-radius: 24px;
 }
 .dock a {
-  width: 64px;
-  aspect-ratio: 1;
+  flex: 0 0 auto;
+  width: var(--dock-icon);
+  height: var(--dock-icon);
   position: relative;
   display: block;
-  transition:
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    margin 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: bottom center;
+  transition: width 0.18s ease, height 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The app you're on gets a tiny dot under it, like the Mac dock */
+.dock a.active::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--muted);
 }
 .dock img {
   width: 100%;
   display: block;
 }
+/* The line under the dock names the app, so this stays hidden */
 .dock-label {
   display: none;
-  position: absolute;
-  bottom: 108%;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 500 12px var(--sans);
-  padding: 4px 8px;
-  color: var(--bg);
-  background: var(--ink);
-  white-space: nowrap;
-  border-radius: 6px;
 }
 #reason {
   color: var(--muted);
@@ -688,7 +691,7 @@ body.editor-open {
   align-items: center;
   justify-content: center;
   text-wrap: balance;
-  min-height: 46px;
+  min-height: 24px;
 }
 /* The same fan for /places, dealt from three postage stamps */
 .placesLink {
@@ -727,18 +730,16 @@ body.editor-open {
 .placesLink:focus-visible .fan img:nth-child(3) {
   transform: translateX(22px) rotate(16deg);
 }
-@media (hover: hover) and (min-width: 820px) {
-  .dock .active {
-    transform: scale(1.38);
-    margin: 0 16px;
-    z-index: 1;
+/* Magnify: the hovered icon grows most, its neighbors a little. Width, not scale, so the others shift over */
+@media (hover: hover) and (min-width: 711px) {
+  .dock a:hover {
+    width: calc(var(--dock-icon) * 1.45);
+    height: calc(var(--dock-icon) * 1.45);
   }
-  .dock .near {
-    transform: scale(1.12);
-    margin: 0 4px;
-  }
-  .active .dock-label {
-    display: block;
+  .dock a:hover + a,
+  .dock a:has(+ a:hover) {
+    width: calc(var(--dock-icon) * 1.2);
+    height: calc(var(--dock-icon) * 1.2);
   }
 }
 #races {
@@ -1144,8 +1145,8 @@ body:has(dialog[open]) {
   .raceintro {
     min-height: 226px;
   }
-  .dock a {
-    max-width: 7.8vw;
+  .dock {
+    --dock-icon: min(64px, 7.8vw);
   }
 }
 @media (max-width: 710px) {
@@ -1220,7 +1221,7 @@ body:has(dialog[open]) {
   }
   #totals {
     font-size: 13px;
-    margin: 0;
+    margin: 12px 0 0;
   }
   .raceArt {
     grid-area: 1/2;
@@ -1294,17 +1295,13 @@ body:has(dialog[open]) {
   }
   .dock a {
     width: min(15vw, 58px);
+    height: auto;
+    aspect-ratio: 1;
     max-width: unset;
   }
-  .dock a.active {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-    border-radius: 14px;
-  }
+  /* A tap opens the app, so the line that names it on hover has nothing to say on a phone */
   #reason {
-    font: 14px/1.4 var(--sans);
-    min-height: 55px;
-    text-wrap: balance;
+    display: none;
   }
   #connect {
     padding-top: 40px;
@@ -1673,7 +1670,7 @@ body:has(dialog[open]) {
   min-width: 720px;
 }
 #projects,
-#writing {
+#notebook {
   display: flex;
   flex-direction: column;
 }
@@ -1681,30 +1678,30 @@ body:has(dialog[open]) {
   padding: 12px 0;
 }
 #projects .outlinks,
-#writing .outlinks {
+#notebook .outlinks {
   padding-top: 20px;
   display: flex;
   gap: 24px;
 }
 #projects .more,
-#writing .more {
+#notebook .more {
   display: inline-block;
   width: fit-content;
   margin: 0;
 }
-#writing .outlinks {
+#notebook .outlinks {
   padding-top: 14px;
 }
-#writing .post {
+#notebook .post {
   flex: 1;
   padding: 12px 0;
 }
-#writing .post h3 {
+#notebook .post h3 {
   font: 400 18px/1.39 var(--sans);
   letter-spacing: 0;
   text-wrap: pretty;
 }
-#writing .post time {
+#notebook .post time {
   flex: none;
 }
 @media (max-width: 710px) {
@@ -1729,19 +1726,19 @@ body:has(dialog[open]) {
   .home .character {
     display: contents;
   }
-  #writing .post {
+  #notebook .post {
     min-height: 64px;
     padding-block: 16px;
   }
 }
 .home .character .drawing:focus-visible,
 .home .greetings button:focus-visible {
-  outline: 2px dashed var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .home .bio .greetings {
-  font: 500 1em/1 Caveat;
-  letter-spacing: 0;
+  font: italic 400 1em/1 var(--news);
+  letter-spacing: -0.02em;
   margin: 0 0 12px;
   justify-content: start;
   align-items: center;
@@ -1751,8 +1748,6 @@ body:has(dialog[open]) {
 .home .bio #helloText {
   line-height: 1;
   letter-spacing: -0.013em;
-  transform: rotate(-2.5deg);
-  transform-origin: 50% 75%;
 }
 .home .bio .wave {
   margin: 0 0 -2px;
@@ -1770,7 +1765,7 @@ body:has(dialog[open]) {
   font-weight: 500;
   letter-spacing: -0.025em;
 }
-.home #writing .post {
+.home #notebook .post {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1779,8 +1774,8 @@ body:has(dialog[open]) {
   position: relative;
   padding-right: 28px;
 }
-.home #writing .meta,
-.home #writing .meta time {
+.home #notebook .meta,
+.home #notebook .meta time {
   font: 400 13px/1.35 var(--mono);
   color: var(--muted);
   margin: 0;
@@ -1814,14 +1809,14 @@ body:has(dialog[open]) {
     grid-row: 6;
     margin-top: 16px;
   }
-  .home #writing .post {
+  .home #notebook .post {
     min-height: 76px;
   }
-  .home #writing .post h3 {
+  .home #notebook .post h3 {
     font-size: 17px;
   }
-  .home #writing .meta,
-  .home #writing .meta time {
+  .home #notebook .meta,
+  .home #notebook .meta time {
     font-size: 12px;
   }
   #console .termTop button {
@@ -1898,7 +1893,7 @@ body:has(dialog[open]) {
 .home #pose:active {
   color: var(--hot);
 }
-#writing .post:after,
+#notebook .post:after,
 .now a[href]:after {
   content: "";
   position: absolute;
@@ -1927,10 +1922,11 @@ body:has(dialog[open]) {
 .now a {
   flex: 1;
 }
+/* Every Lately row is the same height, even when a value wraps or a link is a little taller */
 .now {
-  align-items: baseline;
+  align-items: center;
   padding: 4px 0;
-  min-height: 51px;
+  min-height: 56px;
 }
 .now a:not([href]) {
   display: flex;
@@ -2042,16 +2038,16 @@ body:has(dialog[open]) {
     line-height: 1;
     letter-spacing: -0.02em;
   }
-  .home #writing .meta,
-  .home #writing .meta time {
+  .home #notebook .meta,
+  .home #notebook .meta time {
     font-size: 13px;
   }
   #projects .outlinks,
-  #writing .outlinks {
+  #notebook .outlinks {
     padding-top: 8px;
   }
   #projects .more,
-  #writing .more {
+  #notebook .more {
     min-height: 44px;
   }
   #projects .project {
@@ -2117,11 +2113,13 @@ body:has(dialog[open]) {
   #tools {
     padding-bottom: 20px;
   }
+  /* Six apps share one line. The dock stops where the icons stop growing (52px), so its ends stay as tight as its top */
   #tools .dock {
     margin: 20px auto 12px;
+    height: auto;
     display: flex;
     width: 100%;
-    max-width: 440px;
+    max-width: calc(6 * 52px + 5 * 4px + 18px);
     gap: 4px;
     padding: 8px;
     border-radius: 16px;
@@ -2207,9 +2205,6 @@ body:has(dialog[open]) {
   margin-top: 16px;
 }
 
-[data-theme="light"] .terminal-history-line .terminal-error {
-  color: #dc2626;
-}
 .section-fallback {
   color: var(--muted);
   font: 14px var(--mono);
@@ -2240,7 +2235,7 @@ body:has(dialog[open]) {
 #page .starter .enter {
   letter-spacing: 0;
 }
-#page #writing .post:after,
+#page #notebook .post:after,
 #page .now a[href]:after {
   content: "";
   width: 16px;
@@ -2302,7 +2297,7 @@ body:has(dialog[open]) {
 #page #where a {
   font-size: 21px;
 }
-#page #writing .post h3 {
+#page #notebook .post h3 {
   font-size: 17px;
 }
 #page .starter .enter {
@@ -2383,20 +2378,20 @@ body:has(dialog[open]) {
 /* ─── Projects and notebook: four rows each, so the two lists line up ─── */
 @media (min-width: 711px) {
   #page #projects .project,
-  #page #writing .post {
+  #page #notebook .post {
     flex: none;
     min-height: 80px;
     padding-block: 0;
     align-content: center;
   }
-  #page #writing .post {
+  #page #notebook .post {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
   }
   #page #projects .outlinks,
-  #page #writing .outlinks {
+  #page #notebook .outlinks {
     align-items: center;
     height: 30px;
     margin: 24px 0 16px;
@@ -2407,12 +2402,12 @@ body:has(dialog[open]) {
 /* Narrow columns wrap the descriptions, so every row gets a little taller */
 @media (min-width: 711px) and (max-width: 940px) {
   #page #projects .project,
-  #page #writing .post {
+  #page #notebook .post {
     min-height: 96px;
   }
 }
 
-/* The fan for /lena: a phone, a graded paper and Officecat */
+/* The fan for /lena: a phone, a graded paper and the Lena Agent mark */
 .lenaLink {
   width: fit-content;
   margin: 0;
@@ -2421,7 +2416,7 @@ body:has(dialog[open]) {
 .lenaLink .fan {
   width: 74px;
 }
-.fan :is(.phone, .graded, .kitty) {
+.fan :is(.phone, .graded, .agent) {
   position: absolute;
   bottom: 0;
   left: 50%;
@@ -2471,31 +2466,37 @@ body:has(dialog[open]) {
   color: #137a38;
   transform: rotate(-6deg);
 }
-.fan .kitty {
+.fan .agent {
   z-index: 2;
-  bottom: -2px;
-  width: 30px;
-  transform: translateX(9px) rotate(8deg);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  margin-left: -14px;
+  border-radius: 7px;
+  background: #0f2a1a;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
+  transform: translateX(20px) rotate(9deg);
 }
-.fan .kitty svg {
-  display: block;
-  width: 30px;
-  height: 27px;
-  filter: drop-shadow(0 0 1.2px var(--bg)) drop-shadow(0 0 1.2px var(--bg));
+/* The four-point star from the Lena apps */
+.fan .agent svg {
+  width: 18px;
+  height: 18px;
+  fill: #17e681;
 }
 .lenaLink:is(:hover, :focus-visible) .phone {
   transform: translateX(-24px) rotate(-17deg);
 }
-.lenaLink:is(:hover, :focus-visible) .kitty {
-  transform: translateX(15px) rotate(12deg);
+.lenaLink:is(:hover, :focus-visible) .agent {
+  transform: translateX(25px) rotate(14deg);
 }
 
-/* ─── Tools: centered, like a real dock, with room above for the app's name ─── */
+/* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock ─── */
 #tools {
   text-align: center;
 }
 #tools .dock {
-  margin-top: 96px;
+  margin-top: 32px;
 }
 
 /* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───
@@ -2510,6 +2511,15 @@ body:has(dialog[open]) {
 .hangout .chat {
   grid-column: 2;
   grid-row: 1 / 3;
+}
+/* Shown only while the guestbook is closed */
+#connect .sign-note {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+#connect .sign-note:empty {
+  display: none;
 }
 #connect .sign {
   display: block;
@@ -2778,6 +2788,30 @@ body:has(dialog[open]) {
 }
 #credit {
   padding: 0;
+  text-align: center;
+}
+#credit p {
+  max-width: none;
+  margin: 0;
+  font: 500 13px/1.6 var(--mono);
+  color: var(--muted);
+}
+#credit .status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+}
+#credit .status time {
+  color: var(--ink);
+}
+#credit .status > :not(:first-child)::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--muted);
+}
+#credit .copy {
+  margin-top: 4px;
 }
 .live {
   margin-top: 6px;
@@ -2846,6 +2880,8 @@ body:has(dialog[open]) {
   #tools .dock a {
     flex: 1 1 0;
     width: auto;
+    height: auto;
+    aspect-ratio: 1;
     min-width: 0;
     max-width: 52px;
   }
@@ -2853,11 +2889,6 @@ body:has(dialog[open]) {
     content: "";
     position: absolute;
     inset: -8px -2px;
-  }
-  #tools .dock a.active {
-    outline-width: 1.5px;
-    outline-offset: 1px;
-    border-radius: 24%;
   }
   #tools .dock {
     margin-top: 20px;
@@ -2907,7 +2938,7 @@ body:has(dialog[open]) {
   #shade:not([hidden]) #console {
     animation: none;
   }
-  .fan :is(.phone, .graded, .kitty),
+  .fan :is(.phone, .graded, .agent),
   .join svg,
   .chat .react {
     transition: none;
@@ -2919,7 +2950,7 @@ body:has(dialog[open]) {
 }
 
 /* ─── Quieter rows, with no rules between them. The arrow only shows on hover ─── */
-#page #writing .post:after,
+#page #notebook .post:after,
 #page .now a[href]:after,
 #page .project svg:last-child,
 #page #where a svg {
@@ -2927,7 +2958,7 @@ body:has(dialog[open]) {
   transition: opacity 0.15s;
 }
 @media (hover: hover) {
-  #page #writing .post:hover:after,
+  #page #notebook .post:hover:after,
   #page .now a[href]:hover:after,
   #page .project:hover svg:last-child,
   #page #where a:hover svg {
@@ -2935,7 +2966,7 @@ body:has(dialog[open]) {
   }
 }
 #page #projects .outlinks .more::after,
-#page #writing .outlinks .more::after {
+#page #notebook .outlinks .more::after {
   display: none;
 }
 
@@ -2977,7 +3008,7 @@ body:has(dialog[open]) {
   outline: none;
 }
 .gx:has(h3 a:first-child:focus-visible) {
-  outline: 3px solid var(--hot);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .gx .docs {
@@ -3000,4 +3031,274 @@ body:has(dialog[open]) {
 #page #where a svg {
   position: absolute;
   margin: 0.25em 0 0 0.3em;
+}
+
+/* A real photo where the drawing was: a tilted print with a strip of tape, like the one
+   on the race poster. It straightens up when you point at it. */
+.home .hero {
+  grid-template-columns: 55% 45%;
+  padding-bottom: 48px;
+}
+.home .hero .bio {
+  grid-area: 1 / 1;
+}
+.home .hero .starter {
+  grid-area: 2 / 1;
+}
+.home .hero .me {
+  grid-area: 1 / 2 / 3 / 3;
+  justify-self: center;
+  align-self: center;
+  position: relative;
+  width: min(100%, 320px);
+  margin: 0;
+  padding: 12px 12px 48px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.05);
+  transform: rotate(3deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home .hero .me::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 112px;
+  height: 30px;
+  margin-left: -56px;
+  background: var(--accent);
+  opacity: 0.7;
+  transform: rotate(-5deg);
+}
+.home .hero .me img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+@media (hover: hover) {
+  .home .hero .me:hover {
+    transform: rotate(-1deg) translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .hero .me {
+    transition: none;
+  }
+}
+/* Phones: the print sits beside the greeting, then the intro and the terminal below */
+@media (max-width: 710px) {
+  .home .hero {
+    grid-template-columns: minmax(0, 1fr) 38%;
+    column-gap: 16px;
+  }
+  .home .hero .bio {
+    display: contents;
+  }
+  .home .hero .welcomeText {
+    grid-area: 1 / 1;
+    align-self: center;
+  }
+  .home .hero .me {
+    grid-area: 1 / 2;
+    width: 100%;
+    padding: 6px 6px 22px;
+    transform: rotate(4deg);
+  }
+  .home .hero .me::before {
+    top: -9px;
+    width: 56px;
+    height: 18px;
+    margin-left: -28px;
+  }
+  .home .bio .punch {
+    grid-area: 2 / 1 / 3 / 3;
+    margin-top: 28px;
+  }
+  .home .hero .starter {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+}
+
+/* Races: the chosen stop gets a ring and its number above, as on the old site */
+.home .pin[aria-pressed="true"] {
+  z-index: 1;
+}
+.home .pin[aria-pressed="true"] span {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
+}
+.home .pin[aria-pressed="true"] span:empty {
+  width: 18px;
+  height: 18px;
+}
+.home .pin[aria-pressed="true"]::before {
+  content: attr(data-stop);
+  position: absolute;
+  bottom: calc(50% + 20px);
+  color: var(--accent);
+  font: 600 13px var(--mono);
+}
+.home .pin.goal[aria-pressed="true"] span {
+  background: var(--hot);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--hot);
+}
+.home .pin.goal[aria-pressed="true"]::before {
+  color: var(--hot);
+}
+.home .tracker {
+  display: none;
+}
+@media (max-width: 710px) {
+  .home .pin[aria-pressed="true"] span {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  }
+  .home .pin[aria-pressed="true"] span:empty {
+    width: 14px;
+    height: 14px;
+  }
+}
+/* With no picture beside it, the race intro is just its words */
+.home .raceintro {
+  min-height: 0;
+  margin-bottom: 24px;
+}
+.home .raceintro > div {
+  width: auto;
+  max-width: 640px;
+}
+@media (max-width: 710px) {
+  .home .raceintro {
+    display: block;
+  }
+  .home .raceintro > div {
+    display: block;
+  }
+  .home .raceintro h2 {
+    margin-bottom: 12px;
+  }
+}
+
+
+/* Desktop: the intro starts level with the top of the photo and the terminal line ends level
+   with its bottom. Below, both columns end together: the "More on" links and the fan links
+   sit on the same lines however many rows each list has. */
+@media (min-width: 711px) {
+  .home .hero {
+    align-items: stretch;
+  }
+  .home .hero .bio {
+    align-self: start;
+    padding-top: 8px;
+  }
+  .home .hero .starter {
+    align-self: end;
+    margin-top: 24px;
+  }
+  .home .hero .me {
+    align-self: start;
+    width: 272px;
+    margin-top: 0;
+  }
+  #page #projects .outlinks,
+  #page #notebook .outlinks {
+    margin-top: auto;
+    padding-top: 24px;
+    box-sizing: content-box;
+  }
+  /* A two-line description gets room to breathe instead of filling its row */
+  #page #projects .project,
+  #page #notebook .post {
+    padding-block: 10px;
+  }
+}
+
+/* The close button sits in the corner, so its focus ring goes inside it rather than past the edge */
+.posterhead button:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Between the phone layout and roomier tablets, the name shrinks with the window so it never reaches the photo */
+@media (min-width: 711px) and (max-width: 780px) {
+  .home .bio h1 {
+    font-size: calc(clamp(46px, 10.8vw, 84px) * var(--h-big));
+  }
+}
+
+/* Until the posts arrive, the notebook keeps their room, so nothing below jumps */
+#notebook .loading {
+  min-height: 400px;
+  margin: 0;
+  padding-top: 16px;
+  font: 500 13px var(--mono);
+  color: var(--muted);
+}
+
+/* The Seattle section runs edge to edge for the skyline, but its divider stops at the column like the others */
+.home #connect {
+  position: relative;
+  border-top: 0;
+}
+.home #connect::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(90%, 960px);
+  transform: translateX(-50%);
+  border-top: 1px solid var(--line);
+}
+
+/* Touch screens have no hover, so the small arrows stay on and show which rows open something */
+@media (hover: none) {
+  #page #notebook .post:after,
+  #page .now a[href]:after,
+  #page .project svg:last-child,
+  #page #where a svg {
+    opacity: 1;
+  }
+}
+
+/* ─── A # after each section heading: shows on hover or focus, always on touch screens ─── */
+.hlink {
+  margin-left: 0.3em;
+  font: 500 0.42em var(--mono);
+  letter-spacing: 0;
+  color: var(--muted);
+  text-decoration: none;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.hlink::before {
+  /* a bigger target than the one character */
+  content: "";
+  position: absolute;
+  inset: -12px -10px;
+}
+.hlink {
+  position: relative;
+}
+h2:hover .hlink,
+.hlink:focus-visible {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .hlink:hover {
+    color: var(--accent);
+  }
+}
+@media (hover: none) {
+  .hlink {
+    opacity: 1;
+  }
+}
+.hcopied {
+  margin-left: 10px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0;
+  color: var(--accent);
+  vertical-align: middle;
 }

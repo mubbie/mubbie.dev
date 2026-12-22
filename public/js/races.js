@@ -1,9 +1,7 @@
-// ─── Races: a season picker, a trail of pins Officecat walks along, and the full list ───
+// ─── Races: a season picker, a trail of pins, and the full list ───
 
 import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
-import { prints, sceneSrc, sceneSrcset, CAT_SVG } from './scenes.js';
-import { bell } from './sound.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
 export const SEASONS = {
@@ -12,11 +10,8 @@ export const SEASONS = {
     listId: 'race-rail',
     rowClass: 'rail-race',
     plan: true,
-    scene: 1,
-    title: 'Next stop, <em>Vancouver</em>',
+    title: 'Riding to <em>Vancouver</em>',
     intro: 'In August I’m biking 184 miles from Seattle to Vancouver. I kept one half marathon and a HYROX race on the calendar, both with friends.',
-    artLabel: 'Ring the bell and ride to the next event',
-    cheer: 'tring tring',
     goalNote: 'goal ride',
   },
   2026: {
@@ -24,11 +19,8 @@ export const SEASONS = {
     listId: 'races-list',
     rowClass: 'race-item',
     plan: false,
-    scene: 0,
     title: 'My first <em>26.2</em>',
     intro: 'I missed the Lake Washington half in October with an injury. Six weeks later I ran my first marathon.',
-    artLabel: 'Race Officecat to the next stop',
-    cheer: 'by a whisker',
     goalNote: 'first marathon',
   },
 };
@@ -41,7 +33,6 @@ const data = {};
 const choice = {};
 let year = null;
 let pendingYear = null;
-let cheerTimer = null;
 
 export function dateLabel(x) {
   const date = calendarDate(x.date);
@@ -107,9 +98,9 @@ function trail(y, events) {
   const pins = events.map((e, i) => {
     const label = `${e.name}, ${dateLabel(e)}`;
     const cls = ['pin', e.goal && 'goal', e.completed && 'done', e.completed === false && 'miss'].filter(Boolean).join(' ');
-    return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
+    return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}" data-stop="${i + 1}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
   }).join('');
-  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${SEASONS[y].plan ? '4 5' : '0'}" vector-effect="non-scaling-stroke"/></svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"><div class="tracker" aria-hidden="true">${CAT_SVG}</div></div>`;
+  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${SEASONS[y].plan ? '4 5' : '0'}" vector-effect="non-scaling-stroke"/></svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"></div>`;
 }
 
 function calendar(y, events) {
@@ -141,17 +132,13 @@ export function chooseYear(y, i = choice[y]) {
     const list = document.getElementById(SEASONS[n].listId);
     if (list) list.hidden = n !== y;
   }
-  q('.raceintro h2').innerHTML = season.title;
+  // Swap the title but keep the heading's # link
+  const heading = q('.raceintro h2');
+  const extras = [...heading.querySelectorAll('.hlink, .hcopied')];
+  heading.innerHTML = season.title;
+  heading.append(...extras);
   q('.raceintro p').textContent = season.intro;
   q('#totals').textContent = totals(events, season);
-  // Only a different scene changes the picture, so the first one isn't asked for twice
-  const art = q('.raceArt img');
-  if (art.getAttribute('src') !== sceneSrc(season.scene, 480)) {
-    art.srcset = sceneSrcset(season.scene);
-    art.src = sceneSrc(season.scene, 480);
-  }
-  q('.raceArt').setAttribute('aria-label', season.artLabel);
-  q('.raceArt span').textContent = '';
   q('#allEvents summary').textContent = events.length === 1 ? `The one event in ${y}` : `All ${events.length} events in ${y}`;
   chooseEvent(i ?? defaultEvent(events));
 }
@@ -163,14 +150,7 @@ export function chooseEvent(i, scroll = false) {
   choice[year] = i;
   const r = events[i];
   const rail = q(`#trail-${year}`);
-  const tracker = rail.querySelector('.tracker');
-  qa('.pin', rail).forEach((pin, k) => {
-    pin.setAttribute('aria-pressed', String(k === i));
-    if (k === i) {
-      tracker.style.left = pin.style.left;
-      tracker.style.top = pin.style.top;
-    }
-  });
+  qa('.pin', rail).forEach((pin, k) => pin.setAttribute('aria-pressed', String(k === i)));
   const scrub = rail.querySelector('.scrubber');
   scrub.value = i;
   scrub.setAttribute('aria-valuetext', `${dateLabel(r)}, ${r.name}, ${i + 1} of ${events.length}`);
@@ -191,22 +171,6 @@ export function step(n) {
   chooseEvent((((choice[year] ?? 0) + n) % events.length + events.length) % events.length);
 }
 
-// The picture walks (or rides) to the next stop
-function advance() {
-  if (!data[year]) return;
-  const season = SEASONS[year];
-  if (season.plan) bell();
-  else prints(q('.raceintro'));
-  step(1);
-  const bubble = q('.raceArt span');
-  bubble.textContent = season.cheer;
-  if (!reducedMotion.matches) {
-    q('.raceArt img').animate?.([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 330 });
-  }
-  clearTimeout(cheerTimer);
-  cheerTimer = setTimeout(() => { bubble.textContent = ''; }, 1250);
-}
-
 // Used by the terminal: cd running, cd cycling
 export function selectRaceTab(y) {
   const n = Number(y);
@@ -216,13 +180,16 @@ export function selectRaceTab(y) {
 
 export const currentYear = () => year;
 
-// Arrow keys on the trail, the stop arrows or the picture walk the season
+// Arrow keys on the trail or the stop arrows walk the season
 export function onRaceKey(e) {
-  if (!e.target.closest?.('.trail, #stop, .raceArt') || !year) return false;
+  if (!e.target.closest?.('.trail, #stop') || !year) return false;
   if (e.target.matches('.scrubber')) return false; // the range input moves itself
   e.preventDefault();
+  // The race name is redrawn, so note where focus was before it goes
+  const onName = e.target.closest('#where');
   step(e.key === 'ArrowLeft' ? -1 : 1);
   if (e.target.closest('.trail')) q(`#trail-${year} [aria-pressed="true"]`)?.focus({ preventScroll: true });
+  else if (onName) q('#where a')?.focus({ preventScroll: true });
   return true;
 }
 
@@ -255,7 +222,6 @@ export function initRaces() {
     if (locate) return chooseEvent(Number(locate.dataset.event), true);
     const arrow = e.target.closest('#stop [data-step]');
     if (arrow) return step(Number(arrow.dataset.step));
-    if (e.target.closest('.raceArt')) advance();
     return undefined;
   });
   section.addEventListener('input', (e) => {

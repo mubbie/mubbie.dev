@@ -10,13 +10,13 @@
   <meta property="og:description" content="What I’m reading and writing each month, plus a few ideas I haven’t scheduled yet.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mubbie.dev/plan">
-  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=4">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=6">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mubbie Idoko">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:creator" content="@imubbiee">
-  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=4">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=6">
   <meta name="twitter:image:alt" content="Mubbie Idoko">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -27,7 +27,6 @@
   <link rel="preload" href="/fonts/source-serif-4-500-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/data/plan.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/plan.css">
   <script>
@@ -41,9 +40,9 @@
 <body class="plan">
 <a class="skip" href="#main">Skip to content</a>
 <div class="wrap">
-<header>
+<header id="top">
 <a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
-<aside><span class="clock">Seattle &nbsp;<time></time></span><button class="mode" type="button" aria-label="Change theme"></button></aside>
+<aside><button class="mode" type="button" aria-label="Change theme"></button></aside>
 </header>
 </div>
 <main id="main" class="wrap" aria-busy="true">
@@ -57,11 +56,6 @@
       <p id="subtitle">I read on my commute. On Sundays, I try to explain what stuck.</p>
       <div id="stats" class="features"></div>
     </div>
-    <button class="art" type="button" aria-label="Show the other picture">
-      <img alt="Reading with Officecat asleep on the armchair" src="/img/scenes/reading-480.webp?v=2" width="480" height="480">
-      <img alt="Writing while Officecat knocks a draft off the desk" src="/img/scenes/writing-480.webp?v=2" width="480" height="480" loading="lazy" hidden>
-      <span class="quip" aria-live="polite"></span>
-    </button>
   </div>
   <div id="monthly" hidden>
     <div class="route" role="group" aria-label="Choose a month">
@@ -83,7 +77,7 @@
   <div id="yearview" hidden></div>
   <p id="plan-status" role="status">Loading the plan…</p>
   <noscript>Turn on JavaScript to browse the calendar.</noscript>
-  <footer class="plan-footer"><span><a href="/#writing">My notebook</a><a href="/favorites#books">Favorite books</a></span><a href="#main">Back to top ↑</a></footer>
+  <footer class="plan-footer"><span><a href="/#notebook">My notebook</a><a href="/favorites#books">Favorite books</a></span><a href="#top">Back to top ↑</a></footer>
 </main>
 <script type="module" src="/js/plan.js"></script>
 </body>

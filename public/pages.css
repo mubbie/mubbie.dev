@@ -65,7 +65,7 @@ body {
   font-feature-settings: "kern", "liga";
 }
 :focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .cursor {

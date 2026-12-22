@@ -1,10 +1,10 @@
 /* /lena: three things I built, each one something to press.
    The light paper and the green desk keep their colors in both themes. */
 
-/* Yoruba and Igbo vowels (ẹ ị ọ ụ, plain or with a grave or acute accent), cut from Newsreader 500
-   at the same optical size. The main file has none of them. */
+/* Yoruba and Igbo vowels (ẹ ị ọ ụ, plain or with a grave or acute accent), cut from Newsreader 500.
+   Source Serif's subset has none of them, so they slot into its family here */
 @font-face {
-  font-family: "Newsreader";
+  font-family: "Source Serif 4";
   src: url(/fonts/newsreader-500-dots.woff2) format("woff2");
   font-weight: 500;
   font-style: normal;
@@ -38,7 +38,7 @@
 }
 .lena .opening {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 400px);
+  grid-template-columns: minmax(0, 720px);
   align-items: center;
   gap: 40px;
   padding: 32px 0 64px;
@@ -285,7 +285,7 @@
   transform: none;
 }
 .label {
-  font: 500 25px/1 Caveat, cursive;
+  font: 500 14px/1.2 var(--mono);
   color: var(--muted);
   display: block;
   white-space: nowrap;
@@ -328,32 +328,27 @@
   border: 0;
 }
 .server .label {
-  text-align: center;
+  /* Centered even when it is wider than the server, so it hangs over both sides evenly */
+  display: flex;
+  justify-content: center;
   margin: 0 0 12px;
 }
-.courier {
+.parcel {
   position: absolute;
   left: 0;
   top: 0;
-  width: 68px;
-  margin: -54px 0 0 -34px;
+  width: 29px;
+  height: 37px;
+  margin: -37px 0 0 -14px;
   pointer-events: none;
   z-index: 3;
 }
-.courier > svg {
-  width: 68px;
-  height: 62px;
-  display: block;
-}
-.courier .carry {
+.parcel .carry {
   position: absolute;
-  width: 29px;
-  height: 37px;
+  inset: 0;
   background: #fffdf7;
   border-radius: 3px;
   box-shadow: 0 0 0 1px #0004;
-  right: -20px;
-  top: 20px;
   transform: rotate(9deg);
   background-image: repeating-linear-gradient(#0000 0 6px, #cfcabb 6px 8px);
   background-clip: content-box;
@@ -368,7 +363,7 @@
   left: 290px;
   right: 0;
   bottom: 6px;
-  font: 500 40px/1.05 Caveat, cursive;
+  font: 500 20px/1.3 var(--sans);
   color: var(--accent);
   margin: 0;
   text-align: center;
@@ -392,7 +387,9 @@
   color: var(--muted);
 }
 .lane .time span {
-  font: 500 clamp(64px, 10vw, 118px) / 0.8 Caveat, cursive;
+  font: 500 clamp(44px, 7vw, 80px) / 0.9 var(--mono);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--hot);
   padding-right: 8px;
   white-space: nowrap;
@@ -539,7 +536,7 @@
   color: #b9460b;
 }
 .paper .query {
-  font: 500 31px/1 Caveat, cursive;
+  font: 500 20px/1.2 var(--mono);
   color: #b9460b;
   margin: 20px 0 0;
   opacity: 0;
@@ -589,7 +586,7 @@
   }
 }
 .hint {
-  font: 500 36px/1 Caveat, cursive;
+  font: 500 17px/1.3 var(--sans);
   color: #8fe0ac;
 }
 
@@ -616,8 +613,7 @@
   outline: 0;
   width: 100%;
   min-width: 0;
-  /* Newsreader, so the dotted vowels from its subset match the letters around them */
-  font: 500 clamp(50px, 11vw, 132px) / 1.25 "Newsreader", Georgia, serif;
+  font: 500 clamp(40px, 8vw, 96px) / 1.25 var(--news);
   letter-spacing: -0.05em;
   height: auto;
   padding: 0 0 0.08em;
@@ -635,7 +631,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 "Newsreader", Georgia, serif;
+  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 var(--news);
   letter-spacing: -0.03em;
 }
 .finder li span {
@@ -670,7 +666,7 @@
   gap: 0 16px;
   border-top: 1px solid var(--line);
   padding: 8px 0 32px;
-  font: 14px var(--mono);
+  font: 15px/1.6 var(--sans);
 }
 .lena-footer a {
   min-height: 44px;
@@ -720,21 +716,12 @@
   }
   .status {
     left: 230px;
-    font-size: 34px;
+    font-size: 21px;
   }
-  .courier {
-    width: 54px;
-    margin: -43px 0 0 -27px;
-  }
-  .courier > svg {
-    width: 54px;
-    height: 49px;
-  }
-  .courier .carry {
+  .parcel {
     width: 23px;
     height: 29px;
-    right: -15px;
-    top: 16px;
+    margin: -29px 0 0 -11px;
   }
   .paper {
     padding: 20px 16px;
@@ -751,7 +738,7 @@
     font-size: 30px;
   }
   .paper .query {
-    font-size: 26px;
+    font-size: 16px;
   }
   .feature .words {
     gap: 34px;
@@ -880,28 +867,21 @@
     height: 96px;
   }
   .label {
-    font-size: 21px;
+    font-size: 13px;
   }
   .status {
     left: 0;
     bottom: 8px;
     text-align: left;
-    font-size: clamp(22px, 7.4vw, 30px);
-    white-space: nowrap;
+    font-size: clamp(17px, 5vw, 22px);
+    text-wrap: balance;
   }
-  .courier {
-    width: 46px;
-    margin: -36px 0 0 -23px;
-  }
-  .courier > svg {
-    width: 46px;
-    height: 42px;
-  }
-  .courier .carry {
+  .parcel {
     width: 20px;
     height: 25px;
-    right: -13px;
-    top: 14px;
+    margin: -25px 0 0 -10px;
+  }
+  .parcel .carry {
     padding: 2px 3px;
   }
   .race {
@@ -911,7 +891,7 @@
     font-size: 16px;
   }
   .lane .time span {
-    font-size: 70px;
+    font-size: 43px;
   }
   .lane .track {
     height: 20px;
@@ -961,7 +941,7 @@
     transform: rotate(-1deg);
   }
   .paper .query {
-    font-size: 28px;
+    font-size: 17px;
     margin-top: 16px;
   }
   .paper .stamp {
@@ -981,7 +961,7 @@
     gap: 16px;
   }
   .hint {
-    font-size: 27px;
+    font-size: 17px;
   }
   .tries,
   .tries button {
@@ -996,7 +976,7 @@
 }
 @media (max-width: 374px) {
   .lane .time span {
-    font-size: 58px;
+    font-size: 36px;
   }
   .lena h2 {
     font-size: calc(35px * var(--h-big));
@@ -1016,11 +996,16 @@
     font-size: 12px;
   }
   .hint {
-    font-size: 22px;
+    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .lena main * {
     transition: none;
   }
+}
+
+/* On the green desk the dark green ring is too faint, so it uses the bright one */
+.feature.green :focus-visible {
+  outline-color: #22c55e;
 }

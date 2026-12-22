@@ -55,9 +55,9 @@ export function funCommands({ out }) {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for recruiter: ••••••••');
         out.addOk('access granted. the short version:');
-        out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+the full one:.*$/, '')}\n`);
+        out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+for the full one.*$/, '')}\n`);
         out.addLink('→ the full résumé', OPENABLES.find((o) => o.name === 'resume').href);
-        out.addLine(null, null, 'or say hi at hi@mubbie.dev');
+        out.addLink('or say hi at hi@mubbie.dev', 'mailto:hi@mubbie.dev');
       } else if (isRmRf(lower)) {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for root: ••••••••');
@@ -178,7 +178,7 @@ export function funCommands({ out }) {
     },
 
     officecat(trimmed) {
-      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Word docs in your terminal. try open officecat');
+      out.addLine('$', trimmed, 'officecat reads Word docs in your terminal. To get it, open officecat');
     },
 
     popcorn(trimmed) {

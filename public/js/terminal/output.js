@@ -19,8 +19,13 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     }, delay);
     pending.add(id);
   }
+  // The line of the command that's running. Its answer is read from the top, so once the
+  // answer is taller than the screen, the command stays at the top instead of scrolling past.
+  let asked = null;
   function scrollToBottom() {
-    historyEl.scrollTop = historyEl.scrollHeight;
+    const end = historyEl.scrollHeight - historyEl.clientHeight;
+    const top = asked?.isConnected ? historyEl.scrollTop + asked.getBoundingClientRect().top - historyEl.getBoundingClientRect().top : end;
+    historyEl.scrollTop = Math.min(end, top);
   }
 
   // Returns the output element (or null), e.g. for sl to animate its train
@@ -38,6 +43,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       line.appendChild(promptSpan);
       line.appendChild(cmdSpan);
       historyEl.appendChild(line);
+      asked = line;
     }
 
     if (output != null) {

@@ -9,7 +9,7 @@ const SHAPE = {
   video: 'wide', article: 'wide',
 };
 // The links at the top are short; the menu that pins on phones has room for full names
-const SHORT = { tv: 'tv', documentaries: 'docs', games: 'games', videos: 'talks' };
+const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 'Talks' };
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
 // My On Repeat on Spotify. Spotify keeps the songs up to date
@@ -44,9 +44,8 @@ function shelf(s, group, first) {
 </section>`;
 }
 
-// On repeat is Spotify's player, next to Officecat and me. The drawing is there twice, cut in two,
-// so we can each dance our own moves. Until it's tapped, the player is a drawing of Spotify's
-// card, so none of Spotify's page loads for visitors who never play it.
+// On repeat is Spotify's player, next to a photo of me listening. Until it's tapped, the player
+// is a drawing of Spotify's card, so none of Spotify's page loads for visitors who never play it.
 const SPOTIFY = 'https://open.spotify.com';
 const ICON = {
   spotify: '<svg class="sp-logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fff"/><path d="M6 8.6q6.5-2 12.4 1.1M6.6 12.2q5.4-1.6 10.4.9M7.2 15.6q4.4-1.2 8.4.8" fill="none" stroke="#202870" stroke-width="1.9" stroke-linecap="round"/></svg>',
@@ -55,10 +54,9 @@ const ICON = {
 };
 
 function onRepeat() {
-  const drawing = '<img src="/img/scenes/dancing-480.webp?v=2" width="480" height="480" alt="" loading="lazy" decoding="async">';
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
 <div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
-<div class="dancers" role="img" aria-label="Mubbie and Officecat dancing"><span>${drawing}</span><span>${drawing}</span></div>
+<figure class="me"><img src="/img/music/listening.jpg" alt="Me in headphones, grinning at a song" width="600" height="600" loading="lazy" decoding="async"></figure>
 <button class="sp" type="button" aria-label="Play On repeat, on Spotify"><span aria-hidden="true">${ICON.cover}${ICON.spotify}<span class="sp-name">On Repeat · Spotify</span><span class="sp-badge">Preview</span><span class="sp-controls">${ICON.controls}</span></span></button>
 </section>`;
 }
@@ -109,11 +107,19 @@ function foldAt(section) {
 function layout() {
   for (const section of document.querySelectorAll('.shelf')) {
     const n = Number(section.dataset.n);
+    const row = section.querySelector('.row');
+    row.style.removeProperty('--cols');
     const at = foldAt(section);
     // a button to show one more cover is clutter, so a shelf just one over shows everything
     const long = n > at + 1;
     const open = long && section.classList.contains('open');
     section.classList.toggle('fold', long && !open);
+    // Laid out as a grid, a shelf one cover past full rows takes a column more, so no cover sits alone
+    if (!phone.matches && n > at && (open || !long) && n % at === 1) {
+      let cols = at + 1;
+      while (n % cols === 1) cols++;
+      row.style.setProperty('--cols', String(cols));
+    }
     section.querySelectorAll('.cover').forEach((c, i) => c.classList.toggle('past', i >= at));
     const all = section.querySelector('.all');
     all.hidden = !long;
@@ -186,10 +192,10 @@ function render(data) {
     const button = e.target.closest('.all, .rest, .fewer');
     if (button) toggle(button.closest('.shelf'), e.detail === 0);
   });
-  const songs = q('#songs') ? [['songs', 'On repeat', 'songs']] : [];
+  const songs = q('#songs') ? [['songs', 'On repeat', 'Songs']] : [];
   if (songs.length) initDancing();
-  initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label.toLowerCase()]])
-    .concat(list.length ? [['list', 'On my list', 'list']] : []));
+  initNav(favs.flatMap((s) => [...(s.key === 'albums' ? songs : []), [s.key, s.label, SHORT[s.key] ?? s.label]])
+    .concat(list.length ? [['list', 'On my list', 'List']] : []));
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }

@@ -68,6 +68,7 @@ export const mountRecords = (function () {
     sleeve.addEventListener('click', () => {
       const on = sleeve.getAttribute('aria-pressed') !== 'true';
       if (on) document.dispatchEvent(new CustomEvent('rec:stop', { detail: { except: sleeve } }));
+      if (on) opener = sleeve;
       play(on);
       const place = row.querySelector('h3')?.textContent.trim() || '';
       ticket(on, { title, artist, track, code, place });
@@ -83,6 +84,8 @@ export const mountRecords = (function () {
   const PLANE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 22v-7L2 18v-2l9-6V4q1-5 2 0v6l9 6v2l-9-3v7l3 1h-8z"/></svg>';
   const frames = new Map(); // track id -> { el, ready, pending, started }
   let pass, active = '', nudge = 0, stuck = 0;
+
+  let opener = null; // the record whose song is playing
 
   function build() {
     if (pass) return pass;
@@ -101,7 +104,18 @@ export const mountRecords = (function () {
         </div>
       </div>
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
-    pass.querySelector('.rec-close').addEventListener('click', () => { document.dispatchEvent(new CustomEvent('rec:stop')); ticket(false); });
+    // Closed, by × or Escape, focus goes back to the record that opened it
+    const close = () => {
+      document.dispatchEvent(new CustomEvent('rec:stop'));
+      ticket(false);
+      opener?.focus();
+    };
+    pass.querySelector('.rec-close').addEventListener('click', close);
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && pass.classList.contains('open') && !e.defaultPrevented) close();
+    });
+    // Off screen, nothing in it can be reached with Tab
+    pass.inert = true;
     document.body.append(pass);
     // Settle it in its closed place first, so the first open slides in like the rest
     getComputedStyle(pass).transform;
@@ -175,6 +189,11 @@ export const mountRecords = (function () {
         stuck = setTimeout(() => { if (!f.ready) { f.pending = false; state('stuck'); } }, 8000);
       }
     }
+    // Closed, a player that wakes up late has no song to play
+    else active = '';
+    pass.inert = !on;
+    // While it's up, Tab scrolls the page so the focused link stays above the ticket
+    document.documentElement.style.scrollPaddingBottom = on ? `${pass.offsetHeight + 16}px` : '';
     requestAnimationFrame(() => pass.classList.toggle('open', on));
   }
 

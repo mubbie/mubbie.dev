@@ -8,7 +8,6 @@
 
 import { q } from './util.js';
 import { SEASONS, dateLabel, currentYear, cleanRaces } from './races.js';
-import { sceneSrc } from './scenes.js';
 
 const FETCH_TIMEOUT_MS = 10500;
 const FRESH_MS = 60_000;
@@ -76,13 +75,46 @@ function showError(id) {
   q('#retry', dialog).hidden = false;
 }
 
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
+// One real photo per sport, cropped to 4:5
+const PHOTOS = { run: '/img/races/run.jpg', ride: '/img/races/ride.jpg' };
+const photos = {};
+
+// A photo that fails to load leaves the poster without one
+function photo(kind) {
+  photos[kind] ??= new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`image ${src}`));
-    img.src = src;
+    img.onerror = () => resolve(null);
+    img.src = PHOTOS[kind];
   });
+  return photos[kind];
+}
+
+// The photo as a tilted print with a strip of tape
+function drawSticker(g, img, cx, cy, w, h, tilt, accent) {
+  const pad = 14;
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(tilt);
+  g.shadowColor = 'rgba(0, 0, 0, 0.22)';
+  g.shadowBlur = 28;
+  g.shadowOffsetY = 10;
+  g.fillStyle = '#fff';
+  g.beginPath();
+  g.roundRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad * 2, 16);
+  g.fill();
+  g.shadowColor = 'transparent';
+  g.beginPath();
+  g.roundRect(-w / 2, -h / 2, w, h, 8);
+  g.save();
+  g.clip();
+  g.drawImage(img, -w / 2, -h / 2, w, h);
+  g.restore();
+  g.rotate(-tilt * 2.4);
+  g.globalAlpha = 0.7;
+  g.fillStyle = accent;
+  g.fillRect(-62, -h / 2 - pad - 16, 124, 34);
+  g.restore();
 }
 
 async function renderRows(events, y, id) {
@@ -101,9 +133,9 @@ async function renderRows(events, y, id) {
   const line = black ? '#343438' : '#dedee1';
   const orange = black ? '#fb9044' : '#b84608';
 
-  const fonts = ['500 110px Newsreader', 'italic 500 110px Newsreader', '600 32px "DM Sans"', '500 26px "IBM Plex Mono"'];
-  const [illustration] = await Promise.all([
-    loadImage(sceneSrc(season.scene)),
+  const fonts = ['500 110px "Source Serif 4"', 'italic 500 110px "Source Serif 4"', '600 32px "IBM Plex Sans"', '500 26px "IBM Plex Mono"'];
+  const [img] = await Promise.all([
+    photo(ride ? 'ride' : 'run'),
     ...fonts.map((f) => document.fonts?.load(f).catch(() => {})),
   ]);
   if (stale(id)) return;
@@ -128,7 +160,7 @@ async function renderRows(events, y, id) {
   };
   const mono = '500 26px "IBM Plex Mono"';
   const small = '500 23px "IBM Plex Mono"';
-  const head = '500 107px Newsreader';
+  const head = '500 107px "Source Serif 4"';
   const o = tall ? 146 : 0;
   say('>_ mubbie.dev', 60, 62 + o, mono, accent);
   say(`${y}  /  ${ride ? 'My race plans' : 'My running year'}`, 1020, 62 + o, mono, muted, 650, 'right');
@@ -138,22 +170,15 @@ async function renderRows(events, y, id) {
   const goal = events.find((x) => x.goal);
   const destination = String(goal?.location ?? '').split(/\s+to\s+/)[1]?.trim();
   const marathon = !ride && Boolean(goal?.completed) && String(goal?.name ?? '').toLowerCase().includes('marathon');
-  const headline = destination ? ['Next stop,', destination] : marathon ? ['My first', 'marathon'] : [`My ${y}`, ride ? 'race plans' : 'race recap'];
+  const headline = destination ? ['Riding to', destination] : marathon ? ['My first', 'marathon'] : [`My ${y}`, ride ? 'race plans' : 'race recap'];
   say(headline[0], 56, 211 + o + dy, head, ink, 580);
   say(headline[1], 57, 315 + o + dy, `italic ${head}`, accent, 579);
   say(goal ? [goal.location, dateLabel(goal), goal.distance || (marathon ? '26.2 mi' : '')].filter(Boolean).join('  /  ') : `${events.length} events`, 61, 365 + o + dy, mono, ink, 574);
 
-  const size = tall ? 400 : 324;
-  const w = illustration.naturalWidth;
-  const v = illustration.naturalHeight;
-  const f = size / Math.max(w, v);
-  g.save();
-  if (black) {
-    g.shadowBlur = 3;
-    g.shadowColor = '#ddd';
+  if (img) {
+    const w = tall ? 290 : 228;
+    drawSticker(g, img, 868, tall ? 460 : 272, w, w * 1.25, ride ? -0.06 : 0.06, accent);
   }
-  g.drawImage(illustration, 1030 - f * w, 97 + o + (size - v * f) / 2, w * f, v * f);
-  g.restore();
 
   const top = o + (tall ? 530 : 438);
   const bottom = h - (tall ? 250 : 107);
@@ -168,7 +193,7 @@ async function renderRows(events, y, id) {
     rule(ty);
     const base = ty + row / 2 + 10;
     say(dateLabel(x), 60, base, mono, x.goal ? accent : muted, 166);
-    const named = say(x.name, 239, base, `600 ${tall ? 35 : 32}px "DM Sans"`, col, 560);
+    const named = say(x.name, 239, base, `600 ${tall ? 35 : 32}px "IBM Plex Sans"`, col, 560);
     const status = x.completed === false
       ? 'Missed'
       : x.goal
@@ -178,7 +203,7 @@ async function renderRows(events, y, id) {
     say(status, 1020, base, mono, x.pr || x.goal ? accent : x.completed === false ? orange : muted, Math.max(204, 1020 - 239 - named - 32), 'right');
   });
   rule(bottom, accent);
-  say('Mubbie Idoko', 60, bottom + 58, '600 31px "DM Sans"', ink, 290);
+  say('Mubbie Idoko', 60, bottom + 58, '600 31px "IBM Plex Sans"', ink, 290);
   const count = (fn) => events.filter(fn).length;
   const summary = ride
     ? `${events.length} events · ${count((x) => x.tba)} dates to confirm`

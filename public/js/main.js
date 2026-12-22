@@ -5,12 +5,13 @@
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS, externalLinks } from './util.js';
 import { initGreeting } from './greeting.js';
-import { initScenes, changePose } from './scenes.js';
-import { initSections } from './sections.js';
+import { initSections, landOnHash } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
 import { initPoster } from './poster.js';
 import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
+import { initFooter } from './footer.js';
+import { initHeadingLinks, followRenamedHash } from './heading-links.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
 
@@ -70,7 +71,7 @@ function initTopButton() {
   });
 }
 
-const SECTION_KEYS = ['projects', 'writing', 'currently', 'races', 'bucketlist', 'connect'];
+const SECTION_KEYS = ['projects', 'notebook', 'races', 'lately', 'bucketlist', 'connect'];
 
 function onKey(e) {
   if (e.defaultPrevented || e.isComposing) return;
@@ -88,12 +89,7 @@ function onKey(e) {
     return;
   }
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    if (e.target.closest?.('.character')) {
-      e.preventDefault();
-      changePose(e.key === 'ArrowLeft' ? -1 : 1);
-    } else {
-      onRaceKey(e);
-    }
+    onRaceKey(e);
     return;
   }
   if (/^[1-6]$/.test(e.key)) {
@@ -108,14 +104,18 @@ safely('theme', initTheme);
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
 safely('greeting', initGreeting);
-safely('scenes', initScenes);
-safely('sections', initSections);
-safely('races', initRaces);
+const loads = [];
+safely('sections', () => loads.push(...initSections()));
+safely('races', () => { const p = initRaces(); loads.push(p); return p; });
+safely('old links', followRenamedHash);
+safely('landing', () => landOnHash(loads));
 safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);
+safely('footer', initFooter);
 safely('drawer', initDrawer);
 safely('top button', initTopButton);
+safely('heading links', () => initHeadingLinks('.home section[id]'));
 document.addEventListener('keydown', onKey);
 
 // A click shouldn't leave a focus ring behind. Chrome shows one on the clicked control as soon

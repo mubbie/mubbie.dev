@@ -99,7 +99,7 @@ const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
 export function updateSky() {
   const now = new Date();
-  const clock = q('header .clock time');
+  const clock = q('#credit time');
   if (clock) {
     clock.textContent = seattleTime(now);
     clock.dateTime = now.toISOString();
