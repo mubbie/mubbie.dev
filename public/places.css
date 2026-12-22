@@ -47,9 +47,8 @@ html:has(.places) {
   gap: 0 18px;
   margin-bottom: 8px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
 }
-/* The tabs draw the line above the first group, so the group skips its own */
+/* The first group sits right under the tabs, so it needs no line of its own */
 #places-sections > :first-child {
   border-top: 0;
 }
@@ -576,7 +575,6 @@ html:has(.places) {
   display: flex;
   justify-content: center;
   padding-top: 22px;
-  border-top: 1px solid var(--line);
 }
 .atlas .focus {
   display: grid;
@@ -917,7 +915,6 @@ html:has(.places) {
 .ledger + .fold-foot,
 .pnw-lead + .fold-foot {
   padding-top: 8px;
-  border-top: 1px solid var(--line);
 }
 .been-grid + .fold-foot,
 .towns-grid + .fold-foot {
@@ -933,7 +930,6 @@ html:has(.places) {
 }
 
 .pnw-card {
-  border-top: 1px solid var(--line);
   padding-top: 20px;
   display: flex;
   flex-direction: column;
@@ -1088,7 +1084,6 @@ html:has(.places) {
 
 /* Washington's four theme towns */
 .towns-block {
-  border-top: 1px solid var(--line);
   padding-top: 26px;
 }
 
@@ -1155,7 +1150,6 @@ html:has(.places) {
   align-items: center;
   gap: 6px 28px;
   padding: 18px 0;
-  border-top: 1px solid var(--line);
   transition: background-color 0.2s;
 }
 

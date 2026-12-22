@@ -17,7 +17,6 @@
   display: none !important;
 }
 .plan-bar {
-  border-top: 1px solid var(--line);
   padding-top: 8px;
 }
 /* Until the plan arrives, hold its space so the page doesn't jump when it fills in */
@@ -368,9 +367,6 @@ h1 em {
   padding: 10px 0;
   font-size: 15px;
 }
-.note + .note {
-  border-top: 1px solid var(--line);
-}
 .note time {
   font: 500 12px/1.25 var(--mono);
   flex: none;
@@ -384,7 +380,6 @@ h1 em {
   font-size: 14px;
   flex-wrap: wrap;
   margin-top: 20px;
-  border-top: 1px solid var(--line);
   padding-top: 14px;
 }
 .papers strong {
@@ -426,7 +421,6 @@ h1 em {
   text-align: left;
   gap: 16px;
   padding: 16px 0;
-  border-top: 1px solid var(--line);
 }
 .yearrow strong {
   font-weight: 500;
@@ -706,7 +700,6 @@ h1 em {
 }
 
 .ideas {
-  border-top: 1px solid var(--line);
   margin-top: 8px;
   line-height: 1.4;
 }

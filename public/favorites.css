@@ -64,7 +64,6 @@
   flex-wrap: wrap;
   gap: 0 18px;
   background: var(--bg);
-  border-bottom: 1px solid var(--line);
   margin-bottom: 8px;
 }
 .jump a {
@@ -119,7 +118,7 @@
   padding: 28px 0 10px;
   border-top: 1px solid var(--line);
 }
-/* The tabs draw the line above the first shelf */
+/* The first shelf sits right under the tabs, so it needs no line of its own */
 #shelves > .shelf:first-child {
   border-top: 0;
 }
@@ -578,7 +577,6 @@ a.cover:nth-child(even):focus-visible .art {
   .listhead {
     margin: 56px 0 0;
     padding-top: 24px;
-    border-top: 1px solid var(--line);
   }
 
   .row {
