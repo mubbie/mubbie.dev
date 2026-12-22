@@ -667,18 +667,9 @@ body.editor-open {
   width: 100%;
   display: block;
 }
+/* The line under the dock names the app, so this stays hidden */
 .dock-label {
   display: none;
-  position: absolute;
-  bottom: 108%;
-  left: 50%;
-  transform: translateX(-50%);
-  font: 500 12px var(--sans);
-  padding: 4px 8px;
-  color: var(--bg);
-  background: var(--ink);
-  white-space: nowrap;
-  border-radius: 6px;
 }
 #reason {
   color: var(--muted);
@@ -736,9 +727,6 @@ body.editor-open {
   .dock .near {
     transform: scale(1.12);
     margin: 0 4px;
-  }
-  .active .dock-label {
-    display: block;
   }
 }
 #races {
