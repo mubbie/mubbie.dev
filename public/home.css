@@ -688,7 +688,7 @@ body.editor-open {
   align-items: center;
   justify-content: center;
   text-wrap: balance;
-  min-height: 46px;
+  min-height: 24px;
 }
 /* The same fan for /places, dealt from three postage stamps */
 .placesLink {
@@ -2500,7 +2500,7 @@ body:has(dialog[open]) {
   text-align: center;
 }
 #tools .dock {
-  margin-top: 96px;
+  margin-top: 32px;
 }
 
 /* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───
