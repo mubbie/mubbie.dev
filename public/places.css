@@ -543,6 +543,9 @@ html:has(.places) {
   padding: 0;
   list-style: none;
 }
+.atlas:not(.drawn) .targets {
+  visibility: hidden;
+}
 .atlas .target {
   position: absolute;
   display: flex;

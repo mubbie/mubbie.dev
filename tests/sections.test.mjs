@@ -41,3 +41,16 @@ test('sections: featured bucket items come first, the rest fold away', () => {
   assert.ok(html.indexOf('>a<') < html.indexOf('>b<'));
   assert.ok(html.indexOf('<details>') < html.indexOf('>c<'));
 });
+
+test('sections: a post shows the day it went out in Seattle, not in London', async () => {
+  const { seattleDay, postDate, shortDate } = await import('../public/js/util.js');
+  // Published 17:29 on Apr 27 in Seattle, which is already Apr 28 in UTC
+  assert.equal(seattleDay('2026-04-28T00:29:07.967Z'), '2026-04-27');
+  assert.equal(postDate('2026-04-28T00:29:07.967Z'), 'Apr 27, 2026');
+  assert.equal(shortDate('2026-04-28T00:29:07.967Z'), 'Apr 27');
+  // Plain dates (races, plans) stay the day they say
+  assert.equal(seattleDay('2026-05-12'), '2026-05-12');
+  assert.equal(postDate('nonsense'), '');
+  assert.ok(writingRows([{ title: 'Agents are Loops', canonical_url: 'https://notebook.mubbie.dev/p/agents', post_date: '2026-04-28T00:29:07.967Z' }])
+    .includes('datetime="2026-04-27"'));
+});

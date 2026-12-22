@@ -104,6 +104,8 @@ export function mountRoadMap(el, place) {
     const k = phone ? Math.min(1, w / L.width) : 1;
     const W = phone ? Math.max(L.width, w / k) : L.width;
     layout = { ...L, width: W };
+    // The stop names have their places now; until here they'd all sit in one corner
+    el.classList.add('drawn');
     el.classList.toggle('is-phone', phone);
     el.classList.toggle('is-beside', !phone && w >= 860);
     box.style.height = `${L.height * k}px`;

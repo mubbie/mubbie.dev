@@ -846,6 +846,11 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(await run(page, 'ls races | head -2')).toContain(`${races[0].name}`);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   expect(await run(page, 'cat bucketlist.md | grep -c "[x]"')).toContain(`\n${bucket.filter((b) => b.done).length}`);
+  // A count of nothing is still a failed grep, so && stops and || runs
+  // (the first line is the command itself)
+  const none = (await run(page, 'echo green | grep -c orange && echo PASSED')).split('\n').slice(1);
+  expect(none).toEqual(['0']);
+  expect((await run(page, 'echo green | grep -c orange || echo NONE')).split('\n').slice(1)).toEqual(['0', 'NONE']);
   expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
   expect(await run(page, 'random | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
@@ -3095,4 +3100,30 @@ test('old #writing and #currently links land on #notebook and #lately', async ({
   await page.evaluate(() => { location.hash = 'currently'; });
   await expect(page).toHaveURL(/#lately$/);
   await expect(page.locator('#lately')).toBeInViewport();
+});
+
+test('places: the coast map shows no stop names until it can put them in their places', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  await page.route('**/data/pch-map.json', async (route) => { await gate; await route.continue(); });
+  await page.goto('/places');
+  const names = page.locator('.atlas .target');
+  await expect(names.first()).toBeAttached();
+  await page.locator('.atlas').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await expect(names.first()).toBeHidden();
+  release();
+  await expect(names.first()).toBeVisible();
+  const tops = await names.evaluateAll((all) => new Set(all.map((n) => Math.round(n.getBoundingClientRect().top))).size);
+  expect(tops).toBeGreaterThan(5);
+});
+
+test('plan: arrows on a book link change the month and keep keyboard focus', async ({ page }) => {
+  await page.goto('/plan#2027-01');
+  const link = page.locator('#schedule a[href]').first();
+  await link.focus();
+  const before = await page.locator('.stop[aria-pressed=true]').textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.stop[aria-pressed=true]')).not.toHaveText(before);
+  expect(await page.evaluate(() => document.activeElement?.matches('.stop[aria-pressed=true]'))).toBe(true);
 });

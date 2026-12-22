@@ -213,6 +213,8 @@ function initPlan(data) {
     e.preventDefault();
     step(e.key === 'ArrowRight' ? 1 : -1);
     if (route.contains(e.target)) q('.stop[aria-pressed=true]').focus();
+    // A link in the month that was just replaced takes focus with it: keep it on the month's stop
+    else if (!e.target.isConnected) q('.stop[aria-pressed=true]').focus({ preventScroll: true });
   });
 
   let start;

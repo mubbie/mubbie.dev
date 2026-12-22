@@ -21,7 +21,7 @@
         try { return localStorage.getItem(key); } catch (e) { return null; }
       }
       var saved = getSaved();
-      apply(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+      apply(saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
         if (!getSaved()) apply(e.matches ? 'dark' : 'light');
       });

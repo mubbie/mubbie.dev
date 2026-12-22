@@ -11,7 +11,7 @@
 # Cloudflare Web Analytics adds its beacon to every page at the edge: it loads from
 # static.cloudflareinsights.com and reports to cloudflareinsights.com.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'sha256-YlMyUrZe4cn2s8wEL0vGK0rJAzWp9xz6jqSy/jd+WKs=' 'sha256-zwPOjHjoXzbL1E+VlTKDSvcu0CrwYTT/xShn6j3Da4M=' 'sha256-D+sZ1EuFv/1GmStzhGMU/VLGLhbBqMXE60C7pMozfYc=' 'sha256-czps3LS2MKH/n6oaMmTuySRTPAdog/vLcTj0Wo+TUIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'sha256-uM0wTm28ouSfaJjfdCw1rz2FfuDl/uYg9AXURYa1IAg=' 'sha256-UGeMazhVf3tc3d7wuRv3ApuVung82JHIrrv5uHaqPdw=' 'sha256-D+sZ1EuFv/1GmStzhGMU/VLGLhbBqMXE60C7pMozfYc=' 'sha256-czps3LS2MKH/n6oaMmTuySRTPAdog/vLcTj0Wo+TUIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

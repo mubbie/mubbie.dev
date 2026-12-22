@@ -3,7 +3,7 @@
 // Used in the browser (sections.js) and by the build (scripts/build.mjs), which puts them
 // in the page so they show with the first paint. A bad row is skipped; an empty list throws.
 
-import { esc, safeUrl, postDate } from './util.js';
+import { esc, safeUrl, postDate, seattleDay } from './util.js';
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const list = (data) => (Array.isArray(data) ? data.filter((x) => x && typeof x === 'object') : []);
@@ -17,7 +17,7 @@ export function writingRows(posts) {
       // Substack gives a word count; read at 250 words a minute, as the terminal does
       const words = Number(p.wordcount);
       const read = words > 0 ? `<span class="read">${Math.max(1, Math.round(words / 250))} min read</span>` : '';
-      const meta = [date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '', read].filter(Boolean).join(' · ');
+      const meta = [date ? `<time datetime="${esc(seattleDay(p.post_date))}">${esc(date)}</time>` : '', read].filter(Boolean).join(' · ');
       return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
     });
   if (!rows.length) throw new Error('no posts');

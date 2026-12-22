@@ -32,8 +32,17 @@ export const ICONS = {
 };
 
 // Dates in the data are calendar days ("2026-11-29"); noon keeps them on that day in every time zone
+// The day something happened in Seattle, as YYYY-MM-DD. A plain date stays as it is; a moment
+// in time (a post's 2026-04-28T00:29Z) is the Seattle day it fell on (Apr 27).
+export function seattleDay(value) {
+  const text = String(value ?? '');
+  if (!/T\d{2}:\d{2}/.test(text)) return text.slice(0, 10);
+  const moment = new Date(text);
+  return Number.isNaN(moment.getTime()) ? '' : moment.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+}
+
 export function calendarDate(value) {
-  const day = String(value ?? '').slice(0, 10);
+  const day = seattleDay(value);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
   const date = new Date(`${day}T12:00:00`);
   return Number.isNaN(date.getTime()) ? null : date;

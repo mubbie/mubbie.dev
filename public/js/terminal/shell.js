@@ -141,7 +141,7 @@ export const FILTERS = {
       const hay = insensitive ? line.toLowerCase() : line;
       if (hay.includes(needle) !== flags.includes('v')) hits.push(flags.includes('n') ? `${i + 1}:${line}` : line);
     });
-    if (flags.includes('c')) return { lines: [String(hits.length)] };
+    if (flags.includes('c')) return { lines: [String(hits.length)], failed: hits.length === 0 };
     return { lines: hits, failed: hits.length === 0 };
   },
   head(lines, args) {
