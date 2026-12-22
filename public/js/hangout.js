@@ -38,7 +38,7 @@ function shuffled([first, ...rest]) {
 }
 const order = shuffled(IDEAS);
 
-const ROTATE_MS = 4800;
+const ROTATE_MS = 2500;
 const TYPE_MS = 40;
 
 let idea = 0;

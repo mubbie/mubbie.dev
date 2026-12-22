@@ -34,7 +34,10 @@ export function renderWriting(posts) {
     .slice(0, 4)
     .map((p) => {
       const date = postDate(p.post_date);
-      const meta = date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '';
+      // Substack gives a word count; read at 250 words a minute, as the terminal does
+      const words = Number(p.wordcount);
+      const read = words > 0 ? `<span class="read">${Math.max(1, Math.round(words / 250))} min read</span>` : '';
+      const meta = [date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '', read].filter(Boolean).join(' · ');
       return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
     });
   if (!rows.length) throw new Error('no posts');

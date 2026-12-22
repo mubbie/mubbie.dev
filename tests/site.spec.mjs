@@ -107,13 +107,13 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('writing: titles and dates with the year, no read times', async ({ page }) => {
+test('writing: titles, dates with the year, and read times', async ({ page }) => {
   await load(page);
   const items = page.locator('.writing-item');
   for (const [i, post] of POSTS.entries()) {
     await expect(items.nth(i).locator('h3')).toHaveText(post.title);
     await expect(items.nth(i).locator('time')).toHaveText(/^[A-Z][a-z]{2} \d{1,2}, 2026$/);
-    await expect(items.nth(i).locator('.meta')).not.toContainText('min read');
+    await expect(items.nth(i).locator('.read')).toHaveText(`${Math.round(post.wordcount / 250)} min read`);
     await expect(items.nth(i)).toHaveAttribute('href', post.canonical_url);
     await expect(items.nth(i)).toHaveAttribute('target', '_blank');
   }
