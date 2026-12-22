@@ -97,10 +97,11 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch p')).toHaveText([
     'Engineer at Microsoft Security.',
-    'After hours, I write and work on Lena.',
+    'After hours, I write, train and help build Lena.',
     'Hiring? Here’s my résumé.',
   ]);
   await expect(page.locator('.punch a', { hasText: 'write' })).toHaveAttribute('href', '#notebook');
+  await expect(page.locator('.punch a', { hasText: 'train' })).toHaveAttribute('href', '#races');
   // House style: no em dashes anywhere a visitor can read
   expect(await page.title()).not.toContain('—');
   expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
