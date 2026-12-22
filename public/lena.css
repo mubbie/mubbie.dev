@@ -176,7 +176,7 @@
 .sheet i:nth-child(3n) {
   width: 66%;
 }
-.on .sheet {
+.out .sheet {
   transform: scale(0.2) translate(120%, 60%);
   opacity: 0;
 }
@@ -186,11 +186,12 @@
   display: grid;
   place-content: center;
   opacity: 0;
-  transition: opacity 0.3s 0.25s;
+  transition: opacity 0.3s;
   color: var(--accent);
 }
-.on .sent {
+.accepted .sent {
   opacity: 1;
+  transition-delay: 0.25s;
 }
 .sent svg {
   width: 88px;
@@ -346,6 +347,8 @@
   pointer-events: none;
   /* Under the phone, the mailbox and the server, so it slides out of one and into the next */
   z-index: 1;
+  /* Nothing to carry until the script has placed it */
+  visibility: hidden;
 }
 .parcel .carry {
   position: absolute;
@@ -362,19 +365,40 @@
 .done .carry {
   opacity: 0;
 }
-.status {
+.route[data-phase] .parcel {
+  visibility: visible;
+}
+/* What just happened, and a way to send it again once it's in */
+.feedback {
   position: absolute;
   left: 290px;
   right: 0;
   bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 20px;
+}
+.status {
   font: 500 20px/1.3 var(--sans);
   color: var(--accent);
   margin: 0;
+  max-width: none;
   text-align: center;
 }
-.held .status,
-.route:not(.on):not(.done) .status {
+.route[data-phase="home"] .status,
+.route[data-phase="back"] .status,
+.route[data-phase="held"] .status,
+.route[data-phase="retreat"] .status {
   color: var(--hot);
+}
+.restart {
+  font: 500 18px/1.3 var(--sans);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
 }
 
 /* The two load times, racing at real speed */
@@ -718,8 +742,10 @@
   .inbox {
     left: 43%;
   }
-  .status {
+  .feedback {
     left: 230px;
+  }
+  .status {
     font-size: 21px;
   }
   .parcel {
@@ -793,7 +819,7 @@
     font-size: 17px;
   }
   .route {
-    height: 448px;
+    height: 392px;
   }
   .handset {
     width: 164px;
@@ -873,12 +899,37 @@
   .label {
     font-size: 13px;
   }
+  /* On a phone the words sit inside the phone, just above Mobile data, where your thumb is */
+  .feedback {
+    z-index: 3;
+    left: 14px;
+    top: 222px;
+    bottom: auto;
+    width: 136px;
+    height: 92px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0;
+  }
   .status {
-    left: 0;
-    bottom: 8px;
-    text-align: left;
-    font-size: clamp(17px, 5vw, 22px);
+    font-size: 15px;
     text-wrap: balance;
+  }
+  .restart {
+    font-size: 15px;
+    min-height: 40px;
+  }
+  .sheet {
+    bottom: 56px;
+  }
+  .sent {
+    bottom: 92px;
+  }
+  .sent svg {
+    width: 72px;
+    height: 72px;
   }
   .parcel {
     width: 20px;
@@ -995,6 +1046,14 @@
   }
   .inbox {
     right: 0;
+  }
+  .feedback {
+    left: 10px;
+    width: 116px;
+  }
+  .status,
+  .restart {
+    font-size: 14px;
   }
   .switch {
     font-size: 12px;

@@ -20,29 +20,105 @@ function initRoute() {
   const path = q('.footpath path');
   const parcel = q('.parcel');
   const status = q('.status');
+  const restart = q('.restart');
   const dataSwitch = q('.switch.data');
   const powerSwitch = q('.switch.power');
+  const signal = q('.signal');
+  const face = q('.face');
+  const LEG = 900; // ms for the essay to cover one leg
   let data = false;
   let power = true;
-  let stops = [0, 0.5, 1]; // the phone, the edge inbox, the server, as shares of the path
-  let stop = 0;
-  let reached = 0; // the furthest the essay has got. It never goes back to the phone.
-  let at = 0;
-  let frame;
+  // Where the essay is, counted in legs: 0 the phone, 1 the edge inbox, 2 Lena's server.
+  // Data moves it along the first leg, the server along the second. Once the inbox has it,
+  // it never goes back to the phone, and once the server has it, it stays there until Start over.
+  let pos = 0;
+  let stamped = false; // the inbox held it this time round
+  let inbox = 0.5; // the inbox's share of the whole path, from layOut
+  let frame = 0;
+  let last = 0;
 
-  const put = (share) => {
-    at = share;
-    const { x, y } = path.getPointAtLength(share * path.getTotalLength());
+  const target = () => (pos >= 2 ? 2 : pos >= 1 ? (power ? 2 : 1) : data ? 1 : 0);
+
+  const put = () => {
+    const length = path.getTotalLength();
+    if (!length) return;
+    const share = pos <= 1 ? pos * inbox : inbox + (pos - 1) * (1 - inbox);
+    const { x, y } = path.getPointAtLength(share * length);
     parcel.style.transform = `translate(${x}px, ${y}px)`;
   };
 
+  const WORDS = {
+    home: 'Saved on the phone',
+    sending: 'Sending it',
+    back: 'No data, so it stays on the phone',
+    held: 'In the inbox at 11:58\u00a0pm',
+    onward: 'Sending it',
+    resumed: 'Server’s back, sending it on',
+    retreat: 'Server’s down, the inbox keeps it',
+    done: 'Handed in at 11:58\u00a0pm',
+  };
+  const render = () => {
+    const to = target();
+    let phase;
+    if (pos === 0) phase = 'home';
+    else if (pos < 1) phase = to > pos ? 'sending' : 'back';
+    else if (pos === 1 && !power) phase = 'held';
+    else if (pos < 2) phase = to > pos ? (stamped ? 'resumed' : 'onward') : 'retreat';
+    else phase = 'done';
+    if (phase === 'held') stamped = true;
+    route.dataset.phase = phase;
+    route.classList.toggle('out', pos > 0);
+    route.classList.toggle('accepted', pos >= 1);
+    route.classList.toggle('held', phase === 'held');
+    route.classList.toggle('done', phase === 'done');
+    restart.hidden = phase !== 'done';
+    // Only write when the words change, so a screen reader hears each step once
+    if (status.textContent !== WORDS[phase]) status.textContent = WORDS[phase];
+  };
+
+  const tick = (now) => {
+    frame = 0;
+    const to = target();
+    // A frame late after a hidden tab still moves only a frame's worth
+    const step = Math.min(64, Math.max(0, now - last)) / LEG;
+    last = now;
+    pos = pos < to ? Math.min(pos + step, to) : Math.max(pos - step, to);
+    put();
+    render();
+    if (pos !== target()) frame = requestAnimationFrame(tick);
+  };
+
+  const go = () => {
+    if (calm()) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      pos = target();
+      if (pos === 1 && power) pos = 2; // straight through when the server is up
+    } else if (pos !== target() && !frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+    put();
+    render();
+  };
+
+  const update = () => {
+    route.classList.toggle('on', data);
+    route.classList.toggle('down', !power);
+    signal.textContent = data ? '3G' : 'No data';
+    face.textContent = power ? '^_^' : 'x_x';
+    dataSwitch.setAttribute('aria-checked', String(data));
+    powerSwitch.setAttribute('aria-checked', String(power));
+    go();
+  };
+
   // The path joins three things that move with the width, so it's drawn from where they are.
-  // Each stop sits behind its drawing (the phone, the mailbox, the laptop screen), so the essay
-  // slides out of the phone, into the inbox and on into the server.
+  // Each stop sits behind its drawing, so the essay slides out of the phone, into the mailbox
+  // (its top showing above the roof while the inbox holds it) and on into the laptop screen.
+  // Redrawing never moves the essay along, it only finds the same spot on the new path.
   const layOut = () => {
     const box = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     const inRoute = (el) => {
-      // Where an element sits inside the route, whatever it is nested in
       const r = el.getBoundingClientRect();
       const o = route.getBoundingClientRect();
       return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height };
@@ -51,82 +127,45 @@ function initRoute() {
     const server = box(q('.server'));
     const screen = inRoute(q('.server .screen'));
     const mailbox = inRoute(q('.inbox svg'));
-    const scale = mailbox.w / 92; // the mailbox is drawn on a 92 unit grid, its box from 24 to 62 down
+    const scale = mailbox.w / 92; // the mailbox is drawn on a 92 unit grid, its roof at 24
+    const paper = parcel.offsetHeight;
     const stacked = server.y + server.h < mailbox.y; // phones put the server above the inbox
     const from = [phone.x + phone.w - 22, phone.y + phone.h * (stacked ? 0.78 : 0.6)];
-    const via = [mailbox.x + mailbox.w / 2, mailbox.y + 58 * scale];
+    const via = [mailbox.x + mailbox.w / 2, mailbox.y + 24 * scale + paper * 0.45];
     const to = [screen.x + screen.w / 2, screen.y + screen.h / 2];
     const reach = (via[0] - from[0]) / 2;
     const first = `M${from}C${from[0] + reach} ${from[1]} ${via[0] - reach} ${via[1]} ${via}`;
     // On a phone the server is up and to the left, so the path leaves the mailbox the way it came
     // and climbs the gap beside the server, clear of its switch
-    const lane = server.x - (server.x - phone.x - phone.w) * 0.55;
+    const lane = server.x - Math.max(30, (server.x - phone.x - phone.w) * 0.55);
     const second = stacked
       ? `C${lane} ${via[1] - 14} ${lane} ${to[1]} ${to}`
       : `C${via[0] + (to[0] - via[0]) / 2} ${via[1]} ${to[0] - (to[0] - via[0]) / 2} ${to[1]} ${to}`;
     path.setAttribute('d', first);
     const half = path.getTotalLength();
     path.setAttribute('d', first + second);
-    stops = [0, half / path.getTotalLength(), 1];
-    cancelAnimationFrame(frame);
-    put(stops[stop]);
-    arrive();
-  };
-
-  function arrive() {
-    reached = Math.max(reached, stop);
-    route.classList.toggle('held', stop === 1);
-    route.classList.toggle('done', stop === 2);
-    if (stop === 0) status.textContent = 'saved on the phone, for now';
-    else if (stop === 1) status.textContent = 'server’s down, but it’s in by 11:58 pm';
-    else status.textContent = power ? 'handed in, right on time' : 'too late, it’s already in';
-  }
-
-  const walk = (to) => {
-    cancelAnimationFrame(frame);
-    const from = at;
-    const start = performance.now();
-    // Say what's true while it moves; arrive() says where it landed
-    status.textContent = to > from ? 'sending it now' : to ? 'back to the inbox' : 'heading back to the phone';
-    const duration = Math.max(350, Math.abs(to - from) * 1700);
-    const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - start) / duration));
-      const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
-      put(from + (to - from) * eased);
-      // Past the edge inbox it's been handed in there, even if it hasn't stopped
-      if (at >= stops[1]) reached = Math.max(reached, 1);
-      if (t < 1) frame = requestAnimationFrame(tick);
-      else arrive();
-    };
-    frame = requestAnimationFrame(tick);
-  };
-
-  const update = () => {
-    // Once the essay leaves the phone it stays out. The edge inbox hands it on when the server is back,
-    // and once the server has it, unplugging the server can't take it back.
-    route.classList.toggle('on', data);
-    route.classList.toggle('down', !power);
-    route.classList.remove('held', 'done');
-    q('.signal').textContent = data ? '3G' : 'No data';
-    q('.face').textContent = power ? '^_^' : 'x_x';
-    dataSwitch.setAttribute('aria-checked', String(data));
-    powerSwitch.setAttribute('aria-checked', String(power));
-    const wanted = !data ? 0 : power ? 2 : 1;
-    stop = Math.max(wanted, reached === 1 && power ? 2 : reached);
-    if (calm() || at === stops[stop]) {
-      put(stops[stop]);
-      arrive();
-    } else {
-      walk(stops[stop]);
-    }
+    inbox = half / path.getTotalLength();
+    put();
   };
 
   dataSwitch.addEventListener('click', () => { data = !data; update(); });
   powerSwitch.addEventListener('click', () => { power = !power; update(); });
+  restart.addEventListener('click', () => {
+    // A fresh essay on the phone. The server stays as you left it, so you can try the other way.
+    cancelAnimationFrame(frame);
+    frame = 0;
+    data = false;
+    pos = 0;
+    stamped = false;
+    update();
+    dataSwitch.focus({ preventScroll: true });
+  });
+  reducedMotion.addEventListener?.('change', go);
   if ('ResizeObserver' in window) new ResizeObserver(() => layOut()).observe(route);
   else addEventListener('resize', layOut);
   document.fonts?.ready.then(layOut);
   layOut();
+  update();
 }
 
 // ─── The race: both loads at their measured speed ───

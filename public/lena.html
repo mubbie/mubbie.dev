@@ -61,7 +61,8 @@
     <h2><span>No signal?</span> <span>Hand it in anyway</span></h2>
     <p>Essay due at midnight and no data? Lena keeps your classes and everything in them on your phone, and your work waits in an outbox until you’re back online. If our server is the one that’s down, an edge inbox takes it and stamps the time. I pulled the plug more than 95 times in testing. Nothing got lost or sent twice.</p>
   </div>
-  <div class="route">
+  <div class="route" role="group" aria-label="Hand in Essay 2" aria-describedby="route-tip">
+    <p class="sr-only" id="route-tip">Turn on mobile data to send the essay. Switch the server off first to see the edge inbox catch it.</p>
     <svg class="footpath" aria-hidden="true"><path fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 8"/></svg>
     <div class="handset">
       <div class="bar"><span>11:58</span><span class="signal">No data</span></div>
@@ -78,7 +79,10 @@
       <button class="switch power" type="button" role="switch" aria-checked="true">Server<u></u></button>
     </div>
     <div class="parcel" aria-hidden="true"><i class="carry"></i></div>
-    <p class="status" aria-live="polite">saved on the phone, for now</p>
+    <div class="feedback">
+      <p class="status" role="status" aria-live="polite" aria-atomic="true">Saved on the phone</p>
+      <button class="restart" type="button" hidden>Start over</button>
+    </div>
   </div>
   <div class="race">
     <div class="lane"><div class="time">Asking the server<span>1.42 s</span></div><div class="track"><i></i></div></div>

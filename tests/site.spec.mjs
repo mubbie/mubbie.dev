@@ -2225,35 +2225,149 @@ test.describe('lena', () => {
     await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   });
 
+  // The sync scene: where the essay is, what the phone shows, and what the status says
+  const scene = (page) => page.evaluate(async () => {
+    const route = document.querySelector('.route');
+    // Read the phone once its fades have finished
+    await Promise.all(route.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+    const opacity = (s) => Number(getComputedStyle(document.querySelector(s)).opacity);
+    const restart = document.querySelector('.restart');
+    return {
+      phase: route.dataset.phase,
+      status: document.querySelector('.status').textContent,
+      sheet: opacity('.sheet') > 0.5,
+      tick: opacity('.sent') > 0.5,
+      flag: route.classList.contains('held'),
+      restart: !restart.hidden,
+    };
+  });
+  const settle = async (page, phase) => expect.poll(async () => (await scene(page)).phase, { timeout: 5000 }).toBe(phase);
+
   test('the essay gets in with no data, a dead server, or both', async ({ page }) => {
     const errors = await open(page);
-    const status = page.locator('.status');
     const data = page.getByRole('switch', { name: 'Mobile data' });
     const server = page.getByRole('switch', { name: 'Server' });
-    await expect(status).toHaveText('saved on the phone, for now');
+    await expect(page.locator('.status')).toHaveText('Saved on the phone');
+    expect(await scene(page)).toMatchObject({ phase: 'home', sheet: true, tick: false, restart: false });
+    // Server down: the edge inbox takes it and raises its flag
     await server.click();
     await data.click();
-    await expect(data).toHaveAttribute('aria-checked', 'true');
-    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
-    await server.click();
-    await expect(status).toHaveText('handed in, right on time');
-    await server.click();
-    await expect(status).toHaveText('too late, it’s already in');
-    // Once it's in, turning the data off can't take it back
+    await settle(page, 'held');
+    expect(await scene(page)).toMatchObject({ status: 'In the inbox at 11:58\u00a0pm', sheet: false, tick: true, flag: true });
+    // The inbox keeps it with the data off, and hands it on when the server is back
     await data.click();
-    await expect(data).toHaveAttribute('aria-checked', 'false');
-    await expect(status).toHaveText('too late, it’s already in');
-    // Pulling the plug while the essay is still on the way sends it to the inbox instead
-    await page.reload();
-    await data.click();
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(400);
+    expect(await scene(page)).toMatchObject({ phase: 'held', sheet: false, tick: true });
     await server.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
-    // and the inbox keeps it when the data goes off again
-    await data.click();
-    await expect(status).toHaveText('server’s down, but it’s in by 11:58 pm');
+    await settle(page, 'done');
+    expect(await scene(page)).toMatchObject({ status: 'Handed in at 11:58\u00a0pm', sheet: false, tick: true, flag: false, restart: true });
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
+  });
+
+  test('once it is handed in nothing undoes it, and Start over sends a fresh one the other way', async ({ page }) => {
+    await open(page);
+    const data = page.getByRole('switch', { name: 'Mobile data' });
+    const server = page.getByRole('switch', { name: 'Server' });
+    await data.click();
+    await settle(page, 'done');
+    // The recording that found the bug: server off, data off and on again
+    await server.click();
+    await data.click();
+    await data.click();
+    await data.click();
+    await page.waitForTimeout(400);
+    expect(await scene(page)).toMatchObject({ phase: 'done', sheet: false, tick: true, flag: false, restart: true });
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(data).toBeFocused();
+    await expect(data).toHaveAttribute('aria-checked', 'false');
+    await expect(server).toHaveAttribute('aria-checked', 'false'); // the server stays as you left it
+    expect(await scene(page)).toMatchObject({ phase: 'home', sheet: true, tick: false, restart: false });
+    // So this time the inbox catches it, and you can see it sitting on the mailbox
+    await data.click();
+    await settle(page, 'held');
+    const [paper, mailbox] = await Promise.all([page.locator('.parcel .carry'), page.locator('.inbox svg')].map((l) => l.boundingBox()));
+    expect(paper.y).toBeLessThan(mailbox.y + mailbox.height * 0.27); // its top shows above the roof
+    expect(paper.x).toBeGreaterThan(mailbox.x);
+    expect(paper.x + paper.width).toBeLessThan(mailbox.x + mailbox.width);
+  });
+
+  test('cutting the data before the inbox brings it home; after the inbox it carries on', async ({ page }) => {
+    await open(page);
+    const data = page.getByRole('switch', { name: 'Mobile data' });
+    const server = page.getByRole('switch', { name: 'Server' });
+    await data.click();
+    await page.waitForTimeout(150);
+    expect(await scene(page)).toMatchObject({ phase: 'sending', tick: false }); // no tick before the inbox has it
+    await data.click();
+    await settle(page, 'home');
+    expect(await scene(page)).toMatchObject({ sheet: true, tick: false });
+    // Past the inbox, the data no longer matters
+    await data.click();
+    await expect.poll(async () => (await scene(page)).tick, { timeout: 4000 }).toBe(true);
+    await data.click();
+    await settle(page, 'done');
+    // Pulling the plug while it heads for the server sends it back to the inbox, never the phone
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await data.click();
+    await expect.poll(async () => (await scene(page)).tick, { timeout: 4000 }).toBe(true);
+    await page.waitForTimeout(120);
+    await server.click();
+    await settle(page, 'held');
+    expect(await scene(page)).toMatchObject({ sheet: false, tick: true, flag: true });
+  });
+
+  test('resizing or turning the phone mid-send only redraws the path', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const data = page.getByRole('switch', { name: 'Mobile data' });
+    await data.click();
+    await page.waitForTimeout(150);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(60);
+    expect(['sending']).toContain((await scene(page)).phase);
+    await data.click();
+    await settle(page, 'home');
+  });
+
+  test('on a phone the status sits inside the phone, above Mobile data', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page);
+    const box = async (s) => page.locator(s).boundingBox();
+    for (const step of ['home', 'done']) {
+      if (step === 'done') {
+        await page.getByRole('switch', { name: 'Mobile data' }).click();
+        await settle(page, 'done');
+      }
+      const [phone, status, toggle] = await Promise.all(['.handset', '.status', '.switch.data'].map(box));
+      expect(status.x).toBeGreaterThanOrEqual(phone.x);
+      expect(status.x + status.width).toBeLessThanOrEqual(phone.x + phone.width);
+      expect(status.y + status.height).toBeLessThanOrEqual(toggle.y);
+      expect(toggle.y - (status.y + status.height)).toBeLessThan(80);
+    }
+    const [restart, toggle] = await Promise.all(['.restart', '.switch.data'].map(box));
+    expect(restart.y + restart.height).toBeLessThanOrEqual(toggle.y);
+  });
+
+  test('reduced motion lands each step at once, and the status says each step once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await page.evaluate(() => {
+      window.__said = [];
+      new MutationObserver(() => window.__said.push(document.querySelector('.status').textContent))
+        .observe(document.querySelector('.status'), { childList: true, characterData: true, subtree: true });
+    });
+    const data = page.getByRole('switch', { name: 'Mobile data' });
+    const server = page.getByRole('switch', { name: 'Server' });
+    await server.click();
+    expect((await scene(page)).phase).toBe('home');
+    await data.click();
+    expect((await scene(page)).phase).toBe('held');
+    await data.click();
+    await data.click();
+    await server.click();
+    expect(await scene(page)).toMatchObject({ phase: 'done', status: 'Handed in at 11:58\u00a0pm' });
+    expect(await page.evaluate(() => window.__said)).toEqual(['In the inbox at 11:58\u00a0pm', 'Handed in at 11:58\u00a0pm']);
   });
 
   test('the path runs out of the phone, into the mailbox and into the server at every width', async ({ page }) => {
@@ -2283,18 +2397,6 @@ test.describe('lena', () => {
       });
       expect(ends, `at ${width}px`).toEqual({ start: true, inbox: true, end: true });
     }
-  });
-
-  test('the handed in note stays green after the data goes off', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open(page);
-    const status = page.locator('.status');
-    await page.getByRole('switch', { name: 'Mobile data' }).click();
-    await expect(status).toHaveText('handed in, right on time');
-    const green = await status.evaluate((el) => getComputedStyle(el).color);
-    await page.getByRole('switch', { name: 'Mobile data' }).click();
-    await expect(status).toHaveText('handed in, right on time');
-    expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(green);
   });
 
   test('the agent fills in the papers, and nothing is stamped until you approve it', async ({ page }) => {
@@ -2345,7 +2447,7 @@ test.describe('lena', () => {
     await expect(page.locator('.desk dd.in')).toHaveCount(9);
     await expect(page.locator('.lane .time span')).toHaveText(['1.42 s', '0.11 s']);
     await page.getByRole('switch', { name: 'Mobile data' }).click();
-    await expect(page.locator('.status')).toHaveText('handed in, right on time');
+    await expect(page.locator('.status')).toHaveText('Handed in at 11:58\u00a0pm');
   });
 
   test('no sideways scroll, and the path stays on its stage', async ({ page }, testInfo) => {
@@ -3132,6 +3234,29 @@ test('section headings carry a # link that copies the address', async ({ page, b
   await expect(page).toHaveURL(/#races$/);
   await expect(page.locator('a.hlink[href="#races"] + .hcopied')).toHaveText('link copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/#races$/);
+});
+
+test('a two-line heading keeps its # on the last line, not a line of its own', async ({ page }) => {
+  const cases = [
+    ['#connect .hangout h2', [390, 440, 1280]],
+    ['.raceintro h2', [320, 390, 440]],
+  ];
+  for (const [heading, widths] of cases) {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      await load(page);
+      const fit = await page.locator(heading).evaluate((h2) => {
+        const link = h2.querySelector('.hlink').getBoundingClientRect();
+        const text = document.createRange();
+        text.setStartBefore(h2.firstChild);
+        text.setEndBefore(h2.querySelector('.hlink'));
+        const tops = [...new Set([...text.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top / 4)))];
+        const last = [...text.getClientRects()].filter((r) => r.width > 1).at(-1);
+        return { lines: tops.length, beside: link.top < last.bottom && link.bottom > last.top && link.left >= last.right - 1 };
+      });
+      expect(fit, `${heading} at ${width}px`).toEqual({ lines: 2, beside: true });
+    }
+  }
 });
 
 test('old #writing and #currently links land on #notebook and #lately', async ({ page }) => {
