@@ -4,7 +4,7 @@
 // A bad row is skipped, a failed fetch leaves a short note, and nothing here can stop
 // another section from rendering.
 
-import { q, qa, esc, safeUrl, postDate, coarsePointer, externalLinks } from './util.js';
+import { q, qa, esc, safeUrl, postDate, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
@@ -88,15 +88,16 @@ function setupDock(dock, apps) {
   let touched = -1;
   let pointer = 'mouse';
   function show(i) {
-    // With nothing hovered, the line under the dock shows the first app's note.
-    // On touch that app is raised too, since there is no hover to raise it.
-    const lit = i < 0 && !coarsePointer.matches ? -1 : Math.max(i, 0);
-    if (i < 0) i = 0;
+    // The line under the dock stays empty until an app is hovered, focused or tapped
     links.forEach((link, j) => {
-      link.classList.toggle('active', j === lit);
-      link.classList.toggle('near', lit >= 0 && Math.abs(lit - j) === 1);
+      link.classList.toggle('active', j === i);
+      link.classList.toggle('near', i >= 0 && Math.abs(i - j) === 1);
     });
     if (!reason) return;
+    if (i < 0) {
+      reason.textContent = '';
+      return;
+    }
     const { name, note } = apps[i];
     reason.textContent = [name, note, touched === i ? 'Tap again to open' : ''].filter(Boolean).join(' · ');
   }
