@@ -47,12 +47,12 @@ function book(item) {
 }
 
 function reading(m) {
-  const papers = m.papers.map(p => `<p>${link(p, titled(p))}<small>${esc(p.by)}</small></p>`).join('') || '<span>None picked yet</span>';
+  const papers = m.papers.map(p => `<p>${link(p, titled(p))}<small>${esc(p.by)}</small></p>`).join('');
   return `<section class="column"><h3 class="colhead">${read}Reading</h3>
     ${m.books.map(book).join('')}
     ${m.other?.length ? `<div class="other">Also reading · ${m.other.map(esc).join(' and ')}</div>` : ''}
     ${m.optional ? `<div class="alt">Optional · ${link(m.optional, titled(m.optional))}</div>` : ''}
-    <div class="papers">${paper}<strong>Paper${m.papers.length === 1 ? '' : 's'}</strong>${papers}</div>
+    ${papers ? `<div class="papers">${paper}<strong>Paper${m.papers.length === 1 ? '' : 's'}</strong>${papers}</div>` : ''}
   </section>`;
 }
 
@@ -63,7 +63,7 @@ function spareIdeas(groups) {
     `<div class="idea-group">${label ? `<h3 class="ideahead">${esc(label)}</h3>` : ''}
       <ul>${ideas.map(title => `<li>${esc(title)}</li>`).join('')}</ul>
     </div>`).join('');
-  return `<details class="ideas"><summary>${count(n, 'spare idea')}<small>Undated</small></summary>
+  return `<details class="ideas"><summary>${count(n, 'spare idea')}</summary>
     <div class="idea-list">${rows}</div></details>`;
 }
 
@@ -155,7 +155,6 @@ function initPlan(data) {
   q('.marker').innerHTML = CAT_SVG;
   q('[data-step="-1"]').innerHTML = back;
   q('[data-step="1"]').innerHTML = forward;
-  q('.bottom button').insertAdjacentHTML('beforeend', icon('M5 9l7 7 7-7'));
   q('.plan-bar').hidden = false;
 
   function render(m, showAll = false) {
@@ -181,7 +180,7 @@ function initPlan(data) {
       if (!all.hasChildNodes()) all.innerHTML = fullPlan(months, data.extras);
       return;
     }
-    q('#subtitle').textContent = m.year === '2026' ? 'A little head start on next year. First up, pointers and file systems.' : intro;
+    q('#subtitle').textContent = m.year === '2026' ? 'A little head start on 2027. First up, pointers and file systems.' : intro;
     route.hidden = q('.pager').hidden = year.length < 2;
     q('#month').textContent = m.name;
     q('.topic').textContent = m.topic;
@@ -211,11 +210,6 @@ function initPlan(data) {
     if (btn) go(selected.get(btn.dataset.year));
   });
   view.addEventListener('click', () => go(active, !overview));
-  q('.bottom button').addEventListener('click', () => {
-    go(active, true);
-    all.querySelector('summary, button').focus({ preventScroll: true });
-    all.scrollIntoView({ block: 'start' });
-  });
   q('main').addEventListener('click', e => {
     const btn = e.target.closest('[data-month]');
     if (!btn) return;

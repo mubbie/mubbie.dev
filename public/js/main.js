@@ -41,8 +41,24 @@ function initThemeButton() {
 function initTopButton() {
   const button = q('.totop');
   if (!button) return;
-  const sync = () => button.classList.toggle('on', scrollY > 600);
+  // It steps aside when a small link or button sits under it, or the race trail, whose stops take taps.
+  // Big targets like the skyline don't count, or it would never show at the end of the page.
+  const CONTROL = 'a, button, input, select, textarea, summary, label';
+  const TAPPABLE = '.trail';
+  const covers = () => {
+    const r = button.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const d = r.width / 2 - 4;
+    return [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].some(([dx, dy]) => {
+      const under = document.elementsFromPoint(x + dx, y + dy).find((el) => !button.contains(el));
+      const hit = under?.closest(CONTROL);
+      return Boolean(under?.closest(TAPPABLE)) || Boolean(hit && hit.getBoundingClientRect().width < innerWidth / 2);
+    });
+  };
+  const sync = () => button.classList.toggle('on', scrollY > 600 && !covers());
   addEventListener('scroll', sync, { passive: true });
+  addEventListener('resize', sync);
   sync();
   button.addEventListener('click', (e) => {
     // a keyboard press keeps the plain jump, so focus lands at the top too

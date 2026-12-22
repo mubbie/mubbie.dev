@@ -2,7 +2,7 @@
 
 import { PROJECTS } from '../commands.js';
 import { fetchJSON } from '../../dom.js';
-import { calendarDate, shortDate } from '../../util.js';
+import { shortDate } from '../../util.js';
 import { SEASONS } from '../../races.js';
 
 // These fetch the site's own data, so like web.js's they can't feed a pipe
@@ -38,12 +38,12 @@ export function meCommands({ out }) {
       const name = arg.trim().toLowerCase();
       const names = PROJECTS.map((p) => p.name).join(', ');
       if (!name) {
-        out.addLine('$', trimmed, `usage: project <name>. try one of: ${names}`, true);
+        out.addLine('$', trimmed, `usage: project <name>. try one of ${names}`, true);
         return;
       }
       const p = PROJECTS.find((x) => x.name === name);
       if (!p) {
-        out.addLine('$', trimmed, `project: no project called '${arg.trim()}'. try one of: ${names}`, true);
+        out.addLine('$', trimmed, `project: no project called '${arg.trim()}'. try one of ${names}`, true);
         return;
       }
       out.addLine('$', trimmed, null);
@@ -71,7 +71,7 @@ export function meCommands({ out }) {
           out.addLine(null, null, [shortDate(post.post_date), `about ${minutes} min read`].filter(Boolean).join(' · '));
           out.addLinks([{ text: bare(link), href: link }]);
         }))
-        .catch(out.guard(() => out.addLine(null, null, 'could not fetch the latest post. try: open notebook', true)));
+        .catch(out.guard(() => out.addLine(null, null, 'could not fetch the latest post. try open notebook', true)));
     },
 
     race(trimmed, arg) {
@@ -81,23 +81,23 @@ export function meCommands({ out }) {
         return;
       }
       out.addLine('$', trimmed, null);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      // the same "today" as the race section: Seattle's date
+      const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
       return Promise.all(Object.values(SEASONS).map((s) => fetchJSON(s.file).catch(() => null)))
         .then(out.guard((seasons) => {
           if (seasons.every((s) => !Array.isArray(s))) throw new Error('no races');
           const next = seasons.filter(Array.isArray).flat()
-            .filter((r) => calendarDate(r.date) >= today)
+            .filter((r) => r.completed === undefined && (r.endDate || r.date) >= today)
             .sort((a, b) => a.date.localeCompare(b.date))[0];
           if (!next) {
-            out.addLine(null, null, 'nothing on the calendar yet. try: cd races');
+            out.addLine(null, null, 'nothing on the calendar yet. try cd races');
             return;
           }
           out.addOk(next.name);
           out.addLine(null, null, [shortDate(next.date), next.location, next.distance].filter(Boolean).join(' · '));
           if (next.url) out.addLinks([{ text: bare(next.url), href: next.url }]);
         }))
-        .catch(out.guard(() => out.addLine(null, null, 'could not load the races. try: cd races', true)));
+        .catch(out.guard(() => out.addLine(null, null, 'could not load the races. try cd races', true)));
     },
 
     favorite(trimmed, arg) {
@@ -112,7 +112,7 @@ export function meCommands({ out }) {
             : pick(shelves);
           if (!shelf) {
             const names = shelves.map((s) => s.key).join(', ');
-            out.addLine(null, null, `favorite: no shelf called '${arg.trim()}'. try one of: ${names}`, true);
+            out.addLine(null, null, `favorite: no shelf called '${arg.trim()}'. try one of ${names}`, true);
             return;
           }
           const item = pick(shelf.items);

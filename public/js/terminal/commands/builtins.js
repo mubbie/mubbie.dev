@@ -27,7 +27,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
   // The joke stays as a farewell, then the drawer closes (not from inside a pipe)
   const exitMessage = (trimmed) => {
     out.addLine('$', trimmed, null);
-    out.addLine(null, null, 'there is no escape. you live here now. 🏠');
+    out.addLine(null, null, 'bye for now.');
     if (out.live) document.dispatchEvent(new CustomEvent('terminal:close'));
   };
 
@@ -137,7 +137,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       }
       const def = COMMAND_DEFS.find((c) => c.name === resolved);
       out.addLine('$', trimmed, null);
-      out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` - ${def.help}` : ''}`);
+      out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` · ${def.help}` : ''}`);
       out.addLine(null, null, `\nSYNOPSIS\n    ${def?.usage || resolved}`);
       out.addLine(null, null, `\nDESCRIPTION\n    ${page}`);
     },
@@ -160,7 +160,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
         out.addLine('$', trimmed, null);
         out.addOk(`theme: ${next}`);
       } else {
-        out.addLine('$', trimmed, `theme: unknown value '${target}'. use: dark, light, default`, true);
+        out.addLine('$', trimmed, `theme: unknown value '${target}'. use dark, light or default`, true);
       }
     },
 

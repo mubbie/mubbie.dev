@@ -30,8 +30,7 @@ html:has(.places) {
   list-style: none;
 }
 
-/* Until the places arrive, hold their space so the page doesn't jump when they fill in */
-/* The chip is 36px tall: its tap area is 44 */
+/* The chip is 36px tall, with a 44px tap area */
 .telemetry::after {
   content: "";
   position: absolute;
@@ -69,8 +68,10 @@ html:has(.places) {
   white-space: nowrap;
   text-decoration: none;
 }
-.jump a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .jump a:hover {
+    color: var(--ink);
+  }
 }
 /* Short names like "canada" reach into the gap, so they're easy to tap */
 .jump a::after {
@@ -110,8 +111,8 @@ html:has(.places) {
     margin: 0 -20px 8px;
     padding: 0 20px;
     overscroll-behavior-x: contain;
-    /* The next link fades at the edge, so it reads as more to swipe to */
-    mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+    /* Links fade at both edges. The left fade sits in the padding, so it only shows once scrolled */
+    mask-image: linear-gradient(90deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
   }
 }
 @media (max-width: 365px) {
@@ -124,6 +125,7 @@ html:has(.places) {
 .stats:empty::before {
   content: "\a0";
 }
+/* Until the places arrive, hold their space so the page doesn't jump when they fill in */
 #places-status {
   min-height: 100vh;
 }
@@ -482,7 +484,7 @@ html:has(.places) {
   height: 100%;
 }
 
-/* Seattle to LA (js/road-map.js): the coast, the road on it, and every stop's name off to one side */
+/* Seattle to San Diego (js/road-map.js): the coast, the road on it, and every stop's name off to one side */
 .atlas {
   position: relative;
 }
@@ -1252,7 +1254,7 @@ html:has(.places) {
   }
 }
 
-/* Stamp slot container (sized via --stamp-size for GPT's stamp kit & fallback) */
+/* Stamp slot, sized with --stamp-size */
 .stamp-slot {
   --stamp-size: 128px;
   width: var(--stamp-size);
@@ -1268,7 +1270,6 @@ html:has(.places) {
   min-height: calc(var(--stamp-size) * 17 / 22);
 }
 
-/* Fallback placeholder postage stamps (used ONLY when window.Stamps is not loaded) */
 /* Visited bucket-list strike-through + green Caveat note */
 .is-visited > .band-head .place-strike,
 .is-visited > .pnw-top .place-strike,
@@ -1775,7 +1776,9 @@ html:has(.places) {
 /* Stamps */
 .ps-kit,.ps-kit *{box-sizing:border-box}
 .ps-kit{display:inline-block;position:relative;width:var(--stamp-size,126px);aspect-ratio:22/17;vertical-align:middle;transform:rotate(var(--ps-angle));transition:transform .24s;isolation:isolate}
-.ps-kit:hover{transform:translateY(-4px) rotate(0) scale(1.06)}
+@media (hover: hover) {
+  .ps-kit:hover {transform:translateY(-4px) rotate(0) scale(1.06)}
+}
 .ps-front,.ps-old,.ps-paper,.ps-mark{position:absolute;inset:0;width:100%;height:100%}
 .ps-front,.ps-old{filter:drop-shadow(0 2px 2px #16233c38)}
 .ps-old{transform:translate(-10%,-19%) rotate(-7deg) scale(.92);opacity:.8}
@@ -1821,7 +1824,9 @@ html:has(.places) {
 .rec-hole { fill: #f5f5f6; }
 
 .rec-sleeve:hover .rec-record, .rec-sleeve:focus-visible .rec-record { transform: translateX(32%); }
-.rec-sleeve:hover .rec-cover { transform: rotate(-5deg) translateY(-2px); }
+@media (hover: hover) {
+  .rec-sleeve:hover .rec-cover { transform: rotate(-5deg) translateY(-2px); }
+}
 .rec-sleeve[aria-pressed="true"] .rec-record { transform: translateX(58%); }
 .rec-sleeve[aria-pressed="true"] .rec-disc { animation: rec-spin 1.8s linear infinite; }
 .rec-sleeve[aria-pressed="true"] .rec-cover { transform: rotate(2deg); }
@@ -1841,8 +1846,6 @@ html:has(.places) {
   15% { opacity: 1; }
   100% { transform: translate(var(--x), -110px) rotate(var(--r)) scale(var(--s)); opacity: 0; }
 }
-
-/* The Bahamas stamp dances while the song plays */
 
 /* Now boarding. The player docks at the bottom like a boarding pass. The stub says where
    the song flies you, and Spotify's player shows once it is ready, so it never flashes white. */
@@ -1865,7 +1868,9 @@ html:has(.places) {
 .rec-board { margin: 0; font: 500 11px var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 .rec-where { margin: 3px 0 10px; padding-right: 30px; font: 500 26px/1.1 var(--news); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 24px/1 var(--sans, sans-serif); cursor: pointer; }
-.rec-close:hover { color: var(--ink, #1a1a1a); }
+@media (hover: hover) {
+  .rec-close:hover { color: var(--ink, #1a1a1a); }
+}
 
 .rec-player { position: relative; height: 80px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
 .rec-embed, .rec-embed iframe { display: block; width: 100%; height: 80px; border: 0; }

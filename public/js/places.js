@@ -104,7 +104,7 @@ function latestDoneVisit(place) {
   return place.visits[place.visits.length - 1];
 }
 
-// ── Normalize data so adding a single minimal object works effortlessly ──
+// Fill in defaults, so a place needs only a few fields in the data
 function normalizeData() {
   const groupMap = new Map();
   for (const g of state.data.groups || []) {
@@ -231,8 +231,8 @@ function buildCompassNodes() {
     });
   }
 
-  // Deterministic gentle repulsion so tightly clustered great-circle corridors (e.g., Europe + East Africa over NNE)
-  // remain crisp and readable while staying faithful to their true direction and distance ring.
+  // Nudge bearings that bunch up (Europe and East Africa both sit north-northeast) apart
+  // so their labels don't overlap, keeping each on its own distance ring.
   const angleDiff = (a, b) => {
     let d = ((a - b + 540) % 360) - 180;
     return d;
@@ -376,10 +376,10 @@ function renderCompass() {
 
     <g class="compass-sea-btn" id="sea-hub" aria-hidden="true">
       <circle cx="190" cy="190" r="20" fill="transparent"/>
-      <circle cx="190" cy="190" r="12" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
-      <path d="M184 186l-1-5 4.5 2.5q2.5-.8 5 0L197 181l-1 5q2.5 6.5-6 6.5t-6-6.5Z" fill="var(--ink)"/>
-      <circle cx="187.8" cy="186.6" r="0.9" fill="var(--bg)"/>
-      <circle cx="192.2" cy="186.6" r="0.9" fill="var(--bg)"/>
+      <circle cx="190" cy="190" r="12" fill="#fff" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M184 186l-1-5 4.5 2.5q2.5-.8 5 0L197 181l-1 5q2.5 6.5-6 6.5t-6-6.5Z" fill="#141414"/>
+      <circle cx="187.8" cy="186.6" r="0.9" fill="#fff"/>
+      <circle cx="192.2" cy="186.6" r="0.9" fill="#fff"/>
       <path d="M189 188.7h2l-1 1.2Z" fill="var(--hot)"/>
     </g>
   </svg>`;
@@ -806,16 +806,8 @@ function syncVisitedFromData() {
 }
 
 function updateStats() {
-  const allPlaces = (state.data.places || []).filter((p) => p.group !== 'been');
-  const total = allPlaces.length;
-  const roundTwos = allPlaces.filter((p) => p.again && !isPlaceDone(p)).length;
-
-  const parts = [`<span>${total} places</span>`];
-  if (roundTwos > 0) {
-    parts.push(`<span>${roundTwos} going back</span>`);
-  }
-  parts.push(`<span>${beenPlaces().length} been</span>`);
-  q('#stats').innerHTML = parts.join('');
+  const toGo = (state.data.places || []).filter((p) => p.group !== 'been' && !isPlaceDone(p)).length;
+  q('#stats').innerHTML = `<span>${toGo} to go</span><span>${beenPlaces().length} been</span>`;
 }
 
 // The town signs, the compass lines and the postmarks all start when they scroll into view

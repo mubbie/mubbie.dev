@@ -57,7 +57,7 @@ export function funCommands({ out }) {
         out.addOk('access granted. the short version:');
         out.addLine(null, null, `\n${FILES['resume.md'].replace(/\n+the full one:.*$/, '')}\n`);
         out.addLink('→ the full résumé', OPENABLES.find((o) => o.name === 'resume').href);
-        out.addLine(null, null, 'or say hi at hi@mubbie.dev 👋🏾');
+        out.addLine(null, null, 'or say hi at hi@mubbie.dev');
       } else if (isRmRf(lower)) {
         out.addLine('$', trimmed, null);
         out.addLine(null, null, '[sudo] password for root: ••••••••');
@@ -68,9 +68,9 @@ export function funCommands({ out }) {
           ['deleting /bucketlist...', 2400],
           ['deleting /connect...', 3000],
           ['deleting /dev/secrets.txt...', 3600],
-        ], { text: 'just kidding. nice try though. 🛡️', delay: 4200 });
+        ], { text: 'just kidding. nice try though.', delay: 4200 });
       } else {
-        out.addLine('$', trimmed, 'nice try 😏', true);
+        out.addLine('$', trimmed, 'nice try', true);
       }
     },
 
@@ -95,11 +95,11 @@ export function funCommands({ out }) {
     coffee(trimmed) {
       out.addLine('$', trimmed, null);
       playSteps(out, [
-        ['🫘 grinding beans...', 0],
-        ['💧 heating water...', 600],
-        ['☕ brewing...', 1200],
-        ['🥛 adding a splash...', 1800],
-      ], { text: '☕ freshly brewed. enjoy.', delay: 2400 });
+        ['grinding beans...', 0],
+        ['heating water...', 600],
+        ['brewing...', 1200],
+        ['adding a splash...', 1800],
+      ], { text: 'freshly brewed. enjoy.', delay: 2400 });
     },
 
     cocktail(trimmed, arg) {
@@ -110,7 +110,7 @@ export function funCommands({ out }) {
 
       if (!url) {
         out.addLine('$', trimmed, null);
-        out.addLine(null, null, args.length ? '🧙 unknown incantation. try:' : '🧙 conjure your next drink:');
+        out.addLine(null, null, args.length ? 'unknown incantation. try one of these' : 'pick a shelf and a mood');
         COCKTAIL_GUIDE.forEach((line) => out.addLine(null, null, line));
         return;
       }
@@ -118,15 +118,9 @@ export function funCommands({ out }) {
         out.addLine('$', trimmed, 'cocktail: opens a tab, so it needs a screen, not a pipe', true);
         return;
       }
+      // open right away: a tab opened seconds after the keypress gets blocked as a popup
       out.addLine('$', trimmed, null);
-      playSteps(out, [
-        ['🧙 consulting the apothecary...', 0],
-        ['🌿 gathering rare ingredients...', 700],
-        ['⚗️ mixing the elixir...', 1400],
-        ['channeling flavor spirits...', 2100],
-        ['🔮 divining the perfect concoction...', 2800],
-      ], { text: '🍸 your elixir awaits. opening sorcery...', delay: 3500 });
-      out.later(() => openUrl(out, url, 'sorcery'), 4100);
+      if (openUrl(out, url, 'sorcery.lol')) out.addOk('opening sorcery.lol');
     },
 
     ssh(trimmed, arg) {
@@ -136,7 +130,7 @@ export function funCommands({ out }) {
         [`connecting to ${host}...`, 0],
         ['establishing secure connection...', 800],
         ['authenticating...', 1600],
-      ], { text: 'access granted. welcome back. you\'re already here. 🏠', delay: 2400 });
+      ], { text: 'access granted. welcome back. you\'re already here.', delay: 2400 });
     },
 
     sl(trimmed) {
@@ -153,23 +147,23 @@ export function funCommands({ out }) {
     },
 
     cowsay(trimmed, arg) {
-      out.addLine('$', trimmed, cowsay(unquote(arg.trim()) || 'moo. (try: random | cowsay)').join('\n'));
+      out.addLine('$', trimmed, cowsay(unquote(arg.trim()) || 'moo. (try random | cowsay)').join('\n'));
     },
 
     flip(trimmed) {
-      out.addLine('$', trimmed, Math.random() < 0.5 ? '🪙 heads' : '🪙 tails');
+      out.addLine('$', trimmed, Math.random() < 0.5 ? 'heads' : 'tails');
     },
 
     '8ball'(trimmed, arg) {
-      if (!arg) out.addLine('$', trimmed, 'ask me a question. try: 8ball will I ship this feature?', true);
-      else out.addLine('$', trimmed, `🎱 ${pick(EIGHT_BALL_RESPONSES)}`);
+      if (!arg) out.addLine('$', trimmed, 'ask me a question, like 8ball will I ship this feature?', true);
+      else out.addLine('$', trimmed, pick(EIGHT_BALL_RESPONSES));
     },
 
     hangout(trimmed) {
       out.addLine('$', trimmed, null);
       // the page's phrasing, with straight quotes like the rest of the terminal
-      out.addOk(`🎲 next hangout: ${pick(IDEAS).replace(/’/g, "'")}`);
-      out.addLine(null, null, 'want in? try: open hangouters');
+      out.addOk(`next hangout, ${pick(IDEAS).replace(/’/g, "'")}`);
+      out.addLine(null, null, 'want in? run open hangouters');
     },
 
     // sky sunset: close the terminal and show the waterfront at that time of day
@@ -184,12 +178,12 @@ export function funCommands({ out }) {
     },
 
     officecat(trimmed) {
-      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Word docs in your terminal. try: open officecat');
+      out.addLine('$', trimmed, ' /ᐠ｡ꞈ｡ᐟ\\  meow.\nI read Word docs in your terminal. try open officecat');
     },
 
     popcorn(trimmed) {
       out.addLine('$', trimmed, null);
-      out.addOk("what's poppin' 🍿");
+      out.addOk("what's poppin'");
       if (out.live) popPopcorn(document.getElementById('terminal'));
     },
 
@@ -199,15 +193,15 @@ export function funCommands({ out }) {
     },
 
     nano(trimmed) {
-      out.addLine('$', trimmed, 'nano? in this economy? (try: emacs)');
+      out.addLine('$', trimmed, 'nano? in this economy? (try emacs)');
     },
 
     claude(trimmed) {
-      out.addLine('$', trimmed, 'I helped build this site, you\'re welcome 😎');
+      out.addLine('$', trimmed, 'Mubbie had the ideas and the taste. I did a lot of typing.');
     },
 
     ping(trimmed) {
-      out.addLine('$', trimmed, 'pong 🏓');
+      out.addLine('$', trimmed, 'pong');
     },
   };
 }

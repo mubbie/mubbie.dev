@@ -777,7 +777,7 @@ test('guestbook: the page invites you, and the terminal does the signing', async
   expect(await run(page, 'ls')).not.toContain('guestbook');
   await run(page, 'guestbook');
   await expect(page.locator('#terminal-history')).toContainText('"love the dock"');
-  await expect(page.locator('#terminal-history')).toContainText('1 note. add yours: guestbook sign');
+  await expect(page.locator('#terminal-history')).toContainText('1 note. run guestbook sign to add yours');
 });
 
 test('theme: the header button and the terminal agree, and the choice persists', async ({ page }) => {
@@ -946,7 +946,7 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(await run(page, 'ls races | head -2')).toContain(`${races[0].name}`);
   const bucket = await (await page.request.get('/data/bucketlist.json')).json();
   expect(await run(page, 'cat bucketlist.md | grep -c "[x]"')).toContain(`\n${bucket.filter((b) => b.done).length}`);
-  expect(await run(page, 'help | grep theme')).toContain('theme [dark|light|default]');
+  expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
   expect(await run(page, 'random | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
   expect(await run(page, 'weather | head')).toContain("can't be piped");
@@ -1119,7 +1119,7 @@ test('guestbook: empty, and closed until configured', async ({ page }) => {
   await mockGuestbook(page, { open: false });
   await load(page);
   await run(page, 'guestbook');
-  await expect(page.locator('#terminal-history')).toContainText('no notes yet. be the first: guestbook sign');
+  await expect(page.locator('#terminal-history')).toContainText('no notes yet. run guestbook sign to leave the first one');
   await run(page, 'guestbook sign');
   await expect(page.locator('#terminal-history')).toContainText('the guestbook opens soon');
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
@@ -1321,7 +1321,7 @@ test('review: shell details (quotes, pipes, exit codes, man, history position)',
   expect(await run(page, 'grep "half marathon"')).not.toContain('no matches');
   await run(page, 'false | cat');
   expect(await run(page, 'echo $?')).toContain('0');
-  expect(await run(page, 'man sl')).not.toMatch(/sl - \n/);
+  expect(await run(page, 'man sl')).not.toMatch(/sl · \n/);
   expect(await run(page, 'matrix | cat')).toContain('needs a screen');
   expect(await page.locator('#matrix-canvas.on').count()).toBe(0);
   expect(await run(page, 'cocktail random | wc')).toContain('needs a screen');
@@ -1386,7 +1386,7 @@ test('terminal: every alias runs its command', async ({ page }) => {
     if (name !== 'clear') expect.soft(out, `${alias} → ${name}`).toContain(alias);
   }
   // man resolves aliases to their command's page
-  expect(await run(page, 'man cls')).toContain('clear -');
+  expect(await run(page, 'man cls')).toContain('clear · ');
 });
 
 test('terminal: clear empties the screen down to the welcome line; history -c forgets', async ({ page }) => {
@@ -1416,7 +1416,7 @@ test('terminal: exit, quit, q and Ctrl+D say goodbye and close the drawer', asyn
   for (const cmd of ['exit', 'quit', 'q']) {
     await run(page, cmd);
     await expect(page.locator('#shade'), cmd).toBeHidden();
-    await expect(page.locator('#terminal-history')).toContainText('there is no escape');
+    await expect(page.locator('#terminal-history')).toContainText('bye for now.');
   }
   if (!isMobile(testInfo)) {
     const input = await openTerm(page);
@@ -1435,7 +1435,7 @@ test('terminal: weather shows live conditions, and degrades gracefully', async (
   await page.route('https://wttr.in/**', (route) => route.fulfill({ json: conditions }));
   await load(page);
   await run(page, 'weather');
-  await expect(page.locator('#terminal-history')).toContainText('seattle: ☀️ 55°F/13°C · NW 5mph · 70% humidity');
+  await expect(page.locator('#terminal-history')).toContainText('seattle, sunny, 55°F/13°C · NW 5mph · 70% humidity');
 
   await page.unroute('https://wttr.in/**');
   await page.route('https://wttr.in/**', (route) => route.abort());
@@ -1488,9 +1488,9 @@ const COMMANDS = [
   ['ls tools', 'Heynote'],
   ['ls projects', 'gx  officecat'],
   ['ls nope', 'No such file or directory'],
-  ['hangout', 'next hangout:'],
+  ['hangout', 'next hangout, '],
   ['ls cycling', 'STP'],
-  ['grep vancouver', 'races/2027/'],
+  ['grep vancouver', 'races/cycling/'],
   ['grep party', 'Ride from Seattle to Vancouver and Party ('],
   ['cat /dev/secrets.txt', 'uncharted 4'],
   ['cat secrets.txt', 'uncharted 4'],
@@ -1504,12 +1504,12 @@ const COMMANDS = [
   ['open s', 'ambiguous'],
   ['open zzz', 'not found'],
   ['theme blue', "unknown value 'blue'"],
-  ['theme blue', 'use: dark, light, default'],
+  ['theme blue', 'use dark, light or default'],
   ['echo hello <b>x</b>', 'hello <b>x</b>'],
   ['8ball', 'ask me a question'],
-  ['8ball will it ship?', '🎱'],
+  ['8ball will it ship?', '.'],
   ['ping', 'pong'],
-  ['claude', 'helped build'],
+  ['claude', 'I did a lot of typing'],
   ['exit', 'no escape'],
   ['quit', 'no escape'],
   ['rm -rf /', 'permission denied'],
@@ -1525,7 +1525,7 @@ const COMMANDS = [
   ['cocktail', 'conjure your next drink'],
   ['cocktail foo bar', 'unknown incantation'],
   ['man ls', 'NAME'],
-  ['man ll', 'ls - '],
+  ['man ll', 'ls · '],
   ['man zzz', 'no manual entry'],
   ['man', 'what manual page'],
   ['curl', 'usage: curl'],
@@ -1679,7 +1679,7 @@ test('terminal: timed animations finish, and clear cancels them', async ({ page 
 
 test('terminal: cocktail opens sorcery with the right mood', async ({ page }) => {
   await load(page);
-  await run(page, 'cocktail archmage brooding', { wait: 4300 });
+  await run(page, 'cocktail archmage brooding');
   expect(await page.evaluate(() => window.__opened.at(-1))).toBe('https://sorcery.lol?tier=archmage&mood=brooding');
 });
 
@@ -1878,8 +1878,8 @@ test('races: the first and last stops can be tapped at every width', async ({ pa
       const n = await pins.count();
       for (const [from, to] of [[n - 1, 0], [0, n - 1]]) {
         await page.locator(`#trail-${y} .scrubber`).evaluate((s, v) => { s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); }, from);
-        // centered, the way you'd look at it, so the back-to-top circle in the corner stays clear
-        await page.locator(`#trail-${y}`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        // at the bottom edge, where the back-to-top circle would sit on the last stop if it didn't step aside
+        await page.locator(`#trail-${y}`).scrollIntoViewIfNeeded();
         const dot = await pins.nth(to).locator('span').boundingBox();
         await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
         await expect(pins.nth(to), `${width}px ${y} stop ${to}`).toHaveAttribute('aria-pressed', 'true');
@@ -2545,7 +2545,7 @@ test.describe('places', () => {
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
     // Every stamp has its slot now, and is drawn as it comes near (see the next test)
     await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
-    await expect(page.locator('#stats')).toContainText(`${toGo.length} places`);
+    await expect(page.locator('#stats')).toContainText(`${toGo.length} to go`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
@@ -2818,7 +2818,7 @@ test.describe('places', () => {
     await open(page);
     const chip = page.locator('#telemetry');
     await expect(chip).toContainText('Vancouver');
-    await page.getByRole('button', { name: 'Pick one for me' }).click();
+    await page.getByRole('button', { name: 'Pick another' }).click();
     await expect(chip).not.toContainText('Vancouver');
     const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
     await chip.click();
@@ -2953,7 +2953,7 @@ test.describe('places', () => {
     await vienna.click();
     const out = page.locator('.rec-ticket .rec-out');
     await expect(out).toBeVisible({ timeout: 12_000 });
-    await expect(out).toHaveText('Open in Spotify ↗');
+    await expect(out).toHaveText('Open in Spotify');
     await expect(out).toHaveAttribute('href', 'https://open.spotify.com/track/7gREIuHognJFspylIDJ94p');
   });
 
@@ -3033,7 +3033,7 @@ test('security headers: the page, terminal, guestbook and poster run without a s
   expect(headers['x-content-type-options']).toBe('nosniff');
 
   await run(page, 'weather');
-  await expect(page.locator('#terminal-history')).toContainText('seattle:');
+  await expect(page.locator('#terminal-history')).toContainText('seattle, ');
   await run(page, 'curl xkcd');
   await expect(page.locator('.terminal-image')).toHaveJSProperty('complete', true);
   await run(page, 'guestbook');

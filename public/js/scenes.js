@@ -35,7 +35,7 @@ export const sceneSrcset = (index) =>
   `${sceneSrc(index, 480)} 480w, ${sceneSrc(index)} 900w`;
 
 // Officecat's face, shared with the race trail
-export const CAT_SVG = '<svg viewBox="0 0 44 40"><path d="M5 16 4 2l12 8q6-2 12 0L40 2l-1 16q8 19-17 19T5 16" stroke="var(--ink)" stroke-width="2" fill="var(--ink)"/><path d="M11 26l11-8 11 8q-10 17-22 0" fill="var(--bg)"/><g fill="var(--bg)"><ellipse cx="13" cy="18" rx="2" ry="3"/><ellipse cx="31" cy="18" rx="2" ry="3"/></g><path d="M18 24h8l-4 4Z" fill="#fa8449"/></svg>';
+export const CAT_SVG = '<svg viewBox="0 0 44 40"><path d="M5 16 4 2l12 8q6-2 12 0L40 2l-1 16q8 19-17 19T5 16" stroke="var(--ink)" stroke-width="2" fill="#141414"/><path d="M11 26l11-8 11 8q-10 17-22 0" fill="#fff"/><g fill="#fff"><ellipse cx="13" cy="18" rx="2" ry="3"/><ellipse cx="31" cy="18" rx="2" ry="3"/></g><path d="M18 24h8l-4 4Z" fill="#fa8449"/></svg>';
 
 const PAW = '<path d="M4 17Q12 3 20 17C24 26 13 20 12 21C10 20 0 26 4 17"/><ellipse cx="3" cy="10" rx="2.5" ry="3.4"/><ellipse cx="9" cy="5" rx="2.6" ry="3.7"/><ellipse cx="15.5" cy="5" rx="2.6" ry="3.7"/><ellipse cx="21" cy="10" rx="2.5" ry="3.4"/>';
 

@@ -545,6 +545,16 @@ body.editor-open {
   font-size: 13px;
 }
 
+.terminal-help-head {
+  margin: 14px 0 2px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.terminal-help-head:first-child {
+  margin-top: 0;
+}
+
 .terminal-help-hint {
   margin-top: 8px;
   font-size: 12px;
@@ -611,18 +621,22 @@ body.editor-open {
   cursor: pointer;
   min-width: 120px;
 }
-.character button:hover,
-.termTop button:hover,
-.racebar button:hover,
-#stop button:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .character button:hover,
+  .termTop button:hover,
+  .racebar button:hover,
+  #stop button:hover {
+    color: var(--accent);
+  }
 }
 .enter {
   background: none;
   border-color: transparent;
 }
-.enter:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .enter:hover {
+    color: var(--accent);
+  }
 }
 .project h3 {
   font: 500 16px var(--mono);
@@ -872,8 +886,10 @@ body.editor-open {
   border-color: var(--muted);
   color: var(--muted);
 }
-.pin:hover span {
-  transform: scale(1.25);
+@media (hover: hover) {
+  .pin:hover span {
+    transform: scale(1.25);
+  }
 }
 .tracker {
   pointer-events: none;
@@ -1379,8 +1395,10 @@ body:has(dialog[open]) {
   transition: color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   white-space: nowrap;
 }
-.home .greetings button:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .home .greetings button:hover {
+    color: var(--accent);
+  }
 }
 .wave {
   font-size: 0.63em;
@@ -1399,8 +1417,10 @@ body:has(dialog[open]) {
   margin-inline: 0;
   min-height: 44px;
 }
-.home .character #pose:hover {
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  .home .character #pose:hover {
+    text-underline-offset: 4px;
+  }
 }
 .home .character button.drawing[data-frame="14"] img {
   clip-path: ellipse(50% 50% at center);
@@ -1602,8 +1622,10 @@ body:has(dialog[open]) {
   content: "";
   inset: -3px;
 }
-.home .wave:hover {
-  transform: rotate(12deg);
+@media (hover: hover) {
+  .home .wave:hover {
+    transform: rotate(12deg);
+  }
 }
 .home .character .drawing:focus:not(:focus-visible),
 .home .greetings button:focus:not(:focus-visible) {
@@ -1896,12 +1918,16 @@ body:has(dialog[open]) {
 }
 #writing .post:after,
 .now a[href]:after {
-  content: "↗";
+  content: "";
   position: absolute;
   right: 2px;
   top: 50%;
+  width: 13px;
+  height: 13px;
   transform: translateY(-50%);
-  font: 19px/1 var(--sans);
+  background: currentColor;
+  -webkit-mask: var(--arrow) center/contain no-repeat;
+  mask: var(--arrow) center/contain no-repeat;
 }
 .now a[href] {
   position: relative;
@@ -1912,7 +1938,8 @@ body:has(dialog[open]) {
   align-items: center;
 }
 .now a[href]:after {
-  font-size: 16px;
+  width: 11px;
+  height: 11px;
   color: var(--muted);
 }
 .now a {
@@ -2508,7 +2535,7 @@ header nav a:last-child {
   margin-top: 96px;
 }
 
-/* ─── Say hi: the invite, a group chat you can answer, and the guestbook ───
+/* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───
    On wide screens the guestbook sits under the invite, level with the WhatsApp button */
 .hangout {
   display: grid;
@@ -2798,10 +2825,12 @@ header nav a:last-child {
   text-underline-offset: 4px;
   white-space: nowrap;
 }
-.live:hover {
-  color: var(--accent);
+@media (hover: hover) {
+  .live:hover {
+    color: var(--accent);
+  }
 }
-/* Back to top: a small circle in the corner, only once you've scrolled */
+/* Back to top is a small circle in the corner, shown once you've scrolled */
 .totop {
   position: fixed;
   right: 24px;
@@ -2817,11 +2846,14 @@ header nav a:last-child {
   color: var(--muted);
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transition: opacity 0.2s, visibility 0.2s, color 0.2s;
 }
+/* taps go through the moment it starts to fade, not when the fade ends */
 .totop.on {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 .totop svg {
   width: 16px;
@@ -2923,7 +2955,7 @@ header nav a:last-child {
   }
 }
 
-/* ─── Quieter rows: no rules between them, and the ↗ only shows on hover ─── */
+/* ─── Quieter rows, with no rules between them. The arrow only shows on hover ─── */
 #page #writing .post:after,
 #page .now a[href]:after,
 #page .project svg:last-child {

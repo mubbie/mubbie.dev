@@ -42,11 +42,11 @@ export function makeCommands({ out }) {
     make(trimmed, arg) {
       const target = arg.trim().toLowerCase();
       if (!target) {
-        out.addLine('$', trimmed, 'make: *** No targets specified and no makefile found.  Stop.\ntry: make site', true);
+        out.addLine('$', trimmed, 'make: *** No targets specified and no makefile found.  Stop.\ntry make site', true);
         return;
       }
       if (target !== 'site') {
-        out.addLine('$', trimmed, `make: *** No rule to make target '${arg.trim()}'.  Stop.\ntry: make site`, true);
+        out.addLine('$', trimmed, `make: *** No rule to make target '${arg.trim()}'.  Stop.\ntry make site`, true);
         return;
       }
       out.addLine('$', trimmed, null);
@@ -59,7 +59,7 @@ export function makeCommands({ out }) {
       out.addLink('   Cloudflare, which sells them at cost', 'https://www.cloudflare.com/domains/');
       out.addLine(null, null, '3. give your AI agent this prompt:');
       out.addLine(null, null, `\n${SITE_PROMPT}\n`);
-      out.addLine(null, null, 'made one? send me the link: hi@mubbie.dev');
+      out.addLine(null, null, 'made one? send the link to hi@mubbie.dev');
       if (!out.live) return;
       const report = out.guard((ok) => {
         if (ok) out.addOk('✓ prompt copied to your clipboard');

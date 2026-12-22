@@ -70,6 +70,13 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     table.className = 'terminal-history-line terminal-help-table';
 
     helpItems.forEach((h) => {
+      if (h.h) {
+        const head = document.createElement('div');
+        head.className = 'terminal-help-head';
+        head.textContent = h.h;
+        table.appendChild(head);
+        return;
+      }
       const row = document.createElement('div');
       row.className = 'terminal-help-row';
       const cmd = document.createElement('span');
@@ -87,7 +94,9 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       ? '<div class="terminal-help-hint">tap the prompt, type a command, and hit enter.</div>'
       : '<div class="terminal-help-hint">press <kbd>/</kbd> from anywhere to jump here. <kbd>Tab</kbd> to autocomplete. <kbd>↑</kbd><kbd>↓</kbd> for history.</div>');
     historyEl.appendChild(table);
-    scrollToBottom();
+    // The list is long, so start at its top, with the "$ help" line above it, not at its end
+    const start = table.previousElementSibling ?? table;
+    historyEl.scrollTop += start.getBoundingClientRect().top - historyEl.getBoundingClientRect().top;
   }
 
   function addImage(src, alt, href) {

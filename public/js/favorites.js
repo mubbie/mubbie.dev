@@ -23,7 +23,7 @@ function cover(item, eager) {
   // A link to a whole list (the Times' 100 best books, say) gets a drawn card, not a cover
   const list = item.list;
   const art = list
-    ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list ↗</span></span>`
+    ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list<i class="arrow"></i></span></span>`
     : img
       ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async"></span>`
       : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
@@ -55,7 +55,7 @@ const ICON = {
 };
 
 function onRepeat() {
-  const drawing = '<img src="/img/scenes/dancing-480.webp" width="480" height="480" alt="" loading="lazy" decoding="async">';
+  const drawing = '<img src="/img/scenes/dancing-480.webp?v=2" width="480" height="480" alt="" loading="lazy" decoding="async">';
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
 <div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
 <div class="dancers" role="img" aria-label="Mubbie and Officecat dancing"><span>${drawing}</span><span>${drawing}</span></div>
@@ -110,7 +110,8 @@ function layout() {
   for (const section of document.querySelectorAll('.shelf')) {
     const n = Number(section.dataset.n);
     const at = foldAt(section);
-    const long = n > at;
+    // a button to show one more cover is clutter, so a shelf just one over shows everything
+    const long = n > at + 1;
     const open = long && section.classList.contains('open');
     section.classList.toggle('fold', long && !open);
     section.querySelectorAll('.cover').forEach((c, i) => c.classList.toggle('past', i >= at));
@@ -175,7 +176,7 @@ function render(data) {
   const favs = data.favorites ?? [];
   const list = data.list ?? [];
   q('#shelves').innerHTML = favs.map((s, i) => (s.key === 'albums' ? onRepeat() : '') + shelf(s, 'fav', i === 0)).join('')
-    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2><p>Next up, in no particular order.</p></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
+    + (list.length ? `<div class="listhead" id="list"><h2>On my <em>list</em></h2></div>${list.map((s) => shelf(s, 'list')).join('')}` : '');
   q('#shelves').removeAttribute('aria-busy');
   externalLinks(q('#shelves'));
   layout();

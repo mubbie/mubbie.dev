@@ -112,15 +112,13 @@ body {
   font-family: var(--mono);
   font-size: 15px;
   line-height: 2;
+  overflow-wrap: anywhere;
 }
 .terminal-line .prompt {
   color: var(--text-dim);
 }
 .terminal-line .cmd {
   color: var(--text);
-}
-.terminal-line .comment {
-  color: var(--text-dim);
 }
 .home-link {
   font-family: var(--mono);
@@ -201,9 +199,11 @@ body {
 [data-theme="light"] .terminal-line .err {
   color: var(--hot);
 }
-.home-link:hover {
-  border-color: var(--accent);
-  background: var(--surface);
+@media (hover: hover) {
+  .home-link:hover {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
 }
 .section-label {
   text-transform: none;

@@ -1,4 +1,4 @@
-// Seattle to LA on /places: a map of the coast with the road on it, and a car that drives it.
+// Seattle to San Diego on /places: a map of the coast with the road on it, and a car that drives it.
 // The stops and their miles come from places.json. The road and the state lines come from
 // /data/pch-map.json (scripts/pch-map.mjs builds it), fetched once the map is about to scroll in.
 // Each stop is a button that drives the car there. The car pauses and replays the whole drive.
@@ -22,7 +22,7 @@ export const CAR_SVG = `<svg viewBox="0 0 36 20" aria-hidden="true">
 
 // Where each stop's name sits, by hand so none of them collide. Phone, then wide screens
 const LABELS = {
-  phone: [[182, 32], [102, 74], [176, 106], [96, 146], [188, 182], [97, 214], [134, 326], [196, 352], [146, 378], [202, 398], [176, 418], [200, 446], [200, 476], [200, 506], [264, 430], [236, 536], [236, 564], [236, 592]],
+  phone: [[182, 32], [112, 74], [176, 106], [110, 146], [188, 182], [97, 214], [134, 326], [196, 352], [146, 378], [202, 398], [176, 418], [200, 446], [200, 476], [200, 506], [264, 430], [236, 536], [236, 564], [236, 592]],
   wide: [[268, 36], [178, 84], [258, 112], [174, 161], [272, 198], [175, 236], [216, 352], [284, 384], [228, 402], [284, 432], [262, 452], [288, 486], [304, 520], [318, 554], [372, 466], [392, 504], [392, 538], [392, 572]],
 };
 const PHONE = { width: 350, height: 612, scale: 31, x: 160, y: 32, pin: 3 };

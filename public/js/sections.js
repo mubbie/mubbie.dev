@@ -94,17 +94,15 @@ function setupDock(dock, apps) {
   let touched = -1;
   let pointer = 'mouse';
   function show(i) {
-    if (i < 0 && coarsePointer.matches) i = 0;
+    // With nothing hovered, the line under the dock shows the first app's note.
+    // On touch that app is raised too, since there is no hover to raise it.
+    const lit = i < 0 && !coarsePointer.matches ? -1 : Math.max(i, 0);
+    if (i < 0) i = 0;
     links.forEach((link, j) => {
-      link.classList.toggle('active', j === i);
-      link.classList.toggle('near', i >= 0 && Math.abs(i - j) === 1);
+      link.classList.toggle('active', j === lit);
+      link.classList.toggle('near', lit >= 0 && Math.abs(lit - j) === 1);
     });
     if (!reason) return;
-    if (i < 0) {
-      // Fill the line with a hint, so the space under the dock is never blank
-      reason.textContent = 'Hover an app to see what I use it for';
-      return;
-    }
     const { name, note } = apps[i];
     reason.textContent = [name, note, touched === i ? 'Tap again to open' : ''].filter(Boolean).join(' · ');
   }

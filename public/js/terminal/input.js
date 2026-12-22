@@ -185,7 +185,7 @@ export function createInput({ els, history, base, promptText, getCompletionConte
       setInput(before + inputEl.value.slice(caret), before.length);
     } else if (ctrl && key === 'd' && !inputEl.value) {
       e.preventDefault();
-      base.addLine(promptText(), 'logout', 'there is no escape. you live here now. 🏠');
+      base.addLine(promptText(), 'logout', 'bye for now.');
       document.dispatchEvent(new CustomEvent('terminal:close'));
     }
   }

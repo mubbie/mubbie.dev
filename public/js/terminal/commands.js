@@ -3,10 +3,10 @@
 // ─── Files (the directories themselves live in fs.js) ───
 
 export const FILES = {
-  '/dev/secrets.txt': 'uncharted 4 is the greatest game ever made',
+  '/dev/secrets.txt': 'red dead redemption 2 is the greatest game ever made. uncharted 4 is a close second',
   '/dev/fuel': 'lots of protein, sparkling ice && gym training sessions',
-  '/dev/goals': 'ironman  pilot-license  startup  (marathon: done ✓)',
-  '/dev/mood': 'optimistic with a chance of debugging',
+  '/dev/goals': 'ironman  pilot-license  startup  (marathon done ✓)',
+  '/dev/mood': 'counting down to the vancouver ride in august',
   '/dev/about.txt': 'software engineer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
   'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write and work on lena, which keeps schools running offline and gives teachers an AI agent. ran my first marathon in november. next up is biking from seattle to vancouver in august.',
@@ -65,7 +65,7 @@ export const EIGHT_BALL_RESPONSES = [
 // ─── Neofetch output lines ───
 
 export const NEOFETCH_LINES = [
-  '🖥️ mubbie.dev',
+  'mubbie.dev',
   '├── os: human 1.0',
   '├── shell: sparkling-ice-fueled',
   '├── uptime: since \'00',
@@ -75,8 +75,8 @@ export const NEOFETCH_LINES = [
 ];
 
 // ─── Command registry ───
-// Single source of truth: name, aliases, help text.
-// Adding a command? Add one entry here + a handler in commands/ (the file for its theme).
+// Every command's name, aliases and help text. A new command needs an entry here
+// and a handler in commands/, in the file for its theme.
 
 export const COMMAND_DEFS = [
   { name: 'help',     aliases: ['?'],                   usage: 'help',               help: 'show this list' },
@@ -85,9 +85,9 @@ export const COMMAND_DEFS = [
   { name: 'cat',                                        usage: 'cat <file>',         help: 'read a file' },
   { name: 'open',                                       usage: 'open <name>',        help: 'open a project, link or post by name' },
   { name: 'whoami',                                     usage: 'whoami',             help: 'who is this' },
-  { name: 'theme',                                      usage: 'theme [dark|light|default]', help: 'switch color theme' },
+  { name: 'theme',                                      usage: 'theme [mode]',       help: 'switch to dark, light or default' },
   { name: 'weather',                                    usage: 'weather',            help: 'seattle weather right now' },
-  { name: 'sudo',                                       usage: 'sudo hire-me',       help: 'you know you want to' },
+  { name: 'sudo',                                       usage: 'sudo hire-me',       help: 'my résumé, the short version' },
   { name: 'matrix',   aliases: ['hack'],                usage: 'matrix',             help: 'take the red pill' },
   { name: 'coffee',   aliases: ['brew'],                usage: 'coffee',             help: 'brew a virtual cup' },
   { name: 'cocktail', aliases: ['drink', 'sorcery'],   usage: 'cocktail',           help: 'conjure your next drink' },
@@ -115,7 +115,7 @@ export const COMMAND_DEFS = [
   { name: 'tree',                                       usage: 'tree [path]',       help: 'the whole site as a tree' },
   { name: 'env',      aliases: ['printenv'],            usage: 'env',               help: 'environment variables ($USER, $PWD, …)' },
   { name: 'which',    aliases: ['type'],                usage: 'which <command>',   help: 'where a command lives' },
-  { name: 'cowsay',                                     usage: 'cowsay <text>',     help: 'a cow says it. try: random | cowsay' },
+  { name: 'cowsay',                                     usage: 'cowsay <text>',     help: 'a cow says what you type' },
   { name: 'emacs',                                      usage: 'emacs [file]',      help: 'the one true editor. M-x doctor inside' },
   { name: 'guestbook',                                  usage: 'guestbook [sign]',  help: 'read the guestbook, or sign it' },
   { name: 'make',                                       usage: 'make site',         help: 'make your own site, like this one' },
@@ -148,14 +148,14 @@ export const COMMAND_DEFS = [
 
 export const MAN_PAGES = {
   help:     'Display a list of all available commands with brief descriptions.',
-  ls:       'List directory contents. With no path, lists the current directory.\n\n  Paths:\n    ~, .        home directory (site sections)\n    ..          one level up\n    <section>   what\'s in a section (try: ls lately, ls cycling)\n    /dev        hidden developer files\n\n  Options:\n    -l          long format\n    -a          include . and ..\n    -1          one entry per line\n\n  Aliases: ll, la',
+  ls:       'List directory contents. With no path, lists the current directory.\n\n  Paths:\n    ~, .        home directory (site sections)\n    ..          one level up\n    <section>   what\'s in a section (try ls lately or ls cycling)\n    /dev        hidden developer files\n\n  Options:\n    -l          long format\n    -a          include . and ..\n    -1          one entry per line\n\n  Aliases: ll, la',
   cd:       'Change directory. The prompt shows where you are, and the page scrolls there.\n\n  cd <section>   projects, writing, lately, races, bucketlist, connect\n  cd ..          up one level\n  cd -           back to the previous directory\n  cd ~ (or cd)   home\n  cd /dev        the hidden developer directory\n\n  Shortcuts work from anywhere: now, tools/uses, running, cycling, bucket.\n  cd running / cd cycling also open that year\'s race tab.',
-  cat:      'Print a file. Paths are relative to where you are.\n\n  Try: cat about.txt, cat bucketlist.md, cat /dev/secrets.txt\n  In ~/lately: cat reading, cat watching, …\n  Run ls or ls /dev to see what\'s there. Works in pipes: cat bucketlist.md | grep x',
+  cat:      'Print a file. Paths are relative to where you are.\n\n  Try cat about.txt, cat bucketlist.md, cat /dev/secrets.txt\n  In ~/lately: cat reading, cat watching, …\n  Run ls or ls /dev to see what\'s there. Works in pipes: cat bucketlist.md | grep x',
   open:     'Open a project, social link, or post in a new tab.\n\n  Projects: gx, officecat, portctl, chaos-pong, sorcery, lena\n  Social: github, linkedin, x, twitter, instagram, threads, strava\n  Community: hangouters\n  Links: substack, notebook\n  Special: open latest opens my newest notebook post\n\n  An exact name wins. If a name matches more than one link, open lists them.',
   whoami:   'Print the current user identity.',
   theme:    'Toggle or set the color theme.\n\n  theme          toggle between dark and light\n  theme dark     switch to dark mode\n  theme light    switch to light mode\n  theme default  follow your device again (aliases: system, auto)\n\n  The site remembers an explicit choice. Without one, or after theme default, it follows your device.',
   weather:  'Fetch current weather for Seattle via wttr.in.\n\n  Displays temperature (°F/°C), wind, and humidity.',
-  sudo:     'Execute a command as superuser.\n\n  Try: sudo hire-me',
+  sudo:     'Execute a command as superuser.\n\n  Try sudo hire-me',
   matrix:   'Enter the Matrix. Green rain falls.\n\n  Press Esc or tap anywhere to exit.\n  Alias: hack',
   coffee:   'Brew a virtual cup of coffee.\n\n  Alias: brew',
   cocktail: 'Conjure your next drink on sorcery.lol.\n\n  Usage:\n    cocktail                 show guide\n    cocktail random          surprise me\n    cocktail <shelf> <phial> choose your own\n\n  Shelves (how much you want to spend):\n    tavern      budget\n    merchant    mid-range\n    alchemist   premium\n    archmage    top-shelf\n\n  Phials (how you feel):\n    brooding        dark & smoky\n    celebratory     bubbly & bright\n    contemplative   smooth & mellow\n    amorous         sweet & romantic\n    courageous      bold & strong\n    weary           easy & comforting\n\n  Aliases: drink, sorcery',
@@ -169,19 +169,19 @@ export const MAN_PAGES = {
   clear:    'Clear the screen. Your saved commands stay, and history -c deletes them.\n\n  Aliases: c, cls\n  Shortcut: Ctrl+L',
   claude:   'The AI that helped build this site.',
   credits:  'Where the dock idea and the road maps come from.',
-  history:  'Show recent commands. History is kept across visits in this browser.\n\n  history        list recent commands\n  history -c     delete saved commands\n\n  Expansion:\n    !!             rerun the last command (try: sudo !!)\n    !n             rerun command number n\n    !prefix        rerun the latest command starting with prefix\n\n  Keys: up/down walk history, Ctrl+R searches it.',
+  history:  'Show recent commands. History is kept across visits in this browser.\n\n  history        list recent commands\n  history -c     delete saved commands\n\n  Expansion:\n    !!             rerun the last command (try sudo !!)\n    !n             rerun command number n\n    !prefix        rerun the latest command starting with prefix\n\n  Keys: up/down walk history, Ctrl+R searches it.',
   neofetch: 'Print system info as a tree.',
   ping:     'Send a ping. Receive a pong.',
   man:      'Show the manual page for a command.\n\n  Usage: man <command>',
   uptime:   'Show how long since the page was loaded.',
   curl:     'Fetch and display content from the web.\n\n  curl xkcd          today\'s xkcd comic\n  curl xkcd random   a random xkcd comic',
   hangout:  'Roll a random Seattle Hangouters activity.\n\n  Run it again for another one. To join: open hangouters\n  Alias: hang',
-  popcorn:  'What\'s poppin\' 🍿\n\n  Pops popcorn across the terminal.',
+  popcorn:  'What\'s poppin\'\n\n  Pops popcorn across the terminal.',
   grep:     'Search. On its own it searches the whole site; in a pipe it filters lines.\n\n  grep <term>                 search projects, writing, tools, races, bucket list, …\n  … | grep [-i -v -c -n] <x>  keep lines containing x\n\n  In a pipe, grep uses smart case: lowercase matches any case, and a capital letter makes it exact.\n  Example: ls races | grep half | wc -l',
   tree:     'Print the site as a directory tree, from here or a given path.\n\n  Usage: tree [path]',
-  env:      'Print environment variables. Set your own for this visit with export.\n\n  Try: echo $USER, echo $PWD, echo $EDITOR\n  Alias: printenv',
+  env:      'Print environment variables. Set your own for this visit with export.\n\n  Try echo $USER, echo $PWD, echo $EDITOR\n  Alias: printenv',
   which:    'Show where a command lives, or what an alias points to.\n\n  Usage: which <command>\n  Alias: type',
-  cowsay:   'A cow says your text. Reads from a pipe too.\n\n  Try: cowsay hello, random | cowsay, whoami | cowsay',
+  cowsay:   'A cow says your text. Reads from a pipe too.\n\n  Try cowsay hello, random | cowsay, whoami | cowsay',
   head:     'First lines of input (default 10).\n\n  Usage: … | head [-n N | -N]\n  Example: ls races | head -3',
   tail:     'Last lines of input (default 10).\n\n  Usage: … | tail [-n N | -N]',
   wc:       'Count lines, words, and characters.\n\n  Usage: … | wc [-l] [-w] [-c]\n  Example: ls races/cycling | wc -l',
@@ -197,7 +197,7 @@ export const MAN_PAGES = {
   true:     'Do nothing, successfully. Handy with && and ||.',
   make:     'Make a personal site of your own.\n\n  make site   copies a prompt for your AI agent, and shows you where to find\n              ideas and buy a domain\n\n  The prompt has your agent interview you first, then mock up a few directions\n  before it builds anything.',
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
-  false:    'Do nothing, unsuccessfully. Try: false || echo recovered',
+  false:    'Do nothing, unsuccessfully. Try false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
   project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
   read:     'The title, date and length of my newest post, with a link.\n\n  Usage: read latest\n  To open it right away: open latest',
@@ -212,9 +212,17 @@ export const MAN_PAGES = {
 
 // ─── Derived exports ───
 
-export const HELP_ITEMS = COMMAND_DEFS
-  .filter((c) => c.help)
-  .map((c) => ({ c: c.usage || c.name, d: c.help }));
+// help lists the commands in three groups, in this order
+const HELP_GROUPS = [
+  ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'clear']],
+  ['about me', ['whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'make', 'credits', 'claude']],
+  ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
+];
+const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));
+export const HELP_ITEMS = HELP_GROUPS.flatMap(([heading, names]) => [
+  { h: heading },
+  ...names.map((n) => ({ c: byName[n].usage || n, d: byName[n].help })),
+]);
 
 export const ALL_COMMANDS = COMMAND_DEFS.flatMap((c) => [c.name, ...(c.aliases || [])]);
 
