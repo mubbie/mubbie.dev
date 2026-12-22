@@ -28,19 +28,13 @@ function fill(id, html) {
   return section;
 }
 
-const READ_WPM = 250;
-
 export function renderWriting(posts) {
   const rows = list(posts)
     .filter((p) => isText(p.title) && safeUrl(p.canonical_url))
     .slice(0, 4)
     .map((p) => {
       const date = postDate(p.post_date);
-      const minutes = Number(p.wordcount) > 0 ? Math.max(1, Math.round(p.wordcount / READ_WPM)) : 0;
-      const meta = [
-        date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '',
-        minutes ? `<span class="writing-time">${minutes} min read</span>` : '',
-      ].filter(Boolean).join(' · ');
+      const meta = date ? `<time datetime="${esc(p.post_date.slice(0, 10))}">${esc(date)}</time>` : '';
       return `<a class="post writing-item" href="${esc(safeUrl(p.canonical_url))}"><h3>${esc(p.title.trim())}</h3><div class="meta">${meta}</div></a>`;
     });
   if (!rows.length) throw new Error('no posts');
