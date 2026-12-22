@@ -555,6 +555,9 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   await expect(page.locator('.chat .waiting')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('.chat .dots')).toHaveCount(0);
   await expect(lines.last()).toContainText('so 9pm');
+  // Stamps read like a phone's, 24-hour. The messages say times the way people do
+  await expect(page.locator('.chat time')).toHaveText(['19:02', '19:03', '19:04', '19:05']);
+  await expect(page.locator('footer .status > time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
   // Nothing below moved while it played
   expect(await height()).toBe(before);
   const reply = page.getByRole('link', { name: 'I’m in, add me on WhatsApp' });

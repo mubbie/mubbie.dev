@@ -74,9 +74,9 @@ function waterfront(canvas, phase) {
   cx.restore();
 }
 
-// The way people say it, like 7:05 am or 10:31 pm. The space never breaks, so pm stays with the time.
+// A clock, so 24-hour, like 07:05 or 22:31. Times people say stay as they say them (7pm)
 export const seattleTime = (d = new Date()) =>
-  d.toLocaleTimeString('en-US', { timeZone: PACIFIC, hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, '\u00a0').toLowerCase();
+  d.toLocaleTimeString('en-GB', { timeZone: PACIFIC, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 // Which light Seattle is in right now
 export function lightAt(d = new Date()) {
