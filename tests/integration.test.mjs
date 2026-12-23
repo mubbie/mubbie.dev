@@ -42,7 +42,8 @@ test('posts: trimmed, small, cacheable JSON', async () => {
 test('posts: second request is served from KV (or stale)', async () => {
   await get('/api/posts?limit=4');
   const res = await get('/api/posts?limit=1');
-  assert.ok(['HIT-KV', 'STALE'].includes(res.headers.get('x-cache')), res.headers.get('x-cache'));
+  // STALE-REFRESH: saved posts past their freshness, served while a refresh runs
+  assert.ok(['HIT-KV', 'STALE', 'STALE-REFRESH'].includes(res.headers.get('x-cache')), res.headers.get('x-cache'));
   assert.equal((await res.json()).length, 1);
 });
 
@@ -114,7 +115,12 @@ test('nested missing page → styled 404', async () => {
   const res = await get('/no/such/page');
   assert.equal(res.status, 404);
   const html = await res.text();
-  assert.match(html, /href="\/pages\.css"/);
+  // The build names stylesheets by content (/assets/pages-<hash>.css), and the 404 must load its own
+  const css = html.match(/href="(\/assets\/pages-[0-9a-f]+\.css)"/);
+  assert.ok(css, 'the 404 links the pages stylesheet');
+  const sheet = await get(css[1]);
+  assert.equal(sheet.status, 200, css[1]);
+  assert.match(sheet.headers.get('content-type'), /^text\/css/);
 });
 
 test('résumé: /resume points at the PDF the site hosts', async () => {
