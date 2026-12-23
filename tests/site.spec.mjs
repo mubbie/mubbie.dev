@@ -202,7 +202,9 @@ test('races: opens on the right season and event, and every control walks it', a
   }
   if (!isMobile(testInfo)) {
     // Arrow keys on a pin walk the trail and keep focus on the chosen pin
+    // Safari doesn't focus a button on click, so focus it the way a keyboard would
     await page.locator('#trail-2027 .pin').first().click();
+    await page.locator('#trail-2027 .pin').first().focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#trail-2027 .pin').nth(1)).toBeFocused();
     await expect(page.locator('#trail-2027 .pin').nth(1)).toHaveAttribute('aria-pressed', 'true');
@@ -1699,27 +1701,20 @@ test.describe('keyboard', () => {
 
 // ─── Phones ───
 
-// ─── Phones ───
-
 test.describe('phones', () => {
   test.skip(({ isMobile }) => !isMobile, 'phone-only');
 
-  test('hero: one column in reading order, with room between the groups', async ({ page }) => {
+  test('hero: the name sits beside the photo, then the intro and the terminal, with room between', async ({ page }) => {
     await load(page);
-    const top = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top);
-    const bottom = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().bottom);
-    const order = ['.greetings', '.bio h1', '.character .drawing', '.character figcaption', '.punch p:first-child', '.punch p:last-child', '.starter .enter'];
-    const tops = [];
-    for (const sel of order) tops.push(await top(sel));
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    // "I'm Mubbie" on one line
-    const h1 = page.locator('.bio h1');
-    const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
-    expect((await h1.boundingBox()).height).toBeLessThan(lineHeight * 1.5);
-    // The caption hugs the drawing; the intro and the terminal each get air
-    expect(await top('.character figcaption') - await bottom('.character .drawing')).toBeLessThan(16);
-    expect(await top('.punch') - await bottom('.character figcaption')).toBeGreaterThanOrEqual(24);
-    expect(await top('.starter .enter') - await bottom('.punch')).toBeGreaterThanOrEqual(24);
+    const box = (sel) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().toJSON());
+    const [hello, name, me, punch, enter] = await Promise.all(['.greetings', '.bio h1', '.hero .me', '.punch', '.starter .enter'].map(box));
+    // Greeting above the name, both left of the photo
+    expect(hello.top).toBeLessThan(name.top);
+    expect(name.right).toBeLessThanOrEqual(me.left);
+    expect(me.top).toBeLessThan(name.bottom);
+    // The intro starts under the photo, and the terminal under the intro, each with air
+    expect(punch.top - me.bottom).toBeGreaterThanOrEqual(16);
+    expect(enter.top - punch.bottom).toBeGreaterThanOrEqual(24);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
@@ -1754,31 +1749,6 @@ test.describe('phones', () => {
     }
     const [popup] = await Promise.all([page.waitForEvent('popup'), items.nth(1).tap()]);
     expect(popup.url()).toContain(new URL(tools[1].url).hostname);
-  });
-
-  test('a swipe on the picture changes the scene', async ({ page }) => {
-    await load(page);
-    const drawing = page.locator('.character .drawing');
-    await drawing.scrollIntoViewIfNeeded();
-    const box = await drawing.boundingBox();
-    const y = box.y + box.height / 2;
-    await drawing.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: box.x + box.width - 10, clientY: y }], changedTouches: [{ identifier: 1, clientX: box.x + box.width - 10, clientY: y }] });
-    await drawing.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: box.x + 10, clientY: y }] });
-    await expect(page.locator('.character .portrait')).toHaveAttribute('src', /karaoke/);
-  });
-
-  test('a scroll that starts on the picture leaves the scene alone', async ({ page }) => {
-    await load(page);
-    const drawing = page.locator('.character .drawing');
-    const src = await page.locator('.character .portrait').getAttribute('src');
-    const box = await drawing.boundingBox();
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    // mostly up, drifting 50px sideways: a scroll, not a swipe
-    await drawing.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y + 60 }], changedTouches: [{ identifier: 1, clientX: x, clientY: y + 60 }] });
-    await drawing.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x + 50, clientY: y - 140 }] });
-    await page.waitForTimeout(300);
-    await expect(page.locator('.character .portrait')).toHaveAttribute('src', src);
   });
 });
 
