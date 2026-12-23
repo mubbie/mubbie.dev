@@ -330,6 +330,7 @@
     { "key": "articles", "label": "Articles", "kind": "article", "items": [
       {"title":"Hunger Beats Tenure","by":"Felix Rieseberg","url":"https://felixrieseberg.com/hunger-beats-tenure-advice-for-junior-engineers/","img":"/img/favorites/articles-hunger-beats-tenure.webp"},
       {"title":"80/20 Weight Loss","by":"Atoms vs Bits","url":"https://www.atvbt.com/80-20-weight-loss/","img":"/img/favorites/articles-80-20-weight-loss.webp"},
+      {"title":"80/20 Strength Training","by":"Atoms vs Bits","url":"https://www.atvbt.com/80-20-strength-training/","img":"/img/favorites/articles-80-20-strength-training.webp"},
       {"title":"How to Host a Gathering","by":"Atoms vs Bits","url":"https://www.atvbt.com/how-to-host-a-gathering/","img":"/img/favorites/articles-how-to-host-a-gathering.webp"},
       {"title":"Mechanical Habits","by":"matklad","url":"https://matklad.github.io/2025/12/06/mechanical-habits.html"},
       {"title":"Try to Fix It One Level Deeper","by":"matklad","url":"https://matklad.github.io/2024/09/06/fix-one-level-deeper.html"},
