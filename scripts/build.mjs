@@ -26,6 +26,7 @@ const ENTRIES = {
   places: 'js/places.js',
   plan: 'js/plan.js',
   lena: 'js/lena.js',
+  connect: 'js/connect.js',
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',
   guestbook: 'js/guestbook.js',

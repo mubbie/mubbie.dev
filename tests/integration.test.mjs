@@ -90,6 +90,7 @@ test('static assets are served', async () => {
     '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
     '/lena', '/lena.css', '/js/lena.js', '/js/main.js', '/js/terminal/index.js',
     '/places', '/places.css', '/js/places.js', '/js/stamps.js', '/js/records.js', '/data/places.json', '/img/places/bahamas.webp',
+    '/records.css', '/connect', '/connect.css', '/js/connect.js', '/data/races-2027.json', '/img/connect/run-streets.svg', '/img/connect/race-ride.webp',
   ];
   for (const p of paths) {
     const res = await get(p);

@@ -1,0 +1,1469 @@
+/* /connect lists ways to do something together, in three groups. Each row pairs a few lines
+   and a pill with a small scene. The top is built like /places. */
+.connect main {
+  padding-bottom: 40px;
+}
+.connect :where(h1, h2, h3, p, pre) {
+  margin: 0;
+}
+/* Built like the top of /places and /favorites, with a title, one line, a way in and the tabs */
+.mast {
+  position: relative;
+}
+.mast h1 {
+  font: 500 calc(clamp(34px, 10.8vw, 74px) * var(--h-big)) / 1.07 var(--news);
+  letter-spacing: -0.033em;
+  margin: 24px 0 14px;
+}
+:is(.mast h1, .connect h2) em {
+  color: var(--accent);
+  font-style: italic;
+}
+.mast .lede {
+  margin-bottom: 18px !important;
+  font: 400 calc(18px * var(--h-mid)) / 1.45 var(--sans);
+  color: var(--muted);
+  max-width: 34em;
+  text-wrap: pretty;
+}
+/* Beside the title on wide screens, under the intro on phones */
+.timeLink {
+  margin: -8px 0 14px;
+  font-size: 17px;
+}
+/* Two calendar pages, the front one showing the coming Monday. They fan out on hover */
+.timeLink .cal {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 42px;
+  margin-right: 4px;
+}
+.cal .sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14), 0 4px 10px -4px rgb(0 0 0 / 0.45);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.cal .back {
+  transform: translate(5px, -2px) rotate(9deg);
+  background: #f1f1ee;
+}
+.cal .sheet:not(.back) {
+  transform: rotate(-4deg);
+}
+.cal b {
+  padding: 3px 0 2px;
+  background: #137a38;
+  font: 600 8.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #fff;
+}
+.cal i {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font: 500 19px/1 var(--news);
+  font-style: normal;
+  color: #1a1a1a;
+}
+.timeLink:is(:hover, :focus-visible) .back {
+  transform: translate(9px, -3px) rotate(16deg);
+}
+.timeLink:is(:hover, :focus-visible) .sheet:not(.back) {
+  transform: translateX(-2px) rotate(-9deg);
+}
+@media (min-width: 860px) {
+  .timeLink {
+    position: absolute;
+    top: 34px;
+    right: 0;
+    margin: 0;
+  }
+}
+/* One tab per row, like the shelves. It sticks to the top and marks the row you're in */
+.jump {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.jump .tabs {
+  position: relative;
+  display: flex;
+  gap: 0 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.jump .tabs::-webkit-scrollbar {
+  display: none;
+}
+.jump a {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 44px;
+  font: 400 16px/1.25 var(--sans);
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .jump a:hover {
+    color: var(--ink);
+  }
+}
+.jump a::after {
+  content: "";
+  position: absolute;
+  inset: 0 -9px;
+}
+/* The tabs scroll sideways, which would clip a focus ring drawn outside them */
+.jump a:focus-visible {
+  outline-offset: -2px;
+}
+.jump a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline solid var(--accent) 2px;
+  text-underline-offset: 9px;
+}
+/* A tab lands the row just under the sticky tabs */
+.scene,
+#talk {
+  scroll-margin-top: 52px;
+}
+
+.connect section {
+  margin-top: 56px;
+  padding: 36px 0 0;
+}
+/* The first group opens right under the tabs, with no rule, like /places */
+.connect #meet {
+  margin-top: 24px;
+  padding-top: 0;
+  border-top: 0;
+}
+.connect section p {
+  font-size: 17px;
+}
+.connect h2 {
+  font: 500 calc(40px * var(--h-mid)) / 1.1 var(--news);
+  letter-spacing: -0.02em;
+  padding-bottom: 4px;
+}
+
+/* ─── Each row puts its words and pill beside its scene ─── */
+.scene {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-areas: "copy art" "go art";
+  gap: 22px 64px;
+  padding: 44px 0;
+}
+.scene + .scene {
+  border-top: 1px solid var(--line);
+}
+.scene[hidden] + .scene {
+  border-top: 0;
+}
+.scene.flip {
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  grid-template-areas: "art copy" "art go";
+}
+.copy {
+  grid-area: copy;
+  align-self: end;
+}
+.go {
+  grid-area: go;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 340px;
+}
+.go .join {
+  align-self: stretch;
+}
+.art {
+  grid-area: art;
+  align-self: center;
+}
+.scene h3 {
+  font: 500 calc(30px * var(--h-mid)) / 1.15 var(--news);
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+}
+.copy p {
+  color: var(--muted);
+  max-width: 30em;
+  text-wrap: pretty;
+}
+/* A second paragraph sits a short beat below the first */
+.copy p + p {
+  margin-top: 12px;
+}
+.copy p a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.also {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 20px;
+  font-size: 15px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.also:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+/* ─── The race bib ─── */
+.bib {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 28px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.bib .count {
+  min-height: 44px;
+  font: 500 13px/1 var(--mono);
+  color: var(--muted);
+}
+.bib .count b:empty {
+  display: none;
+}
+.bib .count b {
+  font: 500 44px/1 var(--news);
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  margin-right: 4px;
+}
+.bib .name {
+  display: inline-block;
+  margin-top: 9px;
+  padding-block: 5px;
+  font: 500 calc(34px * var(--h-mid)) / 1.1 var(--news);
+  letter-spacing: -0.02em;
+}
+.bib .name {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+}
+.bib .name:is(:hover, :focus-visible) {
+  text-decoration-color: var(--accent);
+}
+.bib .meta {
+  margin-top: 6px;
+  font: 400 14px/1.4 var(--mono);
+  color: var(--muted);
+}
+.bib .note {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  max-width: 11em;
+  font: 500 21px/1 "Caveat", cursive;
+  color: var(--hot);
+  text-align: right;
+  transform: rotate(-4deg);
+}
+.road {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: calc(18px + var(--slack, 0px)) 0 calc(14px + var(--slack, 0px));
+  overflow: visible;
+}
+.road #road-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 30%, var(--surface));
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.road .start {
+  fill: var(--accent);
+}
+.road .flag {
+  fill: var(--hot);
+  stroke: var(--hot);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.road .rider {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 3;
+  offset-path: path("M6 54 C 46 54, 52 18, 96 20 S 150 58, 196 48 S 250 12, 314 16");
+  offset-distance: var(--ride, 58%);
+}
+.animate .bib:not(.played) .rider {
+  offset-distance: 0%;
+}
+.animate .bib.played .rider {
+  animation: ride 2.6s cubic-bezier(0.45, 0, 0.3, 1);
+}
+@keyframes ride {
+  from {
+    offset-distance: 0%;
+  }
+}
+.strip:empty,
+.beat .song:has(.record-slot:empty) {
+  display: none;
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 2px;
+}
+.strip button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 52px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+.strip time {
+  white-space: nowrap;
+  font: 400 11px/1 var(--mono);
+  color: var(--muted);
+}
+.strip button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.strip button:is(:hover, :focus-visible) {
+  color: inherit;
+  border-color: var(--accent);
+}
+
+/* ─── Scene cards ─── */
+.card {
+  position: relative;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.card .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px !important;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.card .head b {
+  font: 500 calc(22px * var(--h-mid)) / 1.2 var(--news);
+  white-space: nowrap;
+}
+.card .head span {
+  font: 400 12px/1.3 var(--mono);
+  color: var(--muted);
+  text-align: right;
+}
+
+/* The real Sunday route from REI up Lake Union and back, on the streets around it, like the
+   road trip map on /places. js/connect.js runs the runner along it and fills in where they are */
+/* The map is a window, and the view inside it is what js/connect.js zooms and moves to follow the pack */
+.activity .map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.activity .view {
+  position: relative;
+  transform-origin: 0 0;
+}
+/* Zoomed in, the dots and names stay their own size */
+.activity :is(.friend, .runner, .stop) {
+  scale: calc(1 / var(--k, 1));
+}
+.activity .stop {
+  transform-origin: left center;
+}
+.activity .stop.left {
+  justify-content: flex-end;
+  transform-origin: right center;
+}
+.route {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.route path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route .land {
+  fill: color-mix(in srgb, var(--ink) 3%, var(--surface));
+}
+.route .streets {
+  fill: color-mix(in srgb, var(--muted) 30%, var(--surface));
+}
+.route .lake {
+  fill: color-mix(in srgb, #4a90d9 24%, var(--surface));
+  stroke: color-mix(in srgb, #4a90d9 45%, var(--surface));
+  stroke-width: 0.8;
+}
+.route .water {
+  font: italic 500 11px var(--news);
+  font-size: calc(11px / var(--k, 1));
+  fill: color-mix(in srgb, #2a6bb0 55%, var(--ink));
+  text-anchor: middle;
+}
+.route .base,
+.route .past {
+  fill: none;
+  stroke-width: 3;
+}
+.route .base {
+  stroke: color-mix(in srgb, var(--accent) 38%, var(--surface));
+}
+.route .past {
+  stroke: var(--accent);
+}
+.route .pin {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.route .pin.start {
+  fill: var(--accent);
+}
+/* The two stops are buttons that send the runner there */
+.activity .stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font: 500 11px var(--mono);
+  color: var(--muted);
+  text-shadow: 0 0 3px var(--surface), 0 0 2px var(--surface);
+  min-width: 44px;
+  translate: 0 -50%;
+}
+.activity .stop.left {
+  translate: -100% -50%;
+}
+.activity .stop[aria-current="location"] {
+  color: var(--accent);
+}
+.activity .stop:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .activity .stop:hover {
+    color: var(--hot);
+  }
+}
+/* The rest of the club runs with me */
+.activity .friend {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+/* The runner is a dot like a phone's own spot on a map. A tap pauses it or runs it again */
+.activity .runner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.activity .runner i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--hot);
+  border: 2.5px solid #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+/* Everyone's stride is a small bounce, each a little out of step with the next */
+.activity .map.is-running .friend {
+  animation: stride 0.34s ease-in-out infinite alternate;
+}
+.activity .map.is-running .friend:nth-of-type(2n) {
+  animation-delay: -0.12s;
+}
+.activity .map.is-running .friend:nth-of-type(3n) {
+  animation-delay: -0.21s;
+}
+.activity .map.is-running .runner i {
+  animation:
+    puck 1.4s ease-out infinite,
+    stride 0.34s ease-in-out -0.06s infinite alternate;
+}
+@keyframes stride {
+  to {
+    translate: 0 -1.6px;
+  }
+}
+/* A soft beam shows which way I'm heading, like a phone's map, while the map follows us */
+.activity .runner b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: conic-gradient(from calc(var(--heading, 0rad) + 60deg), color-mix(in srgb, var(--hot) 50%, transparent) 0 60deg, transparent 60deg);
+  -webkit-mask: radial-gradient(circle, #000 25%, transparent 72%);
+  mask: radial-gradient(circle, #000 25%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.activity .map.is-following .runner b {
+  opacity: 1;
+}
+/* Home again, everyone hops */
+.activity.home .friend,
+.activity.home .runner i {
+  animation: hop 0.42s cubic-bezier(0.3, 0, 0.4, 1) 3;
+}
+.activity.home .friend:nth-of-type(2) {
+  animation-delay: 0.08s;
+}
+.activity.home .friend:nth-of-type(3) {
+  animation-delay: 0.16s;
+}
+.activity.home .friend:nth-of-type(4) {
+  animation-delay: 0.05s;
+}
+@keyframes hop {
+  40% {
+    translate: 0 -5px;
+  }
+}
+@keyframes puck {
+  from {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 0 0 0 color-mix(in srgb, var(--hot) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.4), 0 0 0 11px color-mix(in srgb, var(--hot) 0%, transparent);
+  }
+}
+.activity .runner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -6px;
+  border-radius: 50%;
+}
+.activity .stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: clamp(12px, 4vw, 24px);
+}
+.activity .stats dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.stats dt {
+  font: 400 11px/1 var(--mono);
+  color: var(--muted);
+}
+.stats dd {
+  margin: 6px 0 0;
+  font: 500 18px/1.2 var(--news);
+}
+
+/* Leg day, one set at a time. Each dot is a set, and the box ticks when the last one's done */
+.log ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+}
+.log li p {
+  margin: 0;
+}
+.log li span {
+  font: 400 13px/1 var(--mono);
+  color: var(--muted);
+}
+.log em {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.log em b {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.log i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+}
+.log i::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.animate .log.played em b {
+  animation: set 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+}
+.animate .log.played i {
+  animation: tick 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+}
+.animate .log.played i::after {
+  animation: check 0.2s ease var(--d) both;
+}
+.animate .log:not(.played) em b {
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+}
+.animate .log:not(.played) i {
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--surface));
+  background: var(--bg);
+}
+.animate .log:not(.played) i::after {
+  opacity: 0;
+}
+@keyframes set {
+  from {
+    background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.5);
+  }
+}
+@keyframes tick {
+  from {
+    border-color: color-mix(in srgb, var(--ink) 25%, var(--surface));
+    background: var(--bg);
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes check {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The bachata count, lit one beat at a time */
+.count8 {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.count8 li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font: 500 20px/1 var(--news);
+}
+.count8 .tap {
+  font: 500 19px/1 "Caveat", cursive;
+  color: var(--hot);
+}
+/* Four bars, then it rests. With the song on, the script counts along at its 127 beats a minute */
+.beat {
+  --beat: 0.45s;
+}
+.animate .beat.played .count8 li {
+  animation: hit calc(var(--beat) * 8) 4;
+}
+.animate .beat.played .count8 .tap {
+  animation-name: hit-tap;
+}
+.count8 li:nth-child(2) { animation-delay: var(--beat) !important; }
+.count8 li:nth-child(3) { animation-delay: calc(var(--beat) * 2) !important; }
+.count8 li:nth-child(4) { animation-delay: calc(var(--beat) * 3) !important; }
+.count8 li:nth-child(5) { animation-delay: calc(var(--beat) * 4) !important; }
+.count8 li:nth-child(6) { animation-delay: calc(var(--beat) * 5) !important; }
+.count8 li:nth-child(7) { animation-delay: calc(var(--beat) * 6) !important; }
+.count8 li:nth-child(8) { animation-delay: calc(var(--beat) * 7) !important; }
+@keyframes hit {
+  0%,
+  12% {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+  12.5% {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--ink);
+  }
+}
+@keyframes hit-tap {
+  0%,
+  12% {
+    border-color: var(--hot);
+    background: var(--hot);
+    color: var(--bg);
+  }
+  12.5% {
+    border-color: var(--line);
+    background: var(--bg);
+    color: var(--hot);
+  }
+}
+.beat .sides {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px !important;
+  font: 400 12px/1 var(--mono);
+  color: var(--muted);
+}
+/* The song sits at the bottom of the card, like the stats on the others */
+.beat .song {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.beat .record-slot {
+  --w: 80px;
+  margin: 0;
+}
+.beat [data-record] .rec-cover b {
+  font-size: 11px;
+  letter-spacing: -0.03em;
+}
+
+/* Once the song says where it is, the count lights from that instead of the loop above */
+.beat:is(.in-time, .rested) .count8 li {
+  animation: none !important;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+.beat.in-time .count8 li.on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  transition: none;
+}
+.beat.in-time .count8 .tap.on {
+  border-color: var(--hot);
+  background: var(--hot);
+}
+.beat .sides span {
+  transition: color 0.2s ease;
+}
+/* Without the song, the sides light with the loop too: left for 1 to 4, right for 5 to 8 */
+.animate .beat.played .sides span {
+  animation: side calc(var(--beat) * 8) 4;
+}
+.beat .sides span + span {
+  animation-delay: calc(var(--beat) * 4) !important;
+}
+.beat:is(.in-time, .rested) .sides span {
+  animation: none !important;
+}
+.beat.in-time .sides .on {
+  color: var(--accent);
+}
+@keyframes side {
+  0%,
+  49.9% {
+    color: var(--accent);
+  }
+  50% {
+    color: var(--muted);
+  }
+}
+/* In the card, the note wraps instead of running past the edge, and there's room for the record
+   to slide out */
+.beat .record-slot {
+  display: flex;
+  padding-right: calc(var(--w) * 0.5);
+}
+/* The notes come out of the record and fade before they reach the count */
+.beat .rec-notes {
+  top: 24px;
+  --rise: -60px;
+}
+.beat .rec-scribble {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  font-size: 22px;
+  line-height: 1.05;
+}
+
+/* ─── Real photos under the pill, as tilted prints ─── */
+.snaps {
+  display: flex;
+  margin: 18px 0 0 6px;
+}
+.snaps img {
+  width: 104px;
+  height: auto;
+  padding: 5px 5px 16px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow:
+    0 12px 22px -14px rgb(0 0 0 / 0.6),
+    0 0 0 1px rgb(0 0 0 / 0.06);
+  transform: rotate(-4deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.snaps img + img {
+  margin-left: -22px;
+  transform: rotate(5deg) translateY(6px);
+}
+@media (hover: hover) {
+  .scene:hover .snaps img {
+    transform: rotate(-7deg) translateX(-6px);
+  }
+  .scene:hover .snaps img + img {
+    transform: rotate(8deg) translate(10px, 4px);
+  }
+}
+
+/* The Saturday pitch, with a goal from the scrimmage */
+.field {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.field .grass {
+  fill: color-mix(in srgb, var(--accent) 58%, var(--surface));
+}
+.field .stripes {
+  fill: color-mix(in srgb, var(--accent) 66%, var(--surface));
+}
+/* On black the same greens glow, so the dark pitch sits deeper */
+[data-theme="dark"] .field .grass {
+  fill: color-mix(in srgb, var(--accent) 30%, var(--surface));
+}
+[data-theme="dark"] .field .stripes {
+  fill: color-mix(in srgb, var(--accent) 38%, var(--surface));
+}
+.field .lines {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.5;
+}
+.field .spot {
+  fill: rgb(255 255 255 / 0.7);
+}
+.field .net {
+  transform-box: fill-box;
+}
+.field .net .frame {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 70%, transparent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.field .net .mesh {
+  stroke: color-mix(in srgb, var(--ink) 30%, transparent);
+  stroke-width: 0.6;
+}
+/* Each pass leaves a chalk line for a moment, like a coach's board */
+.field .trail {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0;
+}
+.field :is(.player, .defender, .keeper) {
+  stroke-width: 1.5;
+}
+.field .player {
+  fill: var(--hot);
+  stroke: #fff;
+}
+.field .defender {
+  fill: #eef1f6;
+  stroke: #475569;
+}
+.field .keeper {
+  fill: #f5d547;
+  stroke: #1a1a1a;
+}
+.field .shadow {
+  fill: rgb(0 0 0 / 0.28);
+}
+.field .ball circle {
+  fill: #fff;
+  stroke: #1a1a1a;
+  stroke-width: 1.1;
+}
+.field .ball path {
+  fill: #1a1a1a;
+}
+/* js/connect.js plays it: a dribble, two passes, a curled shot, and everyone runs to the scorer */
+.pitch .stage {
+  position: relative;
+}
+.pitch .score {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font: 500 11px/1.4 var(--mono);
+  pointer-events: none;
+}
+.pitch .score b {
+  display: inline-block;
+  font-weight: 600;
+}
+.pitch.scored .score b {
+  animation: score-tick 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes score-tick {
+  from {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+.pitch.scored .net {
+  animation: bulge 0.5s ease-out;
+}
+@keyframes bulge {
+  40% {
+    transform: translateX(3px);
+  }
+}
+/* "goal!" sits just above the net, wherever the field scales to */
+.pitch .pen {
+  right: 0;
+  bottom: 70%;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  transform: rotate(-6deg);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pitch.playing:not(.scored) .pen {
+  opacity: 0;
+  transform: rotate(-6deg) scale(0.6);
+}
+/* The whole pitch is the replay button */
+.pitch .replay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pitch .replay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Off screen, anything still moving waits */
+.art.away,
+.art.away * {
+  animation-play-state: paused !important;
+}
+
+/* ─── A terminal window, dark in both themes like the one on home ─── */
+.term {
+  overflow: hidden;
+  /* A lighter edge, so it still reads as a window on the black page */
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, #0b0b0d);
+  border-radius: 14px;
+  background: #0b0b0d;
+  color: #e8e8ed;
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6);
+}
+.term .bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #1c1c21;
+  font: 400 12px var(--mono);
+  color: #a0a0ac;
+}
+.term .bar i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f57;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+}
+/* Close, minimize and full screen, like a Mac window */
+.term .bar i:nth-child(2) {
+  background: #febc2e;
+}
+.term .bar i:nth-child(3) {
+  background: #28c840;
+}
+/* Beside the copy, the window lines up with the heading instead of sitting in the middle */
+.build .term {
+  align-self: start;
+}
+.term .bar span {
+  margin-left: 8px;
+}
+.term pre {
+  padding: 18px 18px 22px;
+  font: 400 14px/1.75 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.term .ps {
+  color: #22c55e;
+}
+.term .out {
+  color: #a0a0ac;
+}
+.term .caret {
+  display: inline-block;
+  width: 8px;
+  height: 1.1em;
+  vertical-align: -3px;
+  background: #22c55e;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ─── A draft on paper, with notes in red pen ─── */
+.paper {
+  position: relative;
+  max-width: 420px;
+  justify-self: center;
+  padding: 30px 34px 34px;
+  border-radius: 4px;
+  background: #fffdf5;
+  color: #1a1a1a;
+  box-shadow:
+    0 22px 40px -24px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(0 0 0 / 0.08);
+  transform: rotate(-1.5deg);
+}
+.paper .title {
+  font: 500 22px/1.2 var(--news);
+  margin-bottom: 12px;
+}
+.paper p:not(.title) {
+  font: 400 17px/1.6 var(--news);
+}
+.paper s {
+  text-decoration-color: #b9460b;
+  text-decoration-thickness: 2px;
+}
+.paper .line {
+  display: block;
+  height: 9px;
+  margin-top: 14px;
+  border-radius: 5px;
+  background: #e9e4d6;
+}
+.paper .line.short {
+  width: 55%;
+}
+.pen {
+  position: absolute;
+  font: 500 24px/1 "Caveat", cursive;
+  color: #b9460b;
+  white-space: nowrap;
+}
+.paper .one {
+  top: 12px;
+  right: 18px;
+  transform: rotate(5deg);
+}
+.paper .two {
+  bottom: 14px;
+  right: 26px;
+  color: #137a38;
+  transform: rotate(-5deg);
+}
+.animate .paper .pen {
+  clip-path: inset(-8px -10px);
+  transition: clip-path 0.6s ease 0.4s;
+}
+.animate .paper .two {
+  transition-delay: 1.1s;
+}
+.animate .paper:not(.played) .pen {
+  clip-path: inset(-8px 100% -8px -10px);
+}
+
+/* ─── A week, with one slot drawn in for you ─── */
+.week {
+  position: relative;
+  display: block;
+  padding: 18px 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.week .days,
+.week .grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.week .days b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font: 400 12px/1 var(--mono);
+  color: var(--muted);
+}
+.week .days small {
+  font: 500 20px/1.2 var(--news);
+  color: var(--ink);
+}
+.week .grid {
+  position: relative;
+  grid-template-rows: repeat(4, 34px);
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 33px, var(--line) 33px 34px),
+    repeating-linear-gradient(to right, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%);
+}
+.week .slot {
+  grid-column: 3;
+  grid-row: 2 / span 2;
+  display: grid;
+  place-items: center;
+  margin: 3px;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  font: 500 13px/1.2 var(--mono);
+  color: var(--accent);
+  padding: 0 4px;
+  text-align: center;
+  text-wrap: balance;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+/* The slot settles in when the week comes into view */
+.animate .week:not(.played) .slot {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.animate .week.played .slot {
+  transition: opacity 0.3s ease 0.15s, transform 0.3s ease 0.15s, background 0.2s ease, color 0.2s ease;
+}
+.week:hover .slot,
+.chatrow:has(.join:is(:hover, :focus-visible)) .slot {
+  border-style: solid;
+  background: var(--accent);
+  color: var(--bg);
+}
+.week .pen {
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%) rotate(-6deg);
+  color: var(--hot);
+}
+
+/* The same row of links as the bottom of home */
+.connect .elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 28px;
+  max-width: none;
+  margin-top: 56px;
+  color: var(--muted);
+}
+.elsewhere a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+}
+/* "X" is one letter wide: give it a full-size tap area */
+.elsewhere a::after {
+  content: "";
+  position: absolute;
+  inset: 0 min(-8px, (100% - 44px) / 2);
+}
+@media (max-width: 760px) {
+  .connect .elsewhere {
+    gap: 8px 24px;
+  }
+}
+
+/* ─── The pill, as on home. Its arrow turns up and right on hover ─── */
+.join {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 6px 6px 20px;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 30%, var(--bg));
+  border-radius: 28px;
+  font-size: 17px;
+  font-weight: 500;
+  transition: border-color 0.2s ease;
+}
+.join i {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  margin-left: 3px;
+  vertical-align: -4px;
+  background: var(--accent);
+  opacity: 0;
+}
+.join svg {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.join:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.join:is(:hover, :focus-visible) i {
+  opacity: 1;
+}
+.join:is(:hover, :focus-visible) svg {
+  transform: rotate(-45deg);
+}
+
+.page-footer {
+  font-family: var(--sans);
+  display: flex;
+  justify-content: space-between;
+  margin-top: 56px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.page-footer a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--muted);
+}
+
+@media (max-width: 760px) {
+  .scene,
+  .scene.flip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "art" "go";
+    gap: 22px;
+    padding: 36px 0;
+  }
+  .go {
+    max-width: none;
+    align-items: stretch;
+  }
+  .also {
+    align-self: center;
+    padding-left: 0;
+  }
+  .connect section {
+    margin-top: 40px;
+    padding-top: 28px;
+  }
+  .scene h3 {
+    font-size: calc(26px * var(--h-mid));
+  }
+  .bib {
+    padding: 22px 20px 16px;
+  }
+  .strip {
+    gap: 6px;
+  }
+  .card {
+    padding-inline: 18px;
+  }
+  .count8 {
+    gap: 4px;
+  }
+  .count8 li {
+    border-radius: 8px;
+    font-size: 16px;
+  }
+  .count8 .tap {
+    font-size: 15px;
+  }
+  .strip button {
+    padding: 7px 10px;
+  }
+  .paper {
+    padding: 26px 26px 34px;
+    margin-inline: 6px;
+  }
+  .mast h1 {
+    margin: 16px 0 8px;
+  }
+  .mast .lede {
+    margin-bottom: 6px !important;
+  }
+  .timeLink {
+    margin: 4px 0 6px;
+  }
+  .week .slot {
+    margin: 2px;
+    font-size: 11px;
+  }
+  /* Each git line fits on one line down to a 375px phone */
+  .term pre {
+    padding-inline: 14px;
+    font-size: 11.5px;
+  }
+  .snaps {
+    justify-content: center;
+    margin: 14px 0 0;
+  }
+  .snaps img {
+    width: 92px;
+  }
+  .join {
+    font-size: 16px;
+    padding-left: 16px;
+  }
+}
+/* Until the bib is wide, the note sits under the race instead of beside the countdown */
+@media (max-width: 960px) {
+  .bib .note {
+    position: static;
+    max-width: none;
+    margin-top: 6px;
+    text-align: left;
+    transform: rotate(-2deg);
+    transform-origin: left;
+  }
+}
+/* Two narrow columns, so the git lines still fit on one line each */
+@media (min-width: 761px) and (max-width: 900px) {
+  .term pre {
+    font-size: 12px;
+  }
+}
+@media (max-width: 710px) {
+  .jump {
+    margin: 0 -20px 8px;
+  }
+  .jump .tabs {
+    padding: 0 20px;
+    overscroll-behavior-x: contain;
+  }
+  /* The tabs fade out at the edge, so it's clear there are more */
+  .jump::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 20px;
+    background: linear-gradient(to right, transparent, var(--bg));
+    pointer-events: none;
+  }
+}
+/* The gutter is 16px here, so the sliding tabs reach 16px, as on /places */
+@media (max-width: 365px) {
+  .jump {
+    margin: 0 -16px 8px;
+  }
+  .jump .tabs {
+    padding: 0 16px;
+  }
+}
+@media (max-width: 340px) {
+  .strip button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .join svg,
+  .week .slot {
+    transition: none;
+  }
+  .term .caret {
+    animation: none;
+  }
+}

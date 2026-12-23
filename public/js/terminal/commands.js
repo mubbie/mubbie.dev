@@ -10,7 +10,7 @@ export const FILES = {
   '/dev/about.txt': 'software engineer. based in seattle.',
   '/dev/editor': 'emacs. obviously.',
   'about': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write, train and help build lena, which keeps schools running on weak internet and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
-  'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow · microsoft sentinel graph, since 2024\n- designed dynamic expressions (data pipelines from config alone, ~470B records a day)\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena, offline-first learning in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool · dartmouth, B.E. computer engineering, high honors\n\nfor the full one, run open resume',
+  'resume.md': 'mubbie idoko\nsoftware engineer 2, microsoft security, seattle\n\nnow · microsoft sentinel graph, since 2024\n- designed dynamic expressions (data pipelines from config alone, ~470B records a day)\n- cut build times from 2h to 47m\n- automated response now covers 96% of incidents\n\nbefore\n- microsoft purview analytical store, 2023 to 2024\n- internships at lyft level 5 and microsoft security\n\non the side\n- lena, learning on weak internet in 3 schools, ~350 students\n- gx and officecat, open source\n\nschool · dartmouth, B.E. computer engineering, high honors\n\nfor the full one, run open resume',
   'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write, train and help build lena, which keeps schools running on weak internet and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
 };
 
@@ -206,7 +206,7 @@ export const MAN_PAGES = {
   race:     'The next race on my calendar: when, where and how far.\n\n  Usage: race next\n  The whole season: cd races',
   favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, things\n\n  Alias: fav',
   places:   'Spin the compass on /places and see where it stops.\n\n  Usage: places spin',
-  lena:     'Lena keeps schools running when the internet is down. The link goes to what I built.\n\n  Lena\'s own site: open lena',
+  lena:     'Lena keeps schools learning on a weak connection. The link goes to what I built.\n\n  Lena\'s own site: open lena',
   rm:       'Nice try.',
   exit:     'Close the terminal. Ctrl+D does the same.',
   quit:     'See: man exit',

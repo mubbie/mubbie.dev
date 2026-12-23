@@ -475,13 +475,16 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
   const guest = await page.locator('#connect .guest').boundingBox();
   const join = await page.locator('#connect .join').boundingBox();
   const invite = await page.locator('#connect .invite').boundingBox();
+  // The link to /connect sits under the chat, and the guestbook lines up with it
+  const more = await page.locator('#connect .connectLink').boundingBox();
+  expect(more.y).toBeGreaterThan(join.y + join.height);
   if (isMobile(testInfo)) {
-    expect(guest.y).toBeGreaterThan(join.y + join.height + 24);
-    expect(guest.y).toBeLessThan(join.y + join.height + 64);
+    expect(guest.y).toBeGreaterThan(more.y + more.height + 24);
+    expect(guest.y).toBeLessThan(more.y + more.height + 64);
   } else {
     expect(guest.x).toBeLessThan(join.x);
     expect(Math.abs(guest.x - invite.x)).toBeLessThan(2);
-    expect(Math.abs(guest.y + guest.height / 2 - (join.y + join.height / 2))).toBeLessThan(16);
+    expect(Math.abs(guest.y + guest.height / 2 - (more.y + more.height / 2))).toBeLessThan(16);
   }
   // The closed-guestbook note stays hidden until the button is pressed
   await expect(page.locator('#connect .sign-note')).toBeHidden();
@@ -1458,7 +1461,7 @@ const COMMANDS = [
   ['read nope', 'usage: read latest'],
   ['race nope', 'usage: race next'],
   ['places nope', 'usage: places spin'],
-  ['lena', 'Schools run on Lena, even when the internet is down.'],
+  ['lena', 'Schools run on Lena, even on weak internet.'],
   ['lena', 'see what I built'],
   ['meow', 'meow.'],
   ['which meow', 'meow not found'],
@@ -3206,7 +3209,7 @@ test('browsers keep fonts, pictures and bundles for good, and check pages and da
     expect((await cache(path))['cache-control'], path).toBe('public, max-age=0, must-revalidate');
   }
   // Pages are asked for again on every visit, and keep their security headers
-  for (const path of ['/', '/places', '/favorites']) {
+  for (const path of ['/', '/places', '/favorites', '/connect']) {
     const headers = await cache(path);
     expect(headers['cache-control'], path).toBe('public, max-age=0, must-revalidate');
     expect(headers['content-security-policy'], path).toContain("frame-ancestors 'none'");
@@ -3294,4 +3297,21 @@ test('plan: arrows on a book link change the month and keep keyboard focus', asy
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.stop[aria-pressed=true]')).not.toHaveText(before);
   expect(await page.evaluate(() => document.activeElement?.matches('.stop[aria-pressed=true]'))).toBe(true);
+});
+
+test('connect: the race row counts the races left and a pick changes the bib', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2027-03-10T12:00:00-08:00'));
+  await page.goto('/connect');
+  // Chilly Hilly is done by March 10, so 12 of the 13 races are left
+  await expect(page.locator('#race-count')).toHaveText('12 races');
+  const picks = page.locator('#race-strip button');
+  await expect(picks).toHaveCount(3);
+  await expect(picks.first()).toHaveAttribute('aria-pressed', 'true');
+  await picks.nth(1).click();
+  await expect(picks.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#race-name')).toHaveText(/McClinchy/);
+  await expect(page.locator('.page-footer a').first()).toHaveText('Back to mubbie.dev');
+  expect(errors).toEqual([]);
 });

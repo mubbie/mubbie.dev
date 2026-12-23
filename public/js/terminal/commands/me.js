@@ -144,7 +144,7 @@ export function meCommands({ out }) {
     },
 
     lena(trimmed) {
-      out.addLine('$', trimmed, 'Schools run on Lena, even when the internet is down.');
+      out.addLine('$', trimmed, 'Schools run on Lena, even on weak internet.');
       out.addLinks([{ text: 'see what I built', href: '/lena' }]);
     },
   };
