@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Let’s link up · Mubbie Idoko</title>
+  <meta name="description" content="Race, run, lift, play soccer, dance, build, write or talk with me.">
+  <meta property="og:title" content="Connect · Mubbie Idoko">
+  <meta property="og:description" content="Race, run, lift, play soccer, dance, build, write or talk with me.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/connect">
+  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=6">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mubbie Idoko">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=6">
+  <meta name="twitter:image:alt" content="Mubbie Idoko">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/connect">
+  <link rel="preload" href="/fonts/plex-sans-400-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/data/races-2027.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/connect.css">
+  <link rel="stylesheet" href="/records.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="connect">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header id="top">
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap">
+  <div class="mast">
+    <h1>Let’s <em>link up</em></h1>
+    <p class="lede">Things I do around Seattle that you can join, plus a few that work from anywhere.</p>
+    <a class="shelfLink timeLink" href="https://cal.com/mubbie/30min"><span class="cal" aria-hidden="true"><span class="sheet back"></span><span class="sheet"><b id="cal-day">Mon</b><i id="cal-date">28</i></span></span><u>Grab time with me</u></a>
+  </div>
+  <nav class="jump" id="jump" aria-label="Ways to link up"><div class="tabs"><a href="#race">Race</a><a href="#run">Run</a><a href="#lift">Lift</a><a href="#soccer">Soccer</a><a href="#dance">Dance</a><a href="#build">Build</a><a href="#write">Write</a><a href="#talk">Talk</a></div></nav>
+
+  <section id="meet" tabindex="-1">
+    <h2>Meet <em>up</em></h2>
+
+    <!-- The next race and the two after it. js/connect.js fills them in from /data/races-2027.json -->
+    <article class="scene race" id="race">
+      <div class="copy">
+        <h3>Race with me</h3>
+        <p>I have <span id="race-count">13 races</span> left in 2027. Pick one and I’ll see you at the start.</p>
+      </div>
+      <div class="art bib">
+        <div id="race-live">
+          <p class="count"><b id="race-days"></b> <span id="race-days-word"></span></p>
+          <a class="name" id="race-name" href="https://cascade.org/chilly-hilly">Chilly Hilly</a>
+          <p class="meta" id="race-meta">Feb 28 · Bainbridge Island · 33 mi</p>
+          <p class="note" id="race-note" hidden></p>
+        </div>
+        <svg class="road" viewBox="0 0 320 70" aria-hidden="true"><path id="road-path" d="M6 54 C 46 54, 52 18, 96 20 S 150 58, 196 48 S 250 12, 314 16"/><circle class="rider" r="5"/><circle class="start" cx="6" cy="54" r="4"/><path class="flag" d="M314 16V2l10 4-10 4"/></svg>
+        <div class="strip" id="race-strip" role="group" aria-label="Pick a 2027 race"></div>
+      </div>
+      <div class="go"><a class="join" href="https://strava.app.link/ySjT1gEwn2b"><span>Follow me on Strava<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="/#races">See all the races</a><div class="snaps"><img src="/img/connect/race-ride.webp" alt="Two riders in helmets taking a selfie beside their bikes on a wet road" width="360" height="450" loading="lazy" decoding="async"><img src="/img/connect/race-finish.webp" alt="Two runners with medals, arms out, in the middle of a city street" width="360" height="450" loading="lazy" decoding="async"></div></div>
+    </article>
+
+    <article class="scene run flip" id="run">
+      <div class="copy">
+        <h3>Sunday runs</h3>
+        <p>The Seattle REI Run Club meets at the REI flagship on Sunday mornings. We run about 3.5 miles at party pace, so nobody gets left behind. Come find me at the start.</p>
+      </div>
+      <div class="art card activity" id="run-map" data-turn="0.502">
+        <p class="head"><b>Sunday run</b><span>Seattle REI Run Club</span></p>
+        <div class="map">
+          <div class="view">
+          <svg class="route" viewBox="0 0 320 190" aria-hidden="true"><defs><clipPath id="route-clip"><rect width="320" height="190" rx="10"/></clipPath><mask id="run-streets"><image href="/img/connect/run-streets.svg" width="320" height="190"/></mask></defs><g clip-path="url(#route-clip)"><rect class="land" width="320" height="190"/><rect class="streets" width="320" height="190" mask="url(#run-streets)"/><path class="lake" d="M94.7 -49.6L94.7 -43.2L99.6 -34.9L118.9 -22.6L127 -10.5L129.9 -12.1L131 -10.2L128.7 -6.3L144 30.3L144.5 53.5L147.2 53.5L147.2 64.2L143.4 64.3L141.6 82L143.4 82.3L143.2 88L148.1 88L148.1 91.1L146.3 91.1L147.4 98.6L146 100.9L152.3 118.1L154.5 118L154.4 105.5L164.4 105L164.8 116.2L172.6 113.3L174.8 110.3L174.7 102.1L177.5 100.5L181.3 105.9L183.9 105.2L185.7 102.6L186.5 94.3L190.3 92.7L197.2 83.1L201.2 80.7L205.4 84.2L210.6 78.2L209.2 77.2L212.2 54.6L207.5 52.2L204.8 44.1L199.4 39.7L197.8 15.8L198.9 -1.9L197.7 -5.3L201.2 -12.5L207.8 -15L210 -18.9L208 -27.2L210.5 -32.4L207.1 -32.8L211.1 -40.8L214.4 -40.8L221.5 -51.9L223 -59.2L221.3 -61L222.1 -62.9L225.1 -61.5L228.6 -68.3L227.7 -69.6L232.1 -82L234.3 -83.9L234.5 -94.2L213.9 -90.9L204.1 -76.1L200.5 -77L193.4 -69L193.7 -62.3L188.7 -60.2L188 -57.3L190.5 -51.6L181.1 -41.6L182.4 -35.6L180.8 -28.3L175.1 -22.9L166.1 -23L161.6 -25.4L145.8 -44.9L138.9 -43.1L138.8 -45.6L136.6 -45.7L134.1 -49.8L108.9 -55.4L107.1 -48.7L103.9 -46.5L94.7 -49.6Z"/><text class="water" x="197" y="62">Lake Union</text><path class="base" d="M198.7 167.7L199.2 168.6L190 168.9L176.6 169L174.8 168.6L174 161.9L173.1 160.3L173.2 143.3L174.5 135.1L172.2 131.8L172.3 123.8L165.6 122.8L160.7 123L159.8 121.9L152.6 120.6L149.3 114.7L147.2 112.2L146.5 110.4L146.2 107L141.7 97.6L140.7 90.5L140.9 71.4L143.5 61.4L144 56L143.7 35L141.5 26.7L142.4 27L144.3 34.2L144.9 57.1L141.3 72.6L140.8 91.9L141.8 97.4L146.9 108.1L146.9 111L149.8 115.2L152 119.9L155.3 121L160.3 121.4L159.8 126.6L160.1 130.7L161.1 131.5L165.4 132.1L166.5 133.5L166.5 140.5L173.3 143.4L174.1 152.8L184.2 151.4L193.1 151.7L194 152.9L194.4 156.6L194.9 168.1L195.9 169.4L199.8 168.8"/><path class="past" id="run-path" d="M198.7 167.7L199.2 168.6L190 168.9L176.6 169L174.8 168.6L174 161.9L173.1 160.3L173.2 143.3L174.5 135.1L172.2 131.8L172.3 123.8L165.6 122.8L160.7 123L159.8 121.9L152.6 120.6L149.3 114.7L147.2 112.2L146.5 110.4L146.2 107L141.7 97.6L140.7 90.5L140.9 71.4L143.5 61.4L144 56L143.7 35L141.5 26.7L142.4 27L144.3 34.2L144.9 57.1L141.3 72.6L140.8 91.9L141.8 97.4L146.9 108.1L146.9 111L149.8 115.2L152 119.9L155.3 121L160.3 121.4L159.8 126.6L160.1 130.7L161.1 131.5L165.4 132.1L166.5 133.5L166.5 140.5L173.3 143.4L174.1 152.8L184.2 151.4L193.1 151.7L194 152.9L194.4 156.6L194.9 168.1L195.9 169.4L199.8 168.8"/><circle class="pin turn" cx="141.5" cy="26.7" r="3.4"/><circle class="pin start" cx="198.7" cy="167.7" r="4.6"/></g></svg>
+          <button type="button" class="stop right" data-at="0" disabled style="left:63.97%;top:88.26%" aria-label="REI, where it starts and ends">REI</button>
+          <button type="button" class="stop left" data-at="0.502" disabled style="left:42.66%;top:14.05%" aria-label="The turnaround, halfway">turnaround</button>
+          <button type="button" class="runner" aria-label="Run it" hidden><b></b><i></i></button>
+          </div>
+        </div>
+        <dl class="stats"><div><dt id="run-now-label">Starts</dt><dd id="run-now">REI</dd></div><div><dt>Distance</dt><dd id="run-miles">3.5 mi</dd></div><div><dt>Pace</dt><dd>party</dd></div></dl>
+      </div>
+      <div class="go"><a class="join" href="https://www.strava.com/clubs/SeattleREIrunclub"><span>Join the club on Strava<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="https://www.rei.com/events/99630/seattle-rei-run-club-party-pace">See Sunday’s run on REI</a><div class="snaps"><img src="/img/connect/run-night.webp" alt="Friends posing in front of the Night Nation Run stage at night" width="360" height="450" loading="lazy" decoding="async"><img src="/img/connect/run-bibs.webp" alt="A crowd of runners in race bibs squeezing into a selfie" width="360" height="450" loading="lazy" decoding="async"></div></div>
+    </article>
+
+    <article class="scene lift" id="lift">
+      <div class="copy">
+        <h3>Lift with us</h3>
+        <p>Lifting Links is the Seattle Hangouters WhatsApp group for lifting. I also wrote about how I got lean, how I train and what I eat in <a href="https://notebook.mubbie.dev/p/getting-lean-before-gta-6">Getting Lean Before GTA 6</a>.</p>
+      </div>
+      <div class="art card log">
+        <p class="head"><b>Leg day</b><span>Lifting Links</span></p>
+        <ul>
+          <li><i aria-hidden="true" style="--d:1.43s"></i><p>Squat<em aria-hidden="true"><b style="--d:0.30s"></b><b style="--d:0.52s"></b><b style="--d:0.74s"></b><b style="--d:0.96s"></b><b style="--d:1.18s"></b></em></p><span>5 × 5</span></li>
+          <li><i aria-hidden="true" style="--d:2.44s"></i><p>Romanian deadlift<em aria-hidden="true"><b style="--d:1.75s"></b><b style="--d:1.97s"></b><b style="--d:2.19s"></b></em></p><span>3 × 8</span></li>
+          <li><i aria-hidden="true" style="--d:3.44s"></i><p>Walking lunges<em aria-hidden="true"><b style="--d:2.75s"></b><b style="--d:2.97s"></b><b style="--d:3.19s"></b></em></p><span>3 × 12</span></li>
+        </ul>
+      </div>
+      <div class="go"><a class="join" href="https://chat.whatsapp.com/GM9guewmBKt6FHLdxwEXWa"><span>Join Lifting Links<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="snaps"><img src="/img/connect/lift-gym.webp" alt="Four friends in gym clothes taking a mirror photo behind a dumbbell rack" width="360" height="450" loading="lazy" decoding="async"><img src="/img/connect/lift-friends.webp" alt="Two friends grinning and throwing up peace signs in the gym" width="360" height="450" loading="lazy" decoding="async"></div></div>
+    </article>
+
+    <article class="scene soccer flip" id="soccer">
+      <div class="copy">
+        <h3>Saturday soccer</h3>
+        <p>I go to the Seattle RATS skills clinic. It’s free and open to all levels, with drills first and then a scrimmage. Bring a ball if you have one.</p>
+      </div>
+      <div class="art card pitch" id="pitch">
+        <p class="head"><b>Saturday clinic</b><span>Seattle RATS</span></p>
+        <div class="stage"><svg class="field" viewBox="0 0 336 170" aria-hidden="true"><defs><clipPath id="pitch-clip"><rect x="1" y="1" width="318" height="168" rx="10"/></clipPath></defs><g clip-path="url(#pitch-clip)"><rect class="grass" x="1" y="1" width="318" height="168"/><path class="stripes" d="M40 0h40v170H40zM120 0h40v170h-40zM200 0h40v170h-40zM280 0h40v170h-40z"/></g><rect class="lines" x="1" y="1" width="318" height="168" rx="10"/><path class="lines" d="M160 1v168M270 40h49v90h-49zM300 63h19v44h-19zM1 40h49v90H1zM1 63h19v44H1z"/><circle class="lines" cx="160" cy="85" r="22"/><circle class="spot" cx="284" cy="85" r="1.6"/><circle class="spot" cx="36" cy="85" r="1.6"/><g class="net"><path class="mesh" d="M323 67v36M327 67v36M331 67v36M319 73h14M319 79h14M319 85h14M319 91h14M319 97h14"/><path class="frame" d="M319 66h14v38h-14"/></g><path class="trail" pathLength="1" d="M78 115L136 51"/><path class="trail" pathLength="1" d="M182 64L262 105"/><path class="trail" pathLength="1" d="M267 104Q300 116 327 99"/><circle class="defender" data-k="d1" cx="236" cy="94" r="6"/><circle class="defender" data-k="d2" cx="286" cy="102" r="6"/><circle class="keeper" data-k="gk" cx="307" cy="70" r="6"/><circle class="player" data-k="p1" cx="278" cy="142" r="6.5"/><circle class="player" data-k="p2" cx="286" cy="130" r="6.5"/><circle class="player" data-k="p3" cx="294" cy="148" r="6.5"/><ellipse class="shadow" cx="331" cy="101" rx="4" ry="1.6"/><g class="ball" transform="translate(330 98)"><circle r="4.4"/><path d="M0-1.7L1.62-.53L1 1.38H-1L-1.62-.53Z"/></g></svg>
+        <span class="score" aria-hidden="true">Bibs <b id="score">1</b>-0 Shirts</span><span class="pen goal" aria-hidden="true">goal!</span><button type="button" class="replay" aria-label="Play the goal again" hidden></button></div>
+        <dl class="stats"><div><dt>First</dt><dd>drills</dd></div><div><dt>Then</dt><dd>scrimmage</dd></div><div><dt>Cost</dt><dd>free</dd></div></dl>
+      </div>
+      <div class="go"><a class="join" href="https://seattlerats.org/skills-clinics"><span>See the Saturday clinic<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="snaps"><img src="/img/connect/soccer-field.webp" alt="A group in soccer gear lined up at the edge of a turf field" width="360" height="450" loading="lazy" decoding="async"><img src="/img/connect/soccer-rain.webp" alt="A player in an orange shirt, arms out, on a floodlit turf field in the rain" width="360" height="450" loading="lazy" decoding="async"></div></div>
+    </article>
+
+    <article class="scene dance" id="dance">
+      <div class="copy">
+        <h3>Bachata at Reverie</h3>
+        <p>Some Thursday and Saturday nights I’m dancing at Reverie Ballroom on Capitol Hill. Say hi on the floor.</p>
+      </div>
+      <div class="art card beat">
+        <p class="head" aria-hidden="true"><b>Bachata basic</b><span>Reverie Ballroom</span></p>
+        <ol class="count8" aria-hidden="true"><li>1</li><li>2</li><li>3</li><li class="tap">tap</li><li>5</li><li>6</li><li>7</li><li class="tap">tap</li></ol>
+        <p class="sides" aria-hidden="true"><span>← step left</span><span>step right →</span></p>
+        <p class="sr-only">Step left on 1, 2 and 3, then tap. Step right on 5, 6 and 7, then tap.</p>
+        <div class="song"><div class="record-slot" data-record="bachata" data-title="TRAPCHATA" data-artist="GAWVI" data-track="0sFvANVCB08GDLjjUx7NDm" data-note="try the step to this" data-board="Now dancing" data-place="Bachata at Reverie"></div></div>
+      </div>
+      <div class="go"><a class="join" href="https://www.reverieballroom.com/"><span>See what’s on at Reverie<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="mailto:hi@mubbie.dev?subject=See%20you%20at%20Reverie">Or tell me you’re coming</a></div>
+    </article>
+  </section>
+
+  <section id="work" tabindex="-1">
+    <h2>Work <em>together</em></h2>
+
+    <article class="scene build" id="build">
+      <div class="copy">
+        <h3>Show me what you’re building</h3>
+        <p>Let’s chat about what you’re working on and see where I can help.</p>
+        <p>Outside my work at Microsoft and on <a href="/lena">Lena</a>, I make small projects for fun, like <a href="https://github.com/mubbie/gx-cli">gx</a>, which undoes Git mistakes, and <a href="https://github.com/mubbie/chaos-pong">chaos-pong</a>, Pong with friends and no rules.</p>
+      </div>
+      <div class="art term" aria-hidden="true">
+        <p class="bar"><i></i><i></i><i></i><span>~/your-idea</span></p>
+        <pre id="term-lines"><span class="ps">$</span> git checkout -b with-mubbie
+<span class="out">Switched to a new branch 'with-mubbie'</span>
+<span class="ps">$</span> git commit -m "half works, ship it"
+<span class="out">[with-mubbie 7c1e9a4] half works, ship it</span>
+<span class="ps">$</span> git push -u origin with-mubbie
+<span class="out">To github.com:you/your-idea.git</span>
+<span class="ps">$</span> </pre>
+      </div>
+      <div class="go"><a class="join" href="mailto:hi@mubbie.dev?subject=Here%E2%80%99s%20what%20I%E2%80%99m%20building"><span>Email me<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="https://github.com/mubbie">Or find me on GitHub</a></div>
+    </article>
+
+    <article class="scene write flip" id="write">
+      <div class="copy">
+        <h3>Swap drafts</h3>
+        <p>I write about software, training, and anything that makes me curious in <a href="https://notebook.mubbie.dev">my notebook</a>. Working on a resume, an essay, a blog post or an application? Send it over and I’ll send it back with notes.</p>
+      </div>
+      <div class="art paper" aria-hidden="true">
+        <p class="title">Untitled draft</p>
+        <p>The first line is <s>always</s> the hardest one to write. After that it gets <s>a little</s> easier.</p>
+        <span class="line"></span><span class="line"></span><span class="line short"></span>
+        <span class="pen one">cut it</span>
+        <span class="pen two">love this</span>
+      </div>
+      <div class="go"><a class="join" href="mailto:hi@mubbie.dev?subject=A%20draft%20for%20you"><span>Send me a draft<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    </article>
+  </section>
+
+  <section id="talk" tabindex="-1">
+    <h2>Just <em>talk</em></h2>
+
+    <article class="scene chatrow">
+      <div class="copy">
+        <h3>Book a call</h3>
+        <p>Pick a 30 minute slot and we’ll talk about whatever you want.</p>
+      </div>
+      <a class="art week" href="https://cal.com/mubbie/30min" tabindex="-1" aria-hidden="true">
+        <span class="days" id="week-days"><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b></span>
+        <span class="grid"><span class="slot">you +&nbsp;me</span></span>
+        <span class="pen">your pick</span>
+      </a>
+      <div class="go"><a class="join" href="https://cal.com/mubbie/30min"><span>Pick a time<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="mailto:hi@mubbie.dev">Or email hi@mubbie.dev</a></div>
+    </article>
+
+    <div class="elsewhere"><a href="https://www.linkedin.com/in/mubarak-idoko">LinkedIn</a><a href="https://x.com/imubbiee">X</a><a href="https://www.instagram.com/mubbiee">Instagram</a><a href="https://www.threads.net/@mubbiee">Threads</a></div>
+  </section>
+
+  <footer class="page-footer"><a href="/">Back to mubbie.dev</a><a href="#top">Back to top ↑</a></footer>
+</main>
+<script type="module" src="/js/connect.js"></script>
+</body>
+</html>
