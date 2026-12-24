@@ -429,7 +429,8 @@
       {"title":"Memoirs of the Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25589"},
       {"title":"Mindset","by":"Carol S. Dweck","url":"https://www.goodreads.com/book/show/40745","img":"/img/favorites/next-books-mindset.webp"},
       {"title":"Atomic Habits","by":"James Clear","url":"https://www.goodreads.com/book/show/40121378","img":"/img/favorites/next-books-atomic-habits.webp"},
-      {"title":"The Four Agreements","by":"Don Miguel Ruiz","url":"https://www.goodreads.com/book/show/6596","img":"/img/favorites/next-books-the-four-agreements.webp"}
+      {"title":"The Four Agreements","by":"Don Miguel Ruiz","url":"https://www.goodreads.com/book/show/6596","img":"/img/favorites/next-books-the-four-agreements.webp"},
+      {"title":"The Molecule of More","by":"Daniel Z. Lieberman and Michael E. Long","url":"https://www.goodreads.com/book/show/38728977","img":"/img/favorites/next-books-the-molecule-of-more.webp"}
     ]},
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
