@@ -11,7 +11,7 @@ const back = icon('M21 12H3m7-7-7 7 7 7');
 const forward = icon('M3 12h18m-7-7 7 7-7 7');
 const chevron = icon('M9 5l7 7-7 7');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const small = matchMedia('(max-width: 610px)');
+const small = matchMedia('(max-width: 38.125em)');
 const heights = [50, 41, 48, 51, 42, 38, 48, 54, 41, 39, 51, 45];
 
 function totals(months) {

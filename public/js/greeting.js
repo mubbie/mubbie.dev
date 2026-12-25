@@ -1,6 +1,6 @@
 // ─── The greeting above the name: a random hello on each visit; "What’s poppin’" pops popcorn ───
 
-import { q, reducedMotion } from './util.js';
+import { q, reducedMotion, textScale } from './util.js';
 import { popPopcorn } from './popcorn.js';
 
 const HANDS = ['👋🏾', '💪🏾', '✌🏾', '🤟🏾', '🤙🏾'];
@@ -23,11 +23,12 @@ export function fitGreeting() {
   const width = root.clientWidth;
   if (!width) return;
   // Phones stack the hero in one column, so the greeting follows the screen, not its (now full) row
-  const compact = innerWidth <= 710;
-  let size = compact ? Math.min(34, innerWidth * 0.082) : width * 0.097;
+  const compact = matchMedia('(max-width: 44.375em)').matches;
+  const scale = textScale();
+  let size = compact ? Math.min(34 * scale, innerWidth * 0.082) : width * 0.097;
   const apply = () => {
     text.style.fontSize = `${size}px`;
-    wave.style.fontSize = `${Math.max(19, size * 0.71)}px`;
+    wave.style.fontSize = `${Math.max(19 * scale, size * 0.71)}px`;
   };
   apply();
   const measure = () => text.scrollWidth + wave.offsetWidth + (parseFloat(getComputedStyle(wave).marginLeft) || 0) + 6;

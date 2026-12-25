@@ -3,6 +3,7 @@
 // /data/pch-map.json (scripts/pch-map.mjs builds it), fetched once the map is about to scroll in.
 // Each stop is a button that drives the car there. The car pauses and replays the whole drive.
 import { fetchJSON } from './dom.js';
+import { textScale } from './util.js';
 
 export const CAR_SVG = `<svg viewBox="0 0 36 20" aria-hidden="true">
   <rect x="7" y="0.4" width="6.4" height="3.4" rx="1.2" fill="#1c1c1e"/>
@@ -97,7 +98,8 @@ export function mountRoadMap(el, place) {
 
   // Draws the map for this width. Phones get their own layout, scaled down a little on small ones
   function draw() {
-    const w = el.clientWidth;
+    // Measured in the design's own pixels, and set in rem, so the map grows with the reader's text size
+    const w = el.clientWidth / textScale();
     if (!w || !data) return;
     const phone = w < 500;
     const L = phone ? PHONE : WIDE;
@@ -108,9 +110,9 @@ export function mountRoadMap(el, place) {
     el.classList.add('drawn');
     el.classList.toggle('is-phone', phone);
     el.classList.toggle('is-beside', !phone && w >= 860);
-    box.style.height = `${L.height * k}px`;
-    canvas.style.width = `${W}px`;
-    canvas.style.height = `${L.height}px`;
+    box.style.height = `${L.height * k / 16}rem`;
+    canvas.style.width = `${W / 16}rem`;
+    canvas.style.height = `${L.height / 16}rem`;
     canvas.style.transform = k < 1 ? `scale(${k})` : '';
     const cos = Math.cos(41 * Math.PI / 180);
     const project = ([lng, lat]) => [L.x + (lng - SEATTLE[0]) * L.scale * cos, L.y + (SEATTLE[1] - lat) * L.scale];
@@ -128,8 +130,8 @@ export function mountRoadMap(el, place) {
       links += `<path class="link" data-i="${i}" d="${pathOf([[x, y], [lx - 10 * d, ly], [lx - 3 * d, ly]])}"/>`;
       const t = targets[i];
       t.className = `target ${right ? 'right' : 'left'}`;
-      t.style.left = `${lx}px`;
-      t.style.top = `${ly}px`;
+      t.style.left = `${lx / 16}rem`;
+      t.style.top = `${ly / 16}rem`;
     });
     svg.setAttribute('viewBox', `0 0 ${W} ${L.height}`);
     svg.innerHTML = `<defs>${fade('x', 0.085)}${fade('y', 0.17)}</defs>`
@@ -157,7 +159,7 @@ export function mountRoadMap(el, place) {
     const a = paths[j].getPointAtLength(Math.max(0, len - 15));
     const b = paths[j].getPointAtLength(Math.min(lengths[j], len + 15));
     const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-    car.style.transform = `translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`;
+    car.style.transform = `translate(${(pt.x / 16).toFixed(3)}rem, ${(pt.y / 16).toFixed(3)}rem) rotate(${angle.toFixed(1)}deg)`;
     paths.forEach((p, n) => { p.style.strokeDashoffset = n < j ? 0 : n === j ? lengths[n] - len : lengths[n]; });
     car.setAttribute('aria-label', running ? 'Pause the drive' : m >= total ? 'Drive it again' : m > 0 ? 'Keep driving' : 'Drive it');
     car.classList.toggle('is-driving', running);
@@ -211,7 +213,7 @@ export function mountRoadMap(el, place) {
       .catch((err) => { box.hidden = true; throw err; });
     return loading;
   };
-  box.style.height = `${(innerWidth < 711 ? PHONE : WIDE).height}px`;
+  box.style.height = `${(matchMedia('(max-width: 44.375em)').matches ? PHONE : WIDE).height / 16}rem`;
   if (!('IntersectionObserver' in window)) {
     load();
     return;

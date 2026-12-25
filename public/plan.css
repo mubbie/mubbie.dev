@@ -1,9 +1,9 @@
 /* /plan shares the site typography, theme and header. */
 .plan main {
-  font: 400 16px/1.45 var(--sans);
+  font: 400 1rem/1.45 var(--sans);
 }
 .plan main button {
-  min-height: 44px;
+  min-height: 2.75rem;
 }
 .plan main :where(svg) {
   display: block;
@@ -17,14 +17,14 @@
   display: none !important;
 }
 .plan-bar {
-  padding-top: 8px;
+  padding-top: 0.5rem;
 }
 /* Until the plan arrives, hold its space so the page doesn't jump when it fills in */
 main[aria-busy] .plan-bar {
   visibility: hidden;
 }
 .plan-bar {
-  min-height: 53px;
+  min-height: 3.3125rem;
 }
 #stats:empty::before {
   content: "\a0";
@@ -36,22 +36,22 @@ main[aria-busy] .plan-bar {
 #schedule,
 #yearview,
 .route {
-  scroll-margin-top: 16px;
+  scroll-margin-top: 1rem;
 }
 .plan-footer {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 1rem;
   border-top: 1px solid var(--line);
-  margin-top: 30px;
-  padding-top: 8px;
-  font: 15px/1.6 var(--sans);
+  margin-top: 1.875rem;
+  padding-top: 0.5rem;
+  font: 0.9375rem/1.6 var(--sans);
 }
 .plan-footer span {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 1rem;
 }
 /* If the footer wraps, "Back to top" stays on the right */
 .plan-footer > a {
@@ -59,10 +59,10 @@ main[aria-busy] .plan-bar {
 }
 .plan-footer a {
   color: var(--muted);
-  min-height: 44px;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 .plan-bar,
 .years,
@@ -82,15 +82,15 @@ main[aria-busy] .plan-bar {
 }
 .plan-bar {
   justify-content: space-between;
-  font: 500 14px var(--mono);
+  font: 500 0.875rem var(--mono);
   color: var(--muted);
 }
 .years {
-  gap: 24px;
+  gap: 1.5rem;
   flex-wrap: wrap;
 }
 .years button {
-  min-width: 44px;
+  min-width: 2.75rem;
   border-bottom: 2px solid transparent;
 }
 .years button[aria-pressed="true"] {
@@ -98,22 +98,22 @@ main[aria-busy] .plan-bar {
   border-color: var(--accent);
 }
 .view {
-  gap: 8px;
-  font: 500 14px var(--sans);
+  gap: 0.5rem;
+  font: 500 0.875rem var(--sans);
   color: var(--ink);
 }
 /* Heading */
 .mast {
   justify-content: space-between;
   gap: 2%;
-  margin: 8px 0 0;
+  margin: 0.5rem 0 0;
 }
 .mast > div {
   flex: 1;
   min-width: 0;
 }
 h1 {
-  font: 500 calc(clamp(41px, 6.9vw, 66px) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.5625rem, 6.9vw, 4.125rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
   text-wrap: balance;
 }
@@ -121,27 +121,27 @@ h1 em {
   color: var(--accent);
 }
 .mast p {
-  font: 400 17px/1.42 var(--sans);
-  max-width: 395px;
+  font: 400 1.0625rem/1.42 var(--sans);
+  max-width: 24.6875rem;
   letter-spacing: 0;
-  margin-top: 12px;
+  margin-top: 0.75rem;
   text-wrap: pretty;
 }
 .features {
-  margin-top: 16px;
-  font: 500 13px/1.5 var(--mono);
+  margin-top: 1rem;
+  font: 500 0.8125rem/1.5 var(--mono);
   color: var(--muted);
-  gap: 0 10px;
+  gap: 0 0.625rem;
   flex-wrap: wrap;
 }
 .features span + span:before {
   content: "·";
-  padding-right: 10px;
+  padding-right: 0.625rem;
 }
 .art {
   position: relative;
   width: 28%;
-  max-width: 221px;
+  max-width: 13.8125rem;
   aspect-ratio: 1;
   flex: none;
   margin-right: 1.7%;
@@ -162,20 +162,20 @@ h1 em {
   width: max-content;
   color: var(--hot);
   font:
-    500 21px/1 Caveat,
+    500 1.3125rem/1 Caveat,
     cursive;
   transform: rotate(-7deg);
 }
 /* Month trail */
 .route {
   position: relative;
-  margin: 4px 0 20px;
+  margin: 0.25rem 0 1.25rem;
 }
 .route[hidden] + #schedule {
-  padding-top: 24px;
+  padding-top: 1.5rem;
 }
 .leg {
-  height: 96px;
+  height: 6rem;
   position: relative;
   display: flex;
 }
@@ -192,12 +192,12 @@ h1 em {
   position: relative;
   flex: 1;
   min-width: 0;
-  font: 500 13px var(--mono);
+  font: 500 0.8125rem var(--mono);
   color: var(--muted);
   display: grid;
   align-items: end;
   justify-content: center;
-  padding-bottom: 4px;
+  padding-bottom: 0.25rem;
 }
 .stop:before {
   box-sizing: border-box;
@@ -206,8 +206,8 @@ h1 em {
   left: 50%;
   transform: translate(-50%, -50%);
   content: "";
-  width: 10px;
-  height: 10px;
+  width: 0.625rem;
+  height: 0.625rem;
   border: 2px solid var(--accent);
   background: var(--bg);
   border-radius: 50%;
@@ -222,24 +222,24 @@ h1 em {
 }
 /* Monthly reading and writing */
 .monthhead {
-  gap: 14px;
-  margin: 2px 0 14px;
-  min-height: 54px;
+  gap: 0.875rem;
+  margin: 2px 0 0.875rem;
+  min-height: 3.375rem;
 }
 .monthhead h2 {
-  font-size: calc(clamp(34px, 5.3vw, 46px) * var(--h-big));
-  margin: 4px 0 0;
+  font-size: calc(clamp(2.125rem, 5.3vw, 2.875rem) * var(--h-big));
+  margin: 0.25rem 0 0;
 }
 .topic {
   color: var(--accent);
-  font: 500 clamp(15px, 2vw, 17px) / 1.3 var(--mono);
+  font: 500 clamp(0.9375rem, 2vw, 1.0625rem) / 1.3 var(--mono);
 }
 .pager {
   margin-left: auto;
   gap: 0;
 }
 .pager button {
-  width: 44px;
+  width: 2.75rem;
   display: grid;
   place-items: center;
 }
@@ -247,8 +247,8 @@ h1 em {
   justify-items: end;
 }
 .pager svg {
-  width: 25px;
-  height: 25px;
+  width: 1.5625rem;
+  height: 1.5625rem;
 }
 .columns {
   display: grid;
@@ -261,21 +261,21 @@ h1 em {
   min-width: 0;
 }
 .colhead {
-  gap: 8px;
+  gap: 0.5rem;
   letter-spacing: 0;
-  font: 500 calc(20px * var(--h-mid)) / 1.2 var(--sans);
-  margin: 20px 0 16px;
+  font: 500 calc(1.25rem * var(--h-mid)) / 1.2 var(--sans);
+  margin: 1.25rem 0 1rem;
 }
 .colhead svg {
   color: var(--accent);
 }
 .book {
-  gap: 14px;
-  min-height: 76px;
+  gap: 0.875rem;
+  min-height: 4.75rem;
   line-height: 1.23;
 }
 .book + .book {
-  margin-top: 14px;
+  margin-top: 0.875rem;
 }
 .book img,
 .stack img {
@@ -286,15 +286,15 @@ h1 em {
     0 0 0 1px #8882;
 }
 .book img {
-  width: 51px;
-  height: 76px;
+  width: 3.1875rem;
+  height: 4.75rem;
   flex: none;
   transition: transform 0.16s;
 }
 .book b {
   font-weight: 500;
   letter-spacing: 0;
-  font-size: 16px;
+  font-size: 1rem;
   text-wrap: pretty;
 }
 .last-word {
@@ -305,26 +305,26 @@ h1 em {
 .alt,
 .other {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.32;
   display: block;
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .book .detail {
   font-family: var(--mono);
-  font-size: 11px;
-  margin-top: 6px;
+  font-size: 0.6875rem;
+  margin-top: 0.375rem;
 }
 .last-word svg {
   display: inline-block;
   vertical-align: -0.08em;
   margin-left: 0.28em;
   color: var(--muted);
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 .group {
-  font: 500 12px/1.35 var(--mono);
+  font: 500 0.75rem/1.35 var(--mono);
   color: var(--muted);
   letter-spacing: 0.025em;
 }
@@ -335,36 +335,36 @@ h1 em {
   font: inherit;
 }
 .essay h4 {
-  font: 500 calc(clamp(23px, 3.45vw, 30px) * var(--h-big)) / 1.13 var(--news);
+  font: 500 calc(clamp(1.4375rem, 3.45vw, 1.875rem) * var(--h-big)) / 1.13 var(--news);
   letter-spacing: -0.029em;
-  margin-top: 8px;
+  margin-top: 0.5rem;
   text-wrap: pretty;
 }
 .shorts {
-  margin: 20px 0 3px;
+  margin: 1.25rem 0 0.1875rem;
 }
 .note {
   list-style: none;
   line-height: 1.32;
   align-items: baseline;
-  gap: 12px;
-  padding: 10px 0;
-  font-size: 15px;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  font-size: 0.9375rem;
 }
 .note time {
-  font: 500 12px/1.25 var(--mono);
+  font: 500 0.75rem/1.25 var(--mono);
   flex: none;
   color: var(--muted);
   white-space: pre;
   min-width: 6ch;
 }
 .papers {
-  gap: 8px;
+  gap: 0.5rem;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   flex-wrap: wrap;
-  margin-top: 20px;
-  padding-top: 14px;
+  margin-top: 1.25rem;
+  padding-top: 0.875rem;
 }
 .papers strong {
   color: var(--ink);
@@ -373,7 +373,7 @@ h1 em {
 .papers p {
   flex-basis: 100%;
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.4;
   text-wrap: pretty;
 }
@@ -392,63 +392,63 @@ h1 em {
 .papers small {
   display: block;
   margin-top: 2px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .alt,
 .other {
-  margin-top: 14px;
+  margin-top: 0.875rem;
 }
 /* Full plan */
 .yearrow {
   width: 100%;
   text-align: left;
-  gap: 16px;
-  padding: 16px 0;
+  gap: 1rem;
+  padding: 1rem 0;
 }
 .yearrow strong {
   font-weight: 500;
-  font-size: 17px;
+  font-size: 1.0625rem;
   letter-spacing: -0.028em;
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
 }
 .yearrow .snippet {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.35;
   color: var(--ink);
   display: block;
 }
 .bookline {
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.42;
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .titleline {
   display: block;
   min-width: 0;
 }
 .yearrow > .month {
-  font: 500 14px var(--mono);
-  flex: 0 0 36px;
+  font: 500 0.875rem var(--mono);
+  flex: 0 0 2.25rem;
   color: var(--accent);
 }
 .stack {
-  min-width: 77px;
-  padding-left: 16px;
+  min-width: 4.8125rem;
+  padding-left: 1rem;
 }
 .stack img {
-  height: 48px;
-  width: 32px;
-  margin-left: -16px;
+  height: 3rem;
+  width: 2rem;
+  margin-left: -1rem;
 }
 .yearrow > svg {
   margin-left: auto;
 }
 #yearview {
-  margin-top: 22px;
+  margin-top: 1.375rem;
 }
 #schedule {
   touch-action: pan-y pinch-zoom;
@@ -473,96 +473,96 @@ h1 em {
     color: var(--ink);
   }
 }
-@media (max-width: 830px) {
+@media (max-width: 51.875em) {
   .art .quip {
     right: 4%;
     bottom: -9%;
-    font-size: 17px;
+    font-size: 1.0625rem;
     transform: rotate(-4deg);
   }
   .route {
-    margin-top: 22px;
+    margin-top: 1.375rem;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .columns {
     gap: 4.5%;
   }
   .features {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .mast p {
-    max-width: 370px;
+    max-width: 23.125rem;
   }
   .book {
-    gap: 12px;
+    gap: 0.75rem;
   }
   .note {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .art {
     margin-right: 0;
   }
   .view {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
 }
-@media (max-width: 610px) {
+@media (max-width: 38.125em) {
   .plan-bar {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .years {
-    gap: 16px;
+    gap: 1rem;
   }
   .mast {
-    margin-top: 20px;
+    margin-top: 1.25rem;
   }
   .mast h1 {
-    font-size: calc(clamp(26px, 8.5vw, 38px) * var(--h-big));
+    font-size: calc(clamp(1.625rem, 8.5vw, 2.375rem) * var(--h-big));
   }
   .mast h1 em {
     display: block;
   }
   .mast p {
-    margin-top: 8px;
+    margin-top: 0.5rem;
   }
   .features {
     grid-column: 1/-1;
-    margin-top: 16px;
-    font-size: 12px;
-    gap: 0 6px;
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    gap: 0 0.375rem;
   }
   .features span + span:before {
-    padding-right: 6px;
+    padding-right: 0.375rem;
   }
   .art {
     grid-column: 2;
     grid-row: 1/3;
     width: 100%;
-    margin: 0 0 10px;
-    max-width: 155px;
+    margin: 0 0 0.625rem;
+    max-width: 9.6875rem;
     justify-self: end;
   }
   .art .quip {
-    font-size: 15px;
+    font-size: 0.9375rem;
     right: 0;
     bottom: -10%;
   }
   .route {
-    margin: 8px 0 16px;
+    margin: 0.5rem 0 1rem;
   }
   .leg {
-    height: 78px;
+    height: 4.875rem;
   }
   .leg + .leg {
     margin-top: 1px;
   }
   .stop {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .stop:before {
-    height: 9px;
-    width: 9px;
+    height: 0.5625rem;
+    width: 0.5625rem;
   }
   .columns {
     display: block;
@@ -570,9 +570,9 @@ h1 em {
   .monthhead {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 8px;
+    gap: 0 0.5rem;
     min-height: 0;
-    margin-bottom: 16px;
+    margin-bottom: 1rem;
   }
   .pager {
     grid-row: 1/3;
@@ -580,84 +580,84 @@ h1 em {
   }
   /* smaller than the page title above it */
   .monthhead h2 {
-    font-size: calc(28px * var(--h-big));
+    font-size: calc(1.75rem * var(--h-big));
   }
   .topic {
     grid-column: 1;
-    font-size: 14px;
+    font-size: 0.875rem;
     transform: none;
   }
   .colhead {
-    font-size: calc(19px * var(--h-mid));
-    margin: 16px 0 14px;
+    font-size: calc(1.1875rem * var(--h-mid));
+    margin: 1rem 0 0.875rem;
   }
   .column + .column {
-    margin-top: 20px;
+    margin-top: 1.25rem;
   }
   .book {
-    min-height: 68px;
-    gap: 14px;
+    min-height: 4.25rem;
+    gap: 0.875rem;
   }
   .book img {
-    width: 46px;
-    height: 68px;
+    width: 2.875rem;
+    height: 4.25rem;
   }
   .book b {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .book .detail {
-    font-size: 11px;
-    margin-top: 3px;
+    font-size: 0.6875rem;
+    margin-top: 0.1875rem;
   }
   .book + .book {
-    margin-top: 14px;
+    margin-top: 0.875rem;
   }
   .papers {
     border: 0;
     padding: 0;
-    margin: 16px 0 0;
+    margin: 1rem 0 0;
   }
   .essay h4 {
-    font-size: calc(25px * var(--h-mid));
+    font-size: calc(1.5625rem * var(--h-mid));
   }
   .note {
-    gap: 14px;
-    font-size: 16px;
+    gap: 0.875rem;
+    font-size: 1rem;
   }
   .yearrow {
-    gap: 10px;
+    gap: 0.625rem;
     align-items: flex-start;
   }
   .yearrow > .month {
-    flex: 0 0 28px;
-    font-size: 13px;
-    line-height: 24px;
+    flex: 0 0 1.75rem;
+    font-size: 0.8125rem;
+    line-height: 1.5rem;
   }
   .yearrow > svg {
     align-self: center;
-    width: 16px;
+    width: 1rem;
   }
   .stack {
-    min-width: 46px;
-    padding-left: 20px;
-    margin-top: 4px;
+    min-width: 2.875rem;
+    padding-left: 1.25rem;
+    margin-top: 0.25rem;
   }
   .stack img {
-    height: 36px;
-    width: 24px;
-    margin-left: -18px;
+    height: 2.25rem;
+    width: 1.5rem;
+    margin-left: -1.125rem;
   }
   .yearrow strong {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 22.8125em) {
   .features {
-    font-size: 11px;
-    gap: 0 3px;
+    font-size: 0.6875rem;
+    gap: 0 0.1875rem;
   }
   .features span + span:before {
-    padding-right: 3px;
+    padding-right: 0.1875rem;
   }
   .yearrow .stack {
     display: none;
@@ -666,24 +666,24 @@ h1 em {
     gap: 0;
   }
   .book {
-    gap: 10px;
+    gap: 0.625rem;
   }
 }
 
 .ideas {
-  margin-top: 8px;
+  margin-top: 0.5rem;
   line-height: 1.4;
 }
 .ideas summary {
   display: flex;
   padding: 0;
   align-items: center;
-  min-height: 44px;
-  gap: 10px;
+  min-height: 2.75rem;
+  gap: 0.625rem;
   cursor: pointer;
   list-style: none;
   color: var(--accent);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
 }
 .ideas summary::-webkit-details-marker {
@@ -691,22 +691,22 @@ h1 em {
 }
 .ideas summary:before {
   content: "+";
-  font: 500 20px/1 var(--mono);
+  font: 500 1.25rem/1 var(--mono);
 }
 .ideas[open] > summary:before {
   content: "−";
 }
 .ideas summary:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 .ideas ul {
-  padding: 0 0 10px 22px;
+  padding: 0 0 0.625rem 1.375rem;
   list-style: disc;
 }
 .ideas li {
-  padding-block: 4px;
-  font-size: 15px;
+  padding-block: 0.25rem;
+  font-size: 0.9375rem;
   text-wrap: pretty;
   break-inside: avoid;
 }
@@ -714,14 +714,14 @@ h1 em {
   color: var(--accent);
 }
 .ideas .ideahead {
-  font: 500 13px/1.35 var(--mono);
+  font: 500 0.8125rem/1.35 var(--mono);
   color: var(--muted);
-  padding: 10px 0 4px;
+  padding: 0.625rem 0 0.25rem;
   break-after: avoid;
 }
 #yearview .ideas {
   border: 0;
-  margin: 0 0 12px;
+  margin: 0 0 0.75rem;
 }
 #yearview .idea-list {
   columns: 2;
@@ -732,10 +732,10 @@ h1 em {
 }
 #yearview .month small {
   display: block;
-  font: 500 11px/1.45 var(--mono);
+  font: 500 0.6875rem/1.45 var(--mono);
   color: var(--muted);
 }
-@media (max-width: 610px) {
+@media (max-width: 38.125em) {
   #yearview .idea-list {
     columns: 1;
   }

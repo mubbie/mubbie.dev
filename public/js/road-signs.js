@@ -3,6 +3,7 @@
 // the miles counting down, and turns into an END plaque in Seattle. The stops and their miles
 // come from places.json. The trip starts folded to the road with the wagon parked in Boston,
 // and "Drive it" opens the sign and drives.
+import { textScale } from './util.js';
 
 const SHIELD = (uid) => `<svg viewBox="0 0 42 44" aria-hidden="true"><defs><clipPath id="${uid}-sh"><path d="M3 6.5C9 2.5 15 4.5 21 1.5c6 3 12 1 18 5 1.6 15-5 27.5-18 35.5C8 34 1.4 21.5 3 6.5z"/></clipPath></defs><path d="M3 6.5C9 2.5 15 4.5 21 1.5c6 3 12 1 18 5 1.6 15-5 27.5-18 35.5C8 34 1.4 21.5 3 6.5z" fill="#fff" transform="translate(21 22) scale(1.09) translate(-21 -22)"/><g clip-path="url(#${uid}-sh)"><rect width="42" height="44" fill="#003f87"/><rect width="42" height="12" fill="#c8102e"/><rect y="12" width="42" height="1.4" fill="#fff"/></g><text x="21" y="10" text-anchor="middle" fill="white" font-family="IBM Plex Sans" font-weight="600" font-size="5">INTERSTATE</text><text x="21" y="32" text-anchor="middle" fill="#fff" font-family="IBM Plex Sans,sans-serif" font-weight="600" font-size="16" letter-spacing=".5">90</text></svg>`;
 
@@ -130,7 +131,7 @@ const wagon = (uid) => `<svg viewBox="0 0 96 40" aria-hidden="true">
 </svg>`;
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
-const phone = window.matchMedia('(max-width: 710px)');
+const phone = window.matchMedia('(max-width: 44.375em)');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let scenes = 0;
 
@@ -204,7 +205,8 @@ export function mountRoadSigns(trip, place) {
   // Boston on the right, Seattle on the left. On a phone the stops spread out more evenly,
   // so the ones out east don't bunch up
   function layout() {
-    W = road.clientWidth;
+    // In the design's own pixels; positions go out in rem, so the road grows with the reader's text size
+    W = road.clientWidth / textScale();
     if (!W) return;
     const small = phone.matches;
     const pad = small ? 41 : 53;
@@ -221,8 +223,8 @@ export function mountRoadSigns(trip, place) {
       const a = x(stops[k][1]);
       const r = k ? (a + x(stops[k - 1][1])) / 2 : W;
       const l = k === last ? 0 : (a + x(stops[k + 1][1])) / 2;
-      b.style.left = `${(l + r) / 2}px`;
-      b.style.width = `${r - l}px`;
+      b.style.left = `${(l + r) / 32}rem`;
+      b.style.width = `${(r - l) / 16}rem`;
     });
     paint(current);
   }
@@ -230,8 +232,8 @@ export function mountRoadSigns(trip, place) {
   function paint(m) {
     current = m;
     const i = stops.findLastIndex((s) => s[1] <= m);
-    const half = car.offsetWidth / 2;
-    car.style.left = `${Math.max(half, Math.min(W - half, x(m)))}px`;
+    const half = car.offsetWidth / 2 / textScale();
+    car.style.left = `${Math.max(half, Math.min(W - half, x(m))) / 16}rem`;
     for (const w of wheels) w.style.transform = `rotate(${(-m * 9) % 360}deg)`;
     const ahead = stops.slice(i + 1, i + 3);
     const list = m >= total ? [] : ahead.includes(stops[last]) ? ahead : [...ahead, stops[last]];

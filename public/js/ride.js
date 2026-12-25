@@ -4,6 +4,8 @@
 // rider is the homepage's cyclist. It plays once when scrolled to, and the scene is a button
 // that pauses, plays and starts it again. With reduced motion it is a still picture of the finish.
 
+import { textScale } from './util.js';
+
 const TOTAL_MILES = 184;
 const DESCRIPTION = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and ends in Vancouver.';
 const BELL = 105 / TOTAL_MILES;
@@ -223,9 +225,12 @@ export function mountRide(host) {
   const miles = host.querySelector('.r-miles');
   const bell = host.querySelector('.r-stop-bell');
 
+  // The width at normal text size, so larger text gets a larger picture
+  const designWidth = () => Math.round((host.clientWidth || 0) / textScale());
+
   // Big screens get slightly bigger pixels, phones a few more of them
   function build() {
-    const cssW = Math.max(240, Math.round(host.clientWidth || 360));
+    const cssW = Math.max(240, designWidth() || 360);
     const size = cssW >= 600 ? 2.5 : 2;
     const W = Math.round(cssW / size);
     const H = 76;
@@ -369,8 +374,8 @@ export function mountRide(host) {
   // A new width redraws the scene at the same moment of the ride
   if ('ResizeObserver' in window) {
     new ResizeObserver(() => {
-      const w = Math.round(host.clientWidth || 0);
-      if (w >= 200 && Math.abs(w - scene.sameSize) > 2) {
+      const w = Math.max(240, designWidth());
+      if (host.clientWidth >= 200 && Math.abs(w - scene.sameSize) > 2) {
         build();
         draw(state.ms);
       }

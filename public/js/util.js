@@ -4,6 +4,9 @@ export const q = (selector, root = document) => root.querySelector(selector);
 export const qa = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+// How much bigger than usual the reader's text is: 1 at the browser's default size, 1.5 at 24px.
+// Sizes in the CSS are in rem, so anything a script places by the pixel divides by this first.
+export const textScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 export const coarsePointer = matchMedia('(pointer: coarse)');
 
 // Data from JSON goes into markup through this, never raw

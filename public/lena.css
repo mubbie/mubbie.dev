@@ -16,7 +16,7 @@
   font-family: var(--sans);
 }
 .lena h1 {
-  font: 500 calc(clamp(44px, 6.2vw, 76px) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.75rem, 6.2vw, 4.75rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
   margin: 0;
 }
@@ -28,7 +28,7 @@
   font-style: italic;
 }
 .lena h2 {
-  font: 500 calc(clamp(36px, 4.4vw, 54px) * var(--h-big)) / 1.13 var(--news);
+  font: 500 calc(clamp(2.25rem, 4.4vw, 3.375rem) * var(--h-big)) / 1.13 var(--news);
   text-wrap: balance;
   letter-spacing: -0.022em;
   margin: 0;
@@ -38,10 +38,10 @@
 }
 .lena .opening {
   display: grid;
-  grid-template-columns: minmax(0, 720px);
+  grid-template-columns: minmax(0, 45rem);
   align-items: center;
-  gap: 40px;
-  padding: 32px 0 64px;
+  gap: 2.5rem;
+  padding: 2rem 0 4rem;
 }
 .lena .opening img {
   width: 100%;
@@ -49,19 +49,19 @@
   display: block;
 }
 .lena .lede {
-  font-size: calc(clamp(18px, 1rem + 0.35vw, 20.5px) * var(--h-mid));
+  font-size: calc(clamp(1.125rem, 1rem + 0.35vw, 1.28125rem) * var(--h-mid));
   line-height: 1.45;
   max-width: 23em;
-  margin: 24px 0 0;
+  margin: 1.5rem 0 0;
   text-wrap: pretty;
 }
 .lena .lede a {
   color: var(--accent);
   font-weight: 500;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 .feature {
-  padding: 96px 0;
+  padding: 6rem 0;
 }
 .feature + .feature {
   border-top: 1px solid var(--line);
@@ -69,12 +69,12 @@
 .feature .words {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 48px;
+  gap: 3rem;
   align-items: start;
-  margin-bottom: 64px;
+  margin-bottom: 4rem;
 }
 .feature .words p {
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.55;
   margin: 0;
   color: var(--muted);
@@ -88,11 +88,11 @@
   flex: none;
   border: 1.5px solid;
   color: var(--accent);
-  border-radius: 9px;
-  min-height: 48px;
-  padding: 0 22px;
+  border-radius: 0.5625rem;
+  min-height: 3rem;
+  padding: 0 1.375rem;
   font-weight: 500;
-  font-size: 16px;
+  font-size: 1rem;
   white-space: nowrap;
 }
 @media (hover: hover) {
@@ -105,7 +105,7 @@
 /* Offline: a phone, a server to unplug, and Officecat carrying the essay between them */
 .route {
   position: relative;
-  height: 520px;
+  height: 32.5rem;
 }
 .route > svg.footpath {
   position: absolute;
@@ -118,22 +118,22 @@
   position: absolute;
   z-index: 2;
   left: 0;
-  top: 10px;
-  width: 248px;
-  height: 500px;
+  top: 0.625rem;
+  width: 15.5rem;
+  height: 31.25rem;
   border: 2.5px solid var(--ink);
-  border-radius: 38px;
-  padding: 18px 20px 14px;
+  border-radius: 2.375rem;
+  padding: 1.125rem 1.25rem 0.875rem;
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .handset .bar {
   display: flex;
   justify-content: space-between;
-  font: 500 13px/1 var(--mono);
-  padding: 2px 6px 24px;
+  font: 500 0.8125rem/1 var(--mono);
+  padding: 2px 0.375rem 1.5rem;
 }
 .handset .signal {
   color: var(--hot);
@@ -142,13 +142,13 @@
   color: var(--accent);
 }
 .handset small {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 .handset strong {
-  font: 500 33px/1.1 var(--news);
+  font: 500 2.0625rem/1.1 var(--news);
   letter-spacing: -0.035em;
-  margin: 3px 0 16px;
+  margin: 0.1875rem 0 1rem;
 }
 .essay {
   flex: 1;
@@ -156,10 +156,10 @@
 }
 .sheet {
   position: absolute;
-  inset: 4px 16px 12px;
+  inset: 0.25rem 1rem 0.75rem;
   background: #fffdf7;
-  border-radius: 4px;
-  padding: 18px;
+  border-radius: 0.25rem;
+  padding: 1.125rem;
   transform: rotate(-2.5deg);
   box-shadow: 0 0 0 1px #0002;
   transition:
@@ -168,10 +168,10 @@
 }
 .sheet i {
   display: block;
-  height: 4px;
+  height: 0.25rem;
   border-radius: 2px;
   background: #cfcabb;
-  margin: 0 0 12px;
+  margin: 0 0 0.75rem;
 }
 .sheet i:nth-child(3n) {
   width: 66%;
@@ -194,18 +194,18 @@
   transition-delay: 0.25s;
 }
 .sent svg {
-  width: 88px;
-  height: 88px;
+  width: 5.5rem;
+  height: 5.5rem;
 }
 .switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 58px;
+  min-height: 3.625rem;
   border-top: 1px solid var(--line);
   font-weight: 500;
-  font-size: 16px;
+  font-size: 1rem;
 }
 @media (hover: hover) {
   .switch:hover {
@@ -213,9 +213,9 @@
   }
 }
 .switch u {
-  width: 56px;
-  height: 32px;
-  border-radius: 20px;
+  width: 3.5rem;
+  height: 2rem;
+  border-radius: 1.25rem;
   background: color-mix(in srgb, var(--ink) 28%, var(--bg));
   position: relative;
   transition: background-color 0.25s;
@@ -224,10 +224,10 @@
 .switch u::after {
   content: "";
   position: absolute;
-  width: 26px;
-  height: 26px;
-  left: 3px;
-  top: 3px;
+  width: 1.625rem;
+  height: 1.625rem;
+  left: 0.1875rem;
+  top: 0.1875rem;
   border-radius: 50%;
   background: #fff;
   transition: transform 0.25s;
@@ -236,18 +236,18 @@
   background: var(--accent);
 }
 .switch[aria-checked="true"] u::after {
-  transform: translateX(24px);
+  transform: translateX(1.5rem);
 }
 .tower {
   position: absolute;
   left: 29.5%;
-  top: 14px;
-  width: 130px;
+  top: 0.875rem;
+  width: 8.125rem;
   color: var(--ink);
 }
 .tower svg {
-  width: 130px;
-  height: 170px;
+  width: 8.125rem;
+  height: 10.625rem;
   overflow: visible;
 }
 .tower .ripple {
@@ -268,13 +268,13 @@
   position: absolute;
   z-index: 2;
   left: 49%;
-  top: 84px;
-  width: 140px;
+  top: 5.25rem;
+  width: 8.75rem;
   text-align: center;
 }
 .inbox svg {
-  width: 126px;
-  height: 126px;
+  width: 7.875rem;
+  height: 7.875rem;
   display: block;
   margin: auto;
   overflow: visible;
@@ -288,23 +288,23 @@
   transform: none;
 }
 .label {
-  font: 500 14px/1.2 var(--mono);
+  font: 500 0.875rem/1.2 var(--mono);
   color: var(--muted);
   display: block;
   white-space: nowrap;
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .server {
   position: absolute;
   z-index: 2;
-  right: 16px;
-  top: 170px;
-  width: 250px;
+  right: 1rem;
+  top: 10.625rem;
+  width: 15.625rem;
 }
 .server .screen {
-  height: 164px;
+  height: 10.25rem;
   border: 2.5px solid var(--ink);
-  border-radius: 13px 13px 4px 4px;
+  border-radius: 0.8125rem 0.8125rem 0.25rem 0.25rem;
   display: grid;
   place-content: center;
   background: var(--bg);
@@ -313,37 +313,37 @@
 .server .screen::after {
   content: "";
   position: absolute;
-  left: -18px;
-  right: -18px;
-  bottom: -13px;
-  height: 11px;
-  border-radius: 2px 2px 10px 10px;
+  left: -1.125rem;
+  right: -1.125rem;
+  bottom: -0.8125rem;
+  height: 0.6875rem;
+  border-radius: 2px 2px 0.625rem 0.625rem;
   background: var(--ink);
 }
 .server .face {
-  font: 500 46px/1 var(--mono);
+  font: 500 2.875rem/1 var(--mono);
   color: var(--accent);
 }
 .down .server .face {
   color: var(--hot);
 }
 .server .switch {
-  margin-top: 22px;
+  margin-top: 1.375rem;
   border: 0;
 }
 .server .label {
   /* Centered even when it is wider than the server, so it hangs over both sides evenly */
   display: flex;
   justify-content: center;
-  margin: 0 0 12px;
+  margin: 0 0 0.75rem;
 }
 .parcel {
   position: absolute;
   left: 0;
   top: 0;
-  width: 29px;
-  height: 37px;
-  margin: -37px 0 0 -14px;
+  width: 1.8125rem;
+  height: 2.3125rem;
+  margin: -2.3125rem 0 0 -0.875rem;
   pointer-events: none;
   /* Under the phone, the mailbox and the server, so it slides out of one and into the next */
   z-index: 1;
@@ -354,12 +354,12 @@
   position: absolute;
   inset: 0;
   background: #fffdf7;
-  border-radius: 3px;
+  border-radius: 0.1875rem;
   box-shadow: 0 0 0 1px #0004;
   transform: rotate(9deg);
   background-image: repeating-linear-gradient(#0000 0 6px, #cfcabb 6px 8px);
   background-clip: content-box;
-  padding: 4px 4px;
+  padding: 0.25rem 0.25rem;
   transition: opacity 0.3s;
 }
 .done .carry {
@@ -371,17 +371,17 @@
 /* What just happened, and a way to send it again once it's in */
 .feedback {
   position: absolute;
-  left: 290px;
+  left: 18.125rem;
   right: 0;
-  bottom: 6px;
+  bottom: 0.375rem;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: 4px 20px;
+  gap: 0.25rem 1.25rem;
 }
 .status {
-  font: 500 20px/1.3 var(--sans);
+  font: 500 1.25rem/1.3 var(--sans);
   color: var(--accent);
   margin: 0;
   max-width: none;
@@ -394,42 +394,42 @@
   color: var(--hot);
 }
 .restart {
-  font: 500 18px/1.3 var(--sans);
+  font: 500 1.125rem/1.3 var(--sans);
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 4px;
-  min-height: 44px;
+  text-underline-offset: 0.25rem;
+  min-height: 2.75rem;
 }
 
 /* The two load times, racing at real speed */
 .race {
-  margin-top: 88px;
+  margin-top: 5.5rem;
   display: grid;
-  gap: 30px;
+  gap: 1.875rem;
 }
 .lane .time {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  font-size: 19px;
+  font-size: 1.1875rem;
   color: var(--muted);
 }
 .lane .time span {
-  font: 500 clamp(44px, 7vw, 80px) / 0.9 var(--mono);
+  font: 500 clamp(2.75rem, 7vw, 5rem) / 0.9 var(--mono);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--hot);
-  padding-right: 8px;
+  padding-right: 0.5rem;
   white-space: nowrap;
 }
 .lane.ours .time span {
   color: var(--accent);
 }
 .lane .track {
-  height: 26px;
-  border-radius: 14px;
+  height: 1.625rem;
+  border-radius: 0.875rem;
   background: var(--line);
-  margin-top: 16px;
+  margin-top: 1rem;
   position: relative;
   overflow: hidden;
 }
@@ -447,15 +447,15 @@
 .again {
   display: flex;
   align-items: center;
-  gap: 26px;
-  margin-top: 4px;
+  gap: 1.625rem;
+  margin-top: 0.25rem;
 }
 .again b {
   color: var(--ink);
 }
 .again p {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -478,16 +478,16 @@
 .asks {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 0.75rem;
 }
 .ask {
-  padding: 12px 20px;
+  padding: 0.75rem 1.25rem;
   border: 1.5px solid #faf8f066;
-  border-radius: 24px 24px 24px 4px;
+  border-radius: 1.5rem 1.5rem 1.5rem 0.25rem;
   color: #faf8f0;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 500;
-  line-height: 24px;
+  line-height: 1.5rem;
   text-align: left;
   transition:
     background-color 0.15s,
@@ -508,33 +508,33 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4%;
-  padding: 52px 1% 56px;
+  padding: 3.25rem 1% 3.5rem;
 }
 .paper {
   position: relative;
-  height: 378px;
-  padding: 26px;
-  border-radius: 6px;
+  height: 23.625rem;
+  padding: 1.625rem;
+  border-radius: 0.375rem;
   background: #fffdf7;
   color: #1a1a1a;
   box-shadow: 0 18px 40px #0005;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .paper:nth-child(1) {
   transform: rotate(-4deg);
 }
 .paper:nth-child(2) {
-  transform: translateY(-12px) rotate(1deg);
+  transform: translateY(-0.75rem) rotate(1deg);
 }
 .paper:nth-child(3) {
-  transform: translateY(6px) rotate(4.5deg);
+  transform: translateY(0.375rem) rotate(4.5deg);
 }
 .paper strong {
   display: block;
-  font: 500 34px/1.1 var(--news);
+  font: 500 2.125rem/1.1 var(--news);
   letter-spacing: -0.03em;
   border-bottom: 2px solid #1a1a1a;
-  padding-bottom: 12px;
+  padding-bottom: 0.75rem;
 }
 .paper dl {
   margin: 0;
@@ -543,12 +543,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 57px;
+  height: 3.5625rem;
   border-bottom: 1px solid #e4dfd1;
 }
 .paper dd {
   margin: 0;
-  font: 500 39px/1 Caveat, cursive;
+  font: 500 2.4375rem/1 Caveat, cursive;
   color: #137a38;
   opacity: 0;
   transform: scale(1.6) rotate(-8deg);
@@ -564,9 +564,9 @@
   color: #b9460b;
 }
 .paper .query {
-  font: 500 20px/1.2 var(--mono);
+  font: 500 1.25rem/1.2 var(--mono);
   color: #b9460b;
-  margin: 20px 0 0;
+  margin: 1.25rem 0 0;
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -575,14 +575,14 @@
 }
 .paper .stamp {
   position: absolute;
-  right: 20px;
-  bottom: 20px;
-  font: 600 38px/1 var(--mono);
+  right: 1.25rem;
+  bottom: 1.25rem;
+  font: 600 2.375rem/1 var(--mono);
   letter-spacing: -0.05em;
   color: #137a38;
   border: 3.5px solid;
-  border-radius: 10px;
-  padding: 12px 12px;
+  border-radius: 0.625rem;
+  padding: 0.75rem 0.75rem;
   transform: rotate(-9deg) scale(1.9);
   opacity: 0;
   transition:
@@ -599,8 +599,8 @@
 .decide {
   display: flex;
   align-items: center;
-  gap: 24px;
-  min-height: 48px;
+  gap: 1.5rem;
+  min-height: 3rem;
 }
 .green .action {
   border-color: #faf8f0;
@@ -614,7 +614,7 @@
   }
 }
 .hint {
-  font: 500 17px/1.3 var(--sans);
+  font: 500 1.0625rem/1.3 var(--sans);
   color: #8fe0ac;
 }
 
@@ -622,7 +622,7 @@
 .finder label {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 2.5vw, 32px);
+  gap: clamp(0.875rem, 2.5vw, 2rem);
   border-bottom: 3px solid var(--ink);
 }
 .finder label:focus-within {
@@ -630,8 +630,8 @@
   box-shadow: 0 3px 0 var(--accent);
 }
 .finder label svg {
-  width: clamp(34px, 6vw, 70px);
-  height: clamp(34px, 6vw, 70px);
+  width: clamp(2.125rem, 6vw, 4.375rem);
+  height: clamp(2.125rem, 6vw, 4.375rem);
   flex: none;
 }
 .finder input {
@@ -641,7 +641,7 @@
   outline: 0;
   width: 100%;
   min-width: 0;
-  font: 500 clamp(40px, 8vw, 96px) / 1.25 var(--news);
+  font: 500 clamp(2.5rem, 8vw, 6rem) / 1.25 var(--news);
   letter-spacing: -0.05em;
   height: auto;
   padding: 0 0 0.08em;
@@ -651,262 +651,262 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  min-height: calc(2 * clamp(72px, 8vw, 96px));
+  min-height: calc(2 * clamp(4.5rem, 8vw, 6rem));
 }
 .finder li {
-  height: clamp(72px, 8vw, 96px);
+  height: clamp(4.5rem, 8vw, 6rem);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  font: 500 clamp(25px, 3.6vw, 40px) / 1.2 var(--news);
+  gap: 0.75rem;
+  font: 500 clamp(1.5625rem, 3.6vw, 2.5rem) / 1.2 var(--news);
   letter-spacing: -0.03em;
 }
 .finder li span {
-  font: 400 17px var(--sans);
+  font: 400 1.0625rem var(--sans);
   letter-spacing: 0;
   color: var(--muted);
 }
 .tries {
   display: block;
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: var(--muted);
-  margin: 22px 0 0;
+  margin: 1.375rem 0 0;
 }
 .tries button {
   color: var(--accent);
-  font: 500 17px var(--mono);
+  font: 500 1.0625rem var(--mono);
   text-decoration: underline dotted;
-  text-underline-offset: 5px;
-  min-height: 44px;
-  padding: 0 8px;
+  text-underline-offset: 0.3125rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
 }
 
 .ending {
   border-top: 1px solid var(--line);
-  padding: 80px 0 48px;
+  padding: 5rem 0 3rem;
 }
 /* The same footer as the other pages */
 .lena-footer {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 1rem;
   border-top: 1px solid var(--line);
-  padding: 8px 0 32px;
-  font: 15px/1.6 var(--sans);
+  padding: 0.5rem 0 2rem;
+  font: 0.9375rem/1.6 var(--sans);
 }
 .lena-footer a {
-  min-height: 44px;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   color: var(--muted);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 .ending p {
-  font-size: 20px;
-  margin: 20px 0 0;
+  font-size: 1.25rem;
+  margin: 1.25rem 0 0;
 }
 .ending a {
   color: var(--accent);
   font-weight: 500;
-  text-underline-offset: 5px;
+  text-underline-offset: 0.3125rem;
 }
 .ending nav {
   display: flex;
-  gap: 0 30px;
+  gap: 0 1.875rem;
   flex-wrap: wrap;
-  margin-top: 24px;
-  font-size: 18px;
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 62.5em) {
   .tower {
     display: none;
   }
   .handset {
-    width: 210px;
-    height: 450px;
+    width: 13.125rem;
+    height: 28.125rem;
   }
   .route {
-    height: 490px;
+    height: 30.625rem;
   }
   .server {
-    width: 190px;
-    right: 14px;
+    width: 11.875rem;
+    right: 0.875rem;
   }
   .server .screen {
-    height: 126px;
+    height: 7.875rem;
   }
   .inbox {
     left: 43%;
   }
   .feedback {
-    left: 230px;
+    left: 14.375rem;
   }
   .status {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .parcel {
-    width: 23px;
-    height: 29px;
-    margin: -29px 0 0 -11px;
+    width: 1.4375rem;
+    height: 1.8125rem;
+    margin: -1.8125rem 0 0 -0.6875rem;
   }
   .paper {
-    padding: 20px 16px;
-    font-size: 15.5px;
-    height: 350px;
+    padding: 1.25rem 1rem;
+    font-size: 0.96875rem;
+    height: 21.875rem;
   }
   .paper strong {
-    font-size: 27px;
+    font-size: 1.6875rem;
   }
   .paper dd {
-    font-size: 33px;
+    font-size: 2.0625rem;
   }
   .paper .stamp {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
   .paper .query {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .feature .words {
-    gap: 34px;
+    gap: 2.125rem;
     grid-template-columns: 1.2fr 1fr;
   }
 }
 /* Small tablets: a smaller phone and server leave the path somewhere to go */
-@media (min-width: 711px) and (max-width: 820px) {
+@media (min-width: 44.4375em) and (max-width: 51.25em) {
   .handset {
-    width: 184px;
+    width: 11.5rem;
   }
   .handset .switch {
-    font-size: 14px;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
   .inbox {
     left: 37%;
   }
   .server {
-    width: 160px;
+    width: 10rem;
   }
   .server .screen {
-    height: 106px;
+    height: 6.625rem;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .lena h1 {
-    font-size: calc(clamp(36px, 10.6vw, 48px) * var(--h-big));
+    font-size: calc(clamp(2.25rem, 10.6vw, 3rem) * var(--h-big));
   }
   .lena .opening {
     grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 28px 0 44px;
+    gap: 0.5rem;
+    padding: 1.75rem 0 2.75rem;
   }
   .lena .opening img {
-    max-width: 310px;
+    max-width: 19.375rem;
     margin: 0 auto;
   }
   .feature {
-    padding: 64px 0;
+    padding: 4rem 0;
   }
   .feature .words {
     grid-template-columns: 1fr;
-    gap: 18px;
-    margin-bottom: 40px;
+    gap: 1.125rem;
+    margin-bottom: 2.5rem;
   }
   .feature .words p {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .route {
-    height: 392px;
+    height: 24.5rem;
   }
   .handset {
-    width: 164px;
-    height: 378px;
+    width: 10.25rem;
+    height: 23.625rem;
     top: 0;
     border-width: 2px;
-    border-radius: 28px;
-    padding: 12px 12px 10px;
-    font-size: 13px;
+    border-radius: 1.75rem;
+    padding: 0.75rem 0.75rem 0.625rem;
+    font-size: 0.8125rem;
   }
   .handset .bar {
-    font-size: 11px;
-    padding: 2px 4px 16px;
+    font-size: 0.6875rem;
+    padding: 2px 0.25rem 1rem;
   }
   .handset strong {
-    font-size: 25px;
-    margin: 2px 0 10px;
+    font-size: 1.5625rem;
+    margin: 2px 0 0.625rem;
   }
   .handset small {
-    font-size: 12.5px;
+    font-size: 0.78125rem;
   }
   .sheet {
-    padding: 12px;
-    inset: 3px 12px 6px;
+    padding: 0.75rem;
+    inset: 0.1875rem 0.75rem 0.375rem;
   }
   .sheet i {
-    height: 3px;
-    margin-bottom: 8px;
+    height: 0.1875rem;
+    margin-bottom: 0.5rem;
   }
   .switch {
-    font-size: 13.5px;
-    min-height: 48px;
+    font-size: 0.84375rem;
+    min-height: 3rem;
   }
   .switch u {
-    width: 44px;
-    height: 26px;
+    width: 2.75rem;
+    height: 1.625rem;
   }
   .switch u::after {
-    width: 20px;
-    height: 20px;
+    width: 1.25rem;
+    height: 1.25rem;
   }
   .switch[aria-checked="true"] u::after {
-    transform: translateX(18px);
+    transform: translateX(1.125rem);
   }
   .server {
-    right: 13px;
+    right: 0.8125rem;
     top: 0;
-    width: 106px;
+    width: 6.625rem;
   }
   .server .screen {
-    height: 76px;
+    height: 4.75rem;
     border-width: 2px;
-    border-radius: 10px 10px 3px 3px;
+    border-radius: 0.625rem 0.625rem 0.1875rem 0.1875rem;
   }
   .server .screen::after {
-    left: -12px;
-    right: -12px;
-    bottom: -9px;
-    height: 8px;
+    left: -0.75rem;
+    right: -0.75rem;
+    bottom: -0.5625rem;
+    height: 0.5rem;
   }
   .server .face {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
   .server .switch {
-    margin-top: 12px;
+    margin-top: 0.75rem;
   }
   .inbox {
     left: auto;
-    right: 4px;
-    top: 214px;
-    width: 118px;
+    right: 0.25rem;
+    top: 13.375rem;
+    width: 7.375rem;
   }
   .inbox svg {
-    width: 96px;
-    height: 96px;
+    width: 6rem;
+    height: 6rem;
   }
   .label {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   /* On a phone the words sit inside the phone, just above Mobile data, where your thumb is */
   .feedback {
     z-index: 3;
-    left: 14px;
-    top: 222px;
+    left: 0.875rem;
+    top: 13.875rem;
     bottom: auto;
-    width: 136px;
-    height: 92px;
+    width: 8.5rem;
+    height: 5.75rem;
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: center;
@@ -914,152 +914,152 @@
     gap: 0;
   }
   .status {
-    font-size: 15px;
+    font-size: 0.9375rem;
     text-wrap: balance;
   }
   .restart {
-    font-size: 15px;
-    min-height: 40px;
+    font-size: 0.9375rem;
+    min-height: 2.5rem;
   }
   .sheet {
-    bottom: 56px;
+    bottom: 3.5rem;
   }
   .sent {
-    bottom: 92px;
+    bottom: 5.75rem;
   }
   .sent svg {
-    width: 72px;
-    height: 72px;
+    width: 4.5rem;
+    height: 4.5rem;
   }
   .parcel {
-    width: 20px;
-    height: 25px;
-    margin: -25px 0 0 -10px;
+    width: 1.25rem;
+    height: 1.5625rem;
+    margin: -1.5625rem 0 0 -0.625rem;
   }
   .parcel .carry {
-    padding: 2px 3px;
+    padding: 2px 0.1875rem;
   }
   .race {
-    margin-top: 60px;
+    margin-top: 3.75rem;
   }
   .lane .time {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .lane .time span {
-    font-size: 43px;
+    font-size: 2.6875rem;
   }
   .lane .track {
-    height: 20px;
-    margin-top: 12px;
+    height: 1.25rem;
+    margin-top: 0.75rem;
   }
   .again {
     align-items: flex-start;
     flex-direction: column;
-    gap: 18px;
+    gap: 1.125rem;
   }
   .asks {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .ask {
-    padding: 10px 16px;
-    font-size: 16px;
+    padding: 0.625rem 1rem;
+    font-size: 1rem;
   }
   .papers {
     display: block;
-    padding: 28px 0 32px;
+    padding: 1.75rem 0 2rem;
   }
   .paper {
     width: 86%;
-    height: 284px;
-    padding: 20px 20px;
-    font-size: 16.5px;
+    height: 17.75rem;
+    padding: 1.25rem 1.25rem;
+    font-size: 1.03125rem;
   }
   .paper strong {
-    font-size: 27px;
-    padding-bottom: 8px;
+    font-size: 1.6875rem;
+    padding-bottom: 0.5rem;
   }
   .paper dl div {
-    height: 45px;
+    height: 2.8125rem;
   }
   .paper dd {
-    font-size: 33px;
+    font-size: 2.0625rem;
   }
   .paper:nth-child(1) {
     transform: rotate(-2.5deg);
   }
   .paper:nth-child(2) {
-    margin: -92px 0 0 auto;
+    margin: -5.75rem 0 0 auto;
     transform: rotate(1.5deg);
   }
   .paper:nth-child(3) {
-    margin-top: -84px;
+    margin-top: -5.25rem;
     transform: rotate(-1deg);
   }
   .paper .query {
-    font-size: 17px;
-    margin-top: 16px;
+    font-size: 1.0625rem;
+    margin-top: 1rem;
   }
   .paper .stamp {
-    font-size: 29px;
-    bottom: 14px;
-    right: 16px;
+    font-size: 1.8125rem;
+    bottom: 0.875rem;
+    right: 1rem;
   }
   .paper:nth-child(1) .stamp,
   .paper:nth-child(2) .stamp {
-    top: 10px;
+    top: 0.625rem;
     bottom: auto;
-    padding: 6px 10px;
+    padding: 0.375rem 0.625rem;
     border-width: 3px;
-    font-size: 22px;
+    font-size: 1.375rem;
   }
   .decide {
-    gap: 16px;
+    gap: 1rem;
   }
   .hint {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .tries,
   .tries button {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .tries button {
-    padding: 0 4px;
+    padding: 0 0.25rem;
   }
   .ending {
-    padding: 64px 0 80px;
+    padding: 4rem 0 5rem;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 23.375em) {
   .lane .time span {
-    font-size: 36px;
+    font-size: 2.25rem;
   }
   .lena h2 {
-    font-size: calc(35px * var(--h-big));
+    font-size: calc(2.1875rem * var(--h-big));
   }
   .handset {
-    width: 136px;
-    padding-inline: 8px;
+    width: 8.5rem;
+    padding-inline: 0.5rem;
   }
   .server {
-    width: 86px;
-    right: 10px;
+    width: 5.375rem;
+    right: 0.625rem;
   }
   .inbox {
     right: 0;
   }
   .feedback {
-    left: 10px;
-    width: 116px;
+    left: 0.625rem;
+    width: 7.25rem;
   }
   .status,
   .restart {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .switch {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .hint {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1073,5 +1073,16 @@
   outline-color: #22c55e;
 }
 .lena .lede + .lede {
-  margin-top: 14px;
+  margin-top: 0.875rem;
+}
+
+/* Very large text on a phone: the times and the reply wrap instead of running off the side */
+@media (max-width: 19.9em) {
+  .race {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lane .time,
+  .decide {
+    flex-wrap: wrap;
+  }
 }

@@ -1,17 +1,17 @@
 /* Records, shared by /places and /connect (js/records.js). A sleeve, spinning vinyl, floating notes,
    and a player that docks at the bottom of the page */
-.record-slot { --w: 92px; position: relative; display: inline-flex; align-items: center; gap: 18px; margin: 10px 0 4px; }
+.record-slot { --w: 5.75rem; position: relative; display: inline-flex; align-items: center; gap: 1.125rem; margin: 0.625rem 0 0.25rem; }
 
 .rec-sleeve { position: relative; width: var(--w); height: var(--w); padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
-.rec-cover { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 9px; border-radius: 4px; color: #fff; text-align: left; overflow: hidden;
+.rec-cover { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; padding: 0.5625rem; border-radius: 0.25rem; color: #fff; text-align: left; overflow: hidden;
   background: #22305c; box-shadow: 0 1px 0 rgb(0 0 0 / .08), 0 6px 14px -8px rgb(0 0 0 / .45); transform: rotate(-3deg); transition: transform .35s cubic-bezier(0.22, 1, 0.36, 1); }
 [data-record="bahamas"] .rec-cover { background: #0e7c86; }
-[data-record="bahamas"] .rec-cover::before { content: ""; position: absolute; width: 34px; height: 34px; right: 10px; top: 10px; border-radius: 50%; background: #ffd36b; }
-[data-record="bahamas"] .rec-cover::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 34px; height: 18px; border-radius: 50%; border-top: 3px solid rgb(255 255 255 / .75); }
-.rec-art { position: absolute; right: -9px; top: -9px; width: 52px; height: 52px; fill: none; stroke: #f3e6c4; stroke-width: 1.6; opacity: .9; }
+[data-record="bahamas"] .rec-cover::before { content: ""; position: absolute; width: 2.125rem; height: 2.125rem; right: 0.625rem; top: 0.625rem; border-radius: 50%; background: #ffd36b; }
+[data-record="bahamas"] .rec-cover::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: 2.125rem; height: 1.125rem; border-radius: 50%; border-top: 3px solid rgb(255 255 255 / .75); }
+.rec-art { position: absolute; right: -0.5625rem; top: -0.5625rem; width: 3.25rem; height: 3.25rem; fill: none; stroke: #f3e6c4; stroke-width: 1.6; opacity: .9; }
 .rec-art rect { fill: #f3e6c4; stroke: none; }
-.rec-cover b { position: relative; font: 500 17px/1 var(--news, Georgia, serif); }
-.rec-cover small { position: relative; white-space: nowrap; font: 500 11px/1.4 var(--mono, monospace); color: inherit; margin-top: 0; }
+.rec-cover b { position: relative; font: 500 1.0625rem/1 var(--news, Georgia, serif); }
+.rec-cover small { position: relative; white-space: nowrap; font: 500 0.6875rem/1.4 var(--mono, monospace); color: inherit; margin-top: 0; }
 
 .rec-record { position: absolute; z-index: 1; top: 4%; left: 4%; width: 92%; height: 92%; transform: translateX(14%); transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); }
 .rec-disc { width: 100%; height: 100%; display: block; }
@@ -23,11 +23,11 @@
 .rec-ring { fill: none; stroke: #22305c; stroke-width: 1.6; }
 [data-record="vienna"] .rec-label { fill: #f3e6c4; }
 [data-record="bachata"] .rec-cover { background: #8a1c3c; }
-.rec-steps { right: auto; left: 30px; top: 4px; fill: #ffc9a8; stroke: none; opacity: 1; }
+.rec-steps { right: auto; left: 1.875rem; top: 0.25rem; fill: #ffc9a8; stroke: none; opacity: 1; }
 [data-record="bachata"] .rec-label { fill: #ffc9a8; }
 [data-record="bachata"] .rec-line { stroke: #8a1c3c; }
 /* TRAPCHATA is a long word for a small sleeve */
-[data-record="bachata"] .rec-cover b { font-size: 13px; letter-spacing: -0.01em; }
+[data-record="bachata"] .rec-cover b { font-size: 0.8125rem; letter-spacing: -0.01em; }
 .rec-hole { fill: #f5f5f6; }
 
 .rec-sleeve:hover .rec-record, .rec-sleeve:focus-visible .rec-record { transform: translateX(32%); }
@@ -38,82 +38,82 @@
 .rec-sleeve[aria-pressed="true"] .rec-disc { animation: rec-spin 1.8s linear infinite; }
 .rec-sleeve[aria-pressed="true"] .rec-cover { transform: rotate(2deg); }
 .rec-playing .rec-scribble { transform: translateX(calc(var(--w) * .5)) rotate(-4deg); }
-.rec-sleeve:focus-visible { outline: 2px solid var(--accent, #137a38); outline-offset: 6px; border-radius: 6px; }
+.rec-sleeve:focus-visible { outline: 2px solid var(--accent, #137a38); outline-offset: 0.375rem; border-radius: 0.375rem; }
 /* The record's edge shows on a dark card */
 [data-theme="dark"] .rec-vinyl { stroke: #3a3a3a; stroke-width: 1; }
 @keyframes rec-spin { to { transform: rotate(360deg); } }
 
-.rec-scribble { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); font: 500 24px/1 var(--hand, "Caveat", cursive); color: var(--accent, #137a38); transform: rotate(-4deg); white-space: nowrap; }
-.rec-scribble svg { order: -1; width: 44px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rec-scribble { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 2px; transition: transform .6s cubic-bezier(0.22, 1, 0.36, 1); font: 500 1.5rem/1 var(--hand, "Caveat", cursive); color: var(--accent, #137a38); transform: rotate(-4deg); white-space: nowrap; }
+.rec-scribble svg { order: -1; width: 2.75rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-.rec-notes { position: absolute; left: calc(var(--w, 92px) * .95); top: 0; width: 1px; height: 1px; pointer-events: none; }
-.rec-notes i { position: absolute; font: 700 22px/1 var(--sans, sans-serif); font-style: normal; color: var(--hot, #b9460b); animation: rec-float 2.2s cubic-bezier(.2, .7, .3, 1) forwards; }
+.rec-notes { position: absolute; left: calc(var(--w, 5.75rem) * .95); top: 0; width: 1px; height: 1px; pointer-events: none; }
+.rec-notes i { position: absolute; font: 700 1.375rem/1 var(--sans, sans-serif); font-style: normal; color: var(--hot, #b9460b); animation: rec-float 2.2s cubic-bezier(.2, .7, .3, 1) forwards; }
 .rec-notes i:nth-child(3n) { color: var(--accent, #137a38); }
 .rec-notes i:nth-child(3n + 1) { color: #0e7c86; }
 @keyframes rec-float {
-  0% { transform: translate(0, 10px) scale(.4); opacity: 0; }
+  0% { transform: translate(0, 0.625rem) scale(.4); opacity: 0; }
   15% { opacity: 1; }
-  100% { transform: translate(var(--x), var(--rise, -110px)) rotate(var(--r)) scale(var(--s)); opacity: 0; }
+  100% { transform: translate(var(--x), var(--rise, -6.875rem)) rotate(var(--r)) scale(var(--s)); opacity: 0; }
 }
 
 /* Now boarding. The player docks at the bottom like a boarding pass. The stub says where
    the song flies you, and Spotify's player shows once it is ready, so it never flashes white. */
-.rec-ticket { position: fixed; z-index: 50; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(470px, calc(100vw - 20px)); display: grid; grid-template-columns: 76px 1fr; align-items: stretch;
-  background: var(--bg, #fff); color: var(--ink, #1a1a1a); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 44px -16px rgb(0 0 0 / .45);
+.rec-ticket { position: fixed; z-index: 50; left: 50%; bottom: calc(0.75rem + env(safe-area-inset-bottom)); width: min(29.375rem, calc(100vw - 1.25rem)); display: grid; grid-template-columns: 4.75rem 1fr; align-items: stretch;
+  background: var(--bg, #fff); color: var(--ink, #1a1a1a); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); border-radius: 0.875rem; overflow: hidden; box-shadow: 0 18px 44px -16px rgb(0 0 0 / .45);
   transform: translate(-50%, 160%) rotate(-2deg); transition: transform .55s cubic-bezier(0.22, 1, 0.36, 1); }
 .rec-ticket.open { transform: translate(-50%, 0) rotate(0); }
-.rec-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-right: 1.5px dashed color-mix(in srgb, var(--ink) 30%, var(--bg));
-  background: color-mix(in srgb, var(--accent) 7%, var(--bg)); font: 600 17px var(--mono, monospace); letter-spacing: .04em; }
-.rec-stub::before, .rec-stub::after { content: ""; position: absolute; right: -8px; width: 15px; height: 15px; border-radius: 50%; background: var(--bg); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); }
-.rec-stub::before { top: -9px; }
-.rec-stub::after { bottom: -9px; }
+.rec-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; border-right: 1.5px dashed color-mix(in srgb, var(--ink) 30%, var(--bg));
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg)); font: 600 1.0625rem var(--mono, monospace); letter-spacing: .04em; }
+.rec-stub::before, .rec-stub::after { content: ""; position: absolute; right: -0.5rem; width: 0.9375rem; height: 0.9375rem; border-radius: 50%; background: var(--bg); border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--bg)); }
+.rec-stub::before { top: -0.5625rem; }
+.rec-stub::after { bottom: -0.5625rem; }
 .rec-stub b, .rec-route b { font: inherit; }
-.rec-plane { display: block; width: 20px; height: 20px; color: var(--accent); }
+.rec-plane { display: block; width: 1.25rem; height: 1.25rem; color: var(--accent); }
 .rec-plane svg { width: 100%; height: 100%; fill: currentColor; transform: rotate(180deg); }
 .rec-ticket.open .rec-plane svg { animation: rec-fly 1.6s cubic-bezier(.22, 1, .36, 1) both; }
-@keyframes rec-fly { from { transform: rotate(180deg) translateY(14px); opacity: 0; } to { transform: rotate(180deg); opacity: 1; } }
-.rec-body { padding: 13px 14px 14px 16px; min-width: 0; }
+@keyframes rec-fly { from { transform: rotate(180deg) translateY(0.875rem); opacity: 0; } to { transform: rotate(180deg); opacity: 1; } }
+.rec-body { padding: 0.8125rem 0.875rem 0.875rem 1rem; min-width: 0; }
 .rec-route { display: none; }
-.rec-board { margin: 0; font: 500 11px var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-.rec-where { margin: 3px 0 10px; padding-right: 30px; font: 500 26px/1.1 var(--news); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rec-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 24px/1 var(--sans, sans-serif); cursor: pointer; }
+.rec-board { margin: 0; font: 500 0.6875rem var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.rec-where { margin: 0.1875rem 0 0.625rem; padding-right: 1.875rem; font: 500 1.625rem/1.1 var(--news); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-close { position: absolute; top: 2px; right: 2px; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--muted, #5c5c5c); font: 400 1.5rem/1 var(--sans, sans-serif); cursor: pointer; }
 @media (hover: hover) {
   .rec-close:hover { color: var(--ink, #1a1a1a); }
 }
 
-.rec-player { position: relative; height: 80px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
-.rec-embed, .rec-embed iframe { display: block; width: 100%; height: 80px; border: 0; }
+.rec-player { position: relative; height: 5rem; border-radius: 0.75rem; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); }
+.rec-embed, .rec-embed iframe { display: block; width: 100%; height: 5rem; border: 0; }
 .rec-embed { opacity: 0; transition: opacity .35s; }
 .rec-player:is([data-state="ready"], [data-state="playing"], [data-state="tap"]) .rec-embed { opacity: 1; }
-.rec-wait { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; transition: opacity .35s; pointer-events: none; }
+.rec-wait { position: absolute; inset: 0; display: flex; align-items: center; gap: 0.625rem; padding: 0 0.875rem; transition: opacity .35s; pointer-events: none; }
 .rec-player:not([data-state="loading"]) .rec-wait { opacity: 0; }
-.rec-mini { position: relative; width: 56px; height: 56px; flex: none; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #222 2px 4px); animation: rec-spin 1.8s linear infinite; }
+.rec-mini { position: relative; width: 3.5rem; height: 3.5rem; flex: none; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #222 2px 0.25rem); animation: rec-spin 1.8s linear infinite; }
 .rec-mini::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: var(--accent); }
-.rec-wait i { flex: 1; max-width: 90px; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, var(--bg)); animation: rec-pulse 1.2s ease-in-out infinite alternate; }
-.rec-wait i:nth-of-type(2) { max-width: 60px; animation-delay: .2s; }
-.rec-wait i:nth-of-type(3) { max-width: 30px; animation-delay: .4s; }
+.rec-wait i { flex: 1; max-width: 5.625rem; height: 0.5rem; border-radius: 0.25rem; background: color-mix(in srgb, var(--ink) 12%, var(--bg)); animation: rec-pulse 1.2s ease-in-out infinite alternate; }
+.rec-wait i:nth-of-type(2) { max-width: 3.75rem; animation-delay: .2s; }
+.rec-wait i:nth-of-type(3) { max-width: 1.875rem; animation-delay: .4s; }
 @keyframes rec-pulse { to { opacity: .4; } }
-.rec-out { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font: 500 13px var(--mono, monospace); color: var(--ink); }
+.rec-out { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font: 500 0.8125rem var(--mono, monospace); color: var(--ink); }
 .rec-player:is([data-state="stuck"], [data-state="done"]) .rec-out { display: flex; }
 /* If the browser held the sound back, a soft ring around Spotify's play button */
-.rec-player[data-state="tap"]::after { content: ""; position: absolute; right: 12px; top: 50%; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: rec-ring 1.4s ease-out infinite; }
+.rec-player[data-state="tap"]::after { content: ""; position: absolute; right: 0.75rem; top: 50%; width: 2.5rem; height: 2.5rem; margin-top: -1.25rem; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: rec-ring 1.4s ease-out infinite; }
 @keyframes rec-ring { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
-@media (max-width: 640px) {
-  .record-slot { --w: 76px; gap: 8px; }
-  .rec-scribble { font-size: 21px; }
+@media (max-width: 40em) {
+  .record-slot { --w: 4.75rem; gap: 0.5rem; }
+  .rec-scribble { font-size: 1.3125rem; }
   .rec-scribble.rec-long { white-space: normal; width: 9.5em; line-height: 1.05; }
-  .rec-art { width: 44px; height: 44px; right: -8px; top: -8px; }
-  .rec-cover { padding: 7px; }
-  [data-record="bahamas"] .rec-cover::before { width: 26px; height: 26px; right: 8px; top: 8px; }
-  [data-record="bahamas"] .rec-cover::after { bottom: 28px; }
-  .rec-cover b { font-size: 15px; }
-  [data-record="bachata"] .rec-cover b { font-size: 11px; }
-  .rec-steps { right: auto; top: 4px; }
+  .rec-art { width: 2.75rem; height: 2.75rem; right: -0.5rem; top: -0.5rem; }
+  .rec-cover { padding: 0.4375rem; }
+  [data-record="bahamas"] .rec-cover::before { width: 1.625rem; height: 1.625rem; right: 0.5rem; top: 0.5rem; }
+  [data-record="bahamas"] .rec-cover::after { bottom: 1.75rem; }
+  .rec-cover b { font-size: 0.9375rem; }
+  [data-record="bachata"] .rec-cover b { font-size: 0.6875rem; }
+  .rec-steps { right: auto; top: 0.25rem; }
 }
 
 /* On the narrowest phones, a note wraps so the record has room to slide out */
-@media (max-width: 400px) {
+@media (max-width: 25em) {
   .rec-scribble, .rec-scribble.rec-long { flex: none; width: 7.2em; white-space: normal; line-height: 1.1; }
 }
 
@@ -122,18 +122,18 @@
   .rec-sleeve[aria-pressed="true"] .rec-disc, .rec-mini, .rec-wait i, .rec-player[data-state="tap"]::after, .rec-ticket.open .rec-plane svg { animation: none; }
 }
 
-@media (max-width: 480px) {
-  .rec-ticket { grid-template-columns: 58px 1fr; }
-  .rec-stub { font-size: 14px; }
-  .rec-body { padding: 12px; }
-  .rec-where { font-size: 22px; }
+@media (max-width: 30em) {
+  .rec-ticket { grid-template-columns: 3.625rem 1fr; }
+  .rec-stub { font-size: 0.875rem; }
+  .rec-body { padding: 0.75rem; }
+  .rec-where { font-size: 1.375rem; }
 }
 
 /* A song with no airport has no stub to tear */
 .rec-ticket.rec-nocode { grid-template-columns: 1fr; }
 .rec-nocode .rec-stub, .rec-nocode .rec-route { display: none; }
 
-@media (max-width: 380px) {
+@media (max-width: 23.75em) {
   /* The player needs the width more than the stub does, so the route moves up top */
   .rec-ticket { grid-template-columns: 1fr; }
   .rec-stub { display: none; }
@@ -143,5 +143,10 @@
 
 /* Its close button sits in the corner, so the ring goes just inside */
 .rec-close:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -0.25rem;
+}
+
+/* Very large text on a phone: the note goes under the record */
+@media (max-width: 19.9em) {
+  .record-slot { flex-wrap: wrap; }
 }
