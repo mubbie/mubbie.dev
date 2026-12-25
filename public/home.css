@@ -3085,7 +3085,7 @@ h2:hover .hlink,
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
 .connectLink .fan {
-  width: 4.625rem;
+  width: 6rem;
 }
 .fan :is(.bib, .draft, .plate) {
   position: absolute;
@@ -3096,34 +3096,34 @@ h2:hover .hlink,
   transform-origin: bottom center;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* In front of the draft, so the number sits in the middle of what you see. The band is at the
+   foot because one along the top looks like a calendar. */
 .fan .bib {
-  width: 2.125rem;
+  z-index: 2;
+  width: 2.25rem;
   height: 1.75rem;
-  margin-left: -1.0625rem;
-  border-radius: 0.1875rem;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15), 0 4px 10px -4px rgb(0 0 0 / 0.5);
-  transform: translateX(-1.25rem) rotate(-11deg);
+  margin-left: -1.125rem;
+  padding-bottom: 0.3125rem;
+  border-radius: 0.125rem;
+  background: linear-gradient(#fff 0 1.3125rem, #157f3c 1.3125rem);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 4px 10px -4px rgb(0 0 0 / 0.5);
+  transform: translateX(-1.8125rem) rotate(-9deg);
 }
-.fan .bib::before,
-.fan .bib::after {
+/* Four pin holes, three of them shadows of the first */
+.fan .bib::before {
   content: "";
   position: absolute;
-  top: 0.1875rem;
+  top: 0.125rem;
+  left: 0.125rem;
   width: 0.1875rem;
   height: 0.1875rem;
   border-radius: 50%;
   background: #a0a0ac;
-}
-.fan .bib::before {
-  left: 0.1875rem;
-}
-.fan .bib::after {
-  right: 0.1875rem;
+  box-shadow: 1.8125rem 0 0 #a0a0ac, 0 1.3125rem 0 #fff, 1.8125rem 1.3125rem 0 #fff;
 }
 .fan .bib b {
-  padding-right: 0.375rem;
-  font: 600 0.875rem/1 var(--mono);
+  font: 700 0.875rem/1 var(--mono);
+  letter-spacing: -0.03em;
   color: #1a1a1a;
 }
 .fan .draft {
@@ -3134,43 +3134,60 @@ h2:hover .hlink,
   border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
-  transform: rotate(1deg);
+  transform: translateX(-0.0625rem) rotate(2deg);
 }
+/* Four lines of writing, the second one struck out */
 .fan .draft::before {
   content: "";
   position: absolute;
-  inset: 0.5rem 0.3125rem 0.875rem;
-  background: repeating-linear-gradient(#cfcabb 0 2px, transparent 2px 0.375rem);
+  inset: 0.375rem 0.3125rem 0;
+  background:
+    linear-gradient(#b9460b, #b9460b) 0 0.375rem / 0.875rem 0.09375rem no-repeat,
+    linear-gradient(#cfcabb, #cfcabb) 0 0 / 100% 0.125rem no-repeat,
+    linear-gradient(#cfcabb, #cfcabb) 0 0.3125rem / 80% 0.125rem no-repeat,
+    linear-gradient(#cfcabb, #cfcabb) 0 0.625rem / 100% 0.125rem no-repeat,
+    linear-gradient(#cfcabb, #cfcabb) 0.5rem 0.9375rem / 0.5625rem 0.125rem no-repeat;
 }
 .fan .draft b {
   position: absolute;
-  left: 0.25rem;
-  bottom: 0;
-  font: 500 1.0625rem/1 Caveat, cursive;
+  left: 0.625rem;
+  bottom: 0.0625rem;
+  font: 600 1.125rem/1 Caveat, cursive;
   color: #b9460b;
   transform: rotate(-8deg);
 }
+/* A 45 lb plate: raised rim, small bar hole, the weight above it */
 .fan .plate {
-  z-index: 2;
-  width: 2.125rem;
-  height: 2.125rem;
-  margin-left: -1.0625rem;
+  z-index: 3;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -1.125rem;
   border-radius: 50%;
-  background: radial-gradient(circle, #0b0b0d 0 0.25rem, #2a2a31 0.25rem 0.375rem, #16161a 0.375rem);
-  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.1);
-  transform: translateX(1.25rem) rotate(9deg);
+  background:
+    radial-gradient(circle, #050506 0 0.125rem, #6b6b76 0.15625rem 0.21875rem, #26262c 0.25rem 0.34375rem, transparent 0.375rem),
+    radial-gradient(circle, #17171b 0 0.84375rem, #0c0c0e 0.875rem 0.90625rem, #26262c 0.9375rem);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), inset 0 0 0 0.03125rem rgb(255 255 255 / 0.22);
+  transform: translateX(1.75rem) rotate(8deg);
 }
 .fan .plate b {
   position: absolute;
-  top: 0.1875rem;
-  font: 600 0.5rem/1 var(--mono);
+  top: 0.21875rem;
+  font: 700 0.625rem/1 var(--mono);
+  letter-spacing: -0.02em;
   color: #22c55e;
 }
+.fan .plate b + b {
+  top: auto;
+  bottom: 0.3125rem;
+  font-size: 0.4375rem;
+  letter-spacing: 0.02em;
+  color: #b4b4be;
+}
 .connectLink:is(:hover, :focus-visible) .bib {
-  transform: translateX(-1.5rem) rotate(-17deg);
+  transform: translateX(-1.9375rem) rotate(-15deg);
 }
 .connectLink:is(:hover, :focus-visible) .plate {
-  transform: translateX(1.5625rem) rotate(16deg);
+  transform: translateX(1.8125rem) rotate(18deg);
 }
 @media (prefers-reduced-motion: reduce) {
   .fan :is(.bib, .draft, .plate) {
