@@ -658,42 +658,22 @@ body.editor-open {
   text-wrap: balance;
   min-height: 1.5rem;
 }
-/* The same fan for /places, dealt from three postage stamps */
+/* /places: three postage stamps */
 .placesLink {
   width: fit-content;
   margin: 1.125rem 0 0;
 }
 .placesLink .fan {
-  width: 5.375rem;
+  width: 5.75rem;
 }
 .placesLink .fan img {
   height: 2.25rem;
-  margin-left: -1.4375rem;
   border-radius: 0;
   box-shadow: none;
-}
-.placesLink .fan img:nth-child(1) {
-  transform: translateX(-1rem) rotate(-12deg);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
 }
 .placesLink .fan img:nth-child(2) {
   height: 2.5rem;
-  margin-left: -1.625rem;
-  transform: translateY(-0.1875rem) rotate(-2deg);
-}
-.placesLink .fan img:nth-child(3) {
-  transform: translateX(1rem) rotate(10deg);
-}
-.placesLink:hover .fan img:nth-child(1),
-.placesLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-1.375rem) rotate(-18deg);
-}
-.placesLink:hover .fan img:nth-child(2),
-.placesLink:focus-visible .fan img:nth-child(2) {
-  transform: translateY(-0.5rem) rotate(-2deg);
-}
-.placesLink:hover .fan img:nth-child(3),
-.placesLink:focus-visible .fan img:nth-child(3) {
-  transform: translateX(1.375rem) rotate(16deg);
 }
 /* Magnify: the hovered icon grows most, its neighbors a little. Width, not scale, so the others shift over */
 @media (hover: hover) and (min-width: 44.4375em) {
@@ -2170,44 +2150,29 @@ body:has(dialog[open]) {
   margin: 0;
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
-.lenaLink .fan {
-  width: 4.625rem;
-}
-.fan :is(.phone, .graded, .agent) {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
 .fan .phone {
   display: grid;
   place-items: center;
   width: 1.6875rem;
   height: 2.8125rem;
-  margin-left: -0.875rem;
   border: 2px solid #e8e8ed;
   border-radius: 0.375rem;
   background: #0b0b0d;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
   color: #22c55e;
-  transform: translateX(-1.25rem) rotate(-11deg);
 }
 .fan .phone svg {
   width: 0.875rem;
   height: 0.875rem;
 }
 .fan .graded {
-  z-index: 1;
   width: 1.9375rem;
   height: 2.6875rem;
-  margin-left: -1rem;
   border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow:
     0 4px 10px -4px rgb(0 0 0 / 0.5),
     0 0 0 1px rgb(0 0 0 / 0.13);
-  transform: rotate(1deg);
 }
 .fan .graded::before {
   content: "";
@@ -2224,28 +2189,19 @@ body:has(dialog[open]) {
   transform: rotate(-6deg);
 }
 .fan .agent {
-  z-index: 2;
   display: grid;
   place-items: center;
   width: 1.75rem;
   height: 2.25rem;
-  margin-left: -0.875rem;
   border-radius: 0.4375rem;
   background: #0f2a1a;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
-  transform: translateX(1.25rem) rotate(9deg);
 }
 /* The four-point star from the Lena apps */
 .fan .agent svg {
   width: 1.125rem;
   height: 1.125rem;
   fill: #17e681;
-}
-.lenaLink:is(:hover, :focus-visible) .phone {
-  transform: translateX(-1.5rem) rotate(-17deg);
-}
-.lenaLink:is(:hover, :focus-visible) .agent {
-  transform: translateX(1.5625rem) rotate(14deg);
 }
 
 /* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock ─── */
@@ -2717,7 +2673,6 @@ body:has(dialog[open]) {
   #shade:not([hidden]) #console {
     animation: none;
   }
-  .fan :is(.phone, .graded, .agent),
   .join svg,
   .chat .react {
     transition: none;
@@ -3077,37 +3032,23 @@ h2:hover .hlink,
   vertical-align: middle;
 }
 
-/* ─── The link to /connect fans out a race bib, a marked-up draft and a plate ─── */
+/* ─── The link to /connect fans out a marked-up draft, a race bib and a plate ─── */
 .connectLink {
   display: flex;
   width: fit-content;
   margin: 0 auto;
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
-.connectLink .fan {
-  width: 6rem;
-}
-.fan :is(.bib, .draft, .plate) {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
+/* The band is at the foot because one along the top looks like a calendar */
+.fan .bib {
   display: grid;
   place-items: center;
-  transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-/* In front of the draft, so the number sits in the middle of what you see. The band is at the
-   foot because one along the top looks like a calendar. */
-.fan .bib {
-  z-index: 2;
-  width: 2.25rem;
+  width: 2rem;
   height: 1.75rem;
-  margin-left: -1.125rem;
   padding-bottom: 0.3125rem;
   border-radius: 0.125rem;
   background: linear-gradient(#fff 0 1.3125rem, #157f3c 1.3125rem);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 4px 10px -4px rgb(0 0 0 / 0.5);
-  transform: translateX(-1.8125rem) rotate(-9deg);
 }
 /* Four pin holes, three of them shadows of the first */
 .fan .bib::before {
@@ -3119,7 +3060,7 @@ h2:hover .hlink,
   height: 0.1875rem;
   border-radius: 50%;
   background: #a0a0ac;
-  box-shadow: 1.8125rem 0 0 #a0a0ac, 0 1.3125rem 0 #fff, 1.8125rem 1.3125rem 0 #fff;
+  box-shadow: 1.5625rem 0 0 #a0a0ac, 0 1.3125rem 0 #fff, 1.5625rem 1.3125rem 0 #fff;
 }
 .fan .bib b {
   font: 700 0.875rem/1 var(--mono);
@@ -3127,14 +3068,11 @@ h2:hover .hlink,
   color: #1a1a1a;
 }
 .fan .draft {
-  z-index: 1;
   width: 1.9375rem;
   height: 2.6875rem;
-  margin-left: -1rem;
   border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
-  transform: translateX(-0.0625rem) rotate(2deg);
 }
 /* Four lines of writing, the second one struck out */
 .fan .draft::before {
@@ -3150,24 +3088,23 @@ h2:hover .hlink,
 }
 .fan .draft b {
   position: absolute;
-  left: 0.625rem;
-  bottom: 0.0625rem;
+  left: 0.1875rem;
+  bottom: 0.1875rem;
   font: 600 1.125rem/1 Caveat, cursive;
   color: #b9460b;
   transform: rotate(-8deg);
 }
 /* A 45 lb plate: raised rim, small bar hole, the weight above it */
 .fan .plate {
-  z-index: 3;
+  display: grid;
+  place-items: center;
   width: 2.25rem;
   height: 2.25rem;
-  margin-left: -1.125rem;
   border-radius: 50%;
   background:
     radial-gradient(circle, #050506 0 0.125rem, #6b6b76 0.15625rem 0.21875rem, #26262c 0.25rem 0.34375rem, transparent 0.375rem),
     radial-gradient(circle, #17171b 0 0.84375rem, #0c0c0e 0.875rem 0.90625rem, #26262c 0.9375rem);
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), inset 0 0 0 0.03125rem rgb(255 255 255 / 0.22);
-  transform: translateX(1.75rem) rotate(8deg);
 }
 .fan .plate b {
   position: absolute;
@@ -3182,17 +3119,6 @@ h2:hover .hlink,
   font-size: 0.4375rem;
   letter-spacing: 0.02em;
   color: #b4b4be;
-}
-.connectLink:is(:hover, :focus-visible) .bib {
-  transform: translateX(-1.9375rem) rotate(-15deg);
-}
-.connectLink:is(:hover, :focus-visible) .plate {
-  transform: translateX(1.8125rem) rotate(18deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fan :is(.bib, .draft, .plate) {
-    transition: none;
-  }
 }
 
 /* Very large text on a phone: the photo gets its own row, the terminal line wraps, and each

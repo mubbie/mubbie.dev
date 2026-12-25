@@ -386,85 +386,70 @@ section:focus {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3125rem;
 }
+/* Every fan works the same way: three things, the middle one in front. On hover the outer two
+   spread and the middle one lifts. What each thing looks like is set further down. */
 .fan {
   position: relative;
-  width: 3.875rem;
+  width: 5.25rem;
   height: 2.875rem;
   flex: none;
 }
-.fan img {
+.fan > * {
   position: absolute;
   bottom: 0;
   left: 50%;
-  height: 2.625rem;
-  width: auto;
-  margin-left: -0.875rem;
-  border-radius: 0.1875rem;
+  translate: -50%;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
   transform-origin: bottom center;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.fan img:nth-child(1) {
-  transform: translateX(-0.875rem) rotate(-10deg);
+.fan > :nth-child(1) {
+  transform: translateX(-1.25rem) rotate(-11deg);
 }
-.fan img:nth-child(2) {
-  height: 2.125rem;
-  margin-left: -1.0625rem;
-  transform: rotate(-1deg);
+.fan > :nth-child(2) {
   z-index: 1;
+  transform: rotate(-1deg);
 }
-.fan img:nth-child(3) {
-  transform: translateX(0.875rem) rotate(9deg);
+.fan > :nth-child(3) {
+  transform: translateX(1.25rem) rotate(11deg);
 }
-.shelfLink:hover .fan img:nth-child(1),
-.shelfLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-1.25rem) rotate(-16deg);
+.shelfLink:is(:hover, :focus-visible) .fan > :nth-child(1) {
+  transform: translateX(-1.625rem) rotate(-17deg);
 }
-.shelfLink:hover .fan img:nth-child(2),
-.shelfLink:focus-visible .fan img:nth-child(2) {
+.shelfLink:is(:hover, :focus-visible) .fan > :nth-child(2) {
   transform: translateY(-0.25rem) rotate(-1deg);
 }
-.shelfLink:hover .fan img:nth-child(3),
-.shelfLink:focus-visible .fan img:nth-child(3) {
-  transform: translateX(1.25rem) rotate(15deg);
+.shelfLink:is(:hover, :focus-visible) .fan > :nth-child(3) {
+  transform: translateX(1.625rem) rotate(17deg);
 }
-/* The same fan for /plan, with a notebook page and pencil in front */
+.fan img {
+  height: 2.625rem;
+  width: auto;
+  border-radius: 0.1875rem;
+}
+/* The album is square, so it's shorter */
+.fan img:nth-child(2) {
+  height: 2.125rem;
+}
+/* /plan: two books, with a notebook page and pencil between them */
 .planLink {
   width: fit-content;
   margin: 0;
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
-.planLink .fan {
-  width: 4.625rem;
-}
-.planLink .fan img:nth-child(1) {
-  transform: translateX(-1.125rem) rotate(-11deg);
-}
-.planLink .fan img:nth-child(2) {
-  height: 2.625rem;
-  margin-left: -0.875rem;
-}
 .fan .page {
-  position: absolute;
-  z-index: 2;
-  bottom: 0;
-  left: 50%;
   display: grid;
   gap: 0.25rem;
   align-content: start;
   box-sizing: border-box;
   width: 1.875rem;
   height: 2.625rem;
-  margin-left: -0.875rem;
   padding: 0.5625rem 0.3125rem;
   background: #fffdf5;
   border-radius: 0.1875rem;
   box-shadow:
     0 4px 10px -4px rgb(0 0 0 / 0.5),
     0 0 0 1px rgb(0 0 0 / 0.13);
-  transform: translateX(1.125rem) rotate(10deg);
-  transform-origin: bottom center;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .page i {
   height: 1.5px;
@@ -487,17 +472,8 @@ section:focus {
   color: #c2410c;
   fill: #ffb27a;
 }
-.planLink:hover .fan img:nth-child(1),
-.planLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-1.5rem) rotate(-17deg);
-}
-.planLink:hover .page,
-.planLink:focus-visible .page {
-  transform: translateX(1.5rem) rotate(16deg);
-}
 @media (prefers-reduced-motion: reduce) {
-  .fan img,
-  .fan .page {
+  .fan > * {
     transition: none;
   }
   *,
