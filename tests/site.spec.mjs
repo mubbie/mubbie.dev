@@ -622,6 +622,14 @@ test.describe('the group chat takes reactions', () => {
     })).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.locator('.picker')).toHaveCount(0);
+    // Even when the page moved and only the first few are still on screen
+    await page.locator('.chat li').nth(1).locator('.tap').click();
+    await page.evaluate(() => scrollBy({ top: document.querySelector('.chat li:nth-child(2)').getBoundingClientRect().top - innerHeight - 30, behavior: 'instant' }));
+    await page.locator('.picker .plus').evaluate((el) => el.click());
+    await expect.poll(() => page.locator('.picker').evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    })).toBe(true);
   });
 
   test('Always Late answers six times, never the same line twice, then the phone dies', async ({ page }) => {

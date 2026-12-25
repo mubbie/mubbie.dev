@@ -285,7 +285,11 @@ export function initReactions(chat) {
     }));
     if (more) {
       const plus = button('plus', 'More emoji', PLUS);
-      plus.addEventListener('click', () => fill([...FIRST, ...REST], false));
+      plus.addEventListener('click', () => {
+        fill([...FIRST, ...REST], false);
+        // All of them on screen, even when the message has just gone off it
+        el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
       el.append(plus);
     }
     qa('button', el).forEach((b, i) => { b.tabIndex = i ? -1 : 0; });
