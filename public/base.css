@@ -429,13 +429,18 @@ section:focus {
 }
 /* The album is square, so it's shorter */
 .fan img:nth-child(2) {
-  height: 2.125rem;
+  height: 2.25rem;
 }
 /* /plan: two books, with a notebook page and pencil between them */
 .planLink {
   width: fit-content;
   margin: 0;
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
+}
+/* White covers need an edge on a white page */
+:root:not([data-theme="dark"]) .planLink .fan img {
+  outline: 0.0625rem solid rgb(0 0 0 / 0.13);
+  outline-offset: -0.0625rem;
 }
 .fan .page {
   display: grid;

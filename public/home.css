@@ -2154,11 +2154,11 @@ body:has(dialog[open]) {
   display: grid;
   place-items: center;
   width: 1.6875rem;
-  height: 2.8125rem;
+  height: 2.6875rem;
   border: 2px solid #e8e8ed;
   border-radius: 0.375rem;
   background: #0b0b0d;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.2);
   color: #22c55e;
 }
 .fan .phone svg {
@@ -2192,7 +2192,7 @@ body:has(dialog[open]) {
   display: grid;
   place-items: center;
   width: 1.75rem;
-  height: 2.25rem;
+  height: 2.375rem;
   border-radius: 0.4375rem;
   background: #0f2a1a;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
@@ -3052,11 +3052,11 @@ h2:hover .hlink,
 .fan .bib {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 1.75rem;
+  width: 2.0625rem;
+  height: 1.875rem;
   padding-bottom: 0.3125rem;
   border-radius: 0.125rem;
-  background: linear-gradient(#fff 0 1.3125rem, #157f3c 1.3125rem);
+  background: linear-gradient(#fff 0 1.4375rem, #157f3c 1.4375rem);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 4px 10px -4px rgb(0 0 0 / 0.5);
 }
 /* Four pin holes, three of them shadows of the first */
@@ -3069,16 +3069,16 @@ h2:hover .hlink,
   height: 0.1875rem;
   border-radius: 50%;
   background: #a0a0ac;
-  box-shadow: 1.5625rem 0 0 #a0a0ac, 0 1.3125rem 0 #fff, 1.5625rem 1.3125rem 0 #fff;
+  box-shadow: 1.625rem 0 0 #a0a0ac, 0 1.4375rem 0 #fff, 1.625rem 1.4375rem 0 #fff;
 }
 .fan .bib b {
-  font: 700 0.875rem/1 var(--mono);
+  font: 600 0.875rem/1 var(--mono);
   letter-spacing: -0.03em;
   color: #1a1a1a;
 }
 .fan .draft {
-  width: 1.9375rem;
-  height: 2.6875rem;
+  width: 1.8125rem;
+  height: 2.5rem;
   border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
@@ -3118,7 +3118,7 @@ h2:hover .hlink,
 .fan .plate b {
   position: absolute;
   top: 0.21875rem;
-  font: 700 0.625rem/1 var(--mono);
+  font: 600 0.625rem/1 var(--mono);
   letter-spacing: -0.02em;
   color: #22c55e;
 }
