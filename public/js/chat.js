@@ -106,7 +106,7 @@ export function initReactions(chat) {
   function settle() {
     thread.classList.toggle('more-above', thread.scrollTop > 4);
     thread.classList.toggle('more-below', !atEnd);
-    if (picker && outOfView(picker.li)) closePicker();
+    if (picker && outOfView(picker.li)) closePicker(picker.el.contains(document.activeElement));
     placePicker();
   }
   // After anything changes size: whoever was at the newest message stays there

@@ -699,6 +699,20 @@ test.describe('the group chat takes reactions', () => {
     expect(await page.evaluate(() => document.activeElement.closest('li').textContent)).toContain('*9');
   });
 
+  test('scrolling away from an open emoji bar closes it, and gives the focus back', async ({ page }) => {
+    await ready(page);
+    await react(page, '👍');
+    await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
+    const first = page.locator('.chat li').first().locator('.tap');
+    await page.locator('.thread').evaluate((el) => { el.scrollTop = 0; });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker button').first()).toBeFocused();
+    await page.locator('.thread').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect(page.locator('.picker')).toHaveCount(0);
+    await expect(first).toBeFocused();
+  });
+
   test('the checks beside 7pm say who read it', async ({ page }) => {
     await ready(page);
     const checks = page.getByRole('button', { name: 'Who read this' });
