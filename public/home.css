@@ -2362,9 +2362,7 @@ body:has(dialog[open]) {
   vertical-align: 0;
 }
 .chat .react {
-  position: absolute;
-  bottom: -1.25rem;
-  left: 0.75rem;
+  position: relative;
   padding: 0 0.5rem;
   border: 2px solid var(--bg);
   border-radius: 0.875rem;
@@ -2425,6 +2423,297 @@ body:has(dialog[open]) {
   }
   30% {
     opacity: 1;
+  }
+}
+/* The messages keep one height and scroll once there are more, fading wherever they go on */
+.chat {
+  position: relative;
+}
+.thread {
+  --above: 0rem;
+  --below: 0rem;
+  display: flex;
+  flex-direction: column;
+  /* Room at the sides for focus rings */
+  margin: -0.375rem -0.375rem 0;
+  padding: 0 0.375rem;
+  overflow: hidden auto;
+  overflow-anchor: none;
+  scroll-padding-block: 2rem;
+  scrollbar-width: none;
+}
+.thread:is(.more-above, .more-below) {
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--above), #000 calc(100% - var(--below)), transparent);
+}
+.thread.more-above {
+  --above: 2rem;
+}
+.thread.more-below {
+  --below: 2rem;
+}
+/* At the bottom while it's short. Room for focus rings above, and for the last message's reactions below */
+.thread ul {
+  flex: none;
+  margin-top: auto;
+  padding: 0.375rem 0 1.625rem;
+  /* Tap areas that stick out don't count as something to scroll to */
+  overflow-x: visible;
+  overflow-y: clip;
+}
+.chat .join {
+  margin-top: 0.875rem;
+}
+.chat .reacts {
+  position: absolute;
+  z-index: 1;
+  bottom: -1.25rem;
+  left: 0.75rem;
+  display: flex;
+  gap: 0.25rem;
+}
+.chat .mine .reacts {
+  right: 0.75rem;
+  left: auto;
+}
+.chat li:has(.reacts):not(:last-child) {
+  margin-bottom: 1rem;
+}
+.chat button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chat button.react {
+  padding: 0 0.5rem;
+  border: 2px solid var(--bg);
+  background: var(--bubble);
+  color: var(--ink);
+}
+/* Easier to hit than they look */
+.chat .react::before,
+.chat .seen::before {
+  content: "";
+  position: absolute;
+  inset: -0.5625rem -0.125rem;
+}
+.chat button.yours {
+  background: color-mix(in srgb, var(--accent) 34%, var(--bg));
+}
+.chat button.add {
+  display: grid;
+  place-items: center;
+  min-width: 2.125rem;
+  color: var(--muted);
+}
+.chat .add::before {
+  right: -0.625rem;
+}
+.chat .add svg {
+  width: 1rem;
+  height: 1rem;
+}
+.chat .pop {
+  animation: pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+.chat .tap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* Beside a message under the pointer, like WhatsApp on a computer. A tap on the message does the same */
+.chat .smile {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+.chat .mine .smile {
+  right: 100%;
+  left: auto;
+}
+.chat .smile svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+@media (hover: hover) and (min-width: 25em) {
+  .chat .smile {
+    display: grid;
+  }
+  .chat li:hover:not(:has(.add)) .smile {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .chat :is(.smile, .add, .seen):hover {
+    color: var(--ink);
+  }
+}
+/* The checks beside 7pm say who read it */
+.chat time:has(.seen) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.chat .seen {
+  position: relative;
+  color: inherit;
+  line-height: inherit;
+  pointer-events: auto;
+}
+.chat .seen::before {
+  inset: -0.625rem -0.625rem -0.625rem -0.375rem;
+}
+.chat .seen[aria-expanded="true"] {
+  color: var(--accent);
+}
+.chat .receipt {
+  grid-column: 1/-1;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted);
+}
+.chat .mine .receipt {
+  color: color-mix(in srgb, var(--ink) 25%, var(--muted));
+}
+.chat .typing {
+  width: 3.8125rem;
+  height: 2.4375rem;
+  padding: 0;
+  background: none;
+}
+.picker {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  display: flex;
+  max-width: 100%;
+  padding: 0.25rem;
+  border-radius: 1.75rem;
+  background: color-mix(in srgb, var(--ink) 13%, var(--bg));
+  box-shadow:
+    0 0.375rem 1.5rem rgb(0 0 0 / 0.35),
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  transition: none;
+  animation: arrive 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="light"] .picker {
+  background: var(--bg);
+  box-shadow:
+    0 0.375rem 1.5rem rgb(0 0 0 / 0.18),
+    0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.picker.right {
+  right: 0;
+  left: auto;
+}
+.picker.every {
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  justify-items: center;
+  max-height: min(24rem, 100vh - 1rem);
+  border-radius: 1.375rem;
+  overflow-y: auto;
+}
+.chat .picker button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: 1.625rem;
+  line-height: 1;
+  color: var(--ink);
+  transition: transform 0.15s ease;
+  animation: pop 0.28s calc(min(var(--n, 7), 7) * 22ms) cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@media (hover: hover) {
+  .chat .picker button:hover {
+    transform: scale(1.16);
+  }
+}
+.chat .picker [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.chat .picker .plus {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.picker .plus svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.paper-sky {
+  position: absolute;
+  z-index: 4;
+  inset: -2rem 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.paper-sky i {
+  position: absolute;
+  width: 0.375rem;
+  height: 0.625rem;
+  border-radius: 1px;
+  background: #22c55e;
+}
+.paper-sky [data-color="1"] {
+  background: #f97316;
+}
+.paper-sky [data-color="2"] {
+  background: #3b82f6;
+}
+.paper-sky [data-color="3"] {
+  background: #eab308;
+}
+.paper-sky [data-color="4"] {
+  background: #ec4899;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat .smile,
+  .chat .picker button {
+    transition: none;
+  }
+  .chat .picker,
+  .chat .picker button {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .picker,
+  .chat button.react {
+    border: 1px solid CanvasText;
+  }
+  .chat button.yours,
+  .chat .picker [aria-pressed="true"] {
+    border: 1px solid Highlight;
+    outline: 1px solid Highlight;
+  }
+  .chat .typing {
+    border: 0;
+  }
+  .chat .dots i,
+  .join i {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }
 /* Your reply, already typed. Sending it opens WhatsApp */
