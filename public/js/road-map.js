@@ -101,7 +101,7 @@ export function mountRoadMap(el, place) {
     // Measured in the design's own pixels, and set in rem, so the map grows with the reader's text size
     const w = el.clientWidth / textScale();
     if (!w || !data) return;
-    const phone = w < 500;
+    const phone = w < WIDE.width;
     const L = phone ? PHONE : WIDE;
     const k = phone ? Math.min(1, w / L.width) : 1;
     const W = phone ? Math.max(L.width, w / k) : L.width;

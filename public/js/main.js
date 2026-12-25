@@ -3,7 +3,7 @@
 // Every part starts on its own: if one throws, the rest of the page still works.
 
 import { initTheme, toggleTheme } from './theme.js';
-import { q, ICONS, externalLinks, shortcutsOn } from './util.js';
+import { q, ICONS, externalLinks, shortcutsOn, showKeyHints } from './util.js';
 import { initGreeting } from './greeting.js';
 import { initSections, landOnHash } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
@@ -104,6 +104,7 @@ function onKey(e) {
 safely('theme', initTheme);
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
+safely('key hints', showKeyHints);
 safely('greeting', initGreeting);
 const loads = [];
 safely('sections', () => loads.push(...initSections()));

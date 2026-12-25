@@ -735,12 +735,12 @@
   font: 500 1.1875rem/1 "Caveat", cursive;
   color: var(--hot);
 }
-/* Four bars, then it rests. With the song on, the script counts along at its 127 beats a minute */
+/* One bar, then it rests. With the song on, the script counts along at its 127 beats a minute */
 .beat {
   --beat: 0.45s;
 }
 .animate .beat.played .count8 li {
-  animation: hit calc(var(--beat) * 8) 4;
+  animation: hit calc(var(--beat) * 8) 1;
 }
 .animate .beat.played .count8 .tap {
   animation-name: hit-tap;
@@ -823,7 +823,7 @@
 }
 /* Without the song, the sides light with the loop too: left for 1 to 4, right for 5 to 8 */
 .animate .beat.played .sides span {
-  animation: side calc(var(--beat) * 8) 4;
+  animation: side calc(var(--beat) * 8) 1;
 }
 .beat .sides span + span {
   animation-delay: calc(var(--beat) * 4) !important;
@@ -1469,6 +1469,9 @@
 }
 /* Very large text on a phone: everything stacks, so nothing runs together or off the side */
 @media (max-width: 19.9em) {
+  .snaps img {
+    width: min(6.5rem, 45%);
+  }
   .card .head,
   .stats {
     flex-wrap: wrap;
@@ -1508,6 +1511,16 @@
     display: none;
   }
 }
+/* On a small phone at twice the text size, there's only room for the turnaround's name on the right */
+@media (max-width: 12em) {
+  .activity .map .stop.left {
+    justify-content: flex-start;
+    padding-left: 0.375rem;
+    font-size: min(0.5rem, 4vw);
+    translate: 0 -50%;
+    transform-origin: left center;
+  }
+}
 
 /* Windows high contrast: the system picks the colors. The drawings keep theirs, and the race
    picked in the strip gets a thicker ring */
@@ -1518,7 +1531,7 @@
     forced-color-adjust: none;
   }
   .strip button[aria-pressed="true"] {
-    outline: 3px solid Highlight;
+    border: 3px solid Highlight;
   }
   .activity .stop[aria-current="location"] {
     color: Highlight;

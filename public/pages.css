@@ -96,7 +96,7 @@ body {
   background: var(--accent);
   margin-left: 1px;
   vertical-align: text-bottom;
-  animation: blink 1s steps(1) 10;
+  animation: blink 1s steps(1) 5;
 }
 .section-label {
   font-family: var(--mono);

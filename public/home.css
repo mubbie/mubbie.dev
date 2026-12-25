@@ -2486,7 +2486,7 @@ body:has(dialog[open]) {
   background: var(--accent);
 }
 .played .join i {
-  animation: caret 1.1s steps(1) 10;
+  animation: caret 1.1s steps(1) 4;
 }
 @keyframes caret {
   50% {
@@ -3181,6 +3181,13 @@ h2:hover .hlink,
 /* Very large text on a phone: the photo gets its own row, the terminal line wraps, and each
    Lately value sits under its label */
 @media (max-width: 19.9em) {
+  .racebar {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .invite strong {
+    white-space: normal;
+  }
   .home .hero {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -3204,6 +3211,28 @@ h2:hover .hlink,
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
+  }
+}
+/* On a small phone at twice the text size, the race's name goes above the arrows */
+@media (max-width: 12em) {
+  .hlink {
+    display: block;
+    width: fit-content;
+    margin-left: 0;
+  }
+  .home .hero .me {
+    width: min(9rem, 80%);
+  }
+  #stop {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #where {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .trail .pin {
+    width: 2.25rem;
   }
 }
 

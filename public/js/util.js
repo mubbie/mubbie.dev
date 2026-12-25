@@ -15,8 +15,17 @@ const SHORTCUTS_KEY = 'mubbie-shortcuts';
 let shortcuts = 'on';
 try { shortcuts = localStorage.getItem(SHORTCUTS_KEY) === 'off' ? 'off' : 'on'; } catch { /* storage blocked */ }
 export const shortcutsOn = () => shortcuts === 'on';
+// Hints about the keys (anything marked data-keys) go away with them
+export function showKeyHints() {
+  document.documentElement.classList.toggle('no-keys', !shortcutsOn());
+  const input = document.getElementById('terminal-input');
+  if (input?.ariaLabel?.startsWith('Terminal command input')) {
+    input.ariaLabel = `Terminal command input${shortcutsOn() ? '. Press / to focus' : ''}`;
+  }
+}
 export function setShortcuts(value) {
   shortcuts = value;
+  showKeyHints();
   try { localStorage.setItem(SHORTCUTS_KEY, value); } catch { /* lasts for this visit */ }
 }
 

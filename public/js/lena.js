@@ -130,7 +130,11 @@ function initRoute() {
     const scale = mailbox.w / 92; // the mailbox is drawn on a 92 unit grid, its roof at 24
     const paper = parcel.offsetHeight;
     const stacked = server.y + server.h < mailbox.y; // phones put the server above the inbox
-    const from = [phone.x + phone.w - 22, phone.y + phone.h * (stacked ? 0.78 : 0.6)];
+    // With large text on a phone they're all in one column, and the path runs straight down
+    const column = mailbox.y > phone.y + phone.h;
+    const from = column
+      ? [phone.x + phone.w / 2, phone.y + phone.h - 22]
+      : [phone.x + phone.w - 22, phone.y + phone.h * (stacked ? 0.78 : 0.6)];
     const via = [mailbox.x + mailbox.w / 2, mailbox.y + 24 * scale + paper * 0.45];
     const to = [screen.x + screen.w / 2, screen.y + screen.h / 2];
     const reach = (via[0] - from[0]) / 2;
@@ -257,11 +261,14 @@ function initDesk() {
     else setTimeout(() => { if (mine === run) action(); }, ms);
   };
 
+  let refocus = false; // hiding the button drops the keyboard's place, so it's given back
   const askTeacher = () => {
     const next = JOBS[job].steps[step];
     button.textContent = next ? next[0] : 'Again';
     hint.textContent = next ? next[1] : JOBS[job].end;
     button.style.visibility = '';
+    if (refocus && document.activeElement === document.body) button.focus({ preventScroll: true });
+    refocus = false;
   };
 
   const layOut = (index) => {
@@ -289,6 +296,7 @@ function initDesk() {
   button.addEventListener('click', () => {
     const next = JOBS[job].steps[step];
     if (!next) {
+      refocus = document.activeElement === button;
       layOut(job);
       fillIn();
       return;

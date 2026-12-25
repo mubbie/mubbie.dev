@@ -752,7 +752,7 @@ a.cover:nth-child(even):focus-visible .art {
     grid-template: "say" auto "dancers" auto "player" auto / minmax(0, 1fr);
   }
   .songs .me {
-    width: 9rem;
+    width: min(9rem, 80%);
   }
   .sp-badge {
     display: none;

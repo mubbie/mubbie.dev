@@ -572,6 +572,23 @@ i.arrow {
   }
 }
 
+/* Very large text on a small phone: a link's words go under its pictures */
+@media (max-width: 12em) {
+  .shelfLink {
+    flex-wrap: wrap;
+  }
+}
+
+/* Tabbing backward, what's focused stops below the bar that sticks to the top, not behind it */
+:where(main:has(.jump), .jump ~ *) :where(a, button, input, select, summary, [tabindex="0"]):not(.jump *) {
+  scroll-margin-top: 4.5rem;
+}
+
+/* The single-key shortcuts are off (`shortcuts off` in the terminal), so nothing mentions them */
+.no-keys [data-keys] {
+  display: none;
+}
+
 /* Windows high contrast: the system picks the colors. Pictures drawn in CSS keep theirs, and the
    arrows and the place you're at are drawn with the system's */
 @media (forced-colors: active) {

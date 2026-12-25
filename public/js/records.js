@@ -4,6 +4,8 @@
 // data-record (place id), data-title, data-artist, data-track (Spotify id), data-note, data-code.
 // Off /places a slot can say what the ticket reads (data-board) and name its own place (data-place).
 // A song with no airport code gets a ticket with no stub.
+import { externalLinks } from './util.js';
+
 export const mountRecords = (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOTES = ['♪', '♫', '♩', '♬'];
@@ -112,7 +114,7 @@ export const mountRecords = (function () {
         <div class="rec-player" data-state="loading">
           <div class="rec-embed"></div>
           <div class="rec-wait" aria-hidden="true"><span class="rec-mini"></span><i></i><i></i><i></i></div>
-          <a class="rec-out" target="_blank" rel="noopener"><span class="rec-out-says">Open in Spotify</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="rec-out" target="_blank" rel="noopener noreferrer"><span class="rec-out-says">Open in Spotify</span><i class="arrow" aria-hidden="true"></i></a>
         </div>
       </div>
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
@@ -210,6 +212,7 @@ export const mountRecords = (function () {
       pass.querySelector('.rec-says').textContent = song.board;
       pass.classList.toggle('rec-nocode', !song.code);
       pass.querySelector('.rec-out').href = `${SPOTIFY}/track/${song.track}`;
+      externalLinks(pass);
       const f = frameFor(song.track);
       for (const g of frames.values()) g.el.hidden = g !== f;
       f.el.title = `${song.title} by ${song.artist} on Spotify`;

@@ -1295,7 +1295,7 @@ html:has(.places) {
 }
 @media (max-width: 59.9375em) {
   .invite-band {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
   .invite-band .compass-stage {
@@ -1794,6 +1794,25 @@ html:has(.places) {
 
 /* Very large text on a phone: smaller stamps beside the names, and the grids go down to fewer columns */
 @media (max-width: 19.9em) {
+  .telemetry {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.625rem;
+    max-width: 100%;
+    border-radius: 1.25rem;
+  }
+  .tele-detail {
+    white-space: normal;
+  }
+  .stats span + span::before {
+    content: none;
+  }
+  .towns-head h3 {
+    font-size: min(1.625rem, 13vw);
+  }
+  .pnw-card h3 {
+    font-size: min(1.5rem, 13vw);
+  }
   .stamp-slot,
   .sign .stamp-slot {
     --stamp-size: min(5.375rem, 32vw);
@@ -1828,8 +1847,11 @@ html:has(.places) {
 /* Windows high contrast: the system picks the colors. The stamps and the postcard keep theirs */
 @media (forced-colors: active) {
   .stamp-slot,
-  .postcard {
+  .pc-stamp {
     forced-color-adjust: none;
+  }
+  .postcard {
+    border: 1px solid CanvasText;
   }
   .atlas .target[aria-pressed="true"] {
     color: Highlight;

@@ -1078,8 +1078,85 @@
 
 /* Very large text on a phone: the times and the reply wrap instead of running off the side */
 @media (max-width: 19.9em) {
+  /* The phone, the mailbox and the server no longer fit side by side, so they stack */
+  .route {
+    height: 47.5rem;
+  }
+  .handset,
+  .feedback,
+  .inbox,
+  .server {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+  }
+  .handset {
+    width: min(10.25rem, 100%);
+  }
+  .feedback {
+    width: min(8.5rem, 100% - 1rem);
+  }
+  .inbox {
+    top: 25.75rem;
+    width: 7.375rem;
+  }
+  .server {
+    top: 35.5rem;
+    width: 6.625rem;
+  }
+  /* The path passes behind the labels, not through their words */
+  .route .label {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0 0.25rem;
+    background: var(--bg);
+  }
+  .server .label {
+    padding: 0;
+  }
+  .handset .switch {
+    font-size: min(0.8125rem, 6.8vw);
+  }
   .race {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The papers lie one after another, each as tall as it needs */
+  .paper:nth-child(n) {
+    width: 100%;
+    height: auto;
+    margin: 0 0 1.25rem;
+    padding: 1rem;
+  }
+  .paper strong {
+    font-size: min(1.6875rem, 13vw);
+  }
+  .paper dl div {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 2.8125rem;
+    column-gap: 0.5rem;
+  }
+  .paper:nth-child(n) .stamp {
+    position: static;
+    display: inline-block;
+    margin-top: 1rem;
+  }
+  .lena .ending h2 {
+    font-size: min(2.1875rem, 15vw);
+  }
+  .finder label {
+    gap: 0.5rem;
+  }
+  .finder input {
+    font-size: min(2.5rem, 12vw);
+  }
+  .finder li {
+    flex-wrap: wrap;
+    align-content: center;
+    height: auto;
+    min-height: 4.5rem;
+    padding: 0.5rem 0;
+    gap: 0 0.75rem;
   }
   .lane .time,
   .decide {
@@ -1092,10 +1169,12 @@
 @media (forced-colors: active) {
   .switch u,
   .lane .track,
-  .paper,
   .sheet,
   .parcel {
     forced-color-adjust: none;
+  }
+  .paper {
+    border: 1px solid CanvasText;
   }
   .switch u,
   .lane .track {

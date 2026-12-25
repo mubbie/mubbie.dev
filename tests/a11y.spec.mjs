@@ -35,6 +35,33 @@ async function visit(page, path, base) {
   await page.waitForTimeout(400);
 }
 
+// Words cut off by the page's edge or by a box that hides what doesn't fit. The page's own width
+// can't show these: a box that hides its overflow never makes the page wider.
+const cutOff = (page) => page.evaluate(() => {
+  const found = [];
+  const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = words.nextNode(); node; node = words.nextNode()) {
+    const el = node.parentElement;
+    if (!node.data.trim() || el.closest('.sr-only, .skip, .skip-link, .dock-label, svg, script, style, [aria-hidden="true"]')) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    let left = 0;
+    let right = document.documentElement.clientWidth;
+    for (let box = el; box !== document.body; box = box.parentElement) {
+      const { overflowX } = getComputedStyle(box);
+      if (/auto|scroll/.test(overflowX)) { left = -Infinity; right = Infinity; break; } // it scrolls
+      if (/hidden|clip/.test(overflowX)) {
+        const edge = box.getBoundingClientRect();
+        left = Math.max(left, edge.left);
+        right = Math.min(right, edge.right);
+      }
+    }
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    if ([...range.getClientRects()].some((r) => r.width > 1 && (r.right > right + 2 || r.left < left - 2))) found.push(node.data.trim());
+  }
+  return found;
+});
+
 async function scan(page, { rules, include } = {}) {
   let axe = new AxeBuilder({ page });
   axe = rules ? axe.withRules(rules) : axe.withTags(RULES).options({ rules: { 'label-content-name-mismatch': { enabled: true } } });
@@ -103,7 +130,7 @@ test.describe('axe finds nothing', () => {
 
 test.describe('text size and spacing', () => {
   // Twice the default size, like zooming to 200% (WCAG 1.4.4)
-  for (const [text, width] of [[32, 1280], [24, 768], [24, 390], [20, 320]]) {
+  for (const [text, width] of [[32, 1280], [24, 768], [32, 390], [24, 390], [32, 320], [20, 320]]) {
     test(`the layout holds at ${text}px text, ${width}px wide`, async ({ baseURL }) => {
       const browser = await chromium.launch({ args: [`--blink-settings=defaultFontSize=${text}`] });
       try {
@@ -118,6 +145,7 @@ test.describe('text size and spacing', () => {
           expect(seen.root, path).toBe(text);
           expect(seen.body, path).toBeGreaterThan(text * 0.65);
           expect(seen.over, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+          expect(await cutOff(page), `${path} cuts words off`).toEqual([]);
         }
       } finally {
         await browser.close();
@@ -125,12 +153,30 @@ test.describe('text size and spacing', () => {
     });
   }
 
+  test('with large text on a phone, the Lena demo stacks instead of overlapping', async ({ baseURL }) => {
+    const browser = await chromium.launch({ args: ['--blink-settings=defaultFontSize=32'] });
+    try {
+      const page = await browser.newPage({ viewport: { width: 320, height: 850 }, reducedMotion: 'reduce' });
+      await visit(page, '/lena', baseURL);
+      const boxes = await page.evaluate(() => ['.handset', '.inbox', '.server'].map((s) => {
+        const { top, bottom } = document.querySelector(s).getBoundingClientRect();
+        return { top, bottom };
+      }));
+      expect(boxes[1].top).toBeGreaterThan(boxes[0].bottom);
+      expect(boxes[2].top).toBeGreaterThan(boxes[1].bottom);
+      await page.locator('.switch.data').click();
+      await expect(page.locator('.status')).not.toHaveText('Saved on the phone');
+    } finally {
+      await browser.close();
+    }
+  });
+
   // WCAG 1.4.12
   test('wider letter, word and line spacing cuts nothing off', async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 850 });
     for (const path of PAGES) {
       await visit(page, path, baseURL);
-      await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}' });
+      await page.addStyleTag({ content: '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}' });
       await page.waitForTimeout(200);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
     }
@@ -219,56 +265,104 @@ test.describe('keyboard and screen readers', () => {
     await openTerminal(page);
     await run(page, 'shortcuts off');
     await expect(page.locator('#terminal-history')).toContainText('shortcuts: off');
+    await run(page, 'help');
+    await expect(page.locator('.terminal-help-hint [data-keys]')).toBeHidden();
     await visit(page, '/', baseURL);
     await page.keyboard.press('/');
     await page.keyboard.press('3');
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await expect(page.locator('#terminal-input')).not.toBeFocused();
+    await expect(page.locator('#terminal-input')).toHaveAttribute('aria-label', 'Terminal command input');
+  });
+
+  test('links made later say they open a new tab too', async ({ page, baseURL }) => {
+    await visit(page, '/places', baseURL);
+    await page.getByRole('button', { name: /Play Bahamas/ }).click();
+    await expect(page.locator('.rec-out')).toHaveAccessibleDescription(/opens in a new tab/);
+    await visit(page, '/', baseURL);
+    await openTerminal(page);
+    await run(page, 'credits');
+    await expect(page.locator('#terminal-history a[target="_blank"]').first()).toHaveAccessibleDescription(/opens in a new tab/);
+  });
+
+  test('vim tells screen readers how to leave, and Tab counts as being stuck', async ({ page, baseURL }) => {
+    await visit(page, '/', baseURL);
+    await openTerminal(page);
+    await run(page, 'vim');
+    await expect(page.locator('.editor-buffer')).toHaveAttribute('aria-description', 'To leave, type :q and press Enter');
+    for (const k of ['j', 'k', 'h', 'Tab']) await page.keyboard.press(k);
+    await expect(page.locator('.editor-echo')).toContainText('type :q');
   });
 
   test('links that open a new tab say so', async ({ page, baseURL }) => {
-    for (const path of ['/', '/connect', '/favorites']) {
+    for (const path of ['/', '/connect', '/favorites', '/lena']) {
       await visit(page, path, baseURL);
       const links = page.locator('main a[target="_blank"]:visible');
       expect(await links.count(), path).toBeGreaterThan(0);
+      expect(await links.evaluateAll((all) => all.filter((l) => l.getAttribute('aria-describedby') !== 'opens-new-tab').map((l) => l.href)), path).toEqual([]);
       await expect(links.first(), path).toHaveAccessibleDescription(/opens in a new tab/);
       expect(await page.locator('main a[target="_blank"]:not([aria-describedby])').count(), path).toBe(0);
     }
   });
 
   // Tab through each page: every stop is on screen, not under the pinned tabs, and shows a ring
-  test('Tab shows where you are on every page', async ({ page, baseURL }) => {
-    test.setTimeout(90_000);
-    await page.emulateMedia({ reducedMotion: 'reduce' }); // no smooth scrolling, so each stop is where it will stay
-    for (const path of PAGES) {
-      await visit(page, path, baseURL);
-      const lost = [];
-      for (let i = 0; i < 45; i++) {
-        await page.keyboard.press('Tab');
-        const stop = await page.evaluate(async () => {
-          await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
-          const el = document.activeElement;
-          if (!el || el === document.body) return null;
-          const ringed = (n) => { const c = getComputedStyle(n); return (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== 'none'; };
-          const drawn = el.querySelector('.node-hit'); // the compass draws its own ring
-          const up = [];
-          for (let n = el; n && up.length < 4; n = n.parentElement) up.push(n);
-          const near = [...up, ...el.querySelectorAll('*')];
-          const r = el.getBoundingClientRect();
-          const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
-          const bar = top?.closest('.jump');
-          return {
-            what: `${el.tagName.toLowerCase()}.${el.className?.baseVal ?? el.className} "${(el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30)}"`,
-            ring: near.some(ringed) || getComputedStyle(el, '::after').outlineStyle === 'solid' || el.matches('#terminal-input') || Boolean(drawn && parseFloat(getComputedStyle(drawn).strokeWidth) > 1),
-            seen: r.bottom > 0 && r.top < innerHeight && !(bar && !bar.contains(el)),
-          };
-        });
-        if (!stop) break;
-        if (!stop.ring) lost.push(`${path} no ring: ${stop.what}`);
-        if (!stop.seen) lost.push(`${path} hidden: ${stop.what}`);
-      }
-      expect(lost).toEqual([]);
+  // Every page, forward from the top and backward from the bottom
+  for (const path of PAGES) {
+    for (const [key, from] of [['Tab', 'the top'], ['Shift+Tab', 'the bottom']]) {
+      test(`${key} from ${from} of ${path} shows where you are`, async ({ page, baseURL }) => {
+        test.setTimeout(60_000);
+        await page.emulateMedia({ reducedMotion: 'reduce' }); // no smooth scrolling, so each stop is where it will stay
+        await visit(page, path, baseURL);
+        if (key === 'Shift+Tab') {
+          await page.evaluate(() => {
+            const last = Object.assign(document.createElement('button'), { id: 'after-everything', textContent: 'end' });
+            document.body.append(last);
+            last.focus();
+          });
+        }
+        const lost = [];
+        let stops = 0;
+        for (; stops < 60; stops++) {
+          await page.keyboard.press(key);
+          const stop = await page.evaluate(async () => {
+            const frame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+            const settle = async () => {
+              await frame();
+              await Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {})));
+            };
+            await settle();
+            const el = document.activeElement;
+            if (!el || el === document.body) return null;
+            const r = el.getBoundingClientRect();
+            const at = (y) => document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, y)));
+            const bar = at(r.top + r.height / 2)?.closest('.jump');
+            const seen = r.bottom > 0 && r.top < innerHeight && !(bar && !bar.contains(el));
+            // The ring has to appear with focus and go without it, on the element, inside it, or just around it
+            const look = () => {
+              const near = [el, ...el.querySelectorAll('*')];
+              for (let n = el.parentElement; n && near.length < 80; n = n.parentElement) near.push(n);
+              return [...near.map((n) => getComputedStyle(n)), getComputedStyle(el, '::after')]
+                .map((c) => [c.outlineStyle, c.outlineWidth, c.outlineColor, c.boxShadow, c.borderColor, c.stroke, c.strokeWidth].join());
+            };
+            const focused = look();
+            el.blur();
+            await settle();
+            const plain = look();
+            el.focus({ preventScroll: true });
+            return {
+              what: `${el.tagName.toLowerCase()}.${el.className?.baseVal ?? el.className} "${(el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30)}"`,
+              ring: focused.some((style, n) => style !== plain[n]),
+              seen,
+            };
+          });
+          if (!stop) break;
+          if (!stop.ring) lost.push(`no ring: ${stop.what}`);
+          if (!stop.seen) lost.push(`hidden: ${stop.what}`);
+        }
+        expect(stops).toBeGreaterThan(0);
+        expect(lost).toEqual([]);
+      });
     }
-  });
+  }
 });

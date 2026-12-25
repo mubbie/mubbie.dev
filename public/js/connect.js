@@ -28,7 +28,10 @@ function showRace(race, buttons) {
   $('race-days').textContent = !race.tba && days > 0 ? days : '';
   $('race-days-word').textContent = race.tba ? 'date not set yet' : days > 1 ? 'days to go' : days === 1 ? 'day to go' : 'race day';
   $('race-name').textContent = race.name;
-  $('race-name').href = safeUrl(race.url) || '/#races';
+  const link = $('race-name');
+  link.href = safeUrl(race.url) || '/#races';
+  ['target', 'rel', 'aria-describedby'].forEach((name) => link.removeAttribute(name));
+  externalLinks(link.parentElement);
   $('race-meta').textContent = [when(race), race.location, race.distance].filter(Boolean).join(' · ');
   $('race-note').hidden = !race.note;
   $('race-note').textContent = race.note || '';

@@ -153,5 +153,5 @@
 
 /* Windows high contrast: the system picks the colors. The records and tickets keep theirs */
 @media (forced-colors: active) {
-  .rec-sleeve { forced-color-adjust: none; }
+  .rec-record, .rec-cover { forced-color-adjust: none; }
 }

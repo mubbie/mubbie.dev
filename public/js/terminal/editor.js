@@ -8,6 +8,8 @@
 //
 // openVim({ onExit }) is the trap. :q gets you out.
 
+import { externalLinks } from '../util.js';
+
 const isTouch = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
 function el(tag, className, text) {
@@ -240,6 +242,7 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           message('', { html: link, sticky: true });
+          externalLinks(echo);
         }, 1600);
       });
     } else if (cmd === 'tetris') {
@@ -393,6 +396,8 @@ export function openVim({ onExit = () => {} } = {}) {
   buffer.value = '';
   buffer.readOnly = true;
   buffer.placeholder = Array(120).fill('~').join('\n');
+  // Screen readers hear the way out from the start; everyone else gets to be stuck for a bit
+  buffer.setAttribute('aria-description', 'To leave, type :q and press Enter');
   modeLine.textContent = '"[No Name]" 0L, 0B';
 
   function status(text) { echo.textContent = text; }
@@ -446,8 +451,8 @@ export function openVim({ onExit = () => {} } = {}) {
       status('-- INSERT --');
       return;
     }
-    if (e.key.length === 1 || e.key === 'Escape') {
-      e.preventDefault();
+    if (e.key.length === 1 || e.key === 'Escape' || e.key === 'Tab') {
+      if (e.key !== 'Tab') e.preventDefault(); // Tab still leaves
       flails++;
       if (flails >= 4) status("it's ok, everyone gets stuck. type :q and press enter");
     }
