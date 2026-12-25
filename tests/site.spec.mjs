@@ -569,6 +569,162 @@ test('the invite: a group chat arrives line by line, and your reply opens WhatsA
   expect((await reply.boundingBox()).height).toBeGreaterThanOrEqual(44);
 });
 
+// ─── Reactions on the game night chat ───
+test.describe('the group chat takes reactions', () => {
+  const ready = async (page) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await load(page);
+    await page.locator('.chat').scrollIntoViewIfNeeded();
+    await expect(page.locator('.chat .add')).toBeVisible();
+  };
+  const react = async (page, emoji, from = page.locator('.chat .add')) => {
+    await from.click();
+    const choice = page.locator('.picker button', { hasText: emoji });
+    if (!(await choice.count())) await page.locator('.picker .plus').click();
+    await choice.click();
+  };
+  const said = (page) => page.locator('.chat .words');
+
+  test('they wait for the four messages to land, and nothing below ever moves', async ({ page }) => {
+    await load(page);
+    await expect(page.locator('.chat .waiting')).toHaveCount(4);
+    await expect(page.locator('.chat .tap')).toHaveCount(0);
+    await page.locator('.chat').scrollIntoViewIfNeeded();
+    const height = () => page.locator('.chat').evaluate((el) => el.offsetHeight);
+    const before = await height();
+    await expect(page.locator('.chat .add')).toBeVisible({ timeout: 12_000 });
+    expect(await height()).toBe(before);
+    await react(page, '👍');
+    await expect(said(page)).toHaveText(['great, see you at 8', '*9'], { timeout: 12_000 });
+    expect(await height()).toBe(before);
+  });
+
+  test('one reaction each: add, swap and take back', async ({ page }) => {
+    await ready(page);
+    const pill = page.locator('.chat li').nth(3).locator('.react:not(.add)');
+    await expect(pill).toHaveText('😂 4');
+    await pill.click();
+    await expect(pill).toHaveText('😂 5');
+    await pill.click();
+    await expect(pill).toHaveText('😂 4');
+    await react(page, '❤️');
+    await expect(pill).toHaveText('😂❤️ 5');
+    await react(page, '🍕');
+    await expect(pill).toHaveText('😂🍕 5');
+    // Every emoji is behind the +, whole and on screen
+    await page.locator('.chat li').nth(1).locator('.tap').click();
+    await page.locator('.picker .plus').click();
+    await expect(page.locator('.picker button')).toHaveCount(21);
+    expect(await page.locator('.picker').evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.top >= 0 && box.bottom <= innerHeight
+        && [...el.children].every((b) => b.getBoundingClientRect().right <= box.right + 0.5 && b.offsetWidth >= 44);
+    })).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.picker')).toHaveCount(0);
+    // Even when the page moved and only the first few are still on screen
+    await page.locator('.chat li').nth(1).locator('.tap').click();
+    await page.evaluate(() => scrollBy({ top: document.querySelector('.chat li:nth-child(2)').getBoundingClientRect().top - innerHeight - 30, behavior: 'instant' }));
+    await page.locator('.picker .plus').evaluate((el) => el.click());
+    await expect.poll(() => page.locator('.picker').evaluate((el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    })).toBe(true);
+  });
+
+  test('Always Late answers six times, never the same line twice, then the phone dies', async ({ page }) => {
+    test.setTimeout(60_000);
+    await ready(page);
+    const steps = [['😂', 1], ['👍', 3], ['👍', 4], ['🎉', 5], ['🌧️', 7], ['❤️', 9]];
+    for (const [emoji, lines] of steps) {
+      await react(page, emoji);
+      await expect(said(page)).toHaveCount(lines, { timeout: 12_000 });
+    }
+    await expect(said(page)).toHaveText(['hey i made 8:45 last time', 'great, see you at 8', '*9', 'you said that already',
+      'wait which friday', 'it’s raining', 'so 9:30', 'phone on 1%', 'see you frid']);
+    await react(page, '🐢');
+    await page.waitForTimeout(1500);
+    await expect(said(page)).toHaveCount(9);
+  });
+
+  for (const motion of ['still', 'moving']) {
+    test(`the chat scrolls back to the older messages, and comes down again for a reply (${motion})`, async ({ page }) => {
+      if (motion === 'still') await ready(page);
+      else {
+        await load(page);
+        await page.locator('.chat').scrollIntoViewIfNeeded();
+        await expect(page.locator('.chat .add')).toBeVisible({ timeout: 12_000 });
+      }
+      const thread = page.locator('.thread');
+      const box = () => thread.evaluate((el) => ({ top: el.scrollTop, end: el.scrollHeight - el.clientHeight - el.scrollTop }));
+      // Four messages fit, so a swipe over them moves the page and not the chat
+      expect(await thread.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+      await react(page, '👍');
+      await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
+      // At the newest message, with nothing faded below it
+      await expect(thread).not.toHaveClass(/more-below/);
+      await expect.poll(async () => (await box()).end).toBeLessThan(2);
+      expect((await box()).top).toBeGreaterThan(20);
+      await expect(thread).toHaveClass(/more-above/);
+      await thread.evaluate((el) => { el.scrollTop = 0; });
+      await expect(thread).toHaveClass(/more-below/);
+      await expect(thread).not.toHaveClass(/more-above/);
+      const first = page.locator('.chat li').first();
+      expect(await first.evaluate((li) => li.getBoundingClientRect().top >= li.closest('.thread').getBoundingClientRect().top)).toBe(true);
+      // A reaction up here is answered down there
+      await react(page, '😮', first.locator('.tap'));
+      await expect(first.locator('.react')).toHaveText('😮');
+      await expect(said(page)).toHaveCount(3, { timeout: 12_000 });
+      // At the newest message, with nothing faded below it
+      await expect(thread).not.toHaveClass(/more-below/);
+      await expect.poll(async () => (await box()).end).toBeLessThan(2);
+    });
+  }
+
+  test('works from the keyboard, and the focus is never lost', async ({ page }) => {
+    await ready(page);
+    const focused = () => page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    await page.locator('.chat .add').focus();
+    await page.keyboard.press('Enter');
+    expect(await focused()).toBe('thumbs up');
+    await page.keyboard.press('ArrowRight');
+    expect(await focused()).toBe('heart');
+    await page.keyboard.press('Escape');
+    expect(await focused()).toBe('Add a reaction');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
+    // The smiley moved to the newest message and took the focus with it
+    expect(await focused()).toBe('Add a reaction');
+    expect(await page.evaluate(() => document.activeElement.closest('li').textContent)).toContain('*9');
+  });
+
+  test('scrolling away from an open emoji bar closes it, and gives the focus back', async ({ page }) => {
+    await ready(page);
+    await react(page, '👍');
+    await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
+    const first = page.locator('.chat li').first().locator('.tap');
+    await page.locator('.thread').evaluate((el) => { el.scrollTop = 0; });
+    await first.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.picker button').first()).toBeFocused();
+    await page.locator('.thread').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect(page.locator('.picker')).toHaveCount(0);
+    await expect(first).toBeFocused();
+  });
+
+  test('the checks beside 7pm say who read it', async ({ page }) => {
+    await ready(page);
+    const checks = page.getByRole('button', { name: 'Who read this' });
+    await checks.click();
+    await expect(page.locator('.receipt')).toHaveText('read by Always Late at 19:04');
+    await checks.click();
+    await expect(page.locator('.receipt')).toHaveText('already running late at 19:05');
+    await checks.click();
+    await expect(page.locator('.receipt')).toHaveCount(0);
+  });
+});
+
 test('skyline: follows Seattle light, a tap explores, and it comes back', async ({ page }) => {
   await load(page);
   const canvas = page.locator('#skyline');

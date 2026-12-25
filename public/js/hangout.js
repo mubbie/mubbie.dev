@@ -2,6 +2,7 @@
 //     beside a group chat that plays once when it comes into view ───
 
 import { q, qa, ICONS, reducedMotion, autoRotate } from './util.js';
+import { initReactions } from './chat.js';
 
 // Ideas pulled from past Hangouters outings (the terminal's `hangout` rolls from these too)
 export const ACTIVITIES = [
@@ -67,7 +68,12 @@ function nextIdea() {
 // The messages are in the page; hold them back, then let them land one at a time
 function initChat() {
   const chat = q('#connect .chat ul');
-  if (!chat || reducedMotion.matches || !('IntersectionObserver' in window)) return;
+  if (!chat) return;
+  const box = chat.closest('.chat');
+  if (reducedMotion.matches || !('IntersectionObserver' in window)) {
+    initReactions(box);
+    return;
+  }
   const lines = qa('li', chat);
   for (const line of lines) line.classList.add('waiting');
   const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -81,8 +87,9 @@ function initChat() {
       line.classList.replace('waiting', 'arrived');
       await wait(600);
     }
-    // Then it's your turn: the cursor in the reply blinks a few times
-    chat.parentElement.classList.add('played');
+    // Then it's your turn: the cursor in the reply blinks a few times, and the messages take reactions
+    box.classList.add('played');
+    initReactions(box);
   };
   new IntersectionObserver((entries, observer) => {
     if (!entries.some((e) => e.isIntersecting)) return;
