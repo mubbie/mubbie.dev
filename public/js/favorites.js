@@ -6,7 +6,7 @@ import { SPOTIFY, PLAYLIST, shelvesHTML, navItems, navHTML, allShelves, coversFr
 
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
-const phone = matchMedia('(max-width: 710px)');
+const phone = matchMedia('(max-width: 44.375em)');
 
 // One tap swaps the drawing for Spotify's player and asks it to play. If the browser blocks
 // the sound, the player shows its own play button.

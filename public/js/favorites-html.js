@@ -75,7 +75,7 @@ export function onRepeat() {
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
 <div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
 <figure class="me"><img src="/img/music/listening.jpg" alt="Me in headphones, grinning at a song" width="600" height="600" loading="lazy" decoding="async"></figure>
-<button class="sp" type="button" aria-label="Play On repeat, on Spotify"><span aria-hidden="true">${ICON.cover}${ICON.spotify}<span class="sp-name">On Repeat · Spotify</span><span class="sp-badge">Preview</span><span class="sp-controls">${ICON.controls}</span></span></button>
+<button class="sp" type="button" aria-label="Play On Repeat · Spotify"><span aria-hidden="true">${ICON.cover}${ICON.spotify}<span class="sp-name">On Repeat · Spotify</span><span class="sp-badge">Preview</span><span class="sp-controls">${ICON.controls}</span></span></button>
 </section>`;
 }
 

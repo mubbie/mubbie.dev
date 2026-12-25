@@ -2,8 +2,8 @@
    The resets below use :where() so they never outrank a component's own styles. */
 .places {
   --hand: "Caveat", cursive;
-  --stamp-size: 128px;
-  font-size: 16px;
+  --stamp-size: 8rem;
+  font-size: 1rem;
   overflow-x: clip;
 }
 html:has(.places) {
@@ -34,7 +34,7 @@ html:has(.places) {
 .telemetry::after {
   content: "";
   position: absolute;
-  inset: -4px 0;
+  inset: -0.25rem 0;
 }
 
 /* Every group in one row of links, like the shelves on /favorites. The row sticks to the top as
@@ -44,8 +44,8 @@ html:has(.places) {
   top: 0;
   z-index: 15;
   display: flex;
-  gap: 0 18px;
-  margin-bottom: 8px;
+  gap: 0 1.125rem;
+  margin-bottom: 0.5rem;
   background: var(--bg);
 }
 /* The first group sits right under the tabs, so it needs no line of its own */
@@ -54,15 +54,15 @@ html:has(.places) {
 }
 /* Hold room for the links until the places arrive, so nothing below jumps */
 .jump:empty {
-  min-height: 45px;
+  min-height: 2.8125rem;
 }
 .jump a {
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  min-height: 44px;
-  font: 400 16px/1.25 var(--sans);
+  min-height: 2.75rem;
+  font: 400 1rem/1.25 var(--sans);
   color: var(--muted);
   white-space: nowrap;
   text-decoration: none;
@@ -76,13 +76,13 @@ html:has(.places) {
 .jump a::after {
   content: "";
   position: absolute;
-  inset: 0 -9px;
+  inset: 0 -0.5625rem;
 }
 /* Quiet until picked. The accent marks only the picked tab */
 .jump a[aria-current] {
   color: var(--ink);
   text-decoration: underline solid var(--accent) 2px;
-  text-underline-offset: 9px;
+  text-underline-offset: 0.5625rem;
 }
 /* If the links ever outgrow the row, it slides rather than pushing the page wider */
 .jump {
@@ -93,29 +93,29 @@ html:has(.places) {
   display: none;
 }
 /* Small tablets fit all nine links on one line */
-@media (min-width: 711px) and (max-width: 899px) {
+@media (min-width: 44.4375em) and (max-width: 56.1875em) {
   .jump {
     justify-content: space-between;
-    gap: 0 6px;
+    gap: 0 0.375rem;
   }
   .jump a {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .jump a::after {
-    inset: 0 -3px;
+    inset: 0 -0.1875rem;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .jump {
-    margin: 0 -20px 8px;
-    padding: 0 20px;
+    margin: 0 -1.25rem 0.5rem;
+    padding: 0 1.25rem;
     overscroll-behavior-x: contain;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 22.8125em) {
   .jump {
-    margin: 0 -16px 8px;
-    padding: 0 16px;
+    margin: 0 -1rem 0.5rem;
+    padding: 0 1rem;
   }
 }
 
@@ -130,15 +130,15 @@ html:has(.places) {
 .tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  font: 500 13px var(--mono);
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  font: 500 0.8125rem var(--mono);
   color: var(--muted);
   white-space: nowrap;
 }
 .tool-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 0.9375rem;
+  height: 0.9375rem;
   color: var(--accent);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -153,9 +153,9 @@ html:has(.places) {
   padding: 0;
 }
 .mast h1 {
-  font: 500 calc(clamp(34px, 10.8vw, 74px) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.125rem, 10.8vw, 4.625rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
-  margin: 24px 0 14px;
+  margin: 1.5rem 0 0.875rem;
 }
 
 .mast h1 em {
@@ -164,20 +164,20 @@ html:has(.places) {
 }
 
 .lede {
-  margin-bottom: 18px;
-  font: 400 calc(18px * var(--h-mid)) / 1.45 var(--sans);
+  margin-bottom: 1.125rem;
+  font: 400 calc(1.125rem * var(--h-mid)) / 1.45 var(--sans);
   color: var(--muted);
   max-width: 34em;
   text-wrap: pretty;
 }
 /* Across from the title where there's room, under the intro on phones, like /favorites */
 .pickLink {
-  margin: -8px 0 14px;
-  font-size: 17px;
+  margin: -0.5rem 0 0.875rem;
+  font-size: 1.0625rem;
 }
 .pickLink .mini {
-  width: 46px;
-  height: 46px;
+  width: 2.875rem;
+  height: 2.875rem;
   flex: none;
   color: var(--accent);
 }
@@ -189,10 +189,10 @@ html:has(.places) {
 .pickLink:focus-visible .mini-needle {
   transform: rotate(40deg);
 }
-@media (min-width: 860px) {
+@media (min-width: 53.75em) {
   .pickLink {
     position: absolute;
-    top: 34px;
+    top: 2.125rem;
     right: 0;
     margin: 0;
   }
@@ -202,14 +202,14 @@ html:has(.places) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 10px;
-  margin-top: 6px;
-  font: 500 13px/1.5 var(--mono);
+  gap: 0.25rem 0.625rem;
+  margin-top: 0.375rem;
+  font: 500 0.8125rem/1.5 var(--mono);
   color: var(--muted);
 }
 .stats span + span::before {
   content: "·";
-  padding-right: 10px;
+  padding-right: 0.625rem;
   color: var(--muted);
   opacity: 0.65;
 }
@@ -224,7 +224,7 @@ html:has(.places) {
 
 .compass-shell {
   width: 100%;
-  max-width: 390px;
+  max-width: 24.375rem;
   aspect-ratio: 1;
   position: relative;
 }
@@ -349,8 +349,8 @@ html:has(.places) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  margin-top: 8px;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
 }
 .compass-plane {
   fill: var(--hot);
@@ -359,17 +359,17 @@ html:has(.places) {
 
 .telemetry {
   position: relative;
-  min-height: 36px;
+  min-height: 2.25rem;
   cursor: pointer;
   transition: border-color 0.16s, box-shadow 0.16s;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
+  gap: 0.625rem;
+  padding: 0.375rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 62.4375rem;
   background: var(--surface);
-  font: 500 12px var(--mono);
+  font: 500 0.75rem var(--mono);
   max-width: 100%;
 }
 .telemetry.is-picked {
@@ -396,25 +396,25 @@ html:has(.places) {
 /* Bands & Section Headers */
 .band {
   border-top: 1px solid var(--line);
-  padding: 40px 0 48px;
-  scroll-margin-top: 72px;
+  padding: 2.5rem 0 3rem;
+  scroll-margin-top: 4.5rem;
 }
 [data-place] {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 5.25rem;
 }
 
 .band-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 26px;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.625rem;
   flex-wrap: wrap;
 }
 
 .band-title-wrap {
   min-width: 0;
-  flex: 1 1 300px;
+  flex: 1 1 18.75rem;
 }
 
 .title-quip,
@@ -423,17 +423,17 @@ html:has(.places) {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 0.25rem 0.875rem;
 }
 
 .band h2 {
-  font: 500 calc(clamp(34px, 5vw, 46px) * var(--h-big)) / 1.13 var(--news);
+  font: 500 calc(clamp(2.125rem, 5vw, 2.875rem) * var(--h-big)) / 1.13 var(--news);
   letter-spacing: -0.022em;
 }
 
 .band-sub {
-  margin-top: 8px;
-  font-size: 16px;
+  margin-top: 0.5rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
@@ -446,8 +446,8 @@ html:has(.places) {
 
 /* Two road trips stack, with a rule between them */
 .road-trip + .road-trip {
-  margin-top: 40px;
-  padding-top: 40px;
+  margin-top: 2.5rem;
+  padding-top: 2.5rem;
   border-top: 1px solid var(--line);
 }
 
@@ -456,9 +456,9 @@ html:has(.places) {
   position: absolute;
   top: 0;
   left: 0;
-  width: 36px;
-  height: 20px;
-  margin: -10px 0 0 -18px;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: -0.625rem 0 0 -1.125rem;
   color: var(--hot);
   z-index: 3;
   will-change: transform;
@@ -468,12 +468,12 @@ html:has(.places) {
 .road-car::after {
   content: "";
   position: absolute;
-  inset: -12px -4px;
+  inset: -0.75rem -0.25rem;
 }
 .road-car:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 6px;
+  outline-offset: 0.25rem;
+  border-radius: 0.375rem;
 }
 .road-car svg {
   display: block;
@@ -550,9 +550,9 @@ html:has(.places) {
   position: absolute;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 3px;
-  font: 500 19px/1.15 var(--news);
+  min-height: 2.75rem;
+  padding: 0 0.1875rem;
+  font: 500 1.1875rem/1.15 var(--news);
   letter-spacing: -0.022em;
   white-space: nowrap;
   text-shadow: 0 0 4px var(--bg), 0 0 2px var(--bg);
@@ -575,19 +575,19 @@ html:has(.places) {
 .atlas .readout {
   display: flex;
   justify-content: center;
-  padding-top: 22px;
+  padding-top: 1.375rem;
 }
 .atlas .focus {
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
 }
 .atlas .focus strong {
-  font: 500 calc(34px * var(--h-big)) / 1.15 var(--news);
+  font: 500 calc(2.125rem * var(--h-big)) / 1.15 var(--news);
   letter-spacing: -0.02em;
   color: var(--accent);
 }
 .atlas .focus small {
-  font: 500 13px var(--mono);
+  font: 500 0.8125rem var(--mono);
   color: var(--muted);
 }
 /* Wide enough, it sits beside the map in the open water */
@@ -601,30 +601,30 @@ html:has(.places) {
   border: 0;
 }
 .atlas.is-beside .focus {
-  gap: 15px;
+  gap: 0.9375rem;
 }
 .atlas.is-beside .focus strong {
-  font-size: calc(40px * var(--h-big));
+  font-size: calc(2.5rem * var(--h-big));
 }
 .atlas.is-phone .target {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .atlas.is-phone .readout {
   display: block;
-  margin-top: 6px;
-  padding-top: 13px;
+  margin-top: 0.375rem;
+  padding-top: 0.8125rem;
 }
 .atlas.is-phone .focus {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0.5rem;
 }
 .atlas.is-phone .focus strong {
-  font-size: calc(25px * var(--h-mid));
+  font-size: calc(1.5625rem * var(--h-mid));
 }
 .atlas.is-phone .focus small {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 /* Boston to Seattle (js/road-signs.js): a green highway sign over a road through the hills */
@@ -660,17 +660,17 @@ html:has(.places) {
 .hw-stand {
   position: relative;
   z-index: 1;
-  width: min(440px, 100%);
+  width: min(27.5rem, 100%);
   margin: 0 auto;
-  padding-bottom: 64px;
+  padding-bottom: 4rem;
 }
 .hw-stand::before,
 .hw-stand::after {
   content: "";
   position: absolute;
   bottom: 0;
-  width: 8px;
-  height: 80px;
+  width: 0.5rem;
+  height: 5rem;
   border-radius: 1px;
   background: linear-gradient(90deg, #677374, #d0d6d3 31%, #929c99 32% 75%, #606c6d 76%);
 }
@@ -683,8 +683,8 @@ html:has(.places) {
 .hw {
   position: relative;
   z-index: 1;
-  padding: 5px;
-  border-radius: 14px;
+  padding: 0.3125rem;
+  border-radius: 0.875rem;
   background: #006b3f;
   color: #fff;
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 12px 26px -14px rgb(0 0 0 / 0.45);
@@ -701,37 +701,37 @@ html:has(.places) {
   outline: none;
 }
 .hw-in {
-  padding: 16px 22px 14px;
+  padding: 1rem 1.375rem 0.875rem;
   border: 3px solid #fff;
-  border-radius: 10px;
+  border-radius: 0.625rem;
 }
 .hw-top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 44px;
-  margin-bottom: 12px;
+  gap: 0.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.75rem;
 }
 .hw-top svg {
   flex: none;
-  width: 42px;
-  height: 44px;
+  width: 2.625rem;
+  height: 2.75rem;
 }
 .hw-top b {
-  font: 600 21px/1 var(--sans);
+  font: 600 1.3125rem/1 var(--sans);
   letter-spacing: 0.08em;
 }
 .hw-sh {
   display: grid;
   justify-items: center;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 .hw-end {
-  padding: 3px 5px 2px;
-  border-radius: 3px;
+  padding: 0.1875rem 0.3125rem 2px;
+  border-radius: 0.1875rem;
   background: #fff;
   color: #000;
-  font: 600 11px/1 var(--sans);
+  font: 600 0.6875rem/1 var(--sans);
   font-style: normal;
   letter-spacing: 0.08em;
 }
@@ -740,7 +740,7 @@ html:has(.places) {
 }
 .hw-rows {
   position: relative;
-  height: 121.5px;
+  height: 7.59375rem;
   overflow: hidden;
 }
 .hw-rows.flip {
@@ -748,7 +748,7 @@ html:has(.places) {
 }
 @keyframes hw-flip {
   from {
-    transform: translateY(3px);
+    transform: translateY(0.1875rem);
     opacity: 0.78;
   }
 }
@@ -756,8 +756,8 @@ html:has(.places) {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 24px;
-  font: 600 27px/1.5 var(--sans);
+  gap: 1.5rem;
+  font: 600 1.6875rem/1.5 var(--sans);
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -765,7 +765,7 @@ html:has(.places) {
   font-variant-numeric: tabular-nums;
 }
 .hw-row.small {
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 500;
   opacity: 0.85;
 }
@@ -774,11 +774,11 @@ html:has(.places) {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 32px;
+  gap: 2rem;
 }
 .hw:has(.hw-end:not([hidden])) .hw-top {
   flex-direction: column;
-  gap: 8px;
+  gap: 0.5rem;
   height: auto;
   margin: 0;
 }
@@ -786,14 +786,14 @@ html:has(.places) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  height: 177.5px;
+  height: 11.09375rem;
 }
 .hw:has(.hw-end:not([hidden])) .hw-row:first-child {
-  font-size: 42px;
+  font-size: 2.625rem;
 }
 .hw-hills {
-  height: 140px;
-  margin-top: -140px;
+  height: 8.75rem;
+  margin-top: -8.75rem;
   overflow: hidden;
 }
 .hw-hills svg {
@@ -804,7 +804,7 @@ html:has(.places) {
 .hw-road {
   position: relative;
   z-index: 2;
-  height: 56px;
+  height: 3.5rem;
 }
 .hw-road > svg {
   position: absolute;
@@ -816,7 +816,7 @@ html:has(.places) {
 .hw-hit {
   position: absolute;
   top: 0;
-  height: 44px;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -826,14 +826,14 @@ html:has(.places) {
 .hw-hit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 0.25rem;
 }
 .hw-car {
   position: absolute;
-  bottom: 26px;
+  bottom: 1.625rem;
   z-index: 2;
-  width: 108px;
-  height: 45px;
+  width: 6.75rem;
+  height: 2.8125rem;
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -856,28 +856,28 @@ html:has(.places) {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
-  margin-top: 6px;
-  font: 500 12px/1.4 var(--mono);
+  margin-top: 0.375rem;
+  font: 500 0.75rem/1.4 var(--mono);
   color: var(--muted);
 }
 .hw-foot span:last-child {
   text-align: right;
 }
 .hw-foot b {
-  font: 500 19px/1 var(--news);
+  font: 500 1.1875rem/1 var(--news);
   letter-spacing: -0.01em;
   color: var(--accent);
   text-align: center;
 }
 .hw-foot b small {
-  margin-left: 8px;
-  font: 500 12px var(--mono);
+  margin-left: 0.5rem;
+  font: 500 0.75rem var(--mono);
   letter-spacing: 0;
   color: var(--muted);
 }
 /* Folded, it's the hills and the road with the wagon parked in Boston, and "Drive it" */
 .trip-folded .hw-scene {
-  padding-top: 150px;
+  padding-top: 9.375rem;
 }
 .trip-folded :is(.hw-stand, .hw-foot) {
   display: none;
@@ -885,7 +885,7 @@ html:has(.places) {
 .drive-more {
   display: flex;
   justify-content: center;
-  padding-top: 12px;
+  padding-top: 0.75rem;
 }
 @media (prefers-reduced-motion: reduce) {
   .hw-rows.flip {
@@ -903,38 +903,38 @@ html:has(.places) {
 .fold-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
-  font: 500 15px var(--sans);
+  font: 500 0.9375rem var(--sans);
   color: var(--accent);
   text-decoration: underline solid 1px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
   cursor: pointer;
 }
 .ledger + .fold-foot,
 .pnw-lead + .fold-foot {
-  padding-top: 8px;
+  padding-top: 0.5rem;
 }
 .been-grid + .fold-foot,
 .towns-grid + .fold-foot {
-  padding-top: 10px;
+  padding-top: 0.625rem;
 }
 
 /* Close by: Vancouver + Bellingham + Swinging Hanging Signs */
 .pnw-lead {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 36px;
-  padding-bottom: 34px;
+  gap: 1.5rem 2.25rem;
+  padding-bottom: 2.125rem;
 }
 
 .pnw-card {
-  padding-top: 20px;
+  padding-top: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0.75rem;
   position: relative;
 }
 
@@ -942,7 +942,7 @@ html:has(.places) {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .pnw-info {
@@ -950,7 +950,7 @@ html:has(.places) {
 }
 
 .place-code {
-  font: 500 12px var(--mono);
+  font: 500 0.75rem var(--mono);
   color: var(--accent);
   letter-spacing: 0.03em;
 }
@@ -960,9 +960,9 @@ html:has(.places) {
 }
 
 .pnw-card h3 {
-  font: 500 calc(clamp(28px, 3.8vw, 34px) * var(--h-big)) / 1.08 var(--news);
+  font: 500 calc(clamp(1.75rem, 3.8vw, 2.125rem) * var(--h-big)) / 1.08 var(--news);
   letter-spacing: -0.03em;
-  margin-top: 6px;
+  margin-top: 0.375rem;
 }
 
 /* The bike ride on Vancouver's card (js/ride.js), drawn in pixels like the homepage waterfront.
@@ -971,7 +971,7 @@ html:has(.places) {
   display: block;
   width: 100%;
   margin-top: auto;
-  padding: 6px 0 0;
+  padding: 0.375rem 0 0;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1010,7 +1010,7 @@ html:has(.places) {
 .r-miles {
   position: absolute;
   transform: translate(-50%, -100%);
-  font: 500 12px/1 var(--mono);
+  font: 500 0.75rem/1 var(--mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: #7ff0a8;
@@ -1025,15 +1025,15 @@ html:has(.places) {
 .ride-axis {
   display: block;
   position: relative;
-  height: 20px;
-  margin-top: 4px;
-  font: 500 10.5px/1 var(--mono);
+  height: 1.25rem;
+  margin-top: 0.25rem;
+  font: 500 0.65625rem/1 var(--mono);
   color: var(--muted);
 }
 .ride-axis-end,
 .ride-axis-stop {
   position: absolute;
-  top: 4px;
+  top: 0.25rem;
   white-space: nowrap;
 }
 .ride-axis-end {
@@ -1058,9 +1058,9 @@ html:has(.places) {
   content: "";
   position: absolute;
   left: 50%;
-  top: -7px;
+  top: -0.4375rem;
   width: 1px;
-  height: 4px;
+  height: 0.25rem;
   background: var(--line);
 }
 .ride-axis-stop.is-reached::before {
@@ -1085,55 +1085,55 @@ html:has(.places) {
 
 /* Washington's four theme towns */
 .towns-block {
-  padding-top: 26px;
+  padding-top: 1.625rem;
 }
 
 .towns-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 18px;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.125rem;
 }
 
 .towns-head h3 {
-  font: 500 calc(clamp(26px, 3.6vw, 33px) * var(--h-big)) / 1.1 var(--news);
+  font: 500 calc(clamp(1.625rem, 3.6vw, 2.0625rem) * var(--h-big)) / 1.1 var(--news);
   letter-spacing: -0.03em;
 }
 
 .towns-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  gap: 1.125rem;
 }
 
 .sign {
   position: relative;
-  padding: 6px 0 0;
+  padding: 0.375rem 0 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   text-align: left;
-  gap: 6px;
+  gap: 0.375rem;
   transition: border-color 0.2s;
 }
 
 .sign h4 {
-  font: 500 calc(23px * var(--h-mid)) / 1.08 var(--news);
+  font: 500 calc(1.4375rem * var(--h-mid)) / 1.08 var(--news);
   letter-spacing: -0.025em;
 }
 .sign-theme {
-  font: 500 12.5px/1.3 var(--mono);
+  font: 500 0.78125rem/1.3 var(--mono);
   color: var(--accent);
 }
 .sign-dist {
-  font: 400 11px/1.3 var(--mono);
+  font: 400 0.6875rem/1.3 var(--mono);
   color: var(--muted);
 }
 
 .sign .stamp-slot {
-  --stamp-size: 106px;
-  margin-top: 8px;
+  --stamp-size: 6.625rem;
+  margin-top: 0.5rem;
 }
 
 /* Ledger Rows (Warm water, Long haul, Africa, any custom group) */
@@ -1144,30 +1144,30 @@ html:has(.places) {
 
 .ledger-row {
   display: grid;
-  grid-template-columns: 152px minmax(0, 1fr) auto;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 28px;
-  padding: 18px 0;
+  gap: 0.375rem 1.75rem;
+  padding: 1.125rem 0;
   transition: background-color 0.2s;
 }
 
 .is-spotlight {
   background: var(--surface);
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 
 .row-code-col {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0.1875rem;
 }
 .row-airport {
-  font: 500 18px/1.1 var(--mono);
+  font: 500 1.125rem/1.1 var(--mono);
   letter-spacing: 0;
   color: var(--ink);
 }
 .row-dist {
-  font: 500 11.5px/1.35 var(--mono);
+  font: 500 0.71875rem/1.35 var(--mono);
   color: var(--muted);
 }
 
@@ -1176,12 +1176,12 @@ html:has(.places) {
 }
 
 .row-body h3 {
-  font: 500 calc(clamp(28px, 3.8vw, 35px) * var(--h-big)) / 1.08 var(--news);
+  font: 500 calc(clamp(1.75rem, 3.8vw, 2.1875rem) * var(--h-big)) / 1.08 var(--news);
   letter-spacing: -0.032em;
 }
 
 .row-quip {
-  font: 500 22px/1 var(--hand);
+  font: 500 1.375rem/1 var(--hand);
   color: var(--accent);
   transform: rotate(-2deg);
   display: inline-block;
@@ -1200,7 +1200,7 @@ html:has(.places) {
   display: none;
 }
 .record-slot:not(:empty) {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .ledger-row:has(> .record-slot:not(:empty)) .row-quip {
   display: none;
@@ -1212,43 +1212,43 @@ html:has(.places) {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
-  gap: 32px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 2rem 1.5rem;
 }
 .been-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   text-align: center;
 }
 .been-item .stamp-slot {
-  --stamp-size: 120px;
+  --stamp-size: 7.5rem;
 }
 .been-name {
-  font: 500 18px/1.2 var(--news);
+  font: 500 1.125rem/1.2 var(--news);
 }
 /* A smaller postmark in the corner, so each place still shows */
 .been-item .ps-mark {
   translate: 16% 20%;
   scale: 0.68;
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .been-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px 12px;
+    gap: 1.5rem 0.75rem;
   }
   .been-item .stamp-slot {
-    --stamp-size: min(96px, 26vw);
+    --stamp-size: min(6rem, 26vw);
   }
   .been-name {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 
 /* Stamp slot, sized with --stamp-size */
 .stamp-slot {
-  --stamp-size: 128px;
+  --stamp-size: 8rem;
   width: var(--stamp-size);
   min-width: var(--stamp-size);
   display: flex;
@@ -1275,28 +1275,31 @@ html:has(.places) {
 }
 
 .done-note {
-  font: 500 22px/1.05 var(--hand);
+  font: 500 1.375rem/1.05 var(--hand);
   color: var(--accent);
   transform: rotate(-2.5deg);
   display: inline-block;
 }
 .sign .done-note {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 /* At the bottom, the compass with every place on the list sits beside the postcard asking for more.
    They stack on narrower screens, the compass first. */
 .invite-band {
   display: grid;
-  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  grid-template-columns: minmax(18.75rem, 22.5rem) minmax(0, 1fr);
   align-items: center;
-  gap: 32px 48px;
-  padding: 56px 0 48px;
+  gap: 2rem 3rem;
+  padding: 3.5rem 0 3rem;
 }
-@media (max-width: 959px) {
+@media (max-width: 59.9375em) {
   .invite-band {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+  }
+  .invite-band .compass-stage {
+    min-width: min(18.75rem, 100%);
   }
   .invite-band .postcard {
     width: 100%;
@@ -1311,12 +1314,12 @@ html:has(.places) {
   position: relative;
   display: grid;
   grid-template-columns: 1.1fr 1fr;
-  max-width: 700px;
+  max-width: 43.75rem;
   margin: 0 auto;
-  padding: 32px;
+  padding: 2rem;
   background: var(--card);
   color: var(--card-ink);
-  border-radius: 6px;
+  border-radius: 0.375rem;
   box-shadow: 0 1px 0 #0000000d, 0 14px 36px -14px #16233c4d;
   transform: rotate(-1.2deg);
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1330,7 +1333,7 @@ html:has(.places) {
 }
 @media (hover: hover) {
   .postcard:hover {
-    transform: rotate(0) translateY(-3px);
+    transform: rotate(0) translateY(-0.1875rem);
   }
 }
 
@@ -1338,19 +1341,19 @@ html:has(.places) {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 200px;
-  padding-right: 32px;
+  min-height: 12.5rem;
+  padding-right: 2rem;
   border-right: 1px solid var(--card-rule);
 }
 .postcard h2 {
-  font: 500 calc(clamp(30px, 4vw, 40px) * var(--h-big)) / 1.13 var(--news);
+  font: 500 calc(clamp(1.875rem, 4vw, 2.5rem) * var(--h-big)) / 1.13 var(--news);
   letter-spacing: -0.022em;
   color: var(--card-ink);
   text-wrap: balance;
 }
 .pc-note {
-  margin-top: 16px;
-  font: 500 23px/1.15 var(--hand);
+  margin-top: 1rem;
+  font: 500 1.4375rem/1.15 var(--hand);
   color: #137a38;
   transform: rotate(-2deg);
   transform-origin: left;
@@ -1360,22 +1363,22 @@ html:has(.places) {
 .pc-lines {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 32px;
+  padding: 0 0 0 2rem;
   align-self: end;
 }
 .pc-lines li {
-  padding: 12px 0 2px;
+  padding: 0.75rem 0 2px;
   border-bottom: 1px solid var(--card-rule);
-  font: 500 21px/1.2 var(--hand);
+  font: 500 1.3125rem/1.2 var(--hand);
   color: #1c2433b8;
   white-space: nowrap;
 }
 .pc-to {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin: -6px 0;
-  font-size: 26px;
+  min-height: 2.75rem;
+  margin: -0.375rem 0;
+  font-size: 1.625rem;
   color: #137a38;
   text-decoration: none;
 }
@@ -1387,11 +1390,11 @@ html:has(.places) {
 
 .pc-stamp {
   position: absolute;
-  top: 26px;
-  right: 28px;
-  width: 92px;
+  top: 1.625rem;
+  right: 1.75rem;
+  width: 5.75rem;
   aspect-ratio: 22 / 17;
-  padding: 4px;
+  padding: 0.25rem;
   color: #b9460b;
   background: #fffdf4;
   transform: rotate(4deg);
@@ -1405,10 +1408,10 @@ html:has(.places) {
 }
 .pc-post {
   position: absolute;
-  top: 44px;
-  right: 84px;
-  width: 120px;
-  height: 48px;
+  top: 2.75rem;
+  right: 5.25rem;
+  width: 7.5rem;
+  height: 3rem;
   color: #b9460b;
   opacity: 0.75;
   transform: rotate(-12deg);
@@ -1420,172 +1423,172 @@ html:has(.places) {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 0.5rem 1.25rem;
   border-top: 1px solid var(--line);
-  padding: 10px 0 36px;
-  font: 15px/1.6 var(--sans);
+  padding: 0.625rem 0 2.25rem;
+  font: 0.9375rem/1.6 var(--sans);
   color: var(--muted);
 }
 
 .foot-links {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 /* The map credit gets a line of its own, with a plain inline link */
 .places-footer > a,
 .foot-links a {
-  min-height: 44px;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   color: var(--muted);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 
 /* Tablet */
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
   .towns-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 1rem;
   }
   .ledger-row {
-    grid-template-columns: 126px minmax(0, 1fr) auto;
-    gap: 14px 18px;
+    grid-template-columns: 7.875rem minmax(0, 1fr) auto;
+    gap: 0.875rem 1.125rem;
   }
   .stamp-slot {
-    --stamp-size: 114px;
+    --stamp-size: 7.125rem;
   }
 }
 
 /* Phone (390px and below 710px) */
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .wrap {
-    width: calc(100% - 40px);
+    width: calc(100% - 2.5rem);
   }
   .brand {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .brand svg {
-    width: 22px;
-    height: 22px;
+    width: 1.375rem;
+    height: 1.375rem;
   }
   .clock {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .mast h1 {
-    margin: 16px 0 8px;
+    margin: 1rem 0 0.5rem;
   }
   .lede {
-    margin-bottom: 6px;
+    margin-bottom: 0.375rem;
   }
   .pickLink {
-    margin: 4px 0 6px;
+    margin: 0.25rem 0 0.375rem;
   }
   .stats {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .compass-shell {
-    max-width: 300px;
+    max-width: 18.75rem;
   }
   .telemetry {
-    font-size: 11px;
-    padding: 5px 10px;
+    font-size: 0.6875rem;
+    padding: 0.3125rem 0.625rem;
   }
 
   .band {
-    padding: 26px 0 32px;
-    scroll-margin-top: 90px;
+    padding: 1.625rem 0 2rem;
+    scroll-margin-top: 5.625rem;
   }
   [data-place] {
-    scroll-margin-top: 96px;
+    scroll-margin-top: 6rem;
   }
   .band-head {
-    margin-bottom: 14px;
+    margin-bottom: 0.875rem;
   }
   .band h2 {
-    font-size: calc(clamp(23px, 7vw, 30px) * var(--h-mid));
+    font-size: calc(clamp(1.4375rem, 7vw, 1.875rem) * var(--h-mid));
   }
   .towns-head h3 {
-    font-size: calc(26px * var(--h-mid));
+    font-size: calc(1.625rem * var(--h-mid));
   }
 
   .stamp-slot {
-    --stamp-size: 86px;
+    --stamp-size: 5.375rem;
   }
 
   /* On a phone the road runs down the side of the stop list */
 
   .road-car {
-    width: 30px;
-    height: 17px;
-    margin: -8.5px 0 0 -15px;
+    width: 1.875rem;
+    height: 1.0625rem;
+    margin: -0.53125rem 0 0 -0.9375rem;
   }
   .hw-stand {
-    padding-bottom: 60px;
+    padding-bottom: 3.75rem;
   }
   .hw-stand::before,
   .hw-stand::after {
-    width: 7px;
+    width: 0.4375rem;
   }
   .hw {
-    border-radius: 12px;
+    border-radius: 0.75rem;
   }
   .hw-in {
-    padding: 12px 15px 10px;
+    padding: 0.75rem 0.9375rem 0.625rem;
   }
   .hw-top {
-    gap: 10px;
-    height: 36px;
-    margin-bottom: 8px;
+    gap: 0.625rem;
+    height: 2.25rem;
+    margin-bottom: 0.5rem;
   }
   .hw-top svg {
-    width: 34px;
-    height: 36px;
+    width: 2.125rem;
+    height: 2.25rem;
   }
   .hw-top b {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .hw-rows {
-    height: 94.5px;
+    height: 5.90625rem;
   }
   .hw-row {
-    gap: 14px;
-    font-size: 21px;
+    gap: 0.875rem;
+    font-size: 1.3125rem;
   }
   .hw-row.small {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .hw:has(.hw-end:not([hidden])) .hw-rows {
-    height: 138.5px;
+    height: 8.65625rem;
   }
   .hw:has(.hw-end:not([hidden])) .hw-row:first-child {
-    font-size: 34px;
+    font-size: 2.125rem;
   }
   .hw-car {
-    width: 78px;
-    height: 32.5px;
+    width: 4.875rem;
+    height: 2.03125rem;
   }
   .hw-foot {
     grid-template-columns: auto 1fr auto;
-    gap: 10px;
+    gap: 0.625rem;
   }
   .hw-foot b {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .hw-foot b small {
     display: block;
-    margin: 4px 0 0;
+    margin: 0.25rem 0 0;
   }
   .trip-folded .hw-scene {
-    padding-top: 96px;
+    padding-top: 6rem;
   }
   /* The line above "4 more" is enough, the theme towns skip theirs */
   .pnw-lead + .fold-foot:not([hidden]) + .towns-block {
     border-top: 0;
-    padding-top: 12px;
+    padding-top: 0.75rem;
   }
   .road-trip .band-head {
     display: grid;
@@ -1598,8 +1601,8 @@ html:has(.places) {
 
   .pnw-lead {
     grid-template-columns: 1fr;
-    gap: 22px;
-    padding-bottom: 24px;
+    gap: 1.375rem;
+    padding-bottom: 1.5rem;
   }
 
   .towns-head {
@@ -1607,26 +1610,26 @@ html:has(.places) {
   }
   .towns-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0.75rem;
   }
   .sign {
-    padding: 4px 0 0;
+    padding: 0.25rem 0 0;
   }
   .sign h4 {
-    font-size: calc(20px * var(--h-mid));
+    font-size: calc(1.25rem * var(--h-mid));
   }
   .sign-theme {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .sign .stamp-slot {
-    --stamp-size: 86px;
+    --stamp-size: 5.375rem;
   }
 
   .ledger-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: auto auto;
-    gap: 2px 14px;
-    padding: 13px 0;
+    gap: 2px 0.875rem;
+    padding: 0.8125rem 0;
   }
   .ledger-row.ledger-row-nocode {
     grid-template-rows: auto;
@@ -1646,92 +1649,92 @@ html:has(.places) {
     flex-direction: row;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 2px 8px;
+    gap: 2px 0.5rem;
   }
   .row-airport {
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--accent);
   }
   .row-dist {
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   .row-body {
     grid-column: 1;
     grid-row: 2;
   }
   .row-body h3 {
-    font-size: calc(24px * var(--h-mid));
+    font-size: calc(1.5rem * var(--h-mid));
   }
   .row-quip {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .ledger-row > .stamp-slot {
     grid-column: 2;
     grid-row: 1 / 3;
     align-self: center;
-    margin-right: 4px;
+    margin-right: 0.25rem;
   }
   .ledger-row > .record-slot {
     grid-column: 1 / -1;
     grid-row: 3;
   }
   .ledger-row > .record-slot:not(:empty) {
-    margin-top: 10px;
+    margin-top: 0.625rem;
   }
 
   .invite-band {
-    padding: 40px 0 36px;
+    padding: 2.5rem 0 2.25rem;
   }
   .postcard {
     grid-template-columns: 1fr;
-    padding: 24px 20px 22px;
+    padding: 1.5rem 1.25rem 1.375rem;
     transform: rotate(-1deg);
   }
   .pc-msg {
     min-height: 0;
-    padding: 0 0 20px;
+    padding: 0 0 1.25rem;
     border-right: 0;
     border-bottom: 1px solid var(--card-rule);
   }
   .postcard h2 {
-    padding-right: 96px;
-    font-size: calc(clamp(23px, 7vw, 30px) * var(--h-mid));
+    padding-right: 6rem;
+    font-size: calc(clamp(1.4375rem, 7vw, 1.875rem) * var(--h-mid));
   }
   .pc-note {
-    font-size: 21px;
+    font-size: 1.3125rem;
   }
   .pc-lines {
-    padding: 4px 0 0;
+    padding: 0.25rem 0 0;
   }
   .pc-lines li {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .pc-to {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .pc-stamp {
-    top: 20px;
-    right: 18px;
-    width: 76px;
+    top: 1.25rem;
+    right: 1.125rem;
+    width: 4.75rem;
   }
   .pc-post {
-    top: 42px;
-    right: 62px;
-    width: 100px;
-    height: 40px;
+    top: 2.625rem;
+    right: 3.875rem;
+    width: 6.25rem;
+    height: 2.5rem;
   }
   .places-footer {
-    gap: 0 16px;
-    padding: 8px 0 28px;
+    gap: 0 1rem;
+    padding: 0.5rem 0 1.75rem;
   }
 }
 
-@media (max-width: 365px) {
+@media (max-width: 22.8125em) {
   .pc-post {
     display: none;
   }
   .wrap {
-    width: calc(100% - 32px);
+    width: calc(100% - 2rem);
   }
 }
 
@@ -1756,9 +1759,9 @@ html:has(.places) {
 
 /* Stamps */
 .ps-kit,.ps-kit *{box-sizing:border-box}
-.ps-kit{display:inline-block;position:relative;width:var(--stamp-size,126px);aspect-ratio:22/17;vertical-align:middle;transform:rotate(var(--ps-angle));transition:transform .24s;isolation:isolate}
+.ps-kit{display:inline-block;position:relative;width:var(--stamp-size,7.875rem);aspect-ratio:22/17;vertical-align:middle;transform:rotate(var(--ps-angle));transition:transform .24s;isolation:isolate}
 @media (hover: hover) {
-  .ps-kit:hover {transform:translateY(-4px) rotate(0) scale(1.06)}
+  .ps-kit:hover {transform:translateY(-0.25rem) rotate(0) scale(1.06)}
 }
 .ps-front,.ps-old,.ps-paper,.ps-mark{position:absolute;inset:0;width:100%;height:100%}
 .ps-front,.ps-old{filter:drop-shadow(0 2px 2px #16233c38)}
@@ -1774,7 +1777,7 @@ html:has(.places) {
 .ps-kit:not(.ps-in){opacity:0}
 .ps-in{animation:ps-land .48s backwards}
 .ps-in .ps-front .ps-mark{animation:ps-thunk .4s .24s both}
-@keyframes ps-land{from{opacity:0;transform:translateY(-14px) rotate(13deg) scale(1.32)}65%{opacity:1;transform:rotate(var(--ps-angle)) scale(.94)}}
+@keyframes ps-land{from{opacity:0;transform:translateY(-0.875rem) rotate(13deg) scale(1.32)}65%{opacity:1;transform:rotate(var(--ps-angle)) scale(.94)}}
 @keyframes ps-thunk{from{opacity:0;transform:rotate(-28deg) scale(2)}55%{opacity:1;transform:rotate(-13deg) scale(.91)}75%{transform:rotate(-13deg) scale(1.06)}}
 }
 @media(prefers-reduced-motion:reduce){.ps-kit,.ps-kit:hover{transition:none;transform:rotate(var(--ps-angle))}}
@@ -1787,4 +1790,70 @@ html:has(.places) {
 /* The ride picture draws its own ring, so the button doesn't draw a second */
 .ride-btn:focus-visible {
   outline: none;
+}
+
+/* Very large text on a phone: smaller stamps beside the names, and the grids go down to fewer columns */
+@media (max-width: 19.9em) {
+  .telemetry {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 0.625rem;
+    max-width: 100%;
+    border-radius: 1.25rem;
+  }
+  .tele-detail {
+    white-space: normal;
+  }
+  .stats span + span::before {
+    content: none;
+  }
+  .towns-head h3 {
+    font-size: min(1.625rem, 13vw);
+  }
+  .pnw-card h3 {
+    font-size: min(1.5rem, 13vw);
+  }
+  .stamp-slot,
+  .sign .stamp-slot {
+    --stamp-size: min(5.375rem, 32vw);
+  }
+  .pnw-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .towns-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .been-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pnw-top,
+  .towns-head {
+    flex-wrap: wrap;
+  }
+  .row-body h3 {
+    font-size: 1.125rem;
+  }
+  .been-name {
+    overflow-wrap: anywhere;
+  }
+  .postcard {
+    padding-top: 5.75rem;
+  }
+  .postcard h2 {
+    padding-right: 0;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. The stamps and the postcard keep theirs */
+@media (forced-colors: active) {
+  .stamp-slot,
+  .pc-stamp {
+    forced-color-adjust: none;
+  }
+  .postcard {
+    border: 1px solid CanvasText;
+  }
+  .atlas .target[aria-pressed="true"] {
+    color: Highlight;
+  }
 }

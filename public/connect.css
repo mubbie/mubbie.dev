@@ -1,7 +1,7 @@
 /* /connect lists ways to do something together, in three groups. Each row pairs a few lines
    and a pill with a small scene. The top is built like /places. */
 .connect main {
-  padding-bottom: 40px;
+  padding-bottom: 2.5rem;
 }
 .connect :where(h1, h2, h3, p, pre) {
   margin: 0;
@@ -11,33 +11,33 @@
   position: relative;
 }
 .mast h1 {
-  font: 500 calc(clamp(34px, 10.8vw, 74px) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.125rem, 10.8vw, 4.625rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
-  margin: 24px 0 14px;
+  margin: 1.5rem 0 0.875rem;
 }
 :is(.mast h1, .connect h2) em {
   color: var(--accent);
   font-style: italic;
 }
 .mast .lede {
-  margin-bottom: 18px !important;
-  font: 400 calc(18px * var(--h-mid)) / 1.45 var(--sans);
+  margin-bottom: 1.125rem !important;
+  font: 400 calc(1.125rem * var(--h-mid)) / 1.45 var(--sans);
   color: var(--muted);
   max-width: 34em;
   text-wrap: pretty;
 }
 /* Beside the title on wide screens, under the intro on phones */
 .timeLink {
-  margin: -8px 0 14px;
-  font-size: 17px;
+  margin: -0.5rem 0 0.875rem;
+  font-size: 1.0625rem;
 }
 /* Two calendar pages, the front one showing the coming Monday. They fan out on hover */
 .timeLink .cal {
   position: relative;
   flex: none;
-  width: 38px;
-  height: 42px;
-  margin-right: 4px;
+  width: 2.375rem;
+  height: 2.625rem;
+  margin-right: 0.25rem;
 }
 .cal .sheet {
   position: absolute;
@@ -45,22 +45,22 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14), 0 4px 10px -4px rgb(0 0 0 / 0.45);
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .cal .back {
-  transform: translate(5px, -2px) rotate(9deg);
+  transform: translate(0.3125rem, -2px) rotate(9deg);
   background: #f1f1ee;
 }
 .cal .sheet:not(.back) {
   transform: rotate(-4deg);
 }
 .cal b {
-  padding: 3px 0 2px;
+  padding: 0.1875rem 0 2px;
   background: #137a38;
-  font: 600 8.5px/1 var(--mono);
+  font: 600 0.53125rem/1 var(--mono);
   letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
@@ -70,20 +70,20 @@
   flex: 1;
   display: grid;
   place-items: center;
-  font: 500 19px/1 var(--news);
+  font: 500 1.1875rem/1 var(--news);
   font-style: normal;
   color: #1a1a1a;
 }
 .timeLink:is(:hover, :focus-visible) .back {
-  transform: translate(9px, -3px) rotate(16deg);
+  transform: translate(0.5625rem, -0.1875rem) rotate(16deg);
 }
 .timeLink:is(:hover, :focus-visible) .sheet:not(.back) {
   transform: translateX(-2px) rotate(-9deg);
 }
-@media (min-width: 860px) {
+@media (min-width: 53.75em) {
   .timeLink {
     position: absolute;
-    top: 34px;
+    top: 2.125rem;
     right: 0;
     margin: 0;
   }
@@ -93,13 +93,13 @@
   position: sticky;
   top: 0;
   z-index: 15;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
   background: var(--bg);
 }
 .jump .tabs {
   position: relative;
   display: flex;
-  gap: 0 18px;
+  gap: 0 1.125rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -112,9 +112,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
-  min-height: 44px;
-  font: 400 16px/1.25 var(--sans);
+  min-width: 1.625rem;
+  min-height: 2.75rem;
+  font: 400 1rem/1.25 var(--sans);
   color: var(--muted);
   white-space: nowrap;
   text-decoration: none;
@@ -127,7 +127,7 @@
 .jump a::after {
   content: "";
   position: absolute;
-  inset: 0 -9px;
+  inset: 0 -0.5625rem;
 }
 /* The tabs scroll sideways, which would clip a focus ring drawn outside them */
 .jump a:focus-visible {
@@ -136,31 +136,31 @@
 .jump a[aria-current] {
   color: var(--ink);
   text-decoration: underline solid var(--accent) 2px;
-  text-underline-offset: 9px;
+  text-underline-offset: 0.5625rem;
 }
 /* A tab lands the row just under the sticky tabs */
 .scene,
 #talk {
-  scroll-margin-top: 52px;
+  scroll-margin-top: 3.25rem;
 }
 
 .connect section {
-  margin-top: 56px;
-  padding: 36px 0 0;
+  margin-top: 3.5rem;
+  padding: 2.25rem 0 0;
 }
 /* The first group opens right under the tabs, with no rule, like /places */
 .connect #meet {
-  margin-top: 24px;
+  margin-top: 1.5rem;
   padding-top: 0;
   border-top: 0;
 }
 .connect section p {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .connect h2 {
-  font: 500 calc(40px * var(--h-mid)) / 1.1 var(--news);
+  font: 500 calc(2.5rem * var(--h-mid)) / 1.1 var(--news);
   letter-spacing: -0.02em;
-  padding-bottom: 4px;
+  padding-bottom: 0.25rem;
 }
 
 /* ─── Each row puts its words and pill beside its scene ─── */
@@ -168,8 +168,8 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   grid-template-areas: "copy art" "go art";
-  gap: 22px 64px;
-  padding: 44px 0;
+  gap: 1.375rem 4rem;
+  padding: 2.75rem 0;
 }
 .scene + .scene {
   border-top: 1px solid var(--line);
@@ -191,8 +191,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  max-width: 340px;
+  gap: 0.25rem;
+  max-width: 21.25rem;
 }
 .go .join {
   align-self: stretch;
@@ -202,9 +202,9 @@
   align-self: center;
 }
 .scene h3 {
-  font: 500 calc(30px * var(--h-mid)) / 1.15 var(--news);
+  font: 500 calc(1.875rem * var(--h-mid)) / 1.15 var(--news);
   letter-spacing: -0.015em;
-  margin: 0 0 8px;
+  margin: 0 0 0.5rem;
 }
 .copy p {
   color: var(--muted);
@@ -213,24 +213,24 @@
 }
 /* A second paragraph sits a short beat below the first */
 .copy p + p {
-  margin-top: 12px;
+  margin-top: 0.75rem;
 }
 .copy p a {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 .also {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding-left: 20px;
-  font-size: 15px;
+  min-height: 2.75rem;
+  padding-left: 1.25rem;
+  font-size: 0.9375rem;
   color: var(--muted);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
 }
 .also:is(:hover, :focus-visible) {
   color: var(--ink);
@@ -240,52 +240,52 @@
 .bib {
   position: relative;
   overflow: hidden;
-  padding: 26px 28px 18px;
+  padding: 1.625rem 1.75rem 1.125rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: var(--surface);
 }
 .bib .count {
-  min-height: 44px;
-  font: 500 13px/1 var(--mono);
+  min-height: 2.75rem;
+  font: 500 0.8125rem/1 var(--mono);
   color: var(--muted);
 }
 .bib .count b:empty {
   display: none;
 }
 .bib .count b {
-  font: 500 44px/1 var(--news);
+  font: 500 2.75rem/1 var(--news);
   letter-spacing: -0.03em;
   color: var(--accent);
-  margin-right: 4px;
+  margin-right: 0.25rem;
 }
 .bib .name {
   display: inline-block;
-  margin-top: 9px;
-  padding-block: 5px;
-  font: 500 calc(34px * var(--h-mid)) / 1.1 var(--news);
+  margin-top: 0.5625rem;
+  padding-block: 0.3125rem;
+  font: 500 calc(2.125rem * var(--h-mid)) / 1.1 var(--news);
   letter-spacing: -0.02em;
 }
 .bib .name {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
   text-decoration-thickness: 1.5px;
-  text-underline-offset: 6px;
+  text-underline-offset: 0.375rem;
 }
 .bib .name:is(:hover, :focus-visible) {
   text-decoration-color: var(--accent);
 }
 .bib .meta {
-  margin-top: 6px;
-  font: 400 14px/1.4 var(--mono);
+  margin-top: 0.375rem;
+  font: 400 0.875rem/1.4 var(--mono);
   color: var(--muted);
 }
 .bib .note {
   position: absolute;
-  top: 22px;
-  right: 24px;
+  top: 1.375rem;
+  right: 1.5rem;
   max-width: 11em;
-  font: 500 21px/1 "Caveat", cursive;
+  font: 500 1.3125rem/1 "Caveat", cursive;
   color: var(--hot);
   text-align: right;
   transform: rotate(-4deg);
@@ -294,7 +294,7 @@
   display: block;
   width: 100%;
   height: auto;
-  margin: calc(18px + var(--slack, 0px)) 0 calc(14px + var(--slack, 0px));
+  margin: calc(1.125rem + var(--slack, 0px)) 0 calc(0.875rem + var(--slack, 0px));
   overflow: visible;
 }
 .road #road-path {
@@ -338,7 +338,7 @@
 .strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0.5rem;
   padding-top: 2px;
 }
 .strip button {
@@ -347,19 +347,19 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  min-height: 52px;
-  padding: 7px 14px;
+  min-height: 3.25rem;
+  padding: 0.4375rem 0.875rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   background: var(--bg);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25;
   text-align: left;
 }
 .strip time {
   white-space: nowrap;
-  font: 400 11px/1 var(--mono);
+  font: 400 0.6875rem/1 var(--mono);
   color: var(--muted);
 }
 .strip button[aria-pressed="true"] {
@@ -374,26 +374,26 @@
 /* ─── Scene cards ─── */
 .card {
   position: relative;
-  padding: 20px 24px 24px;
+  padding: 1.25rem 1.5rem 1.5rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: var(--surface);
 }
 .card .head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px !important;
-  padding-bottom: 12px;
+  gap: 0.75rem;
+  margin-bottom: 1rem !important;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--line);
 }
 .card .head b {
-  font: 500 calc(22px * var(--h-mid)) / 1.2 var(--news);
+  font: 500 calc(1.375rem * var(--h-mid)) / 1.2 var(--news);
   white-space: nowrap;
 }
 .card .head span {
-  font: 400 12px/1.3 var(--mono);
+  font: 400 0.75rem/1.3 var(--mono);
   color: var(--muted);
   text-align: right;
 }
@@ -404,7 +404,7 @@
 .activity .map {
   position: relative;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 0.625rem;
 }
 .activity .view {
   position: relative;
@@ -471,12 +471,12 @@
   position: absolute;
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 4px;
-  font: 500 11px var(--mono);
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font: 500 0.6875rem var(--mono);
   color: var(--muted);
   text-shadow: 0 0 3px var(--surface), 0 0 2px var(--surface);
-  min-width: 44px;
+  min-width: 2.75rem;
   translate: 0 -50%;
 }
 .activity .stop.left {
@@ -486,7 +486,7 @@
   color: var(--accent);
 }
 .activity .stop:focus-visible {
-  outline-offset: -3px;
+  outline-offset: -0.1875rem;
 }
 @media (hover: hover) {
   .activity .stop:hover {
@@ -496,9 +496,9 @@
 /* The rest of the club runs with me */
 .activity .friend {
   position: absolute;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: -0.3125rem 0 0 -0.3125rem;
   border-radius: 50%;
   background: var(--ink);
   border: 2px solid var(--surface);
@@ -508,16 +508,16 @@
 /* The runner is a dot like a phone's own spot on a map. A tap pauses it or runs it again */
 .activity .runner {
   position: absolute;
-  width: 44px;
-  height: 44px;
-  margin: -22px 0 0 -22px;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
   display: grid;
   place-items: center;
   z-index: 2;
 }
 .activity .runner i {
-  width: 13px;
-  height: 13px;
+  width: 0.8125rem;
+  height: 0.8125rem;
   border-radius: 50%;
   background: var(--hot);
   border: 2.5px solid #fff;
@@ -548,9 +548,9 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
+  width: 2.125rem;
+  height: 2.125rem;
+  margin: -1.0625rem 0 0 -1.0625rem;
   border-radius: 50%;
   background: conic-gradient(from calc(var(--heading, 0rad) + 60deg), color-mix(in srgb, var(--hot) 50%, transparent) 0 60deg, transparent 60deg);
   -webkit-mask: radial-gradient(circle, #000 25%, transparent 72%);
@@ -577,7 +577,7 @@
 }
 @keyframes hop {
   40% {
-    translate: 0 -5px;
+    translate: 0 -0.3125rem;
   }
 }
 @keyframes puck {
@@ -590,13 +590,13 @@
 }
 .activity .runner:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -6px;
+  outline-offset: -0.375rem;
   border-radius: 50%;
 }
 .activity .stats {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: clamp(12px, 4vw, 24px);
+  column-gap: clamp(0.75rem, 4vw, 1.5rem);
 }
 .activity .stats dd {
   font-variant-numeric: tabular-nums;
@@ -605,66 +605,66 @@
 .stats {
   display: flex;
   justify-content: space-between;
-  gap: 12px 20px;
-  margin: 14px 0 0;
-  padding-top: 14px;
+  gap: 0.75rem 1.25rem;
+  margin: 0.875rem 0 0;
+  padding-top: 0.875rem;
   border-top: 1px solid var(--line);
 }
 .stats dt {
-  font: 400 11px/1 var(--mono);
+  font: 400 0.6875rem/1 var(--mono);
   color: var(--muted);
 }
 .stats dd {
-  margin: 6px 0 0;
-  font: 500 18px/1.2 var(--news);
+  margin: 0.375rem 0 0;
+  font: 500 1.125rem/1.2 var(--news);
 }
 
 /* Leg day, one set at a time. Each dot is a set, and the box ticks when the last one's done */
 .log ul {
   display: grid;
-  gap: 14px;
+  gap: 0.875rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .log li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) auto;
+  grid-template-columns: 1.375rem minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  font-size: 17px;
+  gap: 0.75rem;
+  font-size: 1.0625rem;
 }
 .log li p {
   margin: 0;
 }
 .log li span {
-  font: 400 13px/1 var(--mono);
+  font: 400 0.8125rem/1 var(--mono);
   color: var(--muted);
 }
 .log em {
   display: flex;
-  gap: 5px;
-  margin-top: 7px;
+  gap: 0.3125rem;
+  margin-top: 0.4375rem;
 }
 .log em b {
-  width: 7px;
-  height: 7px;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 50%;
   background: var(--accent);
 }
 .log i {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   border: 1.5px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: var(--accent);
 }
 .log i::after {
   content: "";
-  width: 5px;
-  height: 10px;
+  width: 0.3125rem;
+  height: 0.625rem;
   border: solid var(--bg);
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
@@ -717,7 +717,7 @@
 .count8 {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 6px;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -727,20 +727,20 @@
   place-items: center;
   aspect-ratio: 1;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 0.625rem;
   background: var(--bg);
-  font: 500 20px/1 var(--news);
+  font: 500 1.25rem/1 var(--news);
 }
 .count8 .tap {
-  font: 500 19px/1 "Caveat", cursive;
+  font: 500 1.1875rem/1 "Caveat", cursive;
   color: var(--hot);
 }
-/* Four bars, then it rests. With the song on, the script counts along at its 127 beats a minute */
+/* One bar, then it rests. With the song on, the script counts along at its 127 beats a minute */
 .beat {
   --beat: 0.45s;
 }
 .animate .beat.played .count8 li {
-  animation: hit calc(var(--beat) * 8) 4;
+  animation: hit calc(var(--beat) * 8) 1;
 }
 .animate .beat.played .count8 .tap {
   animation-name: hit-tap;
@@ -781,22 +781,22 @@
 .beat .sides {
   display: flex;
   justify-content: space-between;
-  margin-top: 12px !important;
-  font: 400 12px/1 var(--mono);
+  margin-top: 0.75rem !important;
+  font: 400 0.75rem/1 var(--mono);
   color: var(--muted);
 }
 /* The song sits at the bottom of the card, like the stats on the others */
 .beat .song {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 1rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--line);
 }
 .beat .record-slot {
-  --w: 80px;
+  --w: 5rem;
   margin: 0;
 }
 .beat [data-record] .rec-cover b {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: -0.03em;
 }
 
@@ -823,7 +823,7 @@
 }
 /* Without the song, the sides light with the loop too: left for 1 to 4, right for 5 to 8 */
 .animate .beat.played .sides span {
-  animation: side calc(var(--beat) * 8) 4;
+  animation: side calc(var(--beat) * 8) 1;
 }
 .beat .sides span + span {
   animation-delay: calc(var(--beat) * 4) !important;
@@ -851,26 +851,26 @@
 }
 /* The notes come out of the record and fade before they reach the count */
 .beat .rec-notes {
-  top: 24px;
-  --rise: -60px;
+  top: 1.5rem;
+  --rise: -3.75rem;
 }
 .beat .rec-scribble {
   flex: 1;
   min-width: 0;
   white-space: normal;
-  font-size: 22px;
+  font-size: 1.375rem;
   line-height: 1.05;
 }
 
 /* ─── Real photos under the pill, as tilted prints ─── */
 .snaps {
   display: flex;
-  margin: 18px 0 0 6px;
+  margin: 1.125rem 0 0 0.375rem;
 }
 .snaps img {
-  width: 104px;
+  width: 6.5rem;
   height: auto;
-  padding: 5px 5px 16px;
+  padding: 0.3125rem 0.3125rem 1rem;
   border-radius: 2px;
   background: #fff;
   box-shadow:
@@ -880,15 +880,15 @@
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .snaps img + img {
-  margin-left: -22px;
-  transform: rotate(5deg) translateY(6px);
+  margin-left: -1.375rem;
+  transform: rotate(5deg) translateY(0.375rem);
 }
 @media (hover: hover) {
   .scene:hover .snaps img {
-    transform: rotate(-7deg) translateX(-6px);
+    transform: rotate(-7deg) translateX(-0.375rem);
   }
   .scene:hover .snaps img + img {
-    transform: rotate(8deg) translate(10px, 4px);
+    transform: rotate(8deg) translate(0.625rem, 0.25rem);
   }
 }
 
@@ -974,13 +974,13 @@
 }
 .pitch .score {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 8px;
-  border-radius: 6px;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.375rem;
   background: rgb(0 0 0 / 0.55);
   color: #fff;
-  font: 500 11px/1.4 var(--mono);
+  font: 500 0.6875rem/1.4 var(--mono);
   pointer-events: none;
 }
 .pitch .score b {
@@ -992,7 +992,7 @@
 }
 @keyframes score-tick {
   from {
-    transform: translateY(-6px);
+    transform: translateY(-0.375rem);
     opacity: 0;
   }
 }
@@ -1001,7 +1001,7 @@
 }
 @keyframes bulge {
   40% {
-    transform: translateX(3px);
+    transform: translateX(0.1875rem);
   }
 }
 /* "goal!" sits just above the net, wherever the field scales to */
@@ -1022,7 +1022,7 @@
   position: absolute;
   inset: 0;
   width: 100%;
-  border-radius: 10px;
+  border-radius: 0.625rem;
   cursor: pointer;
 }
 .pitch .replay:focus-visible {
@@ -1041,7 +1041,7 @@
   overflow: hidden;
   /* A lighter edge, so it still reads as a window on the black page */
   border: 1px solid color-mix(in srgb, var(--ink) 16%, #0b0b0d);
-  border-radius: 14px;
+  border-radius: 0.875rem;
   background: #0b0b0d;
   color: #e8e8ed;
   box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.6);
@@ -1049,15 +1049,15 @@
 .term .bar {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 11px 14px;
+  gap: 0.4375rem;
+  padding: 0.6875rem 0.875rem;
   border-bottom: 1px solid #1c1c21;
-  font: 400 12px var(--mono);
+  font: 400 0.75rem var(--mono);
   color: #a0a0ac;
 }
 .term .bar i {
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
   border-radius: 50%;
   background: #ff5f57;
   box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
@@ -1074,11 +1074,11 @@
   align-self: start;
 }
 .term .bar span {
-  margin-left: 8px;
+  margin-left: 0.5rem;
 }
 .term pre {
-  padding: 18px 18px 22px;
-  font: 400 14px/1.75 var(--mono);
+  padding: 1.125rem 1.125rem 1.375rem;
+  font: 400 0.875rem/1.75 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1090,11 +1090,11 @@
 }
 .term .caret {
   display: inline-block;
-  width: 8px;
+  width: 0.5rem;
   height: 1.1em;
-  vertical-align: -3px;
+  vertical-align: -0.1875rem;
   background: #22c55e;
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5;
 }
 @keyframes blink {
   50% {
@@ -1105,10 +1105,10 @@
 /* ─── A draft on paper, with notes in red pen ─── */
 .paper {
   position: relative;
-  max-width: 420px;
+  max-width: 26.25rem;
   justify-self: center;
-  padding: 30px 34px 34px;
-  border-radius: 4px;
+  padding: 1.875rem 2.125rem 2.125rem;
+  border-radius: 0.25rem;
   background: #fffdf5;
   color: #1a1a1a;
   box-shadow:
@@ -1117,11 +1117,11 @@
   transform: rotate(-1.5deg);
 }
 .paper .title {
-  font: 500 22px/1.2 var(--news);
-  margin-bottom: 12px;
+  font: 500 1.375rem/1.2 var(--news);
+  margin-bottom: 0.75rem;
 }
 .paper p:not(.title) {
-  font: 400 17px/1.6 var(--news);
+  font: 400 1.0625rem/1.6 var(--news);
 }
 .paper s {
   text-decoration-color: #b9460b;
@@ -1129,9 +1129,9 @@
 }
 .paper .line {
   display: block;
-  height: 9px;
-  margin-top: 14px;
-  border-radius: 5px;
+  height: 0.5625rem;
+  margin-top: 0.875rem;
+  border-radius: 0.3125rem;
   background: #e9e4d6;
 }
 .paper .line.short {
@@ -1139,39 +1139,39 @@
 }
 .pen {
   position: absolute;
-  font: 500 24px/1 "Caveat", cursive;
+  font: 500 1.5rem/1 "Caveat", cursive;
   color: #b9460b;
   white-space: nowrap;
 }
 .paper .one {
-  top: 12px;
-  right: 18px;
+  top: 0.75rem;
+  right: 1.125rem;
   transform: rotate(5deg);
 }
 .paper .two {
-  bottom: 14px;
-  right: 26px;
+  bottom: 0.875rem;
+  right: 1.625rem;
   color: #137a38;
   transform: rotate(-5deg);
 }
 .animate .paper .pen {
-  clip-path: inset(-8px -10px);
+  clip-path: inset(-0.5rem -0.625rem);
   transition: clip-path 0.6s ease 0.4s;
 }
 .animate .paper .two {
   transition-delay: 1.1s;
 }
 .animate .paper:not(.played) .pen {
-  clip-path: inset(-8px 100% -8px -10px);
+  clip-path: inset(-0.5rem 100% -0.5rem -0.625rem);
 }
 
 /* ─── A week, with one slot drawn in for you ─── */
 .week {
   position: relative;
   display: block;
-  padding: 18px 20px 22px;
+  padding: 1.125rem 1.25rem 1.375rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: var(--surface);
 }
 .week .days,
@@ -1184,21 +1184,21 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font: 400 12px/1 var(--mono);
+  font: 400 0.75rem/1 var(--mono);
   color: var(--muted);
 }
 .week .days small {
-  font: 500 20px/1.2 var(--news);
+  font: 500 1.25rem/1.2 var(--news);
   color: var(--ink);
 }
 .week .grid {
   position: relative;
-  grid-template-rows: repeat(4, 34px);
-  margin-top: 12px;
+  grid-template-rows: repeat(4, 2.125rem);
+  margin-top: 0.75rem;
   border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
   background:
-    repeating-linear-gradient(to bottom, transparent 0 33px, var(--line) 33px 34px),
+    repeating-linear-gradient(to bottom, transparent 0 2.0625rem, var(--line) 2.0625rem 2.125rem),
     repeating-linear-gradient(to right, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%);
 }
 .week .slot {
@@ -1206,12 +1206,12 @@
   grid-row: 2 / span 2;
   display: grid;
   place-items: center;
-  margin: 3px;
+  margin: 0.1875rem;
   border: 2px dashed var(--accent);
-  border-radius: 10px;
-  font: 500 13px/1.2 var(--mono);
+  border-radius: 0.625rem;
+  font: 500 0.8125rem/1.2 var(--mono);
   color: var(--accent);
-  padding: 0 4px;
+  padding: 0 0.25rem;
   text-align: center;
   text-wrap: balance;
   transition: background 0.2s ease, color 0.2s ease;
@@ -1232,7 +1232,7 @@
 }
 .week .pen {
   left: 50%;
-  bottom: 14px;
+  bottom: 0.875rem;
   transform: translateX(-50%) rotate(-6deg);
   color: var(--hot);
 }
@@ -1242,27 +1242,27 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 28px;
+  gap: 0 1.75rem;
   max-width: none;
-  margin-top: 56px;
+  margin-top: 3.5rem;
   color: var(--muted);
 }
 .elsewhere a {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  font-size: 15px;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
 }
 /* "X" is one letter wide: give it a full-size tap area */
 .elsewhere a::after {
   content: "";
   position: absolute;
-  inset: 0 min(-8px, (100% - 44px) / 2);
+  inset: 0 min(-0.5rem, (100% - 2.75rem) / 2);
 }
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .connect .elsewhere {
-    gap: 8px 24px;
+    gap: 0.5rem 1.5rem;
   }
 }
 
@@ -1271,28 +1271,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 6px 6px 20px;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.25rem;
   border: 1.5px solid color-mix(in srgb, var(--ink) 30%, var(--bg));
-  border-radius: 28px;
-  font-size: 17px;
+  border-radius: 1.75rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   transition: border-color 0.2s ease;
 }
 .join i {
   display: inline-block;
   width: 2px;
-  height: 20px;
-  margin-left: 3px;
-  vertical-align: -4px;
+  height: 1.25rem;
+  margin-left: 0.1875rem;
+  vertical-align: -0.25rem;
   background: var(--accent);
   opacity: 0;
 }
 .join svg {
-  width: 44px;
-  height: 44px;
-  padding: 11px;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.6875rem;
   border-radius: 50%;
   background: var(--accent);
   color: var(--bg);
@@ -1312,28 +1312,28 @@
   font-family: var(--sans);
   display: flex;
   justify-content: space-between;
-  margin-top: 56px;
-  padding-top: 8px;
+  margin-top: 3.5rem;
+  padding-top: 0.5rem;
   border-top: 1px solid var(--line);
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .page-footer a {
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
   color: var(--muted);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .scene,
   .scene.flip {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "copy" "art" "go";
-    gap: 22px;
-    padding: 36px 0;
+    gap: 1.375rem;
+    padding: 2.25rem 0;
   }
   .go {
     max-width: none;
@@ -1344,91 +1344,91 @@
     padding-left: 0;
   }
   .connect section {
-    margin-top: 40px;
-    padding-top: 28px;
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
   }
   .scene h3 {
-    font-size: calc(26px * var(--h-mid));
+    font-size: calc(1.625rem * var(--h-mid));
   }
   .bib {
-    padding: 22px 20px 16px;
+    padding: 1.375rem 1.25rem 1rem;
   }
   .strip {
-    gap: 6px;
+    gap: 0.375rem;
   }
   .card {
-    padding-inline: 18px;
+    padding-inline: 1.125rem;
   }
   .count8 {
-    gap: 4px;
+    gap: 0.25rem;
   }
   .count8 li {
-    border-radius: 8px;
-    font-size: 16px;
+    border-radius: 0.5rem;
+    font-size: 1rem;
   }
   .count8 .tap {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .strip button {
-    padding: 7px 10px;
+    padding: 0.4375rem 0.625rem;
   }
   .paper {
-    padding: 26px 26px 34px;
-    margin-inline: 6px;
+    padding: 1.625rem 1.625rem 2.125rem;
+    margin-inline: 0.375rem;
   }
   .mast h1 {
-    margin: 16px 0 8px;
+    margin: 1rem 0 0.5rem;
   }
   .mast .lede {
-    margin-bottom: 6px !important;
+    margin-bottom: 0.375rem !important;
   }
   .timeLink {
-    margin: 4px 0 6px;
+    margin: 0.25rem 0 0.375rem;
   }
   .week .slot {
     margin: 2px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
   /* Each git line fits on one line down to a 375px phone */
   .term pre {
-    padding-inline: 14px;
-    font-size: 11.5px;
+    padding-inline: 0.875rem;
+    font-size: 0.71875rem;
   }
   .snaps {
     justify-content: center;
-    margin: 14px 0 0;
+    margin: 0.875rem 0 0;
   }
   .snaps img {
-    width: 92px;
+    width: 5.75rem;
   }
   .join {
-    font-size: 16px;
-    padding-left: 16px;
+    font-size: 1rem;
+    padding-left: 1rem;
   }
 }
 /* Until the bib is wide, the note sits under the race instead of beside the countdown */
-@media (max-width: 960px) {
+@media (max-width: 60em) {
   .bib .note {
     position: static;
     max-width: none;
-    margin-top: 6px;
+    margin-top: 0.375rem;
     text-align: left;
     transform: rotate(-2deg);
     transform-origin: left;
   }
 }
 /* Two narrow columns, so the git lines still fit on one line each */
-@media (min-width: 761px) and (max-width: 900px) {
+@media (min-width: 47.5625em) and (max-width: 56.25em) {
   .term pre {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .jump {
-    margin: 0 -20px 8px;
+    margin: 0 -1.25rem 0.5rem;
   }
   .jump .tabs {
-    padding: 0 20px;
+    padding: 0 1.25rem;
     overscroll-behavior-x: contain;
   }
   /* The tabs fade out at the edge, so it's clear there are more */
@@ -1438,24 +1438,24 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: 20px;
+    width: 1.25rem;
     background: linear-gradient(to right, transparent, var(--bg));
     pointer-events: none;
   }
 }
 /* The gutter is 16px here, so the sliding tabs reach 16px, as on /places */
-@media (max-width: 365px) {
+@media (max-width: 22.8125em) {
   .jump {
-    margin: 0 -16px 8px;
+    margin: 0 -1rem 0.5rem;
   }
   .jump .tabs {
-    padding: 0 16px;
+    padding: 0 1rem;
   }
 }
-@media (max-width: 340px) {
+@media (max-width: 21.25em) {
   .strip button {
-    padding-inline: 8px;
-    font-size: 13px;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1465,5 +1465,75 @@
   }
   .term .caret {
     animation: none;
+  }
+}
+/* Very large text on a phone: everything stacks, so nothing runs together or off the side */
+@media (max-width: 19.9em) {
+  .snaps img {
+    width: min(6.5rem, 45%);
+  }
+  .card .head,
+  .stats {
+    flex-wrap: wrap;
+  }
+  .card .head b,
+  .activity .stats dd {
+    white-space: normal;
+  }
+  .card .head span {
+    text-align: left;
+  }
+  .stats > div {
+    flex: 1 0 100%;
+  }
+  .activity .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activity .map .stop {
+    font-size: 0.5rem;
+  }
+  .strip {
+    grid-template-columns: 1fr;
+  }
+  .count8 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .log li {
+    grid-template-columns: 1.375rem minmax(0, 1fr);
+  }
+  .log li > span {
+    grid-column: 2;
+  }
+  .paper .one {
+    top: 0.25rem;
+  }
+  .pitch .score {
+    display: none;
+  }
+}
+/* On a small phone at twice the text size, there's only room for the turnaround's name on the right */
+@media (max-width: 12em) {
+  .activity .map .stop.left {
+    justify-content: flex-start;
+    padding-left: 0.375rem;
+    font-size: min(0.5rem, 4vw);
+    translate: 0 -50%;
+    transform-origin: left center;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. The drawings keep theirs, and the race
+   picked in the strip gets a thicker ring */
+@media (forced-colors: active) {
+  .cal,
+  .paper,
+  .log em b {
+    forced-color-adjust: none;
+  }
+  .strip button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+  .activity .stop[aria-current="location"] {
+    color: Highlight;
   }
 }

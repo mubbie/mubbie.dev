@@ -4,6 +4,8 @@
 // data-record (place id), data-title, data-artist, data-track (Spotify id), data-note, data-code.
 // Off /places a slot can say what the ticket reads (data-board) and name its own place (data-place).
 // A song with no airport code gets a ticket with no stub.
+import { externalLinks } from './util.js';
+
 export const mountRecords = (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NOTES = ['♪', '♫', '♩', '♬'];
@@ -45,9 +47,9 @@ export const mountRecords = (function () {
     const art = ART[id] || plain;
     const row = slot.closest('[data-place]') || slot.parentElement;
     slot.innerHTML = `
-      <button class="rec-sleeve" type="button" aria-pressed="false" aria-label="Play ${esc(title)} by ${esc(artist)}${note ? `, ${esc(note)}` : ''}">
-        <span class="rec-record">${disc(art.label)}</span>
-        <span class="rec-cover">${art.cover}<b>${esc(title)}</b><small>${esc(artist)}</small></span>
+      <button class="rec-sleeve" type="button" aria-pressed="false">
+        <span class="rec-record" aria-hidden="true">${disc(art.label)}</span>
+        <span class="rec-cover">${art.cover}<i class="sr-only">Play </i><b>${esc(title)}</b><i class="sr-only"> by </i><small>${esc(artist)}</small>${note ? `<i class="sr-only">, ${esc(note)}</i>` : ''}</span>
       </button>
       ${note ? `<span class="rec-scribble${note.length > 22 ? ' rec-long' : ''}" aria-hidden="true">${esc(note)}<svg viewBox="0 0 60 30"><path d="M57 5Q40 28 4 15M15 9 4 15l8 9"/></svg></span>` : ''}
       <span class="rec-notes" aria-hidden="true"></span>`;
@@ -112,7 +114,7 @@ export const mountRecords = (function () {
         <div class="rec-player" data-state="loading">
           <div class="rec-embed"></div>
           <div class="rec-wait" aria-hidden="true"><span class="rec-mini"></span><i></i><i></i><i></i></div>
-          <a class="rec-out" target="_blank" rel="noopener"><span class="rec-out-says">Open in Spotify</span><i class="arrow" aria-hidden="true"></i></a>
+          <a class="rec-out" target="_blank" rel="noopener noreferrer"><span class="rec-out-says">Open in Spotify</span><i class="arrow" aria-hidden="true"></i></a>
         </div>
       </div>
       <button class="rec-close" type="button" aria-label="Close the player">×</button>`;
@@ -210,6 +212,7 @@ export const mountRecords = (function () {
       pass.querySelector('.rec-says').textContent = song.board;
       pass.classList.toggle('rec-nocode', !song.code);
       pass.querySelector('.rec-out').href = `${SPOTIFY}/track/${song.track}`;
+      externalLinks(pass);
       const f = frameFor(song.track);
       for (const g of frames.values()) g.el.hidden = g !== f;
       f.el.title = `${song.title} by ${song.artist} on Spotify`;

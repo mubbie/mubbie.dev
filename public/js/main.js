@@ -3,7 +3,7 @@
 // Every part starts on its own: if one throws, the rest of the page still works.
 
 import { initTheme, toggleTheme } from './theme.js';
-import { q, ICONS, externalLinks } from './util.js';
+import { q, ICONS, externalLinks, shortcutsOn, showKeyHints } from './util.js';
 import { initGreeting } from './greeting.js';
 import { initSections, landOnHash } from './sections.js';
 import { initRaces, onRaceKey } from './races.js';
@@ -83,13 +83,14 @@ function onKey(e) {
   }
   if (onDrawerKey(e)) return;
   if (e.target.closest?.('input, select, textarea, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    onRaceKey(e);
+    return;
+  }
+  if (!shortcutsOn()) return;
   if (e.key === '/') {
     e.preventDefault();
     openTerminal();
-    return;
-  }
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    onRaceKey(e);
     return;
   }
   if (/^[1-6]$/.test(e.key)) {
@@ -103,6 +104,7 @@ function onKey(e) {
 safely('theme', initTheme);
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
+safely('key hints', showKeyHints);
 safely('greeting', initGreeting);
 const loads = [];
 safely('sections', () => loads.push(...initSections()));

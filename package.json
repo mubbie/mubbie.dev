@@ -14,9 +14,10 @@
     "thumbs": "node scripts/thumbs.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "esbuild": "0.28.2",
-    "wrangler": "^4.173.1",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "wrangler": "^4.173.1"
   }
 }

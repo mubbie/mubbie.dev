@@ -4,6 +4,7 @@ import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands
 import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
 import { applyTheme, toggleTheme, setThemePreference, useSystemTheme } from '../../theme.js';
+import { setShortcuts, shortcutsOn } from '../../util.js';
 
 const READ_ONLY_VARS = ['PWD', 'HOME', 'USER'];
 const MAX_VAR_LENGTH = 10000; // $A$A doubling would otherwise grow until the tab freezes
@@ -166,6 +167,19 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
       } else {
         out.addLine('$', trimmed, `theme: unknown value '${target}'. use dark, light or default`, true);
       }
+    },
+
+    shortcuts(trimmed, arg) {
+      const target = rejectFlags(out, trimmed, 'shortcuts', arg);
+      if (target === null) return;
+      const lower = target.toLowerCase();
+      if (lower && lower !== 'on' && lower !== 'off') {
+        out.addLine('$', trimmed, `shortcuts: unknown value '${target}'. use on or off`, true);
+        return;
+      }
+      if (lower) setShortcuts(lower);
+      out.addLine('$', trimmed, null);
+      out.addOk(`shortcuts: ${shortcutsOn() ? 'on' : 'off'}`);
     },
 
     true(trimmed) {

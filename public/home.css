@@ -3,18 +3,18 @@
   display: grid;
   grid-template-columns: 55% 45%;
   align-items: center;
-  padding: 56px 0 68px;
-  row-gap: 28px;
+  padding: 3.5rem 0 4.25rem;
+  row-gap: 1.75rem;
 }
 .bio em {
   color: var(--accent);
 }
 .bio p {
-  max-width: 444px;
-  font-size: 20px;
+  max-width: 27.75rem;
+  font-size: 1.25rem;
   line-height: 1.49;
   letter-spacing: -0.025em;
-  margin: 20px 24px 0 0;
+  margin: 1.25rem 1.5rem 0 0;
   text-wrap: pretty;
 }
 .pair {
@@ -23,7 +23,7 @@
   gap: 8%;
 }
 /* Side by side, Lately spreads its rows so it ends level with the bucket list */
-@media (min-width: 711px) {
+@media (min-width: 44.4375em) {
   #lately {
     display: flex;
     flex-direction: column;
@@ -37,20 +37,20 @@
   }
 }
 .project {
-  gap: 16px;
-  padding: 12px 0;
+  gap: 1rem;
+  padding: 0.75rem 0;
 }
 .project svg:last-child {
   margin-left: auto;
-  width: 17px;
+  width: 1.0625rem;
 }
 .post {
-  gap: 16px;
+  gap: 1rem;
   justify-content: space-between;
   font-weight: 500;
-  padding: 12px 0;
+  padding: 0.75rem 0;
   text-wrap: pretty;
-  min-height: 66px;
+  min-height: 4.125rem;
 }
 .post time {
   white-space: nowrap;
@@ -58,15 +58,15 @@
 }
 .now,
 .tick {
-  gap: 16px;
-  padding: 12px 0;
+  gap: 1rem;
+  padding: 0.75rem 0;
   align-items: baseline;
 }
 .now > small {
-  min-width: 70px;
+  min-width: 4.375rem;
 }
 .now small {
-  font: 13px var(--mono);
+  font: 0.8125rem var(--mono);
   color: var(--muted);
 }
 .tick span,
@@ -75,22 +75,22 @@
 }
 .tick small {
   display: inline-block;
-  margin: 0 0 0 8px;
+  margin: 0 0 0 0.5rem;
   color: var(--hot);
 }
 .home .tick small {
-  font: 500 21px/1.1 Caveat;
+  font: 500 1.3125rem/1.1 Caveat;
   color: var(--accent);
 }
 figcaption {
-  font: 500 13px var(--mono);
+  font: 500 0.8125rem var(--mono);
   letter-spacing: 0;
   white-space: pre-wrap;
 }
 figcaption button {
-  font-size: 24px;
-  width: 44px;
-  height: 48px;
+  font-size: 1.5rem;
+  width: 2.75rem;
+  height: 3rem;
 }
 figcaption span {
   margin-right: auto;
@@ -98,11 +98,11 @@ figcaption span {
 dialog {
   color: #e2f7de;
   background: #12241f;
-  width: min(560px, 95%);
+  width: min(35rem, 95%);
   border: 1px solid #516658;
-  border-radius: 12px;
-  padding: 20px 24px;
-  font: 14px/1.65 var(--mono);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  font: 0.875rem/1.65 var(--mono);
   box-shadow: 0 15px 100px #0004;
 }
 dialog::backdrop {
@@ -115,27 +115,27 @@ dialog a {
 textarea {
   display: block;
   width: 100%;
-  min-height: 84px;
+  min-height: 5.25rem;
   background: #0003;
-  padding: 12px;
-  margin-top: 12px;
+  padding: 0.75rem;
+  margin-top: 0.75rem;
 }
-@media (max-width: 860px) {
+@media (max-width: 53.75em) {
   .hero {
-    padding: 44px 0;
+    padding: 2.75rem 0;
   }
   .bio p {
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .pair {
     gap: 5%;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .hero {
     grid-template-columns: 52% 48%;
     row-gap: 0;
-    padding: 24px 0 28px;
+    padding: 1.5rem 0 1.75rem;
   }
   .bio {
     display: contents;
@@ -143,28 +143,28 @@ textarea {
   .bio h1 {
     grid-area: 1/1;
     align-self: center;
-    margin-bottom: 36px;
+    margin-bottom: 2.25rem;
   }
   .bio p {
     grid-column: 1/3;
-    margin: 16px 0 0;
-    font-size: 18px;
+    margin: 1rem 0 0;
+    font-size: 1.125rem;
     line-height: 1.42;
   }
   .pair {
     display: block;
   }
   .project {
-    gap: 12px;
+    gap: 0.75rem;
   }
   .home .greetings .wave:before {
-    inset: -4px -8px;
+    inset: -0.25rem -0.5rem;
   }
   #console .termTop button {
-    min-width: 40px;
+    min-width: 2.5rem;
   }
   #console .termTop button:last-child {
-    min-width: 35px;
+    min-width: 2.1875rem;
   }
   #console .intro {
     line-height: 1.65;
@@ -178,7 +178,7 @@ textarea {
   }
 }
 .bio p {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 #races {
   position: relative;
@@ -186,50 +186,50 @@ textarea {
 .home #races p {
   max-width: 59%;
 }
-@media (max-width: 940px) and (min-width: 711px) {
+@media (max-width: 58.75em) and (min-width: 44.4375em) {
   .home #races h2 {
     max-width: 58%;
   }
   .home .bio p {
-    margin-right: 16px;
+    margin-right: 1rem;
   }
 }
-@media (max-width: 364px) {
+@media (max-width: 22.75em) {
   .home h2 {
-    font-size: calc(33px * var(--h-big));
+    font-size: calc(2.0625rem * var(--h-big));
   }
 }
 .starter {
-  width: min(100%, 393px);
+  width: min(100%, 24.5625rem);
   padding-right: 0;
 }
 .enter {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   align-items: center;
   width: 100%;
-  padding: 0 16px;
-  height: 50px;
+  padding: 0 1rem;
+  height: 3.125rem;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--bg));
-  font: 500 16px var(--mono);
+  font: 500 1rem var(--mono);
   letter-spacing: 0;
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 .enter b {
   color: var(--accent);
 }
 .enter i {
-  width: 8px;
-  height: 18px;
+  width: 0.5rem;
+  height: 1.125rem;
   background: var(--accent);
 }
 .enter kbd {
   margin-left: auto;
   color: var(--muted);
-  font: 14px var(--mono);
-  padding: 1px 8px;
+  font: 0.875rem var(--mono);
+  padding: 1px 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 0.25rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .enter i {
@@ -241,28 +241,28 @@ textarea {
     }
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 58.75em) {
   .starter {
     width: 90%;
   }
   .enter {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 23.125em) {
   .enter {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 @media (pointer: coarse) {
   dialog {
     width: 100%;
     max-width: 100%;
-    border-radius: 16px 16px 0 0;
+    border-radius: 1rem 1rem 0 0;
     position: fixed;
     inset: auto 0 0;
     margin: 0;
-    padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+    padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -320,11 +320,11 @@ textarea {
 .cursor {
   display: inline-block;
   width: 2px;
-  height: 16px;
+  height: 1rem;
   background: var(--accent);
   margin-left: 1px;
   vertical-align: text-bottom;
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5;
 }
 .editor-turnstile:empty {
   display: none;
@@ -344,14 +344,14 @@ body.editor-open {
   background: var(--bg);
   color: var(--text);
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .editor-buffer {
   flex: 1;
   width: 100%;
   margin: 0;
-  padding: 16px 20px;
+  padding: 1rem 1.25rem;
   border: 0;
   outline: none;
   resize: none;
@@ -369,7 +369,7 @@ body.editor-open {
 
 /* The Emacs mode line: inverted, like the real thing */
 .editor-mode-line {
-  padding: 2px 12px;
+  padding: 2px 0.75rem;
   background: var(--text);
   color: var(--bg);
   white-space: pre;
@@ -387,7 +387,7 @@ body.editor-open {
   align-items: center;
   gap: 0;
   min-height: 1.9em;
-  padding: 2px 12px;
+  padding: 2px 0.75rem;
   color: var(--text-dim);
   white-space: pre-wrap;
 }
@@ -414,9 +414,9 @@ body.editor-open {
 /* On-screen chords for phones */
 .editor-keys {
   display: none;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
 }
 
@@ -426,13 +426,13 @@ body.editor-open {
 
 .editor-key {
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
+  border-radius: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
 }
 #matrix-canvas {
   position: fixed;
@@ -452,16 +452,16 @@ body.editor-open {
 #matrix-exit-hint {
   display: none;
   position: fixed;
-  bottom: 40px;
+  bottom: 2.5rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10001;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #22c55e;
   background: rgba(0, 0, 0, 0.7);
-  padding: 8px 20px;
-  border-radius: 100px;
+  padding: 0.5rem 1.25rem;
+  border-radius: 6.25rem;
   border: 1px solid rgba(34, 197, 94, 0.3);
   pointer-events: none;
   white-space: nowrap;
@@ -475,7 +475,7 @@ body.editor-open {
 @keyframes hintFadeIn {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(16px);
+    transform: translateX(-50%) translateY(1rem);
   }
   to {
     opacity: 1;
@@ -485,7 +485,7 @@ body.editor-open {
 
 /* ─── Terminal help table ─── */
 .terminal-help-table {
-  margin: 4px 0;
+  margin: 0.25rem 0;
 }
 
 .terminal-help-row {
@@ -495,19 +495,19 @@ body.editor-open {
 
 .terminal-help-cmd {
   color: var(--accent);
-  font-size: 13px;
+  font-size: 0.8125rem;
   min-width: 20ch;
   flex-shrink: 0;
 }
 
 .terminal-help-desc {
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .terminal-help-head {
-  margin: 14px 0 2px;
-  font-size: 12px;
+  margin: 0.875rem 0 2px;
+  font-size: 0.75rem;
   color: var(--text-dim);
 }
 
@@ -516,17 +516,17 @@ body.editor-open {
 }
 
 .terminal-help-hint {
-  margin-top: 8px;
-  font-size: 12px;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
   color: var(--text-dim);
   opacity: 1;
 }
 
 .terminal-help-hint kbd {
-  font-size: 11px;
-  padding: 1px 4px;
+  font-size: 0.6875rem;
+  padding: 1px 0.25rem;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: 0.1875rem;
   background: var(--surface);
   font-family: var(--mono);
 }
@@ -553,7 +553,7 @@ body.editor-open {
     opacity: 1;
   }
   100% {
-    transform: translate(var(--dx), calc(var(--dy) + 120px)) scale(0.6) rotate(360deg);
+    transform: translate(var(--dx), calc(var(--dy) + 7.5rem)) scale(0.6) rotate(360deg);
     opacity: 0;
   }
 }
@@ -563,9 +563,9 @@ body.editor-open {
 #stop button,
 .termTop button,
 .posterhead button {
-  width: 44px;
-  height: 44px;
-  font: 500 20px var(--sans);
+  width: 2.75rem;
+  height: 2.75rem;
+  font: 500 1.25rem var(--sans);
 }
 @media (hover: hover) {
   .termTop button:hover,
@@ -584,12 +584,12 @@ body.editor-open {
   }
 }
 .project h3 {
-  font: 500 16px var(--mono);
+  font: 500 1rem var(--mono);
 }
 .project p {
-  font: 15px/1.5 var(--sans);
+  font: 0.9375rem/1.5 var(--sans);
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .tick .bucket-text {
   color: var(--ink);
@@ -602,20 +602,20 @@ body.editor-open {
   font-weight: 400;
 }
 .dock {
-  --dock-icon: 64px;
+  --dock-icon: 4rem;
   display: flex;
-  gap: 8px;
+  gap: 0.5rem;
   justify-content: center;
   /* Icons sit on the dock's floor, so a magnified one grows up and out */
   align-items: flex-end;
-  height: calc(var(--dock-icon) + 18px);
+  height: calc(var(--dock-icon) + 1.125rem);
   width: fit-content;
   max-width: 100%;
-  margin: 44px auto 16px;
+  margin: 2.75rem auto 1rem;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 8px 12px;
-  border-radius: 24px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1.5rem;
 }
 .dock a {
   flex: 0 0 auto;
@@ -631,9 +631,9 @@ body.editor-open {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -6px;
-  width: 4px;
-  height: 4px;
+  bottom: -0.375rem;
+  width: 0.25rem;
+  height: 0.25rem;
   margin-left: -2px;
   border-radius: 50%;
   background: var(--muted);
@@ -650,53 +650,53 @@ body.editor-open {
 }
 #reason {
   color: var(--muted);
-  font: 14px/1.5 var(--mono);
+  font: 0.875rem/1.5 var(--mono);
   letter-spacing: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   text-wrap: balance;
-  min-height: 24px;
+  min-height: 1.5rem;
 }
 /* The same fan for /places, dealt from three postage stamps */
 .placesLink {
   width: fit-content;
-  margin: 18px 0 0;
+  margin: 1.125rem 0 0;
 }
 .placesLink .fan {
-  width: 86px;
+  width: 5.375rem;
 }
 .placesLink .fan img {
-  height: 36px;
-  margin-left: -23px;
+  height: 2.25rem;
+  margin-left: -1.4375rem;
   border-radius: 0;
   box-shadow: none;
 }
 .placesLink .fan img:nth-child(1) {
-  transform: translateX(-16px) rotate(-12deg);
+  transform: translateX(-1rem) rotate(-12deg);
 }
 .placesLink .fan img:nth-child(2) {
-  height: 40px;
-  margin-left: -26px;
-  transform: translateY(-3px) rotate(-2deg);
+  height: 2.5rem;
+  margin-left: -1.625rem;
+  transform: translateY(-0.1875rem) rotate(-2deg);
 }
 .placesLink .fan img:nth-child(3) {
-  transform: translateX(16px) rotate(10deg);
+  transform: translateX(1rem) rotate(10deg);
 }
 .placesLink:hover .fan img:nth-child(1),
 .placesLink:focus-visible .fan img:nth-child(1) {
-  transform: translateX(-22px) rotate(-18deg);
+  transform: translateX(-1.375rem) rotate(-18deg);
 }
 .placesLink:hover .fan img:nth-child(2),
 .placesLink:focus-visible .fan img:nth-child(2) {
-  transform: translateY(-8px) rotate(-2deg);
+  transform: translateY(-0.5rem) rotate(-2deg);
 }
 .placesLink:hover .fan img:nth-child(3),
 .placesLink:focus-visible .fan img:nth-child(3) {
-  transform: translateX(22px) rotate(16deg);
+  transform: translateX(1.375rem) rotate(16deg);
 }
 /* Magnify: the hovered icon grows most, its neighbors a little. Width, not scale, so the others shift over */
-@media (hover: hover) and (min-width: 711px) {
+@media (hover: hover) and (min-width: 44.4375em) {
   .dock a:hover {
     width: calc(var(--dock-icon) * 1.45);
     height: calc(var(--dock-icon) * 1.45);
@@ -708,7 +708,7 @@ body.editor-open {
   }
 }
 #races {
-  padding-top: 24px;
+  padding-top: 1.5rem;
 }
 .racebar,
 .raceintro,
@@ -723,13 +723,13 @@ body.editor-open {
   align-items: center;
 }
 .racebar {
-  gap: 24px;
-  font: 500 15px var(--mono);
+  gap: 1.5rem;
+  font: 500 0.9375rem var(--mono);
   letter-spacing: 0;
   color: var(--muted);
 }
 .racebar button {
-  min-height: 44px;
+  min-height: 2.75rem;
   border-bottom: 2px solid transparent;
 }
 .racebar [aria-pressed="true"] {
@@ -742,31 +742,31 @@ body.editor-open {
   text-align: right;
 }
 .share svg {
-  vertical-align: -3px;
+  vertical-align: -0.1875rem;
 }
 .raceintro {
   justify-content: space-between;
-  min-height: 260px;
-  margin: 12px 0 0;
+  min-height: 16.25rem;
+  margin: 0.75rem 0 0;
 }
 .raceintro > div {
   width: 60%;
 }
 .raceintro h2 {
-  font-size: calc(clamp(40px, 5vw, 65px) * var(--h-big));
-  margin: 12px 0;
+  font-size: calc(clamp(2.5rem, 5vw, 4.0625rem) * var(--h-big));
+  margin: 0.75rem 0;
 }
 .raceintro h2 em {
   color: var(--accent);
 }
 #totals {
-  font: 500 14px var(--mono);
+  font: 500 0.875rem var(--mono);
   color: var(--muted);
-  margin-top: 20px;
+  margin-top: 1.25rem;
 }
 .trail {
   position: relative;
-  height: 117px;
+  height: 7.3125rem;
   isolation: isolate;
 }
 .trail > svg {
@@ -778,8 +778,8 @@ body.editor-open {
   align-items: center;
   justify-content: center;
   transform: translate(-50%, -50%);
-  width: min(44px, 6.2%);
-  height: 44px;
+  width: min(2.75rem, 6.2%);
+  height: 2.75rem;
   line-height: 1;
   border-radius: 50%;
 }
@@ -787,11 +787,11 @@ body.editor-open {
   display: flex;
   border: 2px solid var(--accent);
   background: var(--bg);
-  width: 13px;
-  height: 13px;
+  width: 0.8125rem;
+  height: 0.8125rem;
   border-radius: 50%;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 0.875rem;
   justify-content: center;
   align-items: center;
 }
@@ -804,8 +804,8 @@ body.editor-open {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .pin span:not(:empty) {
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
 }
 .pin.goal span {
   background: var(--hot);
@@ -825,15 +825,15 @@ body.editor-open {
   justify-content: space-between;
   text-align: center;
   margin: auto;
-  padding: 0 0 12px;
-  max-width: 640px;
-  gap: 12px;
-  min-height: 106px;
-  padding-bottom: 4px;
+  padding: 0 0 0.75rem;
+  max-width: 40rem;
+  gap: 0.75rem;
+  min-height: 6.625rem;
+  padding-bottom: 0.25rem;
 }
 #stop button {
   flex: none;
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 #where time {
   display: block;
@@ -842,61 +842,61 @@ body.editor-open {
 /* The race's name is one line of text: let the tap area reach past it */
 #where a {
   display: block;
-  font: 500 23px/1.23 var(--sans);
+  font: 500 1.4375rem/1.23 var(--sans);
   letter-spacing: -0.01em;
-  margin-top: 8px;
+  margin-top: 0.5rem;
   position: relative;
 }
 #where a[href]::after {
   content: "";
   position: absolute;
-  inset: -12px 0;
+  inset: -0.75rem 0;
 }
 #where svg {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   vertical-align: 0;
 }
 #where small {
-  margin: 4px 0;
+  margin: 0.25rem 0;
 }
 #allEvents summary {
   text-align: center;
   list-style-position: inside;
 }
 .entry {
-  gap: 16px;
+  gap: 1rem;
 }
 .entry a {
   min-width: 0;
   flex: 1;
-  gap: 8px;
-  padding: 12px 0;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
 }
 .entry .locate {
-  width: 44px;
-  height: 46px;
+  width: 2.75rem;
+  height: 2.875rem;
   color: var(--accent);
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 .entry time {
-  width: 105px;
+  width: 6.5625rem;
   color: var(--muted);
 }
 .entry a > span {
   margin-left: auto;
   text-align: right;
-  font: 500 14px var(--mono);
+  font: 500 0.875rem var(--mono);
 }
 .entry svg {
-  width: 16px;
+  width: 1rem;
 }
 .entry.major b,
 .entry.major .locate {
   color: var(--hot);
 }
 #connect {
-  padding: 64px 0 0;
+  padding: 4rem 0 0;
 }
 .panorama {
   overflow: hidden;
@@ -906,7 +906,7 @@ body.editor-open {
 .panorama canvas {
   width: 100%;
   height: auto;
-  min-width: 800px;
+  min-width: 50rem;
   display: block;
   image-rendering: pixelated;
   position: relative;
@@ -927,33 +927,33 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 #console {
-  width: min(100%, 880px);
+  width: min(100%, 55rem);
   background: var(--bg);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 16px 16px 0 0;
-  padding: 4px 24px max(8px, env(safe-area-inset-bottom));
-  font: 15px/1.6 var(--mono);
+  border-radius: 1rem 1rem 0 0;
+  padding: 0.25rem 1.5rem max(0.5rem, env(safe-area-inset-bottom));
+  font: 0.9375rem/1.6 var(--mono);
   display: flex;
   flex-direction: column;
   max-height: 83%;
-  height: min(62%, 540px);
+  height: min(62%, 33.75rem);
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
 }
 .termTop {
   border-bottom: 1px solid var(--line);
   flex: none;
-  gap: 16px;
+  gap: 1rem;
 }
 .termTop span {
   margin-right: auto;
 }
 .termTop button {
-  font: 500 14px var(--mono);
+  font: 500 0.875rem var(--mono);
   color: var(--muted);
 }
 .termTop button:last-child {
-  font: 24px var(--sans);
+  font: 1.5rem var(--sans);
   color: var(--ink);
 }
 #terminal {
@@ -966,7 +966,7 @@ body:has(dialog[open]) {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  padding: 16px 0;
+  padding: 1rem 0;
   flex: 1;
   min-height: 0;
   overscroll-behavior: contain;
@@ -976,41 +976,41 @@ body:has(dialog[open]) {
   color: var(--muted);
 }
 .terminal-input-line {
-  min-height: 50px;
+  min-height: 3.125rem;
   flex-wrap: wrap;
   color: var(--ink);
   border-top: 1px solid var(--line);
-  padding: 4px 0;
+  padding: 0.25rem 0;
   max-height: 40%;
   overflow: auto;
 }
 #terminal-input {
   padding: 0;
-  font: 16px var(--mono);
+  font: 1rem var(--mono);
 }
 .terminal-input-line:focus-within {
   border-color: var(--accent);
 }
 .terminal-input-line .cursor {
   animation: none;
-  height: 18px;
-  width: 8px;
+  height: 1.125rem;
+  width: 0.5rem;
 }
 .terminal-history-line {
   white-space: pre-wrap;
 }
 #poster {
-  padding: 8px 20px 16px;
-  width: min(96%, 520px);
+  padding: 0.5rem 1.25rem 1rem;
+  width: min(96%, 32.5rem);
   color: var(--ink);
   background: var(--bg);
   border: 1px solid var(--line);
-  font: 16px var(--sans);
+  font: 1rem var(--sans);
   max-height: 96dvh;
   overscroll-behavior: contain;
   margin: auto;
   inset: 0;
-  border-radius: 16px;
+  border-radius: 1rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 #poster::backdrop {
@@ -1020,22 +1020,22 @@ body:has(dialog[open]) {
   justify-content: space-between;
 }
 .posterhead button {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .posterset,
 .exports {
-  gap: 8px;
+  gap: 0.5rem;
   justify-content: center;
   flex-wrap: wrap;
 }
 .posterset select {
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   background: var(--surface);
   border: 1px solid var(--line);
   color: var(--ink);
-  font: 14px var(--sans);
-  border-radius: 6px;
-  min-height: 40px;
+  font: 0.875rem var(--sans);
+  border-radius: 0.375rem;
+  min-height: 2.5rem;
   cursor: pointer;
 }
 #poster canvas {
@@ -1044,18 +1044,18 @@ body:has(dialog[open]) {
   max-width: 100%;
   width: auto;
   height: auto;
-  margin: 16px auto;
+  margin: 1rem auto;
   border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 .exports button,
 .exports a {
-  padding: 12px 16px;
-  font: 500 15px var(--sans);
+  padding: 0.75rem 1rem;
+  font: 500 0.9375rem var(--sans);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 0.375rem;
 }
 .exports a {
   background: var(--accent);
@@ -1064,28 +1064,28 @@ body:has(dialog[open]) {
 .msg {
   text-align: center;
   color: var(--muted);
-  font: 13px var(--mono);
-  margin-top: 8px;
+  font: 0.8125rem var(--mono);
+  margin-top: 0.5rem;
 }
-@media (max-width: 940px) {
+@media (max-width: 58.75em) {
   .raceintro p {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .raceintro {
-    min-height: 226px;
+    min-height: 14.125rem;
   }
   .dock {
-    --dock-icon: min(64px, 7.8vw);
+    --dock-icon: min(4rem, 7.8vw);
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home #races p {
     max-width: 100%;
   }
   .starter {
     grid-column: 1/3;
     width: 100%;
-    margin-top: 20px;
+    margin-top: 1.25rem;
   }
   .enter kbd {
     display: none;
@@ -1094,22 +1094,22 @@ body:has(dialog[open]) {
     content: "↵";
     margin-left: auto;
     color: var(--accent);
-    font-size: 18px;
+    font-size: 1.125rem;
   }
   .enter {
-    height: 48px;
+    height: 3rem;
   }
   .home .bio p {
-    margin-top: 8px;
+    margin-top: 0.5rem;
     letter-spacing: -0.031em;
     grid-column: 1/3;
   }
   .post {
-    min-height: 55px;
+    min-height: 3.4375rem;
   }
   .racebar {
-    font-size: 13px;
-    gap: 16px;
+    font-size: 0.8125rem;
+    gap: 1rem;
   }
   .racebar .long {
     display: none;
@@ -1118,8 +1118,8 @@ body:has(dialog[open]) {
     display: grid;
     grid-template-columns: 54% 46%;
     min-height: 0;
-    margin: 16px 0 28px;
-    row-gap: 12px;
+    margin: 1rem 0 1.75rem;
+    row-gap: 0.75rem;
   }
   .raceintro > div {
     display: contents;
@@ -1127,7 +1127,7 @@ body:has(dialog[open]) {
   .raceintro h2 {
     grid-area: 1/1;
     margin: 0;
-    font-size: calc(clamp(33px, 8.7vw, 54px) * var(--h-big));
+    font-size: calc(clamp(2.0625rem, 8.7vw, 3.375rem) * var(--h-big));
   }
   .raceintro h2 em::before {
     /* the second line starts here but stays inline, so the # link sits right after it */
@@ -1139,57 +1139,57 @@ body:has(dialog[open]) {
     grid-column: 1/3;
   }
   #totals {
-    font-size: 13px;
-    margin: 12px 0 0;
+    font-size: 0.8125rem;
+    margin: 0.75rem 0 0;
   }
   .pin span {
-    width: 11px;
-    height: 11px;
+    width: 0.6875rem;
+    height: 0.6875rem;
   }
   .pin span:not(:empty) {
-    width: 17px;
-    height: 17px;
-    font-size: 12px;
+    width: 1.0625rem;
+    height: 1.0625rem;
+    font-size: 0.75rem;
   }
   #where small {
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.36;
     text-wrap: balance;
   }
   .entry {
-    gap: 4px;
+    gap: 0.25rem;
   }
   .entry a {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .entry .locate {
-    width: 26px;
+    width: 1.625rem;
   }
   .entry time {
-    width: 64px;
+    width: 4rem;
     flex: none;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .entry small {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .entry a > span {
-    font-size: 12px;
-    min-width: 45px;
+    font-size: 0.75rem;
+    min-width: 2.8125rem;
     grid-area: 1/2;
   }
   .entry svg {
     display: none;
   }
   .dock {
-    margin: 24px auto 16px;
+    margin: 1.5rem auto 1rem;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    padding: 12px 16px;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
   }
   .dock a {
-    width: min(15vw, 58px);
+    width: min(15vw, 3.625rem);
     height: auto;
     aspect-ratio: 1;
     max-width: unset;
@@ -1199,44 +1199,44 @@ body:has(dialog[open]) {
     display: none;
   }
   #connect {
-    padding-top: 40px;
+    padding-top: 2.5rem;
   }
   .panorama canvas {
-    min-width: 720px;
+    min-width: 45rem;
   }
   #console {
-    padding: 4px 16px max(4px, env(safe-area-inset-bottom));
-    padding-inline: 16px;
+    padding: 0.25rem 1rem max(0.25rem, env(safe-area-inset-bottom));
+    padding-inline: 1rem;
     height: 65%;
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .terminal-help-cmd {
     min-width: 0;
     width: 40%;
-    margin-right: 12px;
+    margin-right: 0.75rem;
     overflow-wrap: anywhere;
   }
   .termTop {
-    gap: 8px;
+    gap: 0.5rem;
   }
   .terminal-input-line {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .terminal-help-row {
-    padding: 4px 0;
+    padding: 0.25rem 0;
     line-height: 1.45;
   }
   #poster {
-    padding: 4px 12px 12px;
+    padding: 0.25rem 0.75rem 0.75rem;
   }
   .posterset select {
-    font-size: 13px;
-    padding: 4px;
+    font-size: 0.8125rem;
+    padding: 0.25rem;
   }
   .exports button,
   .exports a {
-    padding: 12px 8px;
-    font-size: 13px;
+    padding: 0.75rem 0.5rem;
+    font-size: 0.8125rem;
   }
   #races .raceintro p {
     max-width: none;
@@ -1244,22 +1244,22 @@ body:has(dialog[open]) {
 }
 
 .home .raceintro p {
-  max-width: 510px;
+  max-width: 31.875rem;
 }
-@media (max-width: 355px) {
+@media (max-width: 22.1875em) {
   .racebar .share svg {
     display: none;
   }
 }
-@media (min-width: 711px) {
+@media (min-width: 44.4375em) {
   .home #races .raceintro p {
-    max-width: 510px;
+    max-width: 31.875rem;
   }
   .home #races .raceintro h2 {
     max-width: none;
   }
   .home #races .raceintro {
-    gap: 20px;
+    gap: 1.25rem;
   }
 }
 .home .greetings button {
@@ -1283,7 +1283,7 @@ body:has(dialog[open]) {
   position: absolute;
   left: 0;
   width: 100%;
-  height: 50px;
+  height: 3.125rem;
   bottom: 1%;
   pointer-events: none;
   transform: rotate(-6deg);
@@ -1296,7 +1296,7 @@ body:has(dialog[open]) {
   position: absolute;
   display: block;
   opacity: 0;
-  width: clamp(13px, 1.4vw, 23px);
+  width: clamp(0.8125rem, 1.4vw, 1.4375rem);
   height: auto;
   fill: var(--accent);
   animation: footfall 1s ease-out both;
@@ -1325,7 +1325,7 @@ body:has(dialog[open]) {
   fill: none;
   opacity: 0;
   height: auto;
-  width: clamp(21px, 2.3vw, 38px);
+  width: clamp(1.3125rem, 2.3vw, 2.375rem);
   animation: raceKitty 1.14s linear forwards;
   left: 0;
   top: 26%;
@@ -1367,13 +1367,13 @@ body:has(dialog[open]) {
     top: 10%;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .greetings {
-    font: 500 clamp(16px, 5.4vw, 32px) / 1.2 var(--news);
+    font: 500 clamp(1rem, 5.4vw, 2rem) / 1.2 var(--news);
     margin: 0;
   }
   .home .greetings button {
-    min-height: 38px;
+    min-height: 2.375rem;
   }
   .home .greetings button.wave {
     font-size: 0.72em;
@@ -1400,10 +1400,10 @@ body:has(dialog[open]) {
   display: flex;
   width: 100%;
   letter-spacing: -0.059em;
-  gap: 4px;
+  gap: 0.25rem;
   font: 500 1em/1 var(--news);
-  height: clamp(68px, 7vw, 88px);
-  margin: 0 0 4px;
+  height: clamp(4.25rem, 7vw, 5.5rem);
+  margin: 0 0 0.25rem;
   align-items: center;
 }
 .home #helloText {
@@ -1419,7 +1419,7 @@ body:has(dialog[open]) {
   display: inline-grid;
   place-items: center;
   min-width: 1.15em;
-  min-height: 44px;
+  min-height: 2.75rem;
   margin-top: -0.1em;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   transform: rotate(-7deg);
@@ -1429,7 +1429,7 @@ body:has(dialog[open]) {
 .home .wave:before {
   position: absolute;
   content: "";
-  inset: -3px;
+  inset: -0.1875rem;
 }
 @media (hover: hover) {
   .home .wave:hover {
@@ -1456,7 +1456,7 @@ body:has(dialog[open]) {
 }
 /* One handwritten line, in the same hand as the greeting: "probably" in ink, the activity in green */
 .home #connect .panorama canvas {
-  min-width: 720px;
+  min-width: 45rem;
 }
 #projects,
 #notebook {
@@ -1464,13 +1464,13 @@ body:has(dialog[open]) {
   flex-direction: column;
 }
 #projects .project {
-  padding: 12px 0;
+  padding: 0.75rem 0;
 }
 #projects .outlinks,
 #notebook .outlinks {
-  padding-top: 20px;
+  padding-top: 1.25rem;
   display: flex;
-  gap: 24px;
+  gap: 1.5rem;
 }
 #projects .more,
 #notebook .more {
@@ -1479,21 +1479,21 @@ body:has(dialog[open]) {
   margin: 0;
 }
 #notebook .outlinks {
-  padding-top: 14px;
+  padding-top: 0.875rem;
 }
 #notebook .post {
   flex: 1;
-  padding: 12px 0;
+  padding: 0.75rem 0;
 }
 #notebook .post h3 {
-  font: 400 18px/1.39 var(--sans);
+  font: 400 1.125rem/1.39 var(--sans);
   letter-spacing: 0;
   text-wrap: pretty;
 }
 #notebook .post time {
   flex: none;
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .bio h1 {
     margin: 0;
   }
@@ -1501,34 +1501,34 @@ body:has(dialog[open]) {
     height: 57cqw;
     justify-content: flex-start;
     margin-bottom: 3cqw;
-    gap: 4px;
+    gap: 0.25rem;
     align-items: flex-end;
   }
   .home #helloText {
     line-height: 0.94;
   }
   .home .wave {
-    min-height: 36px;
+    min-height: 2.25rem;
     bottom: 1.3cqw;
-    min-width: 22px;
+    min-width: 1.375rem;
   }
   #notebook .post {
-    min-height: 64px;
-    padding-block: 16px;
+    min-height: 4rem;
+    padding-block: 1rem;
   }
 }
 .home .greetings button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 .home .bio .greetings {
   font: italic 400 1em/1 var(--news);
   letter-spacing: -0.02em;
-  margin: 0 0 12px;
+  margin: 0 0 0.75rem;
   justify-content: start;
   align-items: center;
-  height: clamp(42px, 4.7vw, 56px);
-  gap: 12px;
+  height: clamp(2.625rem, 4.7vw, 3.5rem);
+  gap: 0.75rem;
 }
 .home .bio #helloText {
   line-height: 1;
@@ -1539,12 +1539,12 @@ body:has(dialog[open]) {
   line-height: 1.1;
 }
 .home .bio h1 {
-  font: 500 calc(clamp(46px, 13.6vw, 84px) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.875rem, 13.6vw, 5.25rem) * var(--h-big)) / 1.07 var(--news);
   word-spacing: 0.015em;
   letter-spacing: -0.033em;
   white-space: nowrap;
   margin: 0 0 0 -0.035em;
-  margin-bottom: -4px;
+  margin-bottom: -0.25rem;
 }
 .home .bio h1 em {
   font-weight: 500;
@@ -1555,13 +1555,13 @@ body:has(dialog[open]) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
   position: relative;
-  padding-right: 28px;
+  padding-right: 1.75rem;
 }
 .home #notebook .meta,
 .home #notebook .meta time {
-  font: 400 13px/1.35 var(--mono);
+  font: 400 0.8125rem/1.35 var(--mono);
   color: var(--muted);
   margin: 0;
   letter-spacing: 0;
@@ -1581,10 +1581,10 @@ body:has(dialog[open]) {
   height: 86%;
   max-height: 95%;
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .hero {
-    padding-top: 12px;
-    padding-bottom: 24px;
+    padding-top: 0.75rem;
+    padding-bottom: 1.5rem;
     row-gap: 0;
   }
   .home .bio #helloText {
@@ -1592,34 +1592,34 @@ body:has(dialog[open]) {
   }
   .home .starter {
     grid-row: 6;
-    margin-top: 16px;
+    margin-top: 1rem;
   }
   .home #notebook .post {
-    min-height: 76px;
+    min-height: 4.75rem;
   }
   .home #notebook .post h3 {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   .home #notebook .meta,
   .home #notebook .meta time {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   #console .termTop button {
-    min-height: 44px;
+    min-height: 2.75rem;
   }
   #console .terminal-input-line {
     flex-shrink: 0;
   }
   #console .terminal-history {
     overflow: auto;
-    padding-block: 16px;
+    padding-block: 1rem;
   }
 }
 #poster #retry {
-  font: 500 15px var(--sans);
+  font: 500 0.9375rem var(--sans);
   color: var(--accent);
   text-decoration: underline;
-  min-height: 44px;
+  min-height: 2.75rem;
   display: block;
   margin: auto;
 }
@@ -1631,15 +1631,15 @@ body:has(dialog[open]) {
   opacity: 0.42;
 }
 #poster .msg {
-  min-height: 26px;
+  min-height: 1.625rem;
   height: auto;
   text-wrap: balance;
   line-height: 1.5;
 }
 
 .home .hero {
-  padding-top: 28px;
-  padding-bottom: 32px;
+  padding-top: 1.75rem;
+  padding-bottom: 2rem;
   row-gap: 0;
 }
 .home .hero .bio {
@@ -1647,16 +1647,16 @@ body:has(dialog[open]) {
 }
 .home .hero .starter {
   align-self: start;
-  margin-top: 24px;
+  margin-top: 1.5rem;
 }
 .home .bio .welcomeText {
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 .home .bio p {
-  font-size: 19px;
+  font-size: 1.1875rem;
   letter-spacing: 0;
-  max-width: 470px;
-  margin: 0 28px 0 0;
+  max-width: 29.375rem;
+  margin: 0 1.75rem 0 0;
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -1666,8 +1666,8 @@ body:has(dialog[open]) {
 .posterhead button,
 #console .termTop button,
 #console .termTop button:last-child {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
 }
 .home .greetings button.wave:before {
   display: none;
@@ -1678,8 +1678,8 @@ body:has(dialog[open]) {
   position: absolute;
   right: 2px;
   top: 50%;
-  width: 13px;
-  height: 13px;
+  width: 0.8125rem;
+  height: 0.8125rem;
   transform: translateY(-50%);
   background: currentColor;
   -webkit-mask: var(--arrow) center/contain no-repeat;
@@ -1687,15 +1687,15 @@ body:has(dialog[open]) {
 }
 .now a[href] {
   position: relative;
-  padding-right: 24px;
-  min-height: 44px;
+  padding-right: 1.5rem;
+  min-height: 2.75rem;
   line-height: 1.4;
   display: flex;
   align-items: center;
 }
 .now a[href]:after {
-  width: 11px;
-  height: 11px;
+  width: 0.6875rem;
+  height: 0.6875rem;
   color: var(--muted);
 }
 .now a {
@@ -1704,17 +1704,17 @@ body:has(dialog[open]) {
 /* Every Lately row is the same height, even when a value wraps or a link is a little taller */
 .now {
   align-items: center;
-  padding: 4px 0;
-  min-height: 56px;
+  padding: 0.25rem 0;
+  min-height: 3.5rem;
 }
 .now a:not([href]) {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 2.75rem;
   line-height: 1.4;
 }
 #tools {
-  padding-bottom: 36px;
+  padding-bottom: 2.25rem;
 }
 .home #connect .panorama {
   position: relative;
@@ -1728,7 +1728,7 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 .viewSky:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -0.25rem;
 }
 .sr {
   position: absolute;
@@ -1746,7 +1746,7 @@ body:has(dialog[open]) {
 #poster .exports a,
 #poster .exports button,
 #poster .posterset select {
-  min-height: 44px;
+  min-height: 2.75rem;
 }
 .scrubber {
   display: none;
@@ -1755,9 +1755,9 @@ body:has(dialog[open]) {
   min-width: 0;
 }
 .trail .pin {
-  width: 44px;
+  width: 2.75rem;
 }
-@media (max-width: 810px), (pointer: coarse) {
+@media (max-width: 50.625em), (pointer: coarse) {
   .trail .pin {
     pointer-events: none;
     visibility: hidden;
@@ -1782,30 +1782,30 @@ body:has(dialog[open]) {
   .scrubber::-webkit-slider-thumb {
     appearance: none;
     width: 1px;
-    height: 44px;
+    height: 2.75rem;
     opacity: 0;
   }
   .scrubber::-moz-range-thumb {
     width: 1px;
-    height: 44px;
+    height: 2.75rem;
     opacity: 0;
   }
   .scrubber::-moz-range-track {
     background: transparent;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .bio p {
-    font-size: 17px;
+    font-size: 1.0625rem;
     grid-row: 3;
-    margin: 8px 0 0;
+    margin: 0.5rem 0 0;
     line-height: 1.5;
     max-width: 100%;
   }
   .home .bio .wave {
     bottom: 0;
     line-height: 1;
-    transform: translateX(-3px) rotate(-7deg);
+    transform: translateX(-0.1875rem) rotate(-7deg);
   }
   .home .bio .greetings #helloText {
     line-height: 1;
@@ -1813,19 +1813,19 @@ body:has(dialog[open]) {
   }
   .home #notebook .meta,
   .home #notebook .meta time {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   #projects .outlinks,
   #notebook .outlinks {
-    padding-top: 8px;
+    padding-top: 0.5rem;
   }
   #projects .more,
   #notebook .more {
-    min-height: 44px;
+    min-height: 2.75rem;
   }
   #projects .project {
-    gap: 12px;
-    padding: 16px 0;
+    gap: 0.75rem;
+    padding: 1rem 0;
   }
   #projects .project p {
     line-height: 1.42;
@@ -1835,39 +1835,39 @@ body:has(dialog[open]) {
     text-decoration-thickness: 1px;
   }
   .home .tick small {
-    font-size: 20px;
+    font-size: 1.25rem;
   }
   .raceintro p {
     line-height: 1.48;
   }
   .trail {
-    height: 86px;
+    height: 5.375rem;
   }
   #stop {
-    min-height: 112px;
+    min-height: 7rem;
     align-items: center;
-    gap: 4px;
+    gap: 0.25rem;
   }
   #stop button {
-    font-size: 26px;
+    font-size: 1.625rem;
     color: var(--accent);
   }
   #where a {
-    font-size: 18px;
+    font-size: 1.125rem;
     text-wrap: balance;
   }
   #allEvents .entry .locate {
-    width: 44px;
+    width: 2.75rem;
     flex: none;
   }
   #allEvents .entry {
-    margin-left: -8px;
+    margin-left: -0.5rem;
   }
   #allEvents .entry a {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 4px 8px;
-    padding-block: 16px;
+    gap: 0.25rem 0.5rem;
+    padding-block: 1rem;
   }
   .entry a time {
     grid-area: 1/1;
@@ -1877,113 +1877,113 @@ body:has(dialog[open]) {
     grid-column: 1/-1;
   }
   .entry .race-name {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .entry .race-location {
-    font-size: 14px;
+    font-size: 0.875rem;
     margin: 2px 0 0;
   }
   #tools {
-    padding-bottom: 20px;
+    padding-bottom: 1.25rem;
   }
   /* Six apps share one line. The dock stops where the icons stop growing (52px), so its ends stay as tight as its top */
   #tools .dock {
-    margin: 20px auto 12px;
+    margin: 1.25rem auto 0.75rem;
     height: auto;
     display: flex;
     width: 100%;
-    max-width: calc(6 * 52px + 5 * 4px + 18px);
-    gap: 4px;
-    padding: 8px;
-    border-radius: 16px;
+    max-width: calc(6 * 3.25rem + 5 * 0.25rem + 1.125rem);
+    gap: 0.25rem;
+    padding: 0.5rem;
+    border-radius: 1rem;
   }
   .home #connect .panorama {
     margin-top: -2px;
   }
   #console .termTop {
-    gap: 8px;
+    gap: 0.5rem;
   }
   #shade.short #console {
     height: 92%;
   }
   #poster .posterset select {
-    font-size: 14px;
+    font-size: 0.875rem;
     min-width: 0;
     width: 100%;
   }
   #poster .exports {
-    gap: 4px;
+    gap: 0.25rem;
   }
   #poster .exports > * {
-    padding-inline: 8px;
-    font-size: 13px;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 }
-@media (max-width: 365px) {
+@media (max-width: 22.8125em) {
   .racebar {
-    font-size: 12px;
-    gap: 8px;
+    font-size: 0.75rem;
+    gap: 0.5rem;
   }
   .share {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .raceintro h2 {
-    font-size: calc(29px * var(--h-big));
+    font-size: calc(1.8125rem * var(--h-big));
   }
   .posterset {
-    gap: 4px;
+    gap: 0.25rem;
   }
   .posterset select {
-    font-size: 12px;
+    font-size: 0.75rem;
     padding: 0;
   }
   #console .termTop {
     gap: 2px;
   }
   #poster .posterset select {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   #poster .exports > * {
-    font-size: 12px;
-    padding-inline: 8px;
+    font-size: 0.75rem;
+    padding-inline: 0.5rem;
   }
 }
 
 #officecat {
-  scroll-margin: clamp(80px, 20vh, 180px);
+  scroll-margin: clamp(5rem, 20vh, 11.25rem);
 }
 #officecat:target h3 {
   color: var(--accent);
 }
-@media (min-width: 950px) {
+@media (min-width: 59.375em) {
   .home .bio p {
-    max-width: 480px;
+    max-width: 30rem;
   }
 }
 
 .racebar .share {
-  min-width: 44px;
+  min-width: 2.75rem;
   justify-content: center;
 }
 
 .home .bio .punch p {
-  font-size: calc(clamp(19px, 0.9rem + 0.6vw, 21.5px) * var(--h-mid));
+  font-size: calc(clamp(1.1875rem, 0.9rem + 0.6vw, 1.34375rem) * var(--h-mid));
   line-height: 1.38;
   max-width: 24em;
 }
 .home .bio .punch p + p {
-  margin-top: 16px;
+  margin-top: 1rem;
 }
 
 .section-fallback {
   color: var(--muted);
-  font: 14px var(--mono);
-  padding: 16px 0;
+  font: 0.875rem var(--mono);
+  padding: 1rem 0;
 }
 .terminal-image {
   max-width: 100%;
-  max-height: 300px;
-  border-radius: 4px;
+  max-height: 18.75rem;
+  border-radius: 0.25rem;
   margin: 0.5em 0;
   display: block;
 }
@@ -2008,16 +2008,16 @@ body:has(dialog[open]) {
 #page #notebook .post:after,
 #page .now a[href]:after {
   content: "";
-  width: 16px;
-  height: 16px;
-  right: 4px;
+  width: 1rem;
+  height: 1rem;
+  right: 0.25rem;
   background: var(--muted);
   -webkit-mask: var(--arrow) center/contain no-repeat;
   mask: var(--arrow) center/contain no-repeat;
 }
 #page .project svg:last-child {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   color: var(--muted);
 }
 #page .entry a > svg {
@@ -2033,53 +2033,53 @@ body:has(dialog[open]) {
 }
 #poster .exports a,
 #poster .exports button {
-  border-radius: 8px;
+  border-radius: 0.5rem;
 }
 #poster .posterset select {
   -webkit-appearance: none;
   appearance: none;
-  border-radius: 8px;
-  padding: 0 32px 0 12px;
+  border-radius: 0.5rem;
+  padding: 0 2rem 0 0.75rem;
   background: var(--surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     no-repeat right 10px center/14px;
 }
 /* Phones: the three pickers share one row, so the year gets the most room and tighter padding */
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   #poster .posterset {
     display: grid;
-    gap: 4px;
+    gap: 0.25rem;
     grid-template-columns: 1.3fr 1fr 0.8fr;
   }
   #poster .posterset select {
-    padding: 0 26px 0 10px;
-    background-position: right 8px center;
+    padding: 0 1.625rem 0 0.625rem;
+    background-position: right 0.5rem center;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 22.5em) {
   #poster .posterset select {
-    font-size: 13px;
-    padding: 0 20px 0 8px;
-    background-position: right 5px center;
-    background-size: 12px;
+    font-size: 0.8125rem;
+    padding: 0 1.25rem 0 0.5rem;
+    background-position: right 0.3125rem center;
+    background-size: 0.75rem;
   }
 }
 #page #where a {
-  font-size: 21px;
+  font-size: 1.3125rem;
 }
 #page #notebook .post h3 {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 #page .starter .enter {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 /* Phones: the hero reads top to bottom in one column (greeting, name, drawing, caption,
    intro, terminal), with clear gaps between "me", the intro, and the terminal */
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .hero {
     grid-template-columns: 1fr;
-    padding: 20px 0 40px;
+    padding: 1.25rem 0 2.5rem;
   }
   .home .welcomeText {
     align-self: center;
@@ -2089,22 +2089,22 @@ body:has(dialog[open]) {
     grid-area: 1/1;
   }
   .home .bio .greetings {
-    margin: 0 0 8px;
+    margin: 0 0 0.5rem;
     gap: 0;
-    height: 44px;
+    height: 2.75rem;
     align-items: center;
   }
   .home .bio h1 {
     white-space: normal;
     margin-bottom: 0;
-    margin-top: 4px;
+    margin-top: 0.25rem;
   }
   .home .bio h1 em {
     display: inline;
   }
   .home .bio .punch {
     grid-area: 4/1;
-    margin-top: 32px;
+    margin-top: 2rem;
   }
   .home .bio .punch p {
     line-height: 1.5;
@@ -2114,15 +2114,15 @@ body:has(dialog[open]) {
   }
   .home .hero .starter {
     grid-area: 5/1;
-    margin-top: 28px;
+    margin-top: 1.75rem;
   }
 }
 
 /* The narrowest phones: keep "~/mubbie $ open terminal" on one line */
-@media (max-width: 359px) {
+@media (max-width: 22.4375em) {
   .home .starter .enter {
-    padding-inline: 12px;
-    gap: 8px;
+    padding-inline: 0.75rem;
+    gap: 0.5rem;
     white-space: nowrap;
   }
 }
@@ -2133,11 +2133,11 @@ body:has(dialog[open]) {
 }
 
 /* ─── Projects and notebook: four rows each, so the two lists line up ─── */
-@media (min-width: 711px) {
+@media (min-width: 44.4375em) {
   #page #projects .project,
   #page #notebook .post {
     flex: none;
-    min-height: 80px;
+    min-height: 5rem;
     padding-block: 0;
     align-content: center;
   }
@@ -2150,17 +2150,17 @@ body:has(dialog[open]) {
   #page #projects .outlinks,
   #page #notebook .outlinks {
     align-items: center;
-    height: 30px;
-    margin: 24px 0 16px;
+    height: 1.875rem;
+    margin: 1.5rem 0 1rem;
     padding: 0;
   }
 }
 
 /* Narrow columns wrap the descriptions, so every row gets a little taller */
-@media (min-width: 711px) and (max-width: 940px) {
+@media (min-width: 44.4375em) and (max-width: 58.75em) {
   #page #projects .project,
   #page #notebook .post {
-    min-height: 96px;
+    min-height: 6rem;
   }
 }
 
@@ -2168,10 +2168,10 @@ body:has(dialog[open]) {
 .lenaLink {
   width: fit-content;
   margin: 0;
-  padding: 8px 4px 8px 8px;
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
 .lenaLink .fan {
-  width: 74px;
+  width: 4.625rem;
 }
 .fan :is(.phone, .graded, .agent) {
   position: absolute;
@@ -2183,26 +2183,26 @@ body:has(dialog[open]) {
 .fan .phone {
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 45px;
-  margin-left: -14px;
+  width: 1.6875rem;
+  height: 2.8125rem;
+  margin-left: -0.875rem;
   border: 2px solid #e8e8ed;
-  border-radius: 6px;
+  border-radius: 0.375rem;
   background: #0b0b0d;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
   color: #22c55e;
-  transform: translateX(-20px) rotate(-11deg);
+  transform: translateX(-1.25rem) rotate(-11deg);
 }
 .fan .phone svg {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 .fan .graded {
   z-index: 1;
-  width: 31px;
-  height: 43px;
-  margin-left: -16px;
-  border-radius: 3px;
+  width: 1.9375rem;
+  height: 2.6875rem;
+  margin-left: -1rem;
+  border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow:
     0 4px 10px -4px rgb(0 0 0 / 0.5),
@@ -2212,14 +2212,14 @@ body:has(dialog[open]) {
 .fan .graded::before {
   content: "";
   position: absolute;
-  inset: 21px 5px 6px;
-  background: repeating-linear-gradient(#cfcabb 0 2px, transparent 2px 6px);
+  inset: 1.3125rem 0.3125rem 0.375rem;
+  background: repeating-linear-gradient(#cfcabb 0 2px, transparent 2px 0.375rem);
 }
 .fan .graded b {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  font: 500 17px/1 Caveat, cursive;
+  top: 0.25rem;
+  left: 0.25rem;
+  font: 500 1.0625rem/1 Caveat, cursive;
   color: #137a38;
   transform: rotate(-6deg);
 }
@@ -2227,25 +2227,25 @@ body:has(dialog[open]) {
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 36px;
-  margin-left: -14px;
-  border-radius: 7px;
+  width: 1.75rem;
+  height: 2.25rem;
+  margin-left: -0.875rem;
+  border-radius: 0.4375rem;
   background: #0f2a1a;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.08);
-  transform: translateX(20px) rotate(9deg);
+  transform: translateX(1.25rem) rotate(9deg);
 }
 /* The four-point star from the Lena apps */
 .fan .agent svg {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   fill: #17e681;
 }
 .lenaLink:is(:hover, :focus-visible) .phone {
-  transform: translateX(-24px) rotate(-17deg);
+  transform: translateX(-1.5rem) rotate(-17deg);
 }
 .lenaLink:is(:hover, :focus-visible) .agent {
-  transform: translateX(25px) rotate(14deg);
+  transform: translateX(1.5625rem) rotate(14deg);
 }
 
 /* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock ─── */
@@ -2253,16 +2253,16 @@ body:has(dialog[open]) {
   text-align: center;
 }
 #tools .dock {
-  margin-top: 32px;
+  margin-top: 2rem;
 }
 
 /* ─── Say hi, with the invite, a group chat you can answer, and the guestbook ───
    On wide screens the invite starts level with the chat, and the guestbook and the /connect link share the last line */
 .hangout {
   display: grid;
-  grid-template-columns: 1fr 400px;
+  grid-template-columns: 1fr 25rem;
   align-items: start;
-  gap: 24px 40px;
+  gap: 1.5rem 2.5rem;
 }
 .hangout .chat {
   grid-column: 2;
@@ -2275,8 +2275,8 @@ body:has(dialog[open]) {
 }
 /* Shown only while the guestbook is closed */
 #connect .sign-note {
-  margin: 6px 0 0;
-  font-size: 14px;
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 #connect .sign-note:empty {
@@ -2293,7 +2293,7 @@ body:has(dialog[open]) {
 }
 #connect .hangout h2 {
   margin: 0;
-  font-size: calc(clamp(38px, 4.8vw, 60px) * var(--h-big));
+  font-size: calc(clamp(2.375rem, 4.8vw, 3.75rem) * var(--h-big));
   line-height: 1.04;
   letter-spacing: -0.045em;
   white-space: nowrap;
@@ -2305,25 +2305,52 @@ body:has(dialog[open]) {
 }
 #connect .invite {
   max-width: none;
-  margin-top: 24px;
-  font-size: calc(20px * var(--h-mid));
-  line-height: 32px;
+  margin-top: 1.5rem;
+  font-size: calc(1.25rem * var(--h-mid));
+  line-height: 2rem;
 }
 .invite strong {
   white-space: nowrap;
 }
+/* Stops the ideas under it, for anyone who'd rather they held still */
+.invite .hold {
+  position: relative;
+  margin-left: 0.25rem;
+  color: var(--muted);
+  vertical-align: baseline;
+}
+.invite .hold svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.05em;
+}
+.invite .hold::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+@media (hover: hover) {
+  .invite .hold:hover {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite .hold {
+    display: none;
+  }
+}
 /* Handwriting, not a link: it changes by itself */
 #activity {
   display: block;
-  min-height: 40px;
-  font: 500 36px/40px Caveat, cursive;
+  min-height: 2.5rem;
+  font: 500 2.25rem/2.5rem Caveat, cursive;
   color: var(--hot);
 }
 .chat ul {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2334,13 +2361,13 @@ body:has(dialog[open]) {
   display: grid;
   grid-template-columns: auto auto;
   align-items: end;
-  column-gap: 12px;
+  column-gap: 0.75rem;
   max-width: 90%;
-  padding: 8px 12px;
-  border-radius: 4px 16px 16px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem 1rem 1rem;
   background: var(--bubble);
-  font-size: 17px;
-  line-height: 24px;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
 }
 /* Lighter on white, so the green name stays easy to read */
 [data-theme="light"] .chat {
@@ -2349,36 +2376,36 @@ body:has(dialog[open]) {
 .chat .mine {
   --bubble: color-mix(in srgb, var(--accent) 24%, var(--bg));
   align-self: flex-end;
-  border-radius: 16px 4px 16px 16px;
+  border-radius: 1rem 0.25rem 1rem 1rem;
 }
 .chat b {
   grid-column: 1/-1;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   color: var(--accent);
 }
 .chat time {
   margin-left: auto;
-  font: 400 12px/20px var(--sans);
+  font: 400 0.75rem/1.25rem var(--sans);
   color: var(--muted);
   white-space: nowrap;
 }
 .chat time svg {
-  width: 16px;
-  height: 10px;
-  margin-left: 4px;
+  width: 1rem;
+  height: 0.625rem;
+  margin-left: 0.25rem;
   vertical-align: 0;
 }
 .chat .react {
   position: absolute;
-  bottom: -20px;
-  left: 12px;
-  padding: 0 8px;
+  bottom: -1.25rem;
+  left: 0.75rem;
+  padding: 0 0.5rem;
   border: 2px solid var(--bg);
-  border-radius: 14px;
+  border-radius: 0.875rem;
   background: var(--bubble);
-  font-size: 13px;
-  line-height: 22px;
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
   white-space: nowrap;
   transition:
     opacity 0.2s ease,
@@ -2390,7 +2417,7 @@ body:has(dialog[open]) {
 }
 .chat .waiting .react {
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(0.25rem);
 }
 .chat .arrived {
   animation: arrive 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2401,14 +2428,14 @@ body:has(dialog[open]) {
   top: 0;
   left: 0;
   display: flex;
-  gap: 4px;
-  padding: 16px;
-  border-radius: 4px 16px 16px;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: 0.25rem 1rem 1rem;
   background: var(--bubble);
 }
 .chat .dots i {
-  width: 7px;
-  height: 7px;
+  width: 0.4375rem;
+  height: 0.4375rem;
   border-radius: 50%;
   background: var(--muted);
   animation: dot 1s infinite;
@@ -2422,7 +2449,7 @@ body:has(dialog[open]) {
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(0.5rem);
   }
 }
 @keyframes dot {
@@ -2440,26 +2467,26 @@ body:has(dialog[open]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 56px;
-  margin-top: 40px;
-  padding: 6px 6px 6px 20px;
+  gap: 0.75rem;
+  min-height: 3.5rem;
+  margin-top: 2.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 1.25rem;
   border: 1.5px solid color-mix(in srgb, var(--ink) 30%, var(--bg));
-  border-radius: 28px;
-  font-size: 17px;
+  border-radius: 1.75rem;
+  font-size: 1.0625rem;
   font-weight: 500;
   transition: border-color 0.2s ease;
 }
 .join i {
   display: inline-block;
   width: 2px;
-  height: 20px;
-  margin-left: 3px;
-  vertical-align: -4px;
+  height: 1.25rem;
+  margin-left: 0.1875rem;
+  vertical-align: -0.25rem;
   background: var(--accent);
 }
 .played .join i {
-  animation: caret 1.1s steps(1) 10;
+  animation: caret 1.1s steps(1) 4;
 }
 @keyframes caret {
   50% {
@@ -2467,9 +2494,9 @@ body:has(dialog[open]) {
   }
 }
 .join svg {
-  width: 44px;
-  height: 44px;
-  padding: 11px;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.6875rem;
   border-radius: 50%;
   background: var(--accent);
   color: var(--bg);
@@ -2485,40 +2512,40 @@ body:has(dialog[open]) {
 .guest {
   display: inline-flex;
   align-items: center;
-  gap: 16px;
-  min-height: 48px;
+  gap: 1rem;
+  min-height: 3rem;
   font-weight: 500;
 }
 .guest span {
-  font: 500 16px/1 var(--mono);
+  font: 500 1rem/1 var(--mono);
   color: var(--accent);
 }
 .guest i {
   display: inline-block;
-  width: 9px;
-  height: 18px;
-  margin-left: 8px;
-  vertical-align: -4px;
+  width: 0.5625rem;
+  height: 1.125rem;
+  margin-left: 0.5rem;
+  vertical-align: -0.25rem;
   background: var(--hot);
 }
 .guest u {
   text-decoration: underline 2px var(--accent);
-  text-underline-offset: 6px;
+  text-underline-offset: 0.375rem;
 }
 #connect .social {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 28px;
-  margin-top: 64px;
+  gap: 0 1.75rem;
+  margin-top: 4rem;
   color: var(--muted);
 }
 #connect .social a {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  font-size: 15px;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
 }
 #connect .social a:first-child {
   color: var(--ink);
@@ -2527,10 +2554,10 @@ body:has(dialog[open]) {
 #connect .social a::after {
   content: "";
   position: absolute;
-  inset: 0 min(-8px, (100% - 44px) / 2);
+  inset: 0 min(-0.5rem, (100% - 2.75rem) / 2);
 }
 .colophon {
-  margin: 20px 0 28px;
+  margin: 1.25rem 0 1.75rem;
   text-align: center;
 }
 #credit {
@@ -2540,33 +2567,33 @@ body:has(dialog[open]) {
 #credit p {
   max-width: none;
   margin: 0;
-  font: 500 13px/1.6 var(--mono);
+  font: 500 0.8125rem/1.6 var(--mono);
   color: var(--muted);
 }
 #credit .status {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 8px;
+  gap: 0 0.5rem;
 }
 #credit .status time {
   color: var(--ink);
 }
 #credit .status > :not(:first-child)::before {
   content: "·";
-  margin-right: 8px;
+  margin-right: 0.5rem;
   color: var(--muted);
 }
 #credit .copy {
-  margin-top: 4px;
+  margin-top: 0.25rem;
 }
 .live {
-  margin-top: 6px;
-  min-height: 44px;
-  font: 500 13px var(--mono);
+  margin-top: 0.375rem;
+  min-height: 2.75rem;
+  font: 500 0.8125rem var(--mono);
   color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 0.25rem;
   white-space: nowrap;
 }
 @media (hover: hover) {
@@ -2577,13 +2604,13 @@ body:has(dialog[open]) {
 /* Back to top is a small circle in the corner, shown once you've scrolled */
 .totop {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: 50;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--bg);
@@ -2600,8 +2627,8 @@ body:has(dialog[open]) {
   pointer-events: auto;
 }
 .totop svg {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
 .totop:focus-visible {
   color: var(--accent);
@@ -2611,15 +2638,15 @@ body:has(dialog[open]) {
     color: var(--accent);
   }
 }
-@media (min-width: 711px) and (max-width: 900px) {
+@media (min-width: 44.4375em) and (max-width: 56.25em) {
   .hangout {
-    grid-template-columns: 1fr 340px;
-    gap: 32px;
+    grid-template-columns: 1fr 21.25rem;
+    gap: 2rem;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   #page #where a {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   #page .brand {
     letter-spacing: 0;
@@ -2630,20 +2657,20 @@ body:has(dialog[open]) {
     height: auto;
     aspect-ratio: 1;
     min-width: 0;
-    max-width: 52px;
+    max-width: 3.25rem;
   }
   #tools .dock a:after {
     content: "";
     position: absolute;
-    inset: -8px -2px;
+    inset: -0.5rem -2px;
   }
   #tools .dock {
-    margin-top: 20px;
+    margin-top: 1.25rem;
   }
   .hangout {
     grid-template-columns: 1fr;
     grid-template-rows: none;
-    gap: 32px;
+    gap: 2rem;
   }
   .hangout .chat,
   .hangout .connectLink,
@@ -2652,38 +2679,38 @@ body:has(dialog[open]) {
     grid-row: auto;
   }
   #connect .sign {
-    margin-top: 8px;
+    margin-top: 0.5rem;
     text-align: center;
   }
   /* 18px under the WhatsApp pill */
   .hangout .connectLink {
-    margin-top: -14px;
+    margin-top: -0.875rem;
   }
   .totop {
-    right: 16px;
-    bottom: 16px;
+    right: 1rem;
+    bottom: 1rem;
   }
   #connect .social {
-    gap: 8px 24px;
-    margin-top: 4px;
+    gap: 0.5rem 1.5rem;
+    margin-top: 0.25rem;
   }
   #connect .hangout h2 {
-    font-size: calc(min(44px, 11.4vw) * var(--h-big));
+    font-size: calc(min(2.75rem, 11.4vw) * var(--h-big));
   }
   #connect .invite {
-    margin-top: 16px;
-    font-size: calc(18px * var(--h-mid));
+    margin-top: 1rem;
+    font-size: calc(1.125rem * var(--h-mid));
   }
 }
-@media (max-width: 359px) {
+@media (max-width: 22.4375em) {
   .chat li {
     max-width: 100%;
-    padding-inline: 10px;
+    padding-inline: 0.625rem;
   }
   .join {
-    gap: 8px;
-    padding-left: 14px;
-    font-size: 15px;
+    gap: 0.5rem;
+    padding-left: 0.875rem;
+    font-size: 0.9375rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2728,18 +2755,18 @@ body:has(dialog[open]) {
   padding-inline: 0;
 }
 #page .starter .enter kbd {
-  margin-left: 16px;
+  margin-left: 1rem;
 }
 @media (pointer: coarse) {
   #page .starter .enter:after {
-    margin-left: 16px;
+    margin-left: 1rem;
   }
 }
 
 /* Phones: a smaller runner, so the intro shows on the first screen */
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .bio .punch {
-    margin-top: 24px;
+    margin-top: 1.5rem;
   }
 }
 
@@ -2757,22 +2784,22 @@ body:has(dialog[open]) {
 }
 .gx:has(h3 a:first-child:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 0.1875rem;
 }
 .gx .docs {
   position: relative;
   z-index: 1;
-  margin-left: 10px;
+  margin-left: 0.625rem;
   font-size: 0.8em;
   font-weight: 400;
   color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 0.1875rem;
 }
 .gx .docs::before {
   content: "";
   position: absolute;
-  inset: -12px -8px;
+  inset: -0.75rem -0.5rem;
 }
 
 /* The race's arrow sits outside the line, so the hidden arrow doesn't pull the name off center */
@@ -2785,7 +2812,7 @@ body:has(dialog[open]) {
    on the race poster. It straightens up when you point at it. */
 .home .hero {
   grid-template-columns: 55% 45%;
-  padding-bottom: 48px;
+  padding-bottom: 3rem;
 }
 .home .hero .bio {
   grid-area: 1 / 1;
@@ -2798,11 +2825,11 @@ body:has(dialog[open]) {
   justify-self: center;
   align-self: center;
   position: relative;
-  width: min(100%, 320px);
+  width: min(100%, 20rem);
   margin: 0;
-  padding: 12px 12px 48px;
+  padding: 0.75rem 0.75rem 3rem;
   background: #fff;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.05);
   transform: rotate(3deg);
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -2810,11 +2837,11 @@ body:has(dialog[open]) {
 .home .hero .me::before {
   content: "";
   position: absolute;
-  top: -14px;
+  top: -0.875rem;
   left: 50%;
-  width: 112px;
-  height: 30px;
-  margin-left: -56px;
+  width: 7rem;
+  height: 1.875rem;
+  margin-left: -3.5rem;
   background: var(--accent);
   opacity: 0.7;
   transform: rotate(-5deg);
@@ -2830,7 +2857,7 @@ body:has(dialog[open]) {
 }
 @media (hover: hover) {
   .home .hero .me:hover {
-    transform: rotate(-1deg) translateY(-4px);
+    transform: rotate(-1deg) translateY(-0.25rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2839,10 +2866,10 @@ body:has(dialog[open]) {
   }
 }
 /* Phones: the print sits beside the greeting, then the intro and the terminal below */
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .hero {
     grid-template-columns: minmax(0, 1fr) 38%;
-    column-gap: 16px;
+    column-gap: 1rem;
   }
   .home .hero .bio {
     display: contents;
@@ -2854,18 +2881,18 @@ body:has(dialog[open]) {
   .home .hero .me {
     grid-area: 1 / 2;
     width: 100%;
-    padding: 6px 6px 22px;
+    padding: 0.375rem 0.375rem 1.375rem;
     transform: rotate(4deg);
   }
   .home .hero .me::before {
-    top: -9px;
-    width: 56px;
-    height: 18px;
-    margin-left: -28px;
+    top: -0.5625rem;
+    width: 3.5rem;
+    height: 1.125rem;
+    margin-left: -1.75rem;
   }
   .home .bio .punch {
     grid-area: 2 / 1 / 3 / 3;
-    margin-top: 28px;
+    margin-top: 1.75rem;
   }
   .home .hero .starter {
     grid-area: 3 / 1 / 4 / 3;
@@ -2882,15 +2909,15 @@ body:has(dialog[open]) {
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent);
 }
 .home .pin[aria-pressed="true"] span:empty {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
 }
 .home .pin[aria-pressed="true"]::before {
   content: attr(data-stop);
   position: absolute;
-  bottom: calc(50% + 20px);
+  bottom: calc(50% + 1.25rem);
   color: var(--accent);
-  font: 600 13px var(--mono);
+  font: 600 0.8125rem var(--mono);
 }
 .home .pin.goal[aria-pressed="true"] span {
   background: var(--hot);
@@ -2899,25 +2926,25 @@ body:has(dialog[open]) {
 .home .pin.goal[aria-pressed="true"]::before {
   color: var(--hot);
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .pin[aria-pressed="true"] span {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   }
   .home .pin[aria-pressed="true"] span:empty {
-    width: 14px;
-    height: 14px;
+    width: 0.875rem;
+    height: 0.875rem;
   }
 }
 /* With no picture beside it, the race intro is just its words */
 .home .raceintro {
   min-height: 0;
-  margin-bottom: 24px;
+  margin-bottom: 1.5rem;
 }
 .home .raceintro > div {
   width: auto;
-  max-width: 640px;
+  max-width: 40rem;
 }
-@media (max-width: 710px) {
+@media (max-width: 44.375em) {
   .home .raceintro {
     display: block;
   }
@@ -2925,61 +2952,61 @@ body:has(dialog[open]) {
     display: block;
   }
   .home .raceintro h2 {
-    margin-bottom: 12px;
+    margin-bottom: 0.75rem;
   }
 }
 
 /* Desktop: the intro starts level with the top of the photo and the terminal line ends level
    with its bottom. Below, both columns end together: the "More on" links and the fan links
    sit on the same lines however many rows each list has. */
-@media (min-width: 711px) {
+@media (min-width: 44.4375em) {
   .home .hero {
     align-items: stretch;
   }
   .home .hero .bio {
     align-self: start;
-    padding-top: 8px;
+    padding-top: 0.5rem;
   }
   .home .hero .starter {
     align-self: end;
-    margin-top: 24px;
+    margin-top: 1.5rem;
   }
   .home .hero .me {
     align-self: start;
-    width: 272px;
+    width: 17rem;
     margin-top: 0;
   }
   #page #projects .outlinks,
   #page #notebook .outlinks {
     margin-top: auto;
-    padding-top: 24px;
+    padding-top: 1.5rem;
     box-sizing: content-box;
   }
   /* A two-line description gets room to breathe instead of filling its row */
   #page #projects .project,
   #page #notebook .post {
-    padding-block: 10px;
+    padding-block: 0.625rem;
   }
 }
 
 /* The close button sits in the corner, so its focus ring goes inside it rather than past the edge */
 .posterhead button:focus-visible {
-  outline-offset: -4px;
+  outline-offset: -0.25rem;
 }
 
 /* Between the phone layout and roomier tablets, the name shrinks with the window so it never reaches the photo */
-@media (min-width: 711px) and (max-width: 780px) {
+@media (min-width: 44.4375em) and (max-width: 48.75em) {
   .home .bio h1 {
-    font-size: calc(clamp(46px, 10.8vw, 84px) * var(--h-big));
+    font-size: calc(clamp(2.875rem, 10.8vw, 5.25rem) * var(--h-big));
   }
 }
 
 /* Until the posts arrive, the notebook keeps their room, so nothing below jumps */
 #notebook .loading {
-  min-height: 400px;
+  min-height: 25rem;
   margin: 0;
-  padding-top: 16px;
-  font: 500 13px var(--mono);
+  padding-top: 1rem;
+  font: 500 0.8125rem var(--mono);
   color: var(--muted);
 }
 
@@ -2993,7 +3020,7 @@ body:has(dialog[open]) {
   position: absolute;
   top: 0;
   left: 50%;
-  width: min(90%, 960px);
+  width: min(90%, 60rem);
   transform: translateX(-50%);
   border-top: 1px solid var(--line);
 }
@@ -3023,7 +3050,7 @@ body:has(dialog[open]) {
   /* a bigger target than the one character */
   content: "";
   position: absolute;
-  inset: -12px -10px;
+  inset: -0.75rem -0.625rem;
 }
 .hlink {
   position: relative;
@@ -3043,8 +3070,8 @@ h2:hover .hlink,
   }
 }
 .hcopied {
-  margin-left: 10px;
-  font: 500 12px var(--mono);
+  margin-left: 0.625rem;
+  font: 500 0.75rem var(--mono);
   letter-spacing: 0;
   color: var(--accent);
   vertical-align: middle;
@@ -3055,10 +3082,10 @@ h2:hover .hlink,
   display: flex;
   width: fit-content;
   margin: 0 auto;
-  padding: 8px 4px 8px 8px;
+  padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
 .connectLink .fan {
-  width: 74px;
+  width: 4.625rem;
 }
 .fan :is(.bib, .draft, .plate) {
   position: absolute;
@@ -3070,41 +3097,41 @@ h2:hover .hlink,
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fan .bib {
-  width: 34px;
-  height: 28px;
-  margin-left: -17px;
-  border-radius: 3px;
+  width: 2.125rem;
+  height: 1.75rem;
+  margin-left: -1.0625rem;
+  border-radius: 0.1875rem;
   background: #fff;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15), 0 4px 10px -4px rgb(0 0 0 / 0.5);
-  transform: translateX(-20px) rotate(-11deg);
+  transform: translateX(-1.25rem) rotate(-11deg);
 }
 .fan .bib::before,
 .fan .bib::after {
   content: "";
   position: absolute;
-  top: 3px;
-  width: 3px;
-  height: 3px;
+  top: 0.1875rem;
+  width: 0.1875rem;
+  height: 0.1875rem;
   border-radius: 50%;
   background: #a0a0ac;
 }
 .fan .bib::before {
-  left: 3px;
+  left: 0.1875rem;
 }
 .fan .bib::after {
-  right: 3px;
+  right: 0.1875rem;
 }
 .fan .bib b {
-  padding-right: 6px;
-  font: 600 14px/1 var(--mono);
+  padding-right: 0.375rem;
+  font: 600 0.875rem/1 var(--mono);
   color: #1a1a1a;
 }
 .fan .draft {
   z-index: 1;
-  width: 31px;
-  height: 43px;
-  margin-left: -16px;
-  border-radius: 3px;
+  width: 1.9375rem;
+  height: 2.6875rem;
+  margin-left: -1rem;
+  border-radius: 0.1875rem;
   background: #fffdf5;
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
   transform: rotate(1deg);
@@ -3112,41 +3139,135 @@ h2:hover .hlink,
 .fan .draft::before {
   content: "";
   position: absolute;
-  inset: 8px 5px 14px;
-  background: repeating-linear-gradient(#cfcabb 0 2px, transparent 2px 6px);
+  inset: 0.5rem 0.3125rem 0.875rem;
+  background: repeating-linear-gradient(#cfcabb 0 2px, transparent 2px 0.375rem);
 }
 .fan .draft b {
   position: absolute;
-  left: 4px;
+  left: 0.25rem;
   bottom: 0;
-  font: 500 17px/1 Caveat, cursive;
+  font: 500 1.0625rem/1 Caveat, cursive;
   color: #b9460b;
   transform: rotate(-8deg);
 }
 .fan .plate {
   z-index: 2;
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
+  width: 2.125rem;
+  height: 2.125rem;
+  margin-left: -1.0625rem;
   border-radius: 50%;
-  background: radial-gradient(circle, #0b0b0d 0 4px, #2a2a31 4px 6px, #16161a 6px);
+  background: radial-gradient(circle, #0b0b0d 0 0.25rem, #2a2a31 0.25rem 0.375rem, #16161a 0.375rem);
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.1);
-  transform: translateX(20px) rotate(9deg);
+  transform: translateX(1.25rem) rotate(9deg);
 }
 .fan .plate b {
   position: absolute;
-  top: 3px;
-  font: 600 8px/1 var(--mono);
+  top: 0.1875rem;
+  font: 600 0.5rem/1 var(--mono);
   color: #22c55e;
 }
 .connectLink:is(:hover, :focus-visible) .bib {
-  transform: translateX(-24px) rotate(-17deg);
+  transform: translateX(-1.5rem) rotate(-17deg);
 }
 .connectLink:is(:hover, :focus-visible) .plate {
-  transform: translateX(25px) rotate(16deg);
+  transform: translateX(1.5625rem) rotate(16deg);
 }
 @media (prefers-reduced-motion: reduce) {
   .fan :is(.bib, .draft, .plate) {
     transition: none;
+  }
+}
+
+/* Very large text on a phone: the photo gets its own row, the terminal line wraps, and each
+   Lately value sits under its label */
+@media (max-width: 19.9em) {
+  .racebar {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .invite strong {
+    white-space: normal;
+  }
+  .home .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home .hero .me {
+    grid-area: 2 / 1;
+    justify-self: start;
+    width: 9rem;
+    margin-top: 1.5rem;
+  }
+  .home .bio .punch {
+    grid-area: 3 / 1;
+  }
+  .home .hero .starter {
+    grid-area: 4 / 1;
+  }
+  .home .starter .enter {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .now {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+/* On a small phone at twice the text size, the race's name goes above the arrows */
+@media (max-width: 12em) {
+  .hlink {
+    display: block;
+    width: fit-content;
+    margin-left: 0;
+  }
+  .home .hero .me {
+    width: min(9rem, 80%);
+  }
+  #stop {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #where {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .trail .pin {
+    width: 2.25rem;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. What's picked uses the system's highlight,
+   the prompt has no box, and the chat gets outlines in place of its bubbles */
+@media (forced-colors: active) {
+  .racebar button {
+    border-color: Canvas;
+  }
+  .racebar [aria-pressed="true"] {
+    border-color: Highlight;
+  }
+  .home .pin[aria-pressed="true"] span {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  #page .starter .enter {
+    border-color: Canvas;
+  }
+  .starter .enter i,
+  .guest i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .me {
+    forced-color-adjust: none;
+  }
+  .chat li {
+    border: 1px solid CanvasText;
+  }
+  #page #notebook .post:after,
+  #page .now a[href]:after {
+    forced-color-adjust: none;
+    background: LinkText;
   }
 }

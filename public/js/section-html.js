@@ -38,7 +38,7 @@ export function latelyRows(items) {
 function tick(x) {
   const text = x.done ? `<s>${esc(x.item)}</s>` : esc(x.item);
   const note = isText(x.note) ? `<small class="bucket-note">${esc(x.note)}</small>` : '';
-  return `<div class="tick bucket-item${x.done ? ' done' : ''}"><span>${x.done ? '✓' : '○'}</span><div><span class="bucket-text">${text}</span>${note}</div></div>`;
+  return `<div class="tick bucket-item${x.done ? ' done' : ''}"><span aria-hidden="true">${x.done ? '✓' : '○'}</span><div><i class="sr-only">${x.done ? 'Done:' : 'Not yet:'} </i><span class="bucket-text">${text}</span>${note}</div></div>`;
 }
 
 // Featured items (numbered in the data) show first; the rest fold away

@@ -1,6 +1,7 @@
 // ─── Terminal DOM output helpers ───
 
 import { safeUrl } from './args.js';
+import { externalLinks } from '../util.js';
 
 // getPrompt: the live prompt ("~/mubbie/races $"). A prompt argument of '$' means
 // "use the live prompt"; any other string is printed as-is (the prompt a line was typed at).
@@ -98,7 +99,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     const isTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
     table.insertAdjacentHTML('beforeend', isTouch
       ? '<div class="terminal-help-hint">tap the prompt, type a command, and hit enter.</div>'
-      : '<div class="terminal-help-hint">press <kbd>/</kbd> from anywhere to jump here. <kbd>Tab</kbd> to autocomplete. <kbd>↑</kbd><kbd>↓</kbd> for history.</div>');
+      : '<div class="terminal-help-hint"><span data-keys>press <kbd>/</kbd> from anywhere to jump here. </span><kbd>Tab</kbd> to autocomplete. <kbd>↑</kbd><kbd>↓</kbd> for history.</div>');
     historyEl.appendChild(table);
     // The list is long, so start at its top, with the "$ help" line above it, not at its end
     const start = table.previousElementSibling ?? table;
@@ -124,6 +125,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     } else {
       line.appendChild(img);
     }
+    externalLinks(line);
     historyEl.appendChild(line);
     img.onload = scrollToBottom;
     scrollToBottom();
@@ -139,6 +141,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     link.rel = 'noopener noreferrer';
     link.textContent = text;
     line.appendChild(link);
+    externalLinks(line);
     historyEl.appendChild(line);
     scrollToBottom();
   }
@@ -169,6 +172,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       span.appendChild(link);
     }
     line.appendChild(span);
+    externalLinks(line);
     historyEl.appendChild(line);
     scrollToBottom();
   }

@@ -169,6 +169,7 @@ export function chooseEvent(i, scroll = false) {
   const url = safeUrl(r.url);
   const name = `${esc(r.name)} ${ICONS.arrow}`;
   q('#where').innerHTML = `<time>${i + 1} of ${events.length} &nbsp; · &nbsp; ${esc(dateLabel(r))}</time>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>` : `<a>${name}</a>`}<small>${[r.location, statusOf(r), extra].filter(Boolean).map(esc).join(' · ')}</small>`;
+  externalLinks(q('#where'));
   if (scroll) {
     rail.scrollIntoView({ block: 'center', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     (scrub.offsetWidth ? scrub : rail.querySelector('[aria-pressed="true"]'))?.focus({ preventScroll: true });

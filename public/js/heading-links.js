@@ -5,9 +5,12 @@ const headingName = (h2) => [...h2.childNodes]
   .filter((n) => !n.classList?.contains('hlink') && !n.classList?.contains('hcopied'))
   .map((n) => n.textContent).join('').replace(/^\/\/\s*/, '').trim();
 
-// For a heading whose words change, like the races title when the season switches
+// The heading's own name, so screen readers don't read the link's name as part of it.
+// Run again for a heading whose words change, like the races title when the season switches.
 export function relabelHeadingLink(h2) {
-  h2.querySelector('.hlink')?.setAttribute('aria-label', `Copy a link to ${headingName(h2)}`);
+  const name = headingName(h2);
+  h2.setAttribute('aria-label', name);
+  h2.querySelector('.hlink')?.setAttribute('aria-label', `Copy a link to ${name}`);
 }
 
 export function addHeadingLink(h2, id = h2.closest('section[id]')?.id) {

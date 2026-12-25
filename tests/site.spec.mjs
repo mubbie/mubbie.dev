@@ -658,7 +658,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(47);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(48);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -2027,7 +2027,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     const songs = page.locator('#songs');
     await expect(songs.locator('h2')).toHaveText('On repeat');
     await expect(songs.getByRole('link', { name: 'Songs I can’t get enough of right now' })).toHaveAttribute('href', /^https:\/\/open\.spotify\.com\/playlist\/\w+$/);
-    await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).click();
+    await songs.getByRole('button', { name: /^Play On Repeat/ }).click();
     await expect(songs.locator('iframe')).toHaveAttribute('title', 'On repeat, on Spotify');
     expect(await page.evaluate(() => document.querySelector('#songs').nextElementSibling.id)).toBe('albums');
     const player = songs.frameLocator('iframe');
@@ -2072,7 +2072,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     // Scrolled past and lingered, and nothing from Spotify yet
     await expect(page.locator('iframe')).toHaveCount(0);
     expect(asked).toEqual([]);
-    const facade = songs.getByRole('button', { name: 'Play On repeat, on Spotify' });
+    const facade = songs.getByRole('button', { name: /^Play On Repeat/ });
     await expect(facade).toBeVisible();
     // It takes the player's place, as wide and as tall
     const box = await facade.boundingBox();
@@ -2090,7 +2090,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     // From the keyboard, focus lands on the player
     if (!isMobile(testInfo)) {
       await page.reload();
-      await songs.getByRole('button', { name: 'Play On repeat, on Spotify' }).focus();
+      await songs.getByRole('button', { name: /^Play On Repeat/ }).focus();
       await page.keyboard.press('Enter');
       await expect(songs.locator('iframe')).toBeFocused();
     }
@@ -2995,7 +2995,7 @@ test.describe('places', () => {
     await expect(pass.locator('iframe:not([hidden])')).toHaveAttribute('src', /open\.spotify\.com\/embed\/track\/75c5cm8y5Fzb6aTZM3MOpN/);
     await expect.poll(said).toContain('75c5cm8y5Fzb6aTZM3MOpN play');
 
-    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel, my second favorite song ever/ });
+    const vienna = page.getByRole('button', { name: /Play Vienna by Billy Joel ?, my second favorite song ever/ });
     await vienna.scrollIntoViewIfNeeded();
     await vienna.click();
     await expect(vienna).toHaveAttribute('aria-pressed', 'true');
