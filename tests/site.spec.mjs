@@ -3285,3 +3285,27 @@ test('connect: the race row counts the races left and a pick changes the bib', a
   await expect(page.locator('.page-footer a').first()).toHaveText('Back to mubbie.dev');
   expect(errors).toEqual([]);
 });
+
+// One shared fan: three things, the middle one in front, all of them moving on hover
+test('every fan link has the same angles, order and hover', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const read = (link) => link.locator('.fan > *').evaluateAll((els) => els.map((el) => {
+    const s = getComputedStyle(el);
+    return `${s.transform} ${s.zIndex}`;
+  }));
+  const links = await page.locator('.shelfLink:has(.fan)').all();
+  expect(links).toHaveLength(5);
+  const rest = await read(links[0]);
+  expect(rest).toHaveLength(3);
+  expect(rest.map((s) => s.split(' ').pop())).toEqual(['auto', '1', 'auto']);
+  for (const link of links) expect(await read(link)).toEqual(rest);
+  if (isMobile(testInfo)) return;
+  await links[0].hover();
+  const spread = await read(links[0]);
+  spread.forEach((s, i) => expect(s).not.toBe(rest[i]));
+  for (const link of links) {
+    await link.hover();
+    expect(await read(link)).toEqual(spread);
+  }
+});
