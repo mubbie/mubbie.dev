@@ -390,7 +390,7 @@ section:focus {
    spread and the middle one lifts. What each thing looks like is set further down. */
 .fan {
   position: relative;
-  width: 5.25rem;
+  width: 5.5rem;
   height: 2.875rem;
   flex: none;
 }
@@ -404,23 +404,23 @@ section:focus {
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fan > :nth-child(1) {
-  transform: translateX(-1.25rem) rotate(-11deg);
+  transform: translateX(-1.375rem) rotate(-11deg);
 }
 .fan > :nth-child(2) {
   z-index: 1;
   transform: rotate(-1deg);
 }
 .fan > :nth-child(3) {
-  transform: translateX(1.25rem) rotate(11deg);
+  transform: translateX(1.375rem) rotate(11deg);
 }
 .shelfLink:is(:hover, :focus-visible) .fan > :nth-child(1) {
-  transform: translateX(-1.625rem) rotate(-17deg);
+  transform: translateX(-1.75rem) rotate(-17deg);
 }
 .shelfLink:is(:hover, :focus-visible) .fan > :nth-child(2) {
   transform: translateY(-0.25rem) rotate(-1deg);
 }
 .shelfLink:is(:hover, :focus-visible) .fan > :nth-child(3) {
-  transform: translateX(1.625rem) rotate(17deg);
+  transform: translateX(1.75rem) rotate(17deg);
 }
 .fan img {
   height: 2.625rem;
@@ -548,8 +548,8 @@ i.arrow {
   }
 }
 
-/* Very large text on a small phone: a link's words go under its pictures */
-@media (max-width: 12em) {
+/* Very large text on a phone: a link's words go under its pictures */
+@media (max-width: 12.9em) {
   .shelfLink {
     flex-wrap: wrap;
   }
