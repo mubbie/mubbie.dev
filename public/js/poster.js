@@ -329,7 +329,7 @@ export function sharePoster() {
   <div class="posterset"><select id="yr" aria-label="Poster year">${years.map((y) => `<option value="${y}">${y} · ${SEASONS[y].plan ? 'Cycling' : 'Running'}</option>`).join('')}</select>
   <select id="format" aria-label="Image shape"><option value="1350">Feed · 4:5</option><option value="1920">Story · 9:16</option></select>
   <select id="tone" aria-label="Image color"><option value="light">Light</option><option value="dark">Dark</option></select></div>
-  <canvas aria-label="Poster preview" hidden></canvas>
+  <canvas role="img" aria-label="Poster preview" hidden></canvas>
   <div class="exports"><a id="save" role="button" tabindex="0" aria-disabled="true">Save PNG ↓</a><button type="button" id="copy" aria-disabled="true">Copy image</button><button type="button" id="send" hidden aria-disabled="true">Share…</button></div><button type="button" hidden id="retry">Retry</button><div class="msg" role="status"></div>`;
   const year = currentYear();
   if (years.includes(year)) q('#yr', dialog).value = String(year);

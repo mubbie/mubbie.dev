@@ -45,9 +45,9 @@ export const mountRecords = (function () {
     const art = ART[id] || plain;
     const row = slot.closest('[data-place]') || slot.parentElement;
     slot.innerHTML = `
-      <button class="rec-sleeve" type="button" aria-pressed="false" aria-label="Play ${esc(title)} by ${esc(artist)}${note ? `, ${esc(note)}` : ''}">
-        <span class="rec-record">${disc(art.label)}</span>
-        <span class="rec-cover">${art.cover}<b>${esc(title)}</b><small>${esc(artist)}</small></span>
+      <button class="rec-sleeve" type="button" aria-pressed="false">
+        <span class="rec-record" aria-hidden="true">${disc(art.label)}</span>
+        <span class="rec-cover">${art.cover}<i class="sr-only">Play </i><b>${esc(title)}</b><i class="sr-only"> by </i><small>${esc(artist)}</small>${note ? `<i class="sr-only">, ${esc(note)}</i>` : ''}</span>
       </button>
       ${note ? `<span class="rec-scribble${note.length > 22 ? ' rec-long' : ''}" aria-hidden="true">${esc(note)}<svg viewBox="0 0 60 30"><path d="M57 5Q40 28 4 15M15 9 4 15l8 9"/></svg></span>` : ''}
       <span class="rec-notes" aria-hidden="true"></span>`;

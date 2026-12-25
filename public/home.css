@@ -324,7 +324,7 @@ textarea {
   background: var(--accent);
   margin-left: 1px;
   vertical-align: text-bottom;
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5;
 }
 .editor-turnstile:empty {
   display: none;
@@ -2312,6 +2312,33 @@ body:has(dialog[open]) {
 .invite strong {
   white-space: nowrap;
 }
+/* Stops the ideas under it, for anyone who'd rather they held still */
+.invite .hold {
+  position: relative;
+  margin-left: 0.25rem;
+  color: var(--muted);
+  vertical-align: baseline;
+}
+.invite .hold svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.05em;
+}
+.invite .hold::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+@media (hover: hover) {
+  .invite .hold:hover {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite .hold {
+    display: none;
+  }
+}
 /* Handwriting, not a link: it changes by itself */
 #activity {
   display: block;
@@ -3177,5 +3204,41 @@ h2:hover .hlink,
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. What's picked uses the system's highlight,
+   the prompt has no box, and the chat gets outlines in place of its bubbles */
+@media (forced-colors: active) {
+  .racebar button {
+    border-color: Canvas;
+  }
+  .racebar [aria-pressed="true"] {
+    border-color: Highlight;
+  }
+  .home .pin[aria-pressed="true"] span {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+  #page .starter .enter {
+    border-color: Canvas;
+  }
+  .starter .enter i,
+  .guest i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .me {
+    forced-color-adjust: none;
+  }
+  .chat li {
+    border: 1px solid CanvasText;
+  }
+  #page #notebook .post:after,
+  #page .now a[href]:after {
+    forced-color-adjust: none;
+    background: LinkText;
   }
 }

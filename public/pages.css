@@ -44,6 +44,27 @@
   --orange: #ea580c;
   --hot: #b9460b;
 }
+/* "Increase contrast" on the device: brighter words and lines on black, darker ones on white */
+@media (prefers-contrast: more) {
+  :root {
+    --text: #fff;
+    --text-dim: #d2d2da;
+    --border: #8a8a96;
+    --accent: #4ade80;
+    --blue: #93c5fd;
+    --orange: #ffa04d;
+    --hot: #ffa04d;
+  }
+  [data-theme="light"] {
+    --text: #000;
+    --text-dim: #3a3a3a;
+    --border: #767676;
+    --accent: #0a5524;
+    --blue: #1e40af;
+    --orange: #8a3200;
+    --hot: #8a3200;
+  }
+}
 * {
   margin: 0;
   padding: 0;

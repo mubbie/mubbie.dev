@@ -61,9 +61,10 @@ function initialBearing(lat1, lng1, lat2, lng2) {
   return (toDeg(Math.atan2(y, x)) + 360) % 360;
 }
 
-function bearingCardinal(deg) {
-  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
-  return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+// In words, since only screen readers hear it
+function bearingWords(deg) {
+  const dirs = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+  return dirs[Math.round((deg % 360) / 45) % 8];
 }
 
 function polarToXY(angleDeg, radius) {
@@ -227,7 +228,7 @@ function buildCompassNodes() {
       r: trueR,
       code: place.code || '',
       detail: `${place.shortName || place.name} · ${distStr}`,
-      ariaDetail: `${place.shortName || place.name}, ${miles.toLocaleString()} miles ${bearingCardinal(trueBearing)} of Seattle`
+      ariaDetail: `${place.shortName || place.name}, ${miles.toLocaleString()} miles ${bearingWords(trueBearing)} of Seattle`
     });
   }
 
@@ -499,8 +500,7 @@ function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
 
   q('#tele-route').textContent = node.code;
   q('#tele-route').hidden = !node.code;
-  q('#tele-detail').textContent = `${node.detail} ↑`;
-  q('#telemetry').setAttribute('aria-label', `Go to ${node.name}`);
+  q('#tele-detail').innerHTML = `${esc(node.detail)} <span aria-hidden="true">↑</span>`;
 }
 
 // A plane flies out along the arc once, so a pick feels like a departure

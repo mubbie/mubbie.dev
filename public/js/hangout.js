@@ -1,7 +1,7 @@
 // ─── Seattle Hangouters invite: "for the next {activity}", typed out every few seconds,
 //     beside a group chat that plays once when it comes into view ───
 
-import { q, qa, reducedMotion, autoRotate } from './util.js';
+import { q, qa, ICONS, reducedMotion, autoRotate } from './util.js';
 
 // Ideas pulled from past Hangouters outings (the terminal's `hangout` rolls from these too)
 export const ACTIVITIES = [
@@ -44,6 +44,7 @@ const TYPE_MS = 40;
 let idea = 0;
 let shownAt = Date.now();
 let typing = null;
+let held = false;
 let els = null;
 
 function nextIdea() {
@@ -128,5 +129,21 @@ export function initHangout() {
     timer = setTimeout(reserveHeight, 150);
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = Date.now(); });
-  autoRotate(pitch, { ms: ROTATE_MS, shownAt: () => shownAt, change: nextIdea });
+  const check = autoRotate(pitch, { ms: ROTATE_MS, shownAt: () => shownAt, change: nextIdea, held: () => held });
+  // The ideas never stop on their own, so there's a button that stops them
+  const hold = document.createElement('button');
+  hold.type = 'button';
+  hold.className = 'hold';
+  const label = () => {
+    hold.setAttribute('aria-label', held ? 'Keep the ideas coming' : 'Pause the ideas');
+    hold.innerHTML = held ? ICONS.play : ICONS.pause;
+  };
+  hold.addEventListener('click', () => {
+    held = !held;
+    shownAt = Date.now();
+    label();
+    check();
+  });
+  label();
+  word.before(hold);
 }

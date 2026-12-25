@@ -87,6 +87,7 @@ export const COMMAND_DEFS = [
   { name: 'about',                                      usage: 'about',              help: 'who I am, in a few lines' },
   { name: 'whoami',                                     usage: 'whoami',             help: 'who is this' },
   { name: 'theme',                                      usage: 'theme [mode]',       help: 'switch to dark, light or default' },
+  { name: 'shortcuts',                                  usage: 'shortcuts [on|off]', help: 'turn the single-key shortcuts on or off' },
   { name: 'weather',                                    usage: 'weather',            help: 'seattle weather right now' },
   { name: 'sudo',                                       usage: 'sudo hire-me',       help: 'my résumé, the short version' },
   { name: 'matrix',   aliases: ['hack'],                usage: 'matrix',             help: 'take the red pill' },
@@ -156,6 +157,7 @@ export const MAN_PAGES = {
   about:    'Who I am, in a few lines. The same as cat about.txt.',
   whoami:   'Print the current user identity.',
   theme:    'Toggle or set the color theme.\n\n  theme          toggle between dark and light\n  theme dark     switch to dark mode\n  theme light    switch to light mode\n  theme default  follow your device again (aliases: system, auto)\n\n  The site remembers an explicit choice. Without one, or after theme default, it follows your device.',
+  shortcuts: 'Turn the site\'s single-key shortcuts on or off. Handy if voice control or a stray key sets them off.\n\n  /        jump to the terminal\n  1 to 6   jump to a section on the home page\n\n  shortcuts       show whether they are on\n  shortcuts off   turn them off\n  shortcuts on    turn them back on\n\n  The site remembers your choice in this browser.',
   weather:  'Fetch current weather for Seattle via wttr.in.\n\n  Displays temperature (°F/°C), wind, and humidity.',
   sudo:     'Execute a command as superuser.\n\n  Try sudo hire-me',
   matrix:   'Enter the Matrix. Green rain falls.\n\n  Press Esc or tap anywhere to exit.\n  Alias: hack',
@@ -216,7 +218,7 @@ export const MAN_PAGES = {
 
 // help lists the commands in three groups, in this order
 const HELP_GROUPS = [
-  ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'clear']],
+  ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
   ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'make', 'credits', 'claude']],
   ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];

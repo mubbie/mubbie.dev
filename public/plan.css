@@ -760,3 +760,18 @@ a:hover .last-word svg,
 a:focus-visible .last-word svg {
   opacity: 1;
 }
+
+/* Windows high contrast: the system picks the colors. What's picked uses the system's highlight */
+@media (forced-colors: active) {
+  .years button {
+    border-color: Canvas;
+  }
+  .years button[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+  .stop[aria-pressed="true"]:before {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+}

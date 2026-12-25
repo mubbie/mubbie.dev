@@ -150,3 +150,8 @@
 @media (max-width: 19.9em) {
   .record-slot { flex-wrap: wrap; }
 }
+
+/* Windows high contrast: the system picks the colors. The records and tickets keep theirs */
+@media (forced-colors: active) {
+  .rec-sleeve { forced-color-adjust: none; }
+}

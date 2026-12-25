@@ -1094,7 +1094,7 @@
   height: 1.1em;
   vertical-align: -0.1875rem;
   background: #22c55e;
-  animation: blink 1s steps(1) infinite;
+  animation: blink 1s steps(1) 5;
 }
 @keyframes blink {
   50% {
@@ -1506,5 +1506,21 @@
   }
   .pitch .score {
     display: none;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. The drawings keep theirs, and the race
+   picked in the strip gets a thicker ring */
+@media (forced-colors: active) {
+  .cal,
+  .paper,
+  .log em b {
+    forced-color-adjust: none;
+  }
+  .strip button[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+  }
+  .activity .stop[aria-current="location"] {
+    color: Highlight;
   }
 }

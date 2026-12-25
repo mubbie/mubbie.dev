@@ -9,6 +9,17 @@ export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 export const textScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
 export const coarsePointer = matchMedia('(pointer: coarse)');
 
+// The single-key shortcuts (/ and 1 to 6) can be turned off in the terminal with `shortcuts off`,
+// for people whose voice control or keyboard sends stray letters
+const SHORTCUTS_KEY = 'mubbie-shortcuts';
+let shortcuts = 'on';
+try { shortcuts = localStorage.getItem(SHORTCUTS_KEY) === 'off' ? 'off' : 'on'; } catch { /* storage blocked */ }
+export const shortcutsOn = () => shortcuts === 'on';
+export function setShortcuts(value) {
+  shortcuts = value;
+  try { localStorage.setItem(SHORTCUTS_KEY, value); } catch { /* lasts for this visit */ }
+}
+
 // Data from JSON goes into markup through this, never raw
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
@@ -32,6 +43,8 @@ export const ICONS = {
   sun: icon('M17 12a5 5 0 1 1-10 0a5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4'),
   arrow: icon('M6 18 18 6M6 6h12v12', 24, 2),
   share: icon('M12 16V3m-5 5 5-5 5 5M4 12v9h16v-9'),
+  pause: icon('M8 5v14M16 5v14', 24, 3),
+  play: icon('M8 5v14l11-7Z', 24, 2),
 };
 
 // Dates in the data are calendar days ("2026-11-29"); noon keeps them on that day in every time zone
@@ -63,12 +76,17 @@ export function postDate(value) {
 
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-// Links that leave the site open in a new tab
+// Links that leave the site open in a new tab, and screen readers are told so
+const NEW_TAB = 'opens-new-tab';
 export function externalLinks(root = document) {
+  if (!document.getElementById(NEW_TAB)) {
+    document.body.append(Object.assign(document.createElement('span'), { id: NEW_TAB, hidden: true, textContent: 'opens in a new tab' }));
+  }
   qa('a[href^="http"]', root).forEach((a) => {
     if (new URL(a.href).origin === location.origin) return;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
+    if (!a.hasAttribute('aria-describedby')) a.setAttribute('aria-describedby', NEW_TAB);
   });
 }
 
@@ -85,14 +103,15 @@ export function canRotate(el) {
 // Changes `el` every `ms` (counted from shownAt()) while it's on screen and free to change.
 // Nothing runs while it's off screen or the tab is hidden. When hovered, focused or behind the
 // terminal it looks again a second later. soon() runs `lead` ms before a change is due, while
-// it's on screen, so the next picture can load first.
-export function autoRotate(el, { ms, shownAt, change, soon, lead = 0 }) {
+// it's on screen, so the next picture can load first. held() is true while someone has it paused;
+// call the returned check when they let it go.
+export function autoRotate(el, { ms, shownAt, change, soon, lead = 0, held = () => false }) {
   let timer = 0;
   let onScreen = !('IntersectionObserver' in window);
   let warned = -1;
   const check = () => {
     clearTimeout(timer);
-    if (!onScreen || document.hidden || reducedMotion.matches) return;
+    if (!onScreen || document.hidden || reducedMotion.matches || held()) return;
     const at = shownAt();
     const wait = at + ms - Date.now();
     if (soon && wait <= lead && warned !== at) {

@@ -96,6 +96,25 @@
   --hot: #f97316;
   --blue: #3b82f6;
 }
+/* "Increase contrast" on the device: darker words and lines on white, brighter ones on black */
+@media (prefers-contrast: more) {
+  :root {
+    --ink: #000;
+    --muted: #3a3a3a;
+    --line: #767676;
+    --accent: #0a5524;
+    --hot: #8a3200;
+    --blue: #1e40af;
+  }
+  [data-theme="dark"] {
+    --ink: #fff;
+    --muted: #d2d2da;
+    --line: #8a8a96;
+    --accent: #4ade80;
+    --hot: #ffa04d;
+    --blue: #93c5fd;
+  }
+}
 * {
   box-sizing: border-box;
 }
@@ -550,5 +569,21 @@ i.arrow {
   .sign {
     display: block;
     padding: 0.75rem 0;
+  }
+}
+
+/* Windows high contrast: the system picks the colors. Pictures drawn in CSS keep theirs, and the
+   arrows and the place you're at are drawn with the system's */
+@media (forced-colors: active) {
+  .fan > * {
+    forced-color-adjust: none;
+  }
+  .more::after,
+  i.arrow {
+    forced-color-adjust: none;
+    background: LinkText;
+  }
+  .jump a[aria-current] {
+    border-color: Highlight;
   }
 }

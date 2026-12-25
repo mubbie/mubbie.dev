@@ -1824,3 +1824,14 @@ html:has(.places) {
     padding-right: 0;
   }
 }
+
+/* Windows high contrast: the system picks the colors. The stamps and the postcard keep theirs */
+@media (forced-colors: active) {
+  .stamp-slot,
+  .postcard {
+    forced-color-adjust: none;
+  }
+  .atlas .target[aria-pressed="true"] {
+    color: Highlight;
+  }
+}

@@ -1086,3 +1086,25 @@
     flex-wrap: wrap;
   }
 }
+
+/* Windows high contrast: the system picks the colors. The switches, bars and papers keep theirs,
+   because color is how they say what's on, how long it took and who wrote it */
+@media (forced-colors: active) {
+  .switch u,
+  .lane .track,
+  .paper,
+  .sheet,
+  .parcel {
+    forced-color-adjust: none;
+  }
+  .switch u,
+  .lane .track {
+    outline: 1px solid CanvasText;
+  }
+  .ask[aria-pressed="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
