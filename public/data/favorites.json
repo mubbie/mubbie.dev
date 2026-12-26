@@ -472,7 +472,14 @@
       {"title":"12 Years a Slave","by":"2013","wiki":"12 Years a Slave (film)","url":"https://letterboxd.com/film/12-years-a-slave/","img":"/img/favorites/next-movies-12-years-a-slave.webp"},
       {"title":"The Shape of Water","by":"2017","wiki":"The Shape of Water","url":"https://letterboxd.com/film/the-shape-of-water/","img":"/img/favorites/next-movies-the-shape-of-water.webp"},
       {"title":"Titanic","by":"1997","wiki":"Titanic (1997 film)","url":"https://letterboxd.com/film/titanic-1997/","img":"/img/favorites/next-movies-titanic.webp"},
-      {"title":"Spartacus","by":"2010","wiki":"Spartacus (TV series)","url":"https://www.imdb.com/title/tt1442449/","img":"/img/favorites/next-tv-spartacus.webp"}
+      {"title":"Spartacus","by":"2010","wiki":"Spartacus (TV series)","url":"https://www.imdb.com/title/tt1442449/","img":"/img/favorites/next-tv-spartacus.webp"},
+      {"title":"Anora","by":"2024","wiki":"Anora","url":"https://letterboxd.com/film/anora/","img":"/img/favorites/next-movies-anora.webp"},
+      {"title":"Poor Things","by":"2023","wiki":"Poor Things (film)","url":"https://letterboxd.com/film/poor-things-2023/","img":"/img/favorites/next-movies-poor-things.webp"},
+      {"title":"Green Book","by":"2018","wiki":"Green Book (film)","url":"https://letterboxd.com/film/green-book/","img":"/img/favorites/next-movies-green-book.webp"},
+      {"title":"Blade Runner 2049","by":"2017","wiki":"Blade Runner 2049","url":"https://letterboxd.com/film/blade-runner-2049/","img":"/img/favorites/next-movies-blade-runner-2049.webp"},
+      {"title":"Moonlight","by":"2016","wiki":"Moonlight (2016 film)","url":"https://letterboxd.com/film/moonlight-2016/","img":"/img/favorites/next-movies-moonlight.webp"},
+      {"title":"Spotlight","by":"2015","wiki":"Spotlight (film)","url":"https://letterboxd.com/film/spotlight/","img":"/img/favorites/next-movies-spotlight.webp"},
+      {"title":"Birdman","by":"2014","wiki":"Birdman (film)","url":"https://letterboxd.com/film/birdman-or-the-unexpected-virtue-of-ignorance/","img":"/img/favorites/next-movies-birdman.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
