@@ -51,11 +51,11 @@ function initRoute() {
     home: 'Saved on the phone',
     sending: 'Sending it',
     back: 'No data, so it stays on the phone',
-    held: 'In the inbox at 11:58\u00a0pm',
+    held: 'In the inbox at 23:58',
     onward: 'Sending it',
     resumed: 'Server’s back, sending it on',
     retreat: 'Server’s down, the inbox keeps it',
-    done: 'Handed in at 11:58\u00a0pm',
+    done: 'Handed in at 23:58',
   };
   const render = () => {
     const to = target();

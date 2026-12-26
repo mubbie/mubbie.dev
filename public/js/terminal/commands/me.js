@@ -3,7 +3,7 @@
 import { PROJECTS } from '../commands.js';
 import { fetchJSON } from '../../dom.js';
 import { shortDate } from '../../util.js';
-import { SEASONS } from '../../races.js';
+import { SEASONS, dateLabel } from '../../races.js';
 
 // These fetch the site's own data, so like web.js's they can't feed a pipe
 export const ME_NETWORK_COMMANDS = new Set(['read', 'race', 'favorite', 'places']);
@@ -94,7 +94,7 @@ export function meCommands({ out }) {
             return;
           }
           out.addOk(next.name);
-          out.addLine(null, null, [shortDate(next.date), next.location, next.distance].filter(Boolean).join(' · '));
+          out.addLine(null, null, [dateLabel(next), next.location, next.distance].filter(Boolean).join(' · '));
           if (next.url) out.addLinks([{ text: bare(next.url), href: next.url }]);
         }))
         .catch(out.guard(() => out.addLine(null, null, 'could not load the races. try cd races', true)));

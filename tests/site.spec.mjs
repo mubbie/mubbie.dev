@@ -2806,14 +2806,14 @@ test.describe('lena', () => {
     await server.click();
     await data.click();
     await settle(page, 'held');
-    expect(await scene(page)).toMatchObject({ status: 'In the inbox at 11:58\u00a0pm', sheet: false, tick: true, flag: true });
+    expect(await scene(page)).toMatchObject({ status: 'In the inbox at 23:58', sheet: false, tick: true, flag: true });
     // The inbox keeps it with the data off, and hands it on when the server is back
     await data.click();
     await page.waitForTimeout(400);
     expect(await scene(page)).toMatchObject({ phase: 'held', sheet: false, tick: true });
     await server.click();
     await settle(page, 'done');
-    expect(await scene(page)).toMatchObject({ status: 'Handed in at 11:58\u00a0pm', sheet: false, tick: true, flag: false, restart: true });
+    expect(await scene(page)).toMatchObject({ status: 'Handed in at 23:58', sheet: false, tick: true, flag: false, restart: true });
     expect(errors).toEqual([]);
     expect(await page.evaluate(() => window.__violations)).toEqual([]);
   });
@@ -2919,8 +2919,8 @@ test.describe('lena', () => {
     await data.click();
     await data.click();
     await server.click();
-    expect(await scene(page)).toMatchObject({ phase: 'done', status: 'Handed in at 11:58\u00a0pm' });
-    expect(await page.evaluate(() => window.__said)).toEqual(['In the inbox at 11:58\u00a0pm', 'Handed in at 11:58\u00a0pm']);
+    expect(await scene(page)).toMatchObject({ phase: 'done', status: 'Handed in at 23:58' });
+    expect(await page.evaluate(() => window.__said)).toEqual(['In the inbox at 23:58', 'Handed in at 23:58']);
   });
 
   test('the path runs out of the phone, into the mailbox and into the server at every width', async ({ page }) => {
@@ -3000,7 +3000,7 @@ test.describe('lena', () => {
     await expect(page.locator('.desk dd.in')).toHaveCount(9);
     await expect(page.locator('.lane .time span')).toHaveText(['1.42 s', '0.11 s']);
     await page.getByRole('switch', { name: 'Mobile data' }).click();
-    await expect(page.locator('.status')).toHaveText('Handed in at 11:58\u00a0pm');
+    await expect(page.locator('.status')).toHaveText('Handed in at 23:58');
   });
 
   test('no sideways scroll, and the path stays on its stage', async ({ page }, testInfo) => {
@@ -3982,4 +3982,62 @@ test('every fan link has the same angles, order and hover', async ({ page }, tes
     await link.hover();
     expect(await read(link)).toEqual(spread);
   }
+});
+
+// ─── Small fixes from the December 2026 review ───
+
+test('a missing picture or bundle is a 404 no browser keeps', async ({ page }) => {
+  for (const path of ['/img/connect/not-there.webp', '/assets/not-there.js', '/fonts/not-there.woff2', '/not-there']) {
+    const res = await page.request.get(path);
+    expect(res.status(), path).toBe(404);
+    expect(res.headers()['cache-control'], path).toBe('public, max-age=0, must-revalidate');
+    expect(res.headers()['x-frame-options'], path).toBe('DENY');
+    expect(await res.text(), path).toContain('<title>404');
+  }
+});
+
+test('connect: "See all the races" lands on the open list', async ({ page }) => {
+  await page.goto('/connect');
+  await page.getByRole('link', { name: 'See all the races' }).click();
+  await expect(page).toHaveURL(/\/#allEvents$/);
+  await expect(page.locator('#allEvents')).toHaveAttribute('open', '');
+  await expect(page.locator('#allEvents .entry').first()).toBeInViewport();
+  // Home on its own keeps the list closed
+  await page.goto('/connect');
+  await page.goto('/#races');
+  await expect(page.locator('#allEvents summary')).toContainText(/events in/i);
+  await expect(page.locator('#allEvents')).not.toHaveAttribute('open');
+});
+
+test('terminal: race next says TBA until the date is set', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-06-08T12:00:00-07:00'));
+  await page.goto('/');
+  await run(page, 'race next');
+  const out = page.locator('#terminal-history');
+  await expect(out).toContainText('Volunteer Park Criterium');
+  await expect(out).toContainText('Jun TBA');
+  await expect(out).not.toContainText('Jun 12');
+});
+
+test('lena: a stamp is only read out once you approve it', async ({ page }) => {
+  await page.goto('/lena');
+  const papers = page.locator('.desk .papers');
+  await page.getByRole('button', { name: 'Who hasn’t handed in?' }).click();
+  await expect(page.locator('.desk .action')).toHaveText('Remind them');
+  expect(await papers.ariaSnapshot()).not.toContain('sent');
+  await page.locator('.desk .action').click();
+  await expect(page.locator('.paper.ok')).toHaveCount(3);
+  await expect.poll(() => papers.ariaSnapshot()).toContain('sent');
+  await page.getByRole('button', { name: 'Grade Essay 2 for me' }).click();
+  await expect(page.locator('.desk .action')).toHaveText('Approve 2');
+  await expect.poll(() => papers.ariaSnapshot()).toContain('is this slang ok?');
+  await page.locator('.desk .action').click();
+  await page.getByRole('button', { name: 'Slang’s fine' }).click();
+  await expect.poll(() => papers.ariaSnapshot()).not.toContain('is this slang ok?');
+});
+
+test('places: the compass says a road trip’s driving distance', async ({ page }) => {
+  await page.goto('/places');
+  const trip = page.locator('.compass-node[data-node-id="boston-seattle"]');
+  await expect(trip).toHaveAttribute('aria-label', 'Boston to Seattle, about 3,260 miles by road, east of Seattle');
 });

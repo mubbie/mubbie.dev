@@ -228,7 +228,8 @@ function buildCompassNodes() {
       r: trueR,
       code: place.code || '',
       detail: `${place.shortName || place.name} · ${distStr}`,
-      ariaDetail: `${place.shortName || place.name}, ${miles.toLocaleString()} miles ${bearingWords(trueBearing)} of Seattle`
+      // A road trip says its driving distance, the same one the page shows
+      ariaDetail: `${place.shortName || place.name}, ${place.distanceLabel ? `${place.distanceLabel.replace(/ mi$/, ' miles')} by road,` : `${miles.toLocaleString()} miles`} ${bearingWords(trueBearing)} of Seattle`
     });
   }
 

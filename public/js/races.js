@@ -226,6 +226,8 @@ export function initRaces() {
   if (!section) return Promise.resolve();
   const stop = q('#stop');
   const details = q('#allEvents');
+  // "See all the races" on /connect links here, so the list is open on arrival
+  if (location.hash === '#allEvents') details.open = true;
 
   section.addEventListener('click', (e) => {
     const yearButton = e.target.closest('.racebar [data-year]');

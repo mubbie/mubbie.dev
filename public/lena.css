@@ -585,16 +585,20 @@
   padding: 0.75rem 0.75rem;
   transform: rotate(-9deg) scale(1.9);
   opacity: 0;
+  /* Hidden, not just see-through, so a screen reader doesn't read "sent" before it is */
+  visibility: hidden;
   transition:
     opacity 0.16s cubic-bezier(0.6, 0, 1, 0.6),
     transform 0.16s cubic-bezier(0.6, 0, 1, 0.6);
 }
 .paper.ok .stamp {
   opacity: 1;
+  visibility: visible;
   transform: rotate(-9deg);
 }
 .paper.ok .query {
   opacity: 0;
+  visibility: hidden;
 }
 .decide {
   display: flex;
