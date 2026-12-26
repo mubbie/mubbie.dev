@@ -22,10 +22,11 @@
   "assets": {
     "directory": "dist",
     "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    // These paths always go to the Worker. Listing any path here means unlisted ones are
-    // served from assets only, so the APIs must be listed too. /admin/* must pass the
-    // Worker's auth check and never be served straight from assets.
+    // A path with no file goes to the Worker, which answers with the 404 page and no long
+    // caching. "404-page" would send it with the caching rules of the path, a year for /img/*.
+    "not_found_handling": "none",
+    // These paths always go to the Worker, before any file is looked up. /admin/* must pass
+    // the Worker's auth check and never be served straight from assets.
     "run_worker_first": ["/api/*", "/admin/*"]
   },
   // Public, not secret. Paired with the TURNSTILE_SECRET secret; without both the guestbook stays closed.

@@ -5,9 +5,9 @@
 //   /api/weather     Seattle's weather, trimmed        (weather.js)
 //   /api/guestbook*  guestbook notes and moderation    (guestbook.js)
 //   /admin/guestbook the review page, behind Access    (guestbook.js)
-//   *                static assets via env.ASSETS
+//   *                the 404 page, for a path with no file
 //
-// wrangler.jsonc sends /api/* and /admin/* here before the asset handler.
+// wrangler.jsonc sends /api/* and /admin/* here before the asset handler, and anything it has no file for after.
 
 import { json, text } from './http.js';
 import { handlePosts, handleXkcd } from './posts.js';
@@ -32,7 +32,20 @@ async function route(request, env, ctx) {
     return text('Not found', 404);
   }
 
-  return env.ASSETS.fetch(request);
+  // Files and redirects are served before this runs, so what's left has no file. Without this
+  // a missing picture would carry /img/*'s year of caching (public/_headers), and one asked for
+  // while a deploy is still rolling out would stay broken in that browser.
+  const res = await env.ASSETS.fetch(request);
+  return res.status === 404 && ['GET', 'HEAD'].includes(request.method) ? notFound(request, env) : res;
+}
+
+// The 404 page, asked for again every time
+async function notFound(request, env) {
+  const page = await env.ASSETS.fetch(new Request(new URL('/404', request.url), { method: request.method }));
+  const headers = new Headers(page.headers);
+  headers.delete('ETag');
+  headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  return new Response(page.body, { status: 404, headers });
 }
 
 export default {
