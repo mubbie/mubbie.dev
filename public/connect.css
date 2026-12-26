@@ -1237,6 +1237,118 @@
   color: var(--hot);
 }
 
+/* ─── Keep up: a fan of photos. data-at says where each one sits, 0 in the middle. A tap or a swipe
+   moves them round (connect.js) ─── */
+#keep-up {
+  container-type: inline-size;
+  text-align: center;
+}
+.deck {
+  --w: min(14.5rem, 25cqw);
+  /* It fades before it hides, but shows at once, so it can take focus */
+  --leave: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.3s ease, visibility 0s 0.3s;
+  position: relative;
+  height: calc(var(--w) * 2.2);
+  margin-top: 2.25rem;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.deck button {
+  --lift: 0rem;
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--w) / 2);
+  z-index: 1;
+  width: var(--w);
+  aspect-ratio: 4 / 6.6;
+  border-radius: calc(var(--w) * 0.17);
+  background: var(--line);
+  /* The hairline keeps snow off a white page and night off a black one */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent), 0 0.875rem 2.125rem -1.125rem rgb(0 0 0 / 0.55);
+  cursor: pointer;
+  transform: translate(calc(var(--x) * var(--w)), calc(var(--y) * var(--w) + var(--lift))) rotate(var(--turn));
+  transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.deck img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.deck [data-at="-3"] { --x: -1.1; --y: 0.42; --turn: -21deg; }
+.deck [data-at="-2"] { --x: -0.8; --y: 0.22; --turn: -14deg; z-index: 2; }
+.deck [data-at="-1"] { --x: -0.43; --y: 0.075; --turn: -7deg; z-index: 3; }
+.deck [data-at="0"] { --x: 0; --y: 0; --turn: 0deg; z-index: 4; }
+.deck [data-at="1"] { --x: 0.43; --y: 0.075; --turn: 7deg; z-index: 3; }
+.deck [data-at="2"] { --x: 0.8; --y: 0.22; --turn: 14deg; z-index: 2; }
+.deck [data-at="3"] { --x: 1.1; --y: 0.42; --turn: 21deg; }
+/* The rest wait out of sight behind the ends */
+.deck :is([data-at="-5"], [data-at="-4"]) { --x: -1.1; --y: 0.42; --turn: -21deg; }
+.deck :is([data-at="4"], [data-at="5"]) { --x: 1.1; --y: 0.42; --turn: 21deg; }
+.deck [data-at="-5"],
+.deck [data-at="-4"],
+.deck [data-at="4"],
+.deck [data-at="5"] {
+  opacity: 0;
+  visibility: hidden;
+  transition: var(--leave);
+}
+.deck button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .deck button:hover {
+    --lift: -0.75rem;
+  }
+  /* Covers the gap it lifts off, so the bottom edge doesn't flicker */
+  .deck button:hover::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.75rem;
+  }
+}
+/* The photos keep up with a finger */
+.deck.dragging button {
+  cursor: grabbing;
+  transition-duration: 0.25s;
+  transition-timing-function: ease-out;
+}
+/* One pile until it comes into view, then they fan out */
+.animate .deck:not(.played) button {
+  transform: translateY(calc(var(--w) * 0.12)) rotate(calc(var(--turn) * 0.12));
+}
+/* A phone has room for five, so the ends wait too */
+@container (max-width: 32.5rem) {
+  .deck {
+    --w: 33.5cqw;
+    height: calc(var(--w) * 2);
+  }
+  .deck [data-at="-5"],
+  .deck [data-at="-4"],
+  .deck [data-at="-3"],
+  .deck [data-at="3"],
+  .deck [data-at="4"],
+  .deck [data-at="5"] {
+    --y: 0.22;
+    opacity: 0;
+    visibility: hidden;
+    transition: var(--leave);
+  }
+  /* Tucked behind the last one you can see, so they don't widen the page */
+  .deck :is([data-at="-5"], [data-at="-4"], [data-at="-3"]) { --x: -0.7; --turn: -14deg; }
+  .deck :is([data-at="3"], [data-at="4"], [data-at="5"]) { --x: 0.7; --turn: 14deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck [data-at] {
+    transition: none;
+  }
+}
+
 /* The same row of links as the bottom of home */
 .connect .elsewhere {
   display: flex;
@@ -1264,6 +1376,10 @@
   .connect .elsewhere {
     gap: 0.5rem 1.5rem;
   }
+}
+
+#keep-up .elsewhere {
+  margin-top: 1.25rem;
 }
 
 /* ─── The pill, as on home. Its arrow turns up and right on hover ─── */
