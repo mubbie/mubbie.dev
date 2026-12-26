@@ -43,7 +43,7 @@ function initTopButton() {
   const button = q('.totop');
   if (!button) return;
   // It steps aside when a small link or button sits under it, or the race trail, whose stops take taps.
-  // Big targets like the skyline don't count, or it would never show at the end of the page.
+  // At the end of the page it waits just above the skyline, and lets the way back to Seattle time through.
   const CONTROL = 'a, button, input, select, textarea, summary, label';
   const TAPPABLE = '.trail';
   const covers = () => {
@@ -54,12 +54,19 @@ function initTopButton() {
     return [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]].some(([dx, dy]) => {
       const under = document.elementsFromPoint(x + dx, y + dy).find((el) => !button.contains(el));
       const hit = under?.closest(CONTROL);
-      return Boolean(under?.closest(TAPPABLE)) || Boolean(hit && hit.getBoundingClientRect().width < innerWidth / 2);
+      return Boolean(under?.closest(TAPPABLE)) || Boolean(hit?.matches('.live')) || Boolean(hit && hit.getBoundingClientRect().width < innerWidth / 2);
     });
   };
-  const sync = () => button.classList.toggle('on', scrollY > 600 && !covers());
+  const skyline = q('.viewSky');
+  const sync = () => {
+    const lift = skyline ? Math.max(0, innerHeight - skyline.getBoundingClientRect().top - 12) : 0;
+    button.style.translate = `0 ${-lift}px`;
+    button.classList.toggle('on', scrollY > 600 && !covers());
+  };
   addEventListener('scroll', sync, { passive: true });
   addEventListener('resize', sync);
+  const moved = new ResizeObserver(sync);
+  for (const el of document.querySelectorAll('.viewSky, .panorama .live')) moved.observe(el);
   sync();
   button.addEventListener('click', (e) => {
     // a keyboard press keeps the plain jump, so focus lands at the top too

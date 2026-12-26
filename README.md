@@ -14,7 +14,8 @@ refresh token is a Worker secret: `npx wrangler secret put REFRESH_TOKEN`.
 
 Deploy with `npm run deploy`. Content lives in `public/data/*.json` (currently, tools,
 races, bucket list, fortunes, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
-`"featured": 1` to `5` picks the items shown before "The rest of the list", in that order.
+`"featured": 1` to `5` picks the items shown before "The rest of the list", in that order. In the race lists,
+a race on foot in a cycling season needs `"sport": "run"` (and a ride in a running one `"ride"`), so the waterfront knows.
 
 ## Layout
 
@@ -41,7 +42,9 @@ public/                 the site (static, no build step)
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/hangout.js         the Seattle Hangouters invite and its group chat
-  js/sky.js             the pixel Seattle waterfront, following real Seattle light
+  js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and wind
+  js/waterfront.js      draws it
+  js/moments.js         when its rare moments happen: New Year’s fireworks, race days
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
   js/drawer.js          the terminal drawer: open, close, focus trap
   js/terminal/          the terminal

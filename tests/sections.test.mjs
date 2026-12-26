@@ -62,10 +62,45 @@ test('weather: every code has an emoji and a picture that agree', async () => {
   const codes = [...source.matchAll(/^  (\d{3}): '([^']+)'/gm)].map(([, code, emoji]) => [Number(code), emoji]);
   assert.equal(codes.length, 48);
   const allowed = {
-    clear: ['☀️', '⛅', '☁️', '🌫️'], light: ['🌦️', '🌧️', '⛈️'], rain: ['🌧️', '⛈️'], snow: ['🌨️', '❄️'],
+    clear: ['☀️'], partly: ['⛅'], cloudy: ['☁️'], fog: ['🌫️'], light: ['🌦️', '🌧️'], rain: ['🌧️'], snow: ['🌨️', '❄️'], thunder: ['⛈️'],
   };
   for (const [code, emoji] of codes) assert.ok(allowed[skyFor(code)].includes(emoji), `${code} ${emoji} draws ${skyFor(code)}`);
   // Both rains share an emoji, so the light ones are named
-  assert.deepEqual([176, 182, 374, 302, 392, 395].map(skyFor), ['light', 'light', 'light', 'rain', 'snow', 'snow']);
+  assert.deepEqual([176, 182, 374, 302, 392, 395, 389].map(skyFor), ['light', 'light', 'light', 'rain', 'snow', 'snow', 'thunder']);
   assert.equal(skyFor(999), 'clear');
+});
+
+test('waterfront: fireworks from 23:50 to 00:10 every New Year’s Eve in Seattle, biggest at midnight', async () => {
+  const { newYear, showSize } = await import('../public/js/moments.js');
+  const size = (iso) => { const at = new Date(iso); const m = newYear(at); return m === null ? 0 : showSize((at - m) / 60000); };
+  // Midnight in Seattle is 08:00 UTC
+  for (const y of [2027, 2028, 2031, 2040]) {
+    assert.equal(newYear(new Date(`${y}-01-01T07:55:00Z`)), Date.parse(`${y}-01-01T08:00:00Z`));
+    assert.equal(newYear(new Date(`${y}-01-01T08:05:00Z`)), Date.parse(`${y}-01-01T08:00:00Z`));
+    assert.equal(size(`${y}-01-01T07:49:59Z`), 0);
+    assert.ok(size(`${y}-01-01T07:50:00Z`) > 0);
+    assert.equal(size(`${y}-01-01T08:00:00Z`), 1);
+    assert.ok(size(`${y}-01-01T08:09:59Z`) > 0);
+    assert.equal(size(`${y}-01-01T08:10:00Z`), 0);
+  }
+  // Midnight somewhere else, and midnight on any other day
+  for (const iso of ['2027-01-01T00:00:00Z', '2027-01-01T05:00:00Z', '2027-01-02T08:00:00Z', '2027-07-05T07:00:00Z']) assert.equal(size(iso), 0, iso);
+});
+
+test('waterfront: race days follow the race list, on a bike or on foot', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { raceOn } = await import('../public/js/moments.js');
+  const read = async (f) => JSON.parse(await readFile(new URL(`../public/data/${f}`, import.meta.url), 'utf8'));
+  const seasons = [{ sport: 'ride', races: await read('races-2027.json') }, { sport: 'run', races: await read('races.json') }];
+  const on = (day) => raceOn(day, seasons);
+  assert.equal(on('2027-04-25'), 'ride');
+  assert.equal(on('2027-03-14'), 'run', 'Shamrock Half');
+  assert.deepEqual(['2027-05-20', '2027-05-21', '2027-05-22', '2027-05-23', '2027-05-24'].map(on), ['', 'run', 'run', 'run', '']);
+  assert.equal(on('2026-04-18'), 'run', 'every race in a running season');
+  assert.equal(on('2027-01-15'), '');
+  const rows = (x) => [{ sport: 'run', races: [{ date: '2028-01-01', ...x }] }];
+  assert.equal(raceOn('2028-01-01', rows({ tba: true })), '', 'a date still to confirm');
+  assert.equal(raceOn('2028-01-01', rows({ completed: false })), '', 'a missed race');
+  assert.equal(raceOn('2028-01-01', rows({ sport: 'ride' })), 'ride');
+  assert.equal(raceOn('2028-01-01', rows({ sport: 7 })), 'run');
 });

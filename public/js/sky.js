@@ -1,31 +1,45 @@
-// ─── The Seattle waterfront at the bottom of the page, drawn pixel by pixel ───
+// ─── The Seattle waterfront at the bottom of the page: what it shows, and when ───
 //
-// It follows the real light in Seattle (sunrise, midday, sunset, night via SunCalc), the rain and
-// snow the footer reports, and the phase of the moon on a clear night. waterfront.js draws it.
-// A tap shows the next time of day; it drifts back to Seattle time after 20 seconds.
+// It follows Seattle: the sun and the moon (via SunCalc), and the weather and wind the footer reports.
+// A tap runs the day forward to the next sunrise, midday, sunset or night. After 20 seconds it runs on
+// to Seattle time again. waterfront.js does the drawing.
 
 import SunCalc from './vendor/suncalc.js';
 import { q, motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
-import { scene } from './waterfront.js';
+import { createBay } from './waterfront.js';
+import { newYear, showSize } from './moments.js';
+import { raceToday } from './races.js';
 
 const PACIFIC = 'America/Los_Angeles';
 const SEATTLE = [47.6062, -122.3321];
 const RESUME_MS = 20000;
-const FRAME_MS = 1000 / 15;
+const TICK_MS = 1000 / 15;
+const MINUTE = 60000;
 export const SKY_LABELS = { sunrise: 'sunrise', day: 'midday', sunset: 'sunset', night: 'night' };
 const PHASES = Object.keys(SKY_LABELS);
-const WEATHER_LABELS = { clear: '', light: ', light rain', rain: ', raining', snow: ', snowing' };
-
-let skyMode = 'auto';
-let lastPhase = null;
-let drawn = '';
-let paint = null;
-let tick = 40;
-let resetTimer = null;
-let light = null;
+const WEATHER_LABELS = { clear: '', partly: '', cloudy: ', cloudy', fog: ', foggy', light: ', light rain', rain: ', raining', snow: ', snowing', thunder: ', thunder and rain' };
+// How each kind of weather looks. Even the greyest keeps some of the day's colour
+const WEATHER = {
+  clear: {},
+  partly: { cover: 0.2 },
+  cloudy: { cover: 0.52 },
+  fog: { cover: 0.42, fog: 1 },
+  light: { cover: 0.62, rain: 0.35 },
+  rain: { cover: 0.82, rain: 1 },
+  snow: { cover: 0.74, snow: 1 },
+  thunder: { cover: 0.95, rain: 0.85, thunder: 1 },
+};
+const CALM = { cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
+// How high the moon stands when someone taps to night while the real one is down
+const MOON_SHOWN = 0.72;
 
 const isDark = () => document.documentElement.dataset.theme === 'dark';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const wrap = (p) => ((p % 4) + 4) % 4;
+const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const following = (phase) => PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length];
 
 // A clock, so 24-hour, like 07:05 or 22:31. Times people say stay as they say them (7pm)
 export const seattleTime = (d = new Date()) =>
@@ -37,65 +51,198 @@ export function lightAt(d = new Date()) {
   // 20:00 UTC is midday in Seattle, so getTimes lands on the right local day
   const t = SunCalc.getTimes(new Date(`${date}T20:00:00Z`), ...SEATTLE);
   const valid = ['dawn', 'sunrise', 'sunset', 'dusk'].every((k) => !Number.isNaN(t[k]?.getTime()));
-  if (!valid) return { phase: 'day', t };
-  const half = 1800000;
+  if (!valid) return { phase: 'day', t, p: 1 };
+  const half = 30 * MINUTE;
   let phase = 'night';
   if (d < t.dawn) phase = 'night';
   else if (d < +t.sunrise + half) phase = 'sunrise';
   else if (d < t.sunset - half) phase = 'day';
   else if (d < t.dusk) phase = 'sunset';
-  return { phase, t };
+  return { phase, t, p: roundTheClock(+d, t) };
 }
 
-const following = (phase) => PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length];
-const capital = (s) => s[0].toUpperCase() + s.slice(1);
-
-// Draws the waterfront again when the light, the weather, the theme or the moon has changed
-function draw(canvas, phase) {
-  const dark = isDark();
-  const weather = weatherNow()?.sky ?? 'clear';
-  const moon = SunCalc.getMoonIllumination(new Date()).phase;
-  const key = [phase, weather, dark, moon.toFixed(2)].join();
-  if (key !== drawn) {
-    paint = null;
-    try {
-      const picture = scene(canvas, { phase, weather, moon, dark });
-      picture(tick);
-      paint = picture;
-      Object.assign(canvas.dataset, { phase, weather, mode: String(dark) });
-    } catch (err) {
-      console.warn('skyline:', err);
-    }
-    drawn = key;
-    lastPhase = phase;
-    falling = weather !== 'clear' && paint !== null;
-    moveSky();
+// The same light as one number that goes round with the day, for the picture: 0 sunrise, 1 midday,
+// 2 sunset, 3 night. It drifts from one to the next around the real sunrise and sunset.
+function roundTheClock(now, { dawn, sunrise, sunset, dusk }) {
+  const stops = [
+    [dawn - 15 * MINUTE, 3], [+sunrise + 8 * MINUTE, 4], [+sunrise + 75 * MINUTE, 5],
+    [sunset - 75 * MINUTE, 5], [sunset - 4 * MINUTE, 6], [+dusk + 15 * MINUTE, 7],
+  ];
+  if (now <= stops[0][0]) return 3;
+  for (let i = 1; i < stops.length; i++) {
+    const [from, a] = stops[i - 1], [to, b] = stops[i];
+    if (now < to) return wrap(a + (b - a) * smooth((now - from) / (to - from)));
   }
-  return weather;
+  return 3;
 }
 
-// Rain and snow fall only while someone can see them. With reduced motion, or once the pause
-// button by the invite is pressed, they hang still.
-let falling = false;
+// When a time of day happens in Seattle today, for the line above the picture
+const momentOf = (phase) => lightAt().t[{ sunrise: 'sunrise', day: 'solarNoon', sunset: 'sunset', night: 'nadir' }[phase]];
+
+// ─── What the picture shows ───
+
+const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, race: '', still: false, ...CALM };
+let bay = null;
+let fitted = false;
+let skyMode = 'auto';
+let light = null;
+let weather = null;
+let sweep = null; // the day running forward to another time
+let front = null; // new weather moving in
+let tick = 40;
+let untilStar = 1400;
+let midnight = null; // New Year's, while there are fireworks
+// About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
+let untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 let onScreen = false;
+let hovering = false;
+let resetTimer = null;
+
+const quiet = () => motion.held || reducedMotion.matches;
+const showNight = (p) => { const w = wrap(p); return w > 2.3 && w < 3.7; };
+
+function realMoon(d = new Date()) {
+  sky.moon = SunCalc.getMoonIllumination(d).phase;
+  const degrees = SunCalc.getMoonPosition(d, ...SEATTLE).altitude * 180 / Math.PI;
+  // It comes up from behind the hills over the first 12 degrees, then climbs slowly
+  return degrees < 12 ? clamp(degrees / 6 - 2, -2, 0) : clamp((degrees - 12) / 48, 0, 1);
+}
+
+// A picture that fails must not take the page with it
+function paint(dt = 0) {
+  if (!bay || !fitted) return;
+  sky.still = quiet();
+  // Only over the night sky, so not while someone looks at another time of day
+  sky.party = midnight && (skyMode === 'auto' ? light : skyMode) === 'night' ? showSize((Date.now() - midnight) / MINUTE) : 0;
+  try {
+    bay.draw(sky, tick, dt);
+  } catch (err) {
+    console.warn('skyline:', err);
+    bay = null;
+  }
+}
+
+// The day always runs forward, never back. It cuts straight there if nobody can see it run or they
+// asked for less motion.
+function turnTo(p, moonUp) {
+  let to = p;
+  while (to < sky.p + 0.02) to += 4;
+  if (quiet() || !onScreen || to - sky.p > 3.98) {
+    sweep = null;
+    Object.assign(sky, { p: wrap(p), moonUp });
+    paint();
+    return;
+  }
+  // The moon only changes height where it can be seen doing it
+  const start = showNight(sky.p) ? sky.moonUp : moonUp;
+  sweep = { from: sky.p, to, moon: [start, showNight(p) ? moonUp : start], t: 0, ms: 1100 + 450 * (to - sky.p) };
+  play();
+}
+
+function newWeather(next) {
+  const now = weatherNow();
+  // 25 mph and up is as windy as it gets
+  const to = { ...CALM, ...WEATHER[next], wind: clamp((now?.windMph ?? 0) / 25, 0.05, 1) };
+  if (Object.keys(to).every((k) => (front?.to ?? sky)[k] === to[k])) return;
+  if (quiet() || !onScreen) {
+    front = null;
+    Object.assign(sky, to);
+    paint();
+    return;
+  }
+  front = { from: Object.fromEntries(Object.keys(to).map((k) => [k, sky[k]])), to, t: 0 };
+  play();
+}
+
+// ─── Moving ───
+//
+// About 15 frames a second, and every frame while the day runs forward. Nothing moves off screen, in a
+// hidden tab, with reduced motion, or once the pause button by the invite is pressed.
+
 let moving = false;
 let frame = 0;
 let timer = 0;
-// About 15 times a second, with a rest in between so a phone's screen can too
-function fall() {
-  paint(++tick);
-  timer = setTimeout(() => { frame = requestAnimationFrame(fall); }, FRAME_MS - 12);
+let last = 0;
+
+function step(now) {
+  const ms = last ? Math.min(200, now - last) : 16;
+  last = now;
+  if (sweep) {
+    sweep.t += ms;
+    const k = Math.min(1, sweep.t / sweep.ms);
+    const eased = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+    sky.p = wrap(sweep.from + (sweep.to - sweep.from) * eased);
+    sky.moonUp = sweep.moon[0] + (sweep.moon[1] - sweep.moon[0]) * eased;
+    if (k === 1) sweep = null;
+  }
+  if (front) {
+    front.t += ms;
+    const k = smooth(front.t / 1600);
+    for (const key in front.to) sky[key] = front.from[key] + (front.to[key] - front.from[key]) * k;
+    if (k === 1) front = null;
+  }
+  const dt = ms / TICK_MS;
+  tick += dt;
+  // Every two to four minutes, a shooting star if the night is clear
+  untilStar -= dt;
+  if (untilStar < 0) {
+    untilStar = 1800 + 1800 * Math.random();
+    if (showNight(sky.p)) bay?.star();
+  }
+  untilOrca -= dt;
+  if (untilOrca < 0 && !sky.party) {
+    untilOrca = Infinity;
+    bay?.orca();
+  }
+  paint(dt);
+  if (!bay) return;
+  if (sweep || front) frame = requestAnimationFrame(step);
+  else timer = setTimeout(() => { frame = requestAnimationFrame(step); }, TICK_MS - 9);
 }
-function moveSky() {
-  const go = falling && onScreen && !motion.held && !document.hidden && !reducedMotion.matches;
+
+function play() {
+  const go = Boolean(bay) && onScreen && !document.hidden && !quiet();
   if (go === moving) return;
   moving = go;
-  if (go) frame = requestAnimationFrame(fall);
-  else {
-    cancelAnimationFrame(frame);
-    clearTimeout(timer);
+  if (go) {
+    last = 0;
+    frame = requestAnimationFrame(step);
+    return;
   }
+  cancelAnimationFrame(frame);
+  clearTimeout(timer);
+  // Whatever was on its way arrives
+  if (sweep) Object.assign(sky, { p: wrap(sweep.to), moonUp: sweep.moon[1] });
+  if (front) Object.assign(sky, front.to);
+  sweep = front = null;
+  paint();
 }
+
+// Each pixel of the drawing covers a whole number of screen pixels, so none come out thicker than others.
+// Wider screens see more of the shore.
+function fit() {
+  const canvas = q('#skyline');
+  const room = q('.panorama')?.clientWidth;
+  if (!bay || !room) return;
+  const ratio = devicePixelRatio || 1;
+  const across = Math.round(room * ratio);
+  const unit = Math.max(1, Math.min(Math.floor(across / (room < 450 ? 258 : 480)), Math.round(clamp(room / 500, 1.5, 3.2) * ratio)));
+  const seen = Math.ceil(across / (2 * unit)) * 2;
+  const width = seen < 330 ? seen : Math.max(480, seen);
+  if (canvas.width !== width || !fitted) {
+    bay.size(width);
+    fitted = true;
+  }
+  Object.assign(canvas.style, {
+    width: `${width * unit / ratio}px`,
+    height: `${canvas.height * unit / ratio}px`,
+    minWidth: '0',
+    transform: 'none',
+    left: `${Math.round((across - width * unit) / 2) / ratio}px`,
+  });
+}
+
+// ─── Keeping up with Seattle ───
 
 export function updateSky() {
   const now = new Date();
@@ -104,44 +251,70 @@ export function updateSky() {
     clock.textContent = seattleTime(now);
     clock.dateTime = now.toISOString();
   }
+  midnight = newYear(now);
+  sky.race = raceToday();
+  // The year turns while the page is open
+  const year = q('#credit .year');
+  if (midnight && year) year.textContent = now.getFullYear();
   const canvas = q('#skyline');
   if (!canvas?.getContext) return;
-  const real = lightAt(now).phase;
-  if (real !== light) {
-    light = real;
+  const real = lightAt(now);
+  if (real.phase !== light) {
+    light = real.phase;
     // The footer swaps its sun for a moon
     document.dispatchEvent(new CustomEvent('light:changed'));
   }
-  const phase = skyMode === 'auto' ? real : skyMode;
-  const weather = draw(canvas, phase);
+  const phase = skyMode === 'auto' ? real.phase : skyMode;
+  const moonUp = realMoon(now);
+  if (skyMode === 'auto' && !sweep) {
+    // Minutes go by without a sweep; hours, after a laptop wakes up, with one
+    if (wrap(real.p - sky.p) > 0.1 && moving) turnTo(real.p, moonUp);
+    else Object.assign(sky, { p: real.p, moonUp });
+  }
+  sky.dark = isDark();
+  weather = weatherNow()?.sky ?? 'clear';
+  newWeather(weather);
+  paint();
+  Object.assign(canvas.dataset, { phase, weather, mode: String(sky.dark) });
+
   const label = SKY_LABELS[phase];
-  const view = q('.viewSky');
-  view?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}. Show ${SKY_LABELS[following(phase)]} next`);
-  if (view) view.title = `See Seattle at ${SKY_LABELS[following(phase)]}`;
-  const live = q('#connect .live');
+  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${sky.party ? ', fireworks' : ''}${sky.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
+  const live = q('.panorama .live');
   if (live) {
     live.hidden = skyMode === 'auto';
-    live.textContent = `${capital(label)} · Back to Seattle time ↺`;
+    if (!live.hidden) live.textContent = `${capital(label)} ${seattleTime(momentOf(phase))} · Back to Seattle time ↺`;
   }
 }
 
-export function setSky(value) {
+function waitToResume() {
   clearTimeout(resetTimer);
+  // Not while a mouse is resting on the picture
+  if (skyMode !== 'auto') resetTimer = setTimeout(() => (hovering ? waitToResume() : resumeSky()), RESUME_MS);
+}
+
+export function setSky(value) {
   skyMode = value;
+  const moonUp = realMoon();
+  if (value === 'auto') turnTo(lightAt().p, moonUp);
+  else turnTo(PHASES.indexOf(value), light === 'night' ? moonUp : MOON_SHOWN);
   updateSky();
   const status = q('#skyStatus');
-  if (status) status.textContent = skyMode === 'auto' ? 'Following Seattle time' : `Seattle at ${SKY_LABELS[value]}`;
-  if (value !== 'auto') resetTimer = setTimeout(resumeSky, RESUME_MS);
+  if (status) status.textContent = value === 'auto' ? 'Following Seattle time' : `Seattle at ${SKY_LABELS[value]}`;
+  waitToResume();
 }
 
 export function resumeSky() {
-  if (document.activeElement === q('#connect .live')) q('.viewSky')?.focus({ preventScroll: true });
+  if (document.activeElement === q('.panorama .live')) q('.viewSky')?.focus({ preventScroll: true });
   setSky('auto');
 }
 
+// A tap shows the next time of day. Coming back round to the real one follows Seattle again
 function exploreSky() {
-  const next = following(lastPhase ?? lightAt().phase);
-  setSky(next === lightAt().phase ? 'auto' : next);
+  // Safari doesn't focus a button you click, and Escape needs it
+  q('.viewSky').focus({ preventScroll: true });
+  const real = lightAt().phase;
+  const next = following(skyMode === 'auto' ? real : skyMode);
+  setSky(next === real ? 'auto' : next);
 }
 
 // The terminal's `sky` command: returns the line to print, or { error }
@@ -159,18 +332,32 @@ export function skyCommand(arg) {
 }
 
 export function initSky() {
-  q('.viewSky')?.addEventListener('click', exploreSky);
-  q('#connect .live')?.addEventListener('click', resumeSky);
-  updateSky();
-  setInterval(updateSky, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSky(); moveSky(); });
-  document.addEventListener('weather:now', updateSky);
-  document.addEventListener('motion:held', moveSky);
-  reducedMotion.addEventListener?.('change', moveSky);
   const canvas = q('#skyline');
-  if (canvas && 'IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; moveSky(); }).observe(canvas);
+  const view = q('.viewSky');
+  const live = q('.panorama .live');
+  if (canvas?.getContext?.('2d')) bay = createBay(canvas);
+  view?.addEventListener('click', exploreSky);
+  view?.addEventListener('pointerenter', (e) => { hovering = e.pointerType === 'mouse'; });
+  view?.addEventListener('pointerleave', () => { hovering = false; });
+  live?.addEventListener('click', resumeSky);
+  for (const el of [view, live]) {
+    el?.addEventListener('keydown', (e) => { if (e.key === 'Escape' && skyMode !== 'auto') resumeSky(); });
   }
+  fit();
+  updateSky();
+  // Every half minute, on the minute, so the year turns and the fireworks go off with the clock
+  const keepUp = () => setTimeout(() => { updateSky(); keepUp(); }, 30000 - Date.now() % 30000);
+  keepUp();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSky(); play(); });
+  document.addEventListener('weather:now', updateSky);
+  document.addEventListener('races:loaded', updateSky);
+  document.addEventListener('motion:held', play);
+  reducedMotion.addEventListener?.('change', play);
+  if (canvas && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; play(); }).observe(canvas);
+  }
+  const panorama = q('.panorama');
+  if (panorama && 'ResizeObserver' in window) new ResizeObserver(() => { fit(); paint(); }).observe(panorama);
   // Redraw for the other theme
   new MutationObserver(updateSky).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
