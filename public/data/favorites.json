@@ -461,7 +461,9 @@
       {"title":"Casino","by":"1995","wiki":"Casino (1995 film)","url":"https://letterboxd.com/film/casino/","img":"/img/favorites/next-movies-casino.webp"},
       {"title":"Shutter Island","by":"2010","wiki":"Shutter Island (film)","url":"https://letterboxd.com/film/shutter-island/","img":"/img/favorites/next-movies-shutter-island.webp"},
       {"title":"Sicario","by":"2015","wiki":"Sicario (2015 film)","url":"https://letterboxd.com/film/sicario-2015/","img":"/img/favorites/next-movies-sicario.webp"},
-      {"title":"The Lord of the Rings","by":"the trilogy","wiki":"The Lord of the Rings: The Fellowship of the Ring","url":"https://letterboxd.com/film/the-lord-of-the-rings-the-fellowship-of-the-ring/","img":"/img/favorites/next-movies-the-lord-of-the-rings.webp"},
+      {"title":"The Lord of the Rings: The Fellowship of the Ring","by":"2001","wiki":"The Lord of the Rings: The Fellowship of the Ring","url":"https://letterboxd.com/film/the-lord-of-the-rings-the-fellowship-of-the-ring/","img":"/img/favorites/next-movies-the-lord-of-the-rings-the-fellowship-of-the-ring.webp"},
+      {"title":"The Lord of the Rings: The Two Towers","by":"2002","wiki":"The Lord of the Rings: The Two Towers","url":"https://letterboxd.com/film/the-lord-of-the-rings-the-two-towers/","img":"/img/favorites/next-movies-the-lord-of-the-rings-the-two-towers.webp"},
+      {"title":"The Lord of the Rings: The Return of the King","by":"2003","wiki":"The Lord of the Rings: The Return of the King","url":"https://letterboxd.com/film/the-lord-of-the-rings-the-return-of-the-king/","img":"/img/favorites/next-movies-the-lord-of-the-rings-the-return-of-the-king.webp"},
       {"title":"The King’s Speech","by":"2010","wiki":"The King's Speech","url":"https://letterboxd.com/film/the-kings-speech/","img":"/img/favorites/next-movies-the-kings-speech.webp"},
       {"title":"Rocky","by":"1976","wiki":"Rocky","url":"https://letterboxd.com/film/rocky/","img":"/img/favorites/next-movies-rocky.webp"},
       {"title":"Patton","by":"1970","wiki":"Patton (film)","url":"https://letterboxd.com/film/patton/","img":"/img/favorites/next-movies-patton.webp"},
@@ -479,7 +481,10 @@
       {"title":"Blade Runner 2049","by":"2017","wiki":"Blade Runner 2049","url":"https://letterboxd.com/film/blade-runner-2049/","img":"/img/favorites/next-movies-blade-runner-2049.webp"},
       {"title":"Moonlight","by":"2016","wiki":"Moonlight (2016 film)","url":"https://letterboxd.com/film/moonlight-2016/","img":"/img/favorites/next-movies-moonlight.webp"},
       {"title":"Spotlight","by":"2015","wiki":"Spotlight (film)","url":"https://letterboxd.com/film/spotlight/","img":"/img/favorites/next-movies-spotlight.webp"},
-      {"title":"Birdman","by":"2014","wiki":"Birdman (film)","url":"https://letterboxd.com/film/birdman-or-the-unexpected-virtue-of-ignorance/","img":"/img/favorites/next-movies-birdman.webp"}
+      {"title":"Birdman","by":"2014","wiki":"Birdman (film)","url":"https://letterboxd.com/film/birdman-or-the-unexpected-virtue-of-ignorance/","img":"/img/favorites/next-movies-birdman.webp"},
+      {"title":"Fight Club","by":"1999","wiki":"Fight Club","url":"https://letterboxd.com/film/fight-club/","img":"/img/favorites/next-movies-fight-club.webp"},
+      {"title":"Seven","by":"1995","wiki":"Seven (1995 film)","url":"https://letterboxd.com/film/se7en/","img":"/img/favorites/next-movies-seven.webp"},
+      {"title":"Gone Girl","by":"2014","wiki":"Gone Girl (film)","url":"https://letterboxd.com/film/gone-girl/","img":"/img/favorites/next-movies-gone-girl.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
