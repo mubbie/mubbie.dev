@@ -62,10 +62,10 @@ test('weather: every code has an emoji and a picture that agree', async () => {
   const codes = [...source.matchAll(/^  (\d{3}): '([^']+)'/gm)].map(([, code, emoji]) => [Number(code), emoji]);
   assert.equal(codes.length, 48);
   const allowed = {
-    clear: ['☀️', '⛅', '☁️', '🌫️'], light: ['🌦️', '🌧️', '⛈️'], rain: ['🌧️', '⛈️'], snow: ['🌨️', '❄️'],
+    clear: ['☀️'], partly: ['⛅'], cloudy: ['☁️'], fog: ['🌫️'], light: ['🌦️', '🌧️'], rain: ['🌧️'], snow: ['🌨️', '❄️'], thunder: ['⛈️'],
   };
   for (const [code, emoji] of codes) assert.ok(allowed[skyFor(code)].includes(emoji), `${code} ${emoji} draws ${skyFor(code)}`);
   // Both rains share an emoji, so the light ones are named
-  assert.deepEqual([176, 182, 374, 302, 392, 395].map(skyFor), ['light', 'light', 'light', 'rain', 'snow', 'snow']);
+  assert.deepEqual([176, 182, 374, 302, 392, 395, 389].map(skyFor), ['light', 'light', 'light', 'rain', 'snow', 'snow', 'thunder']);
   assert.equal(skyFor(999), 'clear');
 });

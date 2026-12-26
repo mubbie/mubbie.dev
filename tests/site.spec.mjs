@@ -787,12 +787,12 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
   await expect(canvas).toHaveAttribute('data-phase', /^(sunrise|day|sunset|night)$/);
   const live = await canvas.getAttribute('data-phase');
   const painted = await canvas.evaluate((c) => {
-    const d = c.getContext('2d').getImageData(0, 64, 520, 64).data;
+    const d = c.getContext('2d').getImageData(0, 64, c.width, 64).data;
     let n = 0;
     for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
     return n;
   });
-  expect(painted).toBeGreaterThan(20_000);
+  expect(painted).toBeGreaterThan(16_000);
   await expect(page.locator('#credit time')).toHaveText(/^([01]\d|2[0-3]):[0-5]\d$/);
 
   const order = ['sunrise', 'day', 'sunset', 'night'];
@@ -831,7 +831,7 @@ async function moves(page) {
 test('skyline: rains and snows with Seattle, and stays clear when the weather is or won’t load', async ({ page }) => {
   const canvas = page.locator('#skyline');
   const view = page.locator('.viewSky');
-  for (const [code, weather, label] of [[113, 'clear', ''], [119, 'clear', ''], [176, 'light', ', light rain'], [302, 'rain', ', raining'], [338, 'snow', ', snowing']]) {
+  for (const [code, weather, label] of [[113, 'clear', ''], [116, 'partly', ''], [119, 'cloudy', ', cloudy'], [143, 'fog', ', foggy'], [389, 'thunder', ', thunder and rain'], [176, 'light', ', light rain'], [302, 'rain', ', raining'], [338, 'snow', ', snowing']]) {
     await page.unroute('**/api/weather');
     await page.route('**/api/weather', (route) => route.fulfill(conditions(code)));
     await load(page);
@@ -921,7 +921,7 @@ test('skyline: zoomed to 200% on a small phone the whole moon is there', async (
   for (const width of [160, 195]) {
     await page.setViewportSize({ width, height: 400 });
     await load(page);
-    const left = await page.locator('#skyline').evaluate((c) => { const b = c.getBoundingClientRect(); return b.left + b.width * 188 / 520; });
+    const left = await page.locator('#skyline').evaluate((c) => { const b = c.getBoundingClientRect(); return b.left + b.width * (188 - 260 + c.width / 2) / c.width; });
     expect(left, String(width)).toBeGreaterThan(0);
   }
 });
@@ -948,8 +948,8 @@ test('skyline: at twice the text size a small phone still has the moon and the w
   await page.clock.setFixedTime(new Date('2027-01-05T08:30:00Z'));
   await load(page);
   await page.addStyleTag({ content: 'html { font-size: 32px !important; }' });
-  // The moon's right edge is at 214 of 520, its left at 188
-  const left = await page.locator('#skyline').evaluate((c) => { const b = c.getBoundingClientRect(); return b.left + b.width * 188 / 520; });
+  // The moon's left edge is 72 art pixels left of the middle
+  const left = await page.locator('#skyline').evaluate((c) => { const b = c.getBoundingClientRect(); return b.left + b.width * (188 - 260 + c.width / 2) / c.width; });
   expect(left).toBeGreaterThan(0);
   await page.locator('.viewSky').click();
   const back = page.locator('.live');
@@ -976,55 +976,128 @@ test('skyline: rain falls only on screen, and the pause button stops it', async 
   await expect.poll(() => moves(page)).toBe(true);
 });
 
-test('skyline: with reduced motion the rain hangs still, and a clear sky never moves', async ({ page }) => {
-  let code = 302;
+test('skyline: a clear day moves too, slowly, and with reduced motion nothing does and a tap cuts', async ({ page }) => {
+  let code = 113;
   await page.route('**/api/weather', (route) => route.fulfill(conditions(code)));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await load(page);
   const canvas = page.locator('#skyline');
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(() => moves(page)).toBe(true);
+
+  code = 302;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await load(page);
   await expect(canvas).toHaveAttribute('data-weather', 'rain');
   await canvas.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
   expect(await moves(page)).toBe(false);
-  code = 113;
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await load(page);
-  await canvas.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
+  const before = await frameOf(page);
+  await page.locator('.viewSky').click();
+  expect(await frameOf(page)).not.toBe(before);
   expect(await moves(page)).toBe(false);
 });
 
-test('skyline: a clear night has tonight’s moon, and no sun in the footer', async ({ page }) => {
+test('skyline: a clear night has tonight’s moon, when it is up, and no sun in the footer', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
-  // How much of the left and right halves of the moon is brightly lit, late at night in Seattle,
-  // and how far below its middle the light sits
-  const moonOn = async (date) => {
-    await page.clock.setFixedTime(new Date(`${date}T08:30:00Z`));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // How much of the left and right halves of the moon is brightly lit, and how far below its middle the light sits
+  const moonOn = async (time, taps) => {
+    await page.clock.setFixedTime(new Date(time));
     await load(page);
-    await expect(page.locator('#credit .weather')).toContainText('🌙');
+    for (let i = 0; i < taps; i++) await page.locator('.viewSky').click();
     await expect(page.locator('#skyline')).toHaveAttribute('data-phase', 'night');
-    return page.locator('#skyline').evaluate((c) => {
-      const { data } = c.getContext('2d').getImageData(188, 29, 27, 27);
+    return page.locator('#skyline').evaluate((c, tapped) => {
+      const { data } = c.getContext('2d').getImageData(c.width / 2 - 72, tapped ? 28 : 0, 27, tapped ? 27 : 62);
       const lit = [0, 0, 0];
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 1] <= 150) continue;
+        if (data[i + 1] <= 150 || data[i + 3] < 255) continue;
         lit[(i / 4) % 27 < 13 ? 0 : 1]++;
         lit[2] += Math.floor(i / 4 / 27) - 13;
       }
       return lit;
-    });
+    }, taps > 0);
   };
-  const [fullL, fullR] = await moonOn('2026-12-24');
-  expect(Math.min(fullL, fullR)).toBeGreaterThan(150);
-  const [newL, newR] = await moonOn('2027-01-07');
+  // From midday, two taps on
+  const [fullL, fullR] = await moonOn('2026-12-24T20:00:00Z', 2);
+  expect(Math.min(fullL, fullR)).toBeGreaterThan(100);
+  const [newL, newR] = await moonOn('2027-01-07T20:00:00Z', 2);
   expect(newL + newR).toBeLessThan(20);
   // Waxing is lit on the right, waning on the left, and both from below, where the sun is
-  const [waxL, waxR, waxDown] = await moonOn('2027-01-13');
+  const [waxL, waxR, waxDown] = await moonOn('2027-01-13T20:00:00Z', 2);
   expect(waxR).toBeGreaterThan(waxL * 2);
-  const [wanL, wanR, wanDown] = await moonOn('2027-01-01');
+  const [wanL, wanR, wanDown] = await moonOn('2027-01-01T20:00:00Z', 2);
   expect(wanL).toBeGreaterThan(wanR * 2);
   expect(waxDown).toBeGreaterThan(0);
   expect(wanDown).toBeGreaterThan(0);
+
+  // At half past midnight the full moon is high, and the young one has already set
+  const [upL, upR] = await moonOn('2026-12-24T08:30:00Z', 0);
+  expect(upL + upR).toBeGreaterThan(150);
+  await expect(page.locator('#credit .weather')).toContainText('🌙');
+  const [downL, downR] = await moonOn('2027-01-13T08:30:00Z', 0);
+  expect(downL + downR).toBeLessThan(20);
+});
+
+test('skyline: a tap moves nothing on the page, and Escape, the line above or 20 seconds bring Seattle time back', async ({ page }, testInfo) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  await page.clock.install({ time: new Date('2026-12-26T20:00:00Z') });
+  await load(page);
+  const canvas = page.locator('#skyline');
+  const view = page.locator('.viewSky');
+  const back = page.locator('.panorama .live');
+  await view.scrollIntoViewIfNeeded();
+  const top = () => view.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+  const before = await top();
+  await (isMobile(testInfo) ? view.tap() : view.click());
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+  await expect(back).toHaveText('Sunset 16:24 · Back to Seattle time ↺');
+  await expect(view).not.toHaveAttribute('title');
+  expect(await top()).toBe(before);
+  // The line sits above the picture,
+  const [line, picture] = [await back.boundingBox(), await view.boundingBox()];
+  expect(line.y + line.height).toBeLessThanOrEqual(picture.y + 1);
+  await page.keyboard.press('Escape');
+  await expect(canvas).toHaveAttribute('data-phase', 'day');
+  await expect(back).toBeHidden();
+  await expect(view).toBeFocused();
+
+  await view.press('Enter');
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+  await back.focus();
+  await page.keyboard.press('Enter');
+  await expect(canvas).toHaveAttribute('data-phase', 'day');
+  await expect(view).toBeFocused();
+
+  // It waits for a mouse resting on the picture
+  if (!isMobile(testInfo)) {
+    await view.click();
+    await page.clock.fastForward(21_000);
+    await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+    await page.mouse.move(5, 5);
+    await page.clock.fastForward(21_000);
+    await expect(canvas).toHaveAttribute('data-phase', 'day');
+  }
+  await view.press('Enter');
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+  await page.clock.fastForward(21_000);
+  await expect(canvas).toHaveAttribute('data-phase', 'day');
+});
+
+test('skyline: every pixel is the same size, and the city is on screen at any width', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'a phone project lays out no narrower than its own screen');
+  for (const width of [320, 390, 744, 1024, 1440, 1931, 2560]) {
+    await page.setViewportSize({ width, height: 800 });
+    await load(page);
+    const { pixel, left, right, art } = await page.locator('#skyline').evaluate((c) => {
+      const b = c.getBoundingClientRect();
+      return { pixel: b.width / c.width * devicePixelRatio, left: b.left, right: b.right, art: c.width };
+    });
+    expect(Math.abs(pixel - Math.round(pixel)), String(width)).toBeLessThan(0.01);
+    expect(left, String(width)).toBeLessThanOrEqual(1);
+    expect(right, String(width)).toBeGreaterThanOrEqual(width - 1);
+    expect(art, String(width)).toBeGreaterThanOrEqual(258);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(0);
+  }
 });
 
 test('terminal drawer: opens from anywhere, traps focus, and gives it back', async ({ page }, testInfo) => {

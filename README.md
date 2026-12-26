@@ -41,7 +41,8 @@ public/                 the site (static, no build step)
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/hangout.js         the Seattle Hangouters invite and its group chat
-  js/sky.js             the pixel Seattle waterfront, following real Seattle light
+  js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and wind
+  js/waterfront.js      draws it
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
   js/drawer.js          the terminal drawer: open, close, focus trap
   js/terminal/          the terminal

@@ -60,12 +60,13 @@ export async function emojiFor(code) {
   return night ? AFTER_DARK[emoji] : emoji;
 }
 
-// What the waterfront shows: rain, light rain or snow. Clouds and fog count as clear there,
-// or it would be grey most of the winter.
+// What the waterfront shows. A code nobody knows counts as clear.
 const SNOW = [179, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 362, 365, 368, 371, 392, 395];
-const LIGHT_RAIN = [176, 182, 185, 263, 266, 281, 293, 296, 311, 353, 374, 386];
-const RAIN = [200, 284, 299, 302, 305, 308, 314, 350, 356, 359, 377, 389];
-export const skyFor = (code) => (SNOW.includes(code) ? 'snow' : LIGHT_RAIN.includes(code) ? 'light' : RAIN.includes(code) ? 'rain' : 'clear');
+const LIGHT_RAIN = [176, 182, 185, 263, 266, 281, 293, 296, 311, 353, 374];
+const RAIN = [284, 299, 302, 305, 308, 314, 350, 356, 359, 377];
+const THUNDER = [200, 386, 389];
+const SKIES = { snow: SNOW, light: LIGHT_RAIN, rain: RAIN, thunder: THUNDER, fog: [143, 248, 260], cloudy: [119, 122], partly: [116] };
+export const skyFor = (code) => Object.keys(SKIES).find((sky) => SKIES[sky].includes(code)) ?? 'clear';
 
 // The weather the footer is showing, or null. The waterfront follows it.
 let current = null;
@@ -89,6 +90,7 @@ export function fetchWeather(timeoutMs = 5000) {
       f: w.f,
       c: w.c,
       wind: `${w.windDir} ${w.windMph}mph`,
+      windMph: Number(w.windMph) || 0,
       humidity: `${w.humidity}%`,
     }));
 }
