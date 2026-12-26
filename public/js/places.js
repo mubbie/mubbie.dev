@@ -8,7 +8,7 @@
 // Been there shows every place with a visit, postmarked with its month (or VISITED without one).
 // "bikeMiles": 184 on a place draws the bike ride there under its card (js/ride.js).
 // A road trip lists its "stops" with the mile each one sits at, and "road" says how it's drawn:
-// "map" for the coast map (js/road-map.js) or "signs" for the highway signs (js/road-signs.js).
+// "map" for the coast map (js/road-map.js) or "signs" for the I-90 drive (js/road-signs.js).
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import { scrollLinks } from './util.js';
@@ -215,7 +215,7 @@ function buildCompassNodes() {
     const trueBearing = initialBearing(home.lat, home.lng, place.lat, place.lng);
     const trueR = distanceRadius(miles);
     const label = place.code || place.compassLabel || (place.shortName || place.name).slice(0, 5).toUpperCase();
-    const distStr = place.distanceLabel || `${miles.toLocaleString()} mi`;
+    const distStr = place.bikeMiles ? `${place.bikeMiles} mi by bike` : place.distanceLabel || `${miles.toLocaleString()} mi`;
 
     nodes.push({
       id: place.id,
@@ -229,7 +229,7 @@ function buildCompassNodes() {
       code: place.code || '',
       detail: `${place.shortName || place.name} · ${distStr}`,
       // A road trip says its driving distance, the same one the page shows
-      ariaDetail: `${place.shortName || place.name}, ${place.distanceLabel ? `${place.distanceLabel.replace(/ mi$/, ' miles')} by road,` : `${miles.toLocaleString()} miles`} ${bearingWords(trueBearing)} of Seattle`
+      ariaDetail: `${place.shortName || place.name}, ${place.bikeMiles ? `${place.bikeMiles} miles by bike,` : place.distanceLabel ? `${place.distanceLabel.replace(/ mi$/, ' miles')} by road,` : `${miles.toLocaleString()} miles`} ${bearingWords(trueBearing)} of Seattle`
     });
   }
 
@@ -287,7 +287,12 @@ function buildCompassNodes() {
     node.lx = x + cos * out;
     node.ly = y + sin * out + 3;
     node.anchor = cos > 0.25 ? 'start' : cos < -0.25 ? 'end' : 'middle';
-    if (node.anchor === 'middle') {
+    if (node.anchor === 'middle' && sin < 0 && y < 45) {
+      // Beside a dot at the very top, clear of the N
+      node.anchor = cos < 0 ? 'end' : 'start';
+      node.lx = x + (cos < 0 ? -9 : 9);
+      node.ly = y + 4;
+    } else if (node.anchor === 'middle') {
       node.ly = y + (sin >= 0 ? 13.5 : -8.5);
     }
   }
@@ -388,6 +393,9 @@ function renderCompass() {
   // A mouse points at a place by hovering and goes there with a click. A finger has no hover,
   // so its first tap picks the place and the second tap, or the chip, goes there.
   const nodeEls = qa('.compass-node');
+  let mouse = null;
+  const mouseMoved = (e) => !mouse || mouse.x !== e.clientX || mouse.y !== e.clientY;
+  document.addEventListener('pointermove', (e) => { mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
   let touchPick = false;
   let pickedBefore = null; // what was picked when the finger came down, before focus moved
   const tap = (id) => {
@@ -401,7 +409,10 @@ function renderCompass() {
   };
   nodeEls.forEach((el, i) => {
     const id = el.dataset.nodeId;
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') focusCompass(id, { picked: true }); });
+    // Only a mouse that moves picks a dot. A dot that scrolls under a still one doesn't.
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && mouseMoved(e) && !q('.is-held')) focusCompass(id, { picked: true });
+    });
     el.addEventListener('focus', () => focusCompass(id, { picked: true }));
     el.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -462,6 +473,9 @@ function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
   // Once you've picked something, the chip is outlined to say it goes there
   if (picked || spin) q('#telemetry').classList.add('is-picked');
   if (node.id === state.activeCompassId && !spin) return;
+  // A plane still on its way to the last pick stops there
+  state.flight = (state.flight || 0) + 1;
+  q('#compass-plane')?.style.setProperty('opacity', '0');
   if (fly && node.id !== state.activeCompassId) flyTo(node);
   const prev = state.activeCompassId;
   state.activeCompassId = node.id;
@@ -470,7 +484,7 @@ function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
   const needle = q('#compass-needle');
   if (needle) {
     const from = state.needleDeg ?? node.angle;
-    let delta = ((node.angle - from + 540) % 360) - 180;
+    let delta = ((node.angle - (from % 360) + 900) % 360) - 180;
     if (spin) delta += 360;
     state.needleDeg = from + delta;
     needle.style.transform = `rotate(${state.needleDeg.toFixed(1)}deg)`;
@@ -498,6 +512,12 @@ function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
     label.setAttribute('text-anchor', node.anchor);
     label.classList.toggle('is-visited', !!el?.classList.contains('is-visited'));
   }
+  // The stamp lands after the needle has set off for a pick, and just changes for everything else.
+  // The first one lands when the compass scrolls into view, like the stamps in the list.
+  state.dropStamp?.();
+  const stamp = q('#tele-stamp');
+  stamp.innerHTML = Stamps.html(node.id, state.placeById.get(node.id));
+  if (prev) stamp.firstElementChild?.classList.add('ps-in', fly || spin ? 'is-pick' : 'is-swap');
 
   q('#tele-route').textContent = node.code;
   q('#tele-route').hidden = !node.code;
@@ -536,20 +556,22 @@ function scrollToPlace(id) {
   if (opened && !reducedMotion.matches) requestAnimationFrame(() => requestAnimationFrame(go));
   else go();
   // Keyboard and screen reader users land on the place too, not back at the compass
-  const heading = target.querySelector('h2, h3');
+  const heading = target.querySelector('h2, h3, h4, .been-name');
   if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
+  q('.is-spotlight')?.classList.remove('is-spotlight');
+  clearTimeout(state.spotTimer);
   target.classList.add('is-spotlight');
-  setTimeout(() => target.classList.remove('is-spotlight'), 1800);
+  state.spotTimer = setTimeout(() => target.classList.remove('is-spotlight'), 3200);
 }
 
 function spinCompass() {
   const btn = q('#spin-btn');
   btn.classList.add('spinning');
   setTimeout(() => btn.classList.remove('spinning'), 420);
-  const pool = state.compassNodes.filter((n) => n.id !== state.activeCompassId);
+  const pool = state.compassNodes.filter((n) => n.id !== state.activeCompassId && !isPlaceDone(state.placeById.get(n.id)));
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (!pick) return;
   focusCompass(pick.id, { fly: true, spin: true });
@@ -612,7 +634,7 @@ function renderLedgerRowHTML(place) {
 }
 
 // Each road trip gets a picture of its own, with its stops and a stamp. "map" draws the coast
-// (js/road-map.js) and "signs" the highway signs across the country (js/road-signs.js)
+// (js/road-map.js) and "signs" the drive across the country (js/road-signs.js)
 function renderRoadTripHTML(place) {
   const id = esc(place.id);
   return `
@@ -624,7 +646,7 @@ function renderRoadTripHTML(place) {
             ${place.note ? `<span class="row-quip">${esc(place.note)}</span>` : ''}
             <span class="done-note" data-done-for="${id}" hidden></span>
           </div>
-          ${place.subtitle ? `<p class="band-sub">${esc(place.subtitle)}</p>` : ''}
+          ${place.subtitle ? `<p class="band-sub">${esc(place.subtitle).replace('I-90', '<span class="nowrap">I-90</span>')}</p>` : ''}
         </div>
         <div class="pch-actions">
           <div class="stamp-slot" data-stamp="${id}"></div>
@@ -741,7 +763,7 @@ function beenPlaces() {
 
 function renderBeenSectionHTML(group) {
   const items = beenPlaces().map((p) => `
-    <li class="been-item">
+    <li class="been-item"${p.group === 'been' ? ` data-place="${esc(p.id)}"` : ''}>
       <div class="stamp-slot" data-stamp="${esc(p.id)}" data-been></div>
       <span class="been-name">${esc(p.name)}</span>
     </li>`).join('');
@@ -781,6 +803,10 @@ function renderAllSections() {
 function applyPlaceVisitedUI(id, visited, noteText = '') {
   const root = q(`[data-place="${CSS.escape(id)}"]`);
   if (root) root.classList.toggle('is-visited', visited);
+
+  // What was planned makes way for what happened. A note about a song stays.
+  const plan = root?.querySelector('.row-quip');
+  if (plan && !state.placeById.get(id)?.song) plan.hidden = visited;
 
   const doneEl = q(`[data-done-for="${CSS.escape(id)}"]`);
   if (doneEl) {
@@ -866,7 +892,91 @@ function initObservers() {
   }
 }
 
+// A tap picks a stamp up for a closer look, and the next tap anywhere puts it back
+function initStampLift() {
+  const LIFTS = '.stamp-slot .ps-kit, .tele-stamp .ps-kit';
+  let held = null;
+  let from = 0;
+  const drop = () => {
+    if (!held) return;
+    const kit = held;
+    held = null;
+    kit.style.transform = '';
+    kit.classList.remove('is-held');
+    kit.classList.add('is-dropping');
+    setTimeout(() => kit.classList.remove('is-dropping'), 420);
+  };
+  state.dropStamp = drop;
+
+  // The place's name, which a held stamp keeps clear of
+  const nameOf = (kit) => {
+    if (kit.closest('.tele-stamp')) return q('#telemetry').getBoundingClientRect();
+    const el = kit.closest('.been-item, [data-place]')?.querySelector('h2, h3, h4, .been-name');
+    if (!el) return null;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect();
+  };
+
+  const lift = (kit) => {
+    const slot = kit.parentElement.getBoundingClientRect();
+    // The first trip's stamp sticks out behind a second one, up and to the left
+    const behind = kit.querySelector('.ps-old') ? 1 : 0;
+    const k = Math.min(2.6, (innerWidth - 48) / (kit.offsetWidth * (1 + 0.1 * behind)), (innerHeight - 120) / (kit.offsetHeight * (1 + 0.2 * behind)));
+    const w = kit.offsetWidth * k;
+    const h = kit.offsetHeight * k;
+    const up = h * (0.52 + 0.2 * behind);
+    const left = w * (0.5 + 0.1 * behind);
+    const cx = slot.left + slot.width / 2;
+    const cy = slot.top + slot.height / 2;
+    // It grows where it is, and moves only as far as it must to stay on screen
+    const x = Math.max(24 + left, Math.min(innerWidth - 24 - w / 2, cx));
+    const bottom = innerHeight - 24 - h * 0.52;
+    // The row of links stays in view, wherever it is on the way down the page
+    const bar = Math.max(72, q('#jump').getBoundingClientRect().bottom + 12) + up;
+    const top = bar <= bottom ? bar : 72 + up;
+    let y = Math.max(top, Math.min(bottom, cy));
+    // and to leave the name showing, over it or under it, whichever is nearer
+    const name = nameOf(kit);
+    if (name && x - left < name.right + 8 && x + w / 2 > name.left - 8 && y - up < name.bottom + 8 && y + h * 0.52 > name.top - 8) {
+      const spots = [name.top - 8 - h * 0.52, name.bottom + 8 + up].filter((v) => v >= top && v <= bottom);
+      spots.sort((a, b) => Math.abs(a - cy) - Math.abs(b - cy));
+      if (spots.length) y = spots[0];
+    }
+    kit.style.transform = `translate(${(x - cx).toFixed(1)}px, ${(y - cy).toFixed(1)}px) rotate(1.5deg) scale(${k.toFixed(3)})`;
+    kit.classList.add('is-held');
+    held = kit;
+    from = slot.top;
+  };
+
+  document.addEventListener('click', (e) => {
+    const kit = e.target.closest(LIFTS);
+    if (!kit) return;
+    const same = kit === held;
+    drop();
+    if (!same) lift(kit);
+  });
+  // The tap that puts a stamp back does only that, and never presses what's under it
+  const elsewhere = (e) => held && !e.target.closest(LIFTS);
+  document.addEventListener('mousedown', (e) => { if (elsewhere(e)) e.preventDefault(); }, true);
+  document.addEventListener('click', (e) => {
+    if (!elsewhere(e)) return;
+    drop();
+    // A press from the keyboard was aimed at its button, so that one goes through
+    if (!e.detail) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') drop(); });
+  addEventListener('resize', drop);
+  // Only a scroll that moves it: the browser also reports one when the page grows further up
+  addEventListener('scroll', () => {
+    if (held && Math.abs(held.parentElement.getBoundingClientRect().top - from) > 12) drop();
+  }, { passive: true });
+}
+
 function initTools() {
+  initStampLift();
   q('#spin-btn').addEventListener('click', spinCompass);
   // The link at the top goes down to the compass and spins it once it gets there.
   // A new tap cancels the last one, so only one spin happens.
@@ -878,6 +988,7 @@ function initTools() {
     let timer = 0;
     const finish = () => {
       removeEventListener('scrollend', arrive);
+      removeEventListener('scroll', settle);
       clearTimeout(timer);
       cancelPick = null;
     };
@@ -886,13 +997,19 @@ function initTools() {
       spinCompass();
       q('#spin-btn').focus({ preventScroll: true });
     };
+    const settle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(arrive, 150);
+    };
     const r = stage.getBoundingClientRect();
-    if (r.top >= 0 && r.bottom <= innerHeight) return arrive();
+    if (r.top >= q('#jump').offsetHeight && r.bottom <= innerHeight) return arrive();
     stage.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
     if (reducedMotion.matches) return arrive();
-    // scrollend never fires if the page was already there, so a timer backs it up
+    // Not every browser says when a scroll ends, so a pause in it counts too. If the page
+    // was already there, nothing scrolls at all.
     addEventListener('scrollend', arrive);
-    timer = setTimeout(arrive, 900);
+    addEventListener('scroll', settle, { passive: true });
+    timer = setTimeout(arrive, 400);
     cancelPick = finish;
   });
   q('#telemetry').addEventListener('click', () => { if (state.activeCompassId) scrollToPlace(state.activeCompassId); });
@@ -909,6 +1026,8 @@ function addFold(box, keep) {
   foot.className = 'fold-foot';
   foot.innerHTML = `<button type="button" class="fold-btn" aria-controls="${box.id}"></button>`;
   box.after(foot);
+  // Find in page can look inside a folded group, which opens when there's a match
+  box.addEventListener('beforematch', () => { fold.open = true; layoutFold(fold); });
   const fold = { box, keep, foot, items: [...box.children], btn: foot.firstElementChild, open: false };
   fold.btn.addEventListener('click', (e) => toggleFold(fold, e.detail === 0));
   state.folds.push(fold);
@@ -921,22 +1040,29 @@ function layoutFold(fold) {
   const long = fold.items.length > keep + 1;
   const open = long && fold.open;
   fold.box.classList.toggle('folded', long && !open);
-  fold.items.forEach((el, i) => el.classList.toggle('extra', i >= keep));
+  fold.items.forEach((el, i) => {
+    el.classList.toggle('extra', i >= keep);
+    if (!('onbeforematch' in el)) return;
+    if (long && !open && i >= keep) el.setAttribute('hidden', 'until-found');
+    else el.removeAttribute('hidden');
+  });
   fold.foot.hidden = !long;
   fold.btn.textContent = open ? 'Fewer' : `${fold.items.length - keep} more`;
   fold.btn.setAttribute('aria-expanded', String(open));
 }
 
 function toggleFold(fold, fromKeyboard) {
+  const was = fold.btn.getBoundingClientRect().top;
   fold.open = !fold.open;
   layoutFold(fold);
+  // The button stays where it was pressed, with the group it closed just above it
+  if (!fold.open) scrollBy({ top: fold.btn.getBoundingClientRect().top - was, behavior: 'instant' });
   // From the keyboard, carry on from the first place that just appeared
   const first = fold.items[fold.keep()]?.querySelector('h3, h4, .been-name');
   if (fold.open && fromKeyboard && first) {
     first.tabIndex = -1;
     first.focus();
   }
-  if (!fold.open) fold.btn.scrollIntoView({ block: 'nearest' });
 }
 
 // Opens every fold inside this element, or the one that holds it, and says if any opened
@@ -995,6 +1121,9 @@ function initFolds() {
 
 function boot() {
   normalizeData();
+  // The loading line holds a screen of room, so it goes before anything is scrolled to
+  q('#places-status').remove();
+  q('#pick-link').hidden = q('.compass-stage').hidden = false;
   renderCompass();
   renderAllSections();
   mountRecords(q('#places-sections'));
@@ -1012,11 +1141,13 @@ fetchJSON('/data/places.json')
   .then((data) => {
     state.data = data;
     boot();
-    q('#places-status').remove();
   })
   .catch((err) => {
     console.error(err);
-    q('#places-status').textContent = 'Could not load the places right now. Try again in a bit.';
+    const status = q('#places-status') || q('#places-sections').appendChild(Object.assign(document.createElement('p'), { id: 'places-status' }));
+    status.className = 'failed';
+    status.innerHTML = 'Could not load the places. <button type="button" class="fold-btn">Try again</button>';
+    status.querySelector('button').addEventListener('click', () => location.reload());
     q('#jump').hidden = true;
     q('.compass-stage').hidden = true;
     q('#pick-link').hidden = true;

@@ -92,3 +92,18 @@ test('every thumbnail the pages and plan.json use exists (npm run thumbs)', asyn
   const missing = [...wanted, ...inPages].filter((src) => !existsSync(new URL(src.slice(1), PUBLIC)));
   assert.deepEqual(missing, [], 'run npm run thumbs');
 });
+
+// Each page's link preview is its own picture, at the size the tags promise
+test('every link preview has its picture, 1200 by 630', () => {
+  const seen = new Set();
+  for (const page of ['index', 'places', 'connect', 'favorites', 'plan', 'lena']) {
+    const html = readFileSync(new URL(`${page}.html`, PUBLIC), 'utf8');
+    const image = html.match(/property="og:image" content="https:\/\/mubbie\.dev\/([^"?]+)/)?.[1];
+    assert.ok(image, `${page} has a preview picture`);
+    assert.ok(html.includes(`name="twitter:image" content="https://mubbie.dev/${image}`), `${page} shows the same one on Twitter`);
+    const png = readFileSync(new URL(image, PUBLIC));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], image);
+    seen.add(image);
+  }
+  assert.equal(seen.size, 6, 'no two pages share a picture');
+});

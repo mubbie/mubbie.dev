@@ -73,9 +73,17 @@ export const mountRecords = (function () {
     function play(on) {
       sleeve.setAttribute('aria-pressed', String(on));
       row.classList.toggle('rec-playing', on);
-      clearInterval(timer);
-      if (on) { for (let i = 0; i < 5; i++) setTimeout(burst, i * 90); timer = setInterval(burst, 650); }
+      if (!on) audible(false);
     }
+    // Notes rise only while the song can be heard, so pausing the player stops them too
+    let heard = false;
+    function audible(on) {
+      if (on === heard) return;
+      heard = on;
+      clearInterval(timer);
+      if (on) { burst(); timer = setInterval(burst, 650); }
+    }
+    document.addEventListener('rec:audible', (e) => audible(e.detail.track === track && e.detail.playing && opener === sleeve));
     sleeve.addEventListener('click', (e) => {
       const on = sleeve.getAttribute('aria-pressed') !== 'true';
       // Everything else stops. Tapped off, so does anything following this song
@@ -194,6 +202,7 @@ export const mountRecords = (function () {
       if (payload.duration > 0 && payload.position >= payload.duration - 100) { done(track); continue; }
       // Anything on the page can follow along with where the song is
       document.dispatchEvent(new CustomEvent('rec:time', { detail: { ...payload, track } }));
+      document.dispatchEvent(new CustomEvent('rec:audible', { detail: { track, playing: !payload.isPaused } }));
       if (!payload.isPaused) {
         clearTimeout(nudge);
         state('playing');

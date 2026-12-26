@@ -133,7 +133,7 @@ html:has(.places) {
   gap: 0.4375rem;
   min-height: 2.75rem;
   font: 500 0.8125rem var(--mono);
-  color: var(--muted);
+  color: var(--ink);
   white-space: nowrap;
 }
 .tool-btn svg {
@@ -204,7 +204,7 @@ html:has(.places) {
   justify-content: center;
   gap: 0.25rem 0.625rem;
   margin-top: 0.375rem;
-  font: 500 0.8125rem/1.5 var(--mono);
+  font: 500 0.75rem/1.5 var(--mono);
   color: var(--muted);
 }
 .stats span + span::before {
@@ -220,6 +220,8 @@ html:has(.places) {
   flex-direction: column;
   align-items: center;
   position: relative;
+  /* The sticky links never cover the N */
+  scroll-margin-top: 2.75rem;
 }
 
 .compass-shell {
@@ -437,6 +439,11 @@ html:has(.places) {
   color: var(--muted);
 }
 
+/* A road's number stays in one piece */
+.band-sub .nowrap {
+  white-space: nowrap;
+}
+
 /* On road trips the stamp sits beside the title */
 .pch-actions {
   display: flex;
@@ -627,270 +634,188 @@ html:has(.places) {
   font-size: 0.75rem;
 }
 
-/* Boston to Seattle (js/road-signs.js): a green highway sign over a road through the hills */
-.hw-scene {
-  --asphalt: #40464b;
-  --post: color-mix(in srgb, var(--muted) 62%, var(--bg));
-  --far: #dceae6;
-  --near: #a6cabb;
-  --pine: #477969;
-  --sun: #ffdb89;
-  --car-glass-hi: #dfeff8;
-  --car-glass-lo: #9dbcd0;
-  --car-int: #334654;
-  --car-shade: 0;
-  --car-beam: 0;
-  --car-tail: 0;
-  position: relative;
-}
-[data-theme="dark"] .hw-scene {
-  --asphalt: #30363d;
-  --post: #55585f;
-  --far: #192f36;
-  --near: #215049;
-  --pine: #35766a;
-  --sun: #f8edc8;
-  --car-glass-hi: #4d6b80;
-  --car-glass-lo: #223442;
-  --car-int: #121d26;
-  --car-shade: 0.2;
-  --car-beam: 0.74;
-  --car-tail: 0.68;
-}
-.hw-stand {
-  position: relative;
-  z-index: 1;
-  width: min(27.5rem, 100%);
-  margin: 0 auto;
-  padding-bottom: 4rem;
-}
-.hw-stand::before,
-.hw-stand::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  width: 0.5rem;
-  height: 5rem;
-  border-radius: 1px;
-  background: linear-gradient(90deg, #677374, #d0d6d3 31%, #929c99 32% 75%, #606c6d 76%);
-}
-.hw-stand::before {
-  left: 22%;
-}
-.hw-stand::after {
-  right: 22%;
-}
-.hw {
-  position: relative;
-  z-index: 1;
-  padding: 0.3125rem;
-  border-radius: 0.875rem;
-  background: #006b3f;
-  color: #fff;
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.25), 0 12px 26px -14px rgb(0 0 0 / 0.45);
-}
-.hw::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(170deg, rgb(255 255 255 / 0.09), transparent 40%);
-  pointer-events: none;
-}
-.hw:focus {
-  outline: none;
-}
-.hw-in {
-  padding: 1rem 1.375rem 0.875rem;
-  border: 3px solid #fff;
-  border-radius: 0.625rem;
-}
-.hw-top {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  height: 2.75rem;
-  margin-bottom: 0.75rem;
-}
-.hw-top svg {
-  flex: none;
-  width: 2.625rem;
-  height: 2.75rem;
-}
-.hw-top b {
-  font: 600 1.3125rem/1 var(--sans);
-  letter-spacing: 0.08em;
-}
-.hw-sh {
-  display: grid;
-  justify-items: center;
-  gap: 0.1875rem;
-}
-.hw-end {
-  padding: 0.1875rem 0.3125rem 2px;
-  border-radius: 0.1875rem;
-  background: #fff;
-  color: #000;
-  font: 600 0.6875rem/1 var(--sans);
-  font-style: normal;
-  letter-spacing: 0.08em;
-}
-.hw-end[hidden] {
-  display: none;
-}
-.hw-rows {
-  position: relative;
-  height: 7.59375rem;
-  overflow: hidden;
-}
-.hw-rows.flip {
-  animation: hw-flip 0.18s ease-out;
-}
-@keyframes hw-flip {
-  from {
-    transform: translateY(0.1875rem);
-    opacity: 0.78;
-  }
-}
-.hw-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1.5rem;
-  font: 600 1.6875rem/1.5 var(--sans);
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-.hw-row span:last-child {
-  font-variant-numeric: tabular-nums;
-}
-.hw-row.small {
-  font-size: 1.0625rem;
-  font-weight: 500;
-  opacity: 0.85;
-}
-/* In Seattle the sign says END, with the miles from Boston under the name */
-.hw:has(.hw-end:not([hidden])) .hw-in {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2rem;
-}
-.hw:has(.hw-end:not([hidden])) .hw-top {
-  flex-direction: column;
-  gap: 0.5rem;
-  height: auto;
-  margin: 0;
-}
-.hw:has(.hw-end:not([hidden])) .hw-rows {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  height: 11.09375rem;
-}
-.hw:has(.hw-end:not([hidden])) .hw-row:first-child {
-  font-size: 2.625rem;
-}
-.hw-hills {
-  height: 8.75rem;
-  margin-top: -8.75rem;
-  overflow: hidden;
-}
-.hw-hills svg {
+/* Boston to Seattle (js/road-signs.js): a drive through the stops, with the controls under the picture */
+.hw-view {
   display: block;
   width: 100%;
-  height: 100%;
-}
-.hw-road {
-  position: relative;
-  z-index: 2;
-  height: 3.5rem;
-}
-.hw-road > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.hw-hit {
-  position: absolute;
-  top: 0;
-  height: 2.75rem;
   padding: 0;
-  border: 0;
   background: none;
-  transform: translateX(-50%);
+  border: 0;
   cursor: pointer;
 }
-.hw-hit:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 0.25rem;
+.hw-view[role="img"] {
+  cursor: default;
 }
-.hw-car {
-  position: absolute;
-  bottom: 1.625rem;
-  z-index: 2;
-  width: 6.75rem;
-  height: 2.8125rem;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.hw-car svg {
+.hw-view canvas {
   display: block;
   width: 100%;
-  height: 100%;
-  overflow: visible;
+  height: auto;
+  image-rendering: pixelated;
 }
-.hw-car .car-beam {
-  opacity: var(--car-beam);
+.hw-dash {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  padding-top: 0.6rem;
+  font: 500 0.8125rem/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
 }
-.hw-car .car-tail-glow {
-  opacity: var(--car-tail);
+.hw-sign {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  background: #116142;
+  color: #fff;
+  border: 1px solid #116142;
+  box-shadow: inset 0 0 0 1px #fffd;
+  padding: 0.28rem 0.55rem;
+  border-radius: 0.32rem;
+  font: 600 0.875rem/1.2 var(--sans, sans-serif);
 }
-.hw-car .car-dark-shade {
-  opacity: var(--car-shade);
+.hw-sign svg {
+  width: 1.35rem;
+  height: 1.4rem;
 }
-.hw-foot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: baseline;
-  margin-top: 0.375rem;
-  font: 500 0.75rem/1.4 var(--mono);
-  color: var(--muted);
+.hw-sign b {
+  font-size: 0.7rem;
+  letter-spacing: 0.035em;
 }
-.hw-foot span:last-child {
-  text-align: right;
+.hw-track {
+  height: 2px;
+  flex: 1 0 4rem;
+  background: linear-gradient(to left, var(--accent) var(--pos), var(--line) var(--pos));
+  position: relative;
 }
-.hw-foot b {
-  font: 500 1.1875rem/1 var(--news);
-  letter-spacing: -0.01em;
+.hw-track i,
+.hw-track:after {
+  position: absolute;
+  width: 1px;
+  height: 6px;
+  top: -2px;
+  background: var(--muted);
+}
+.hw-track:after {
+  content: "";
+  width: 6px;
+  right: var(--pos);
+  transform: translateX(50%);
+  background: var(--accent);
+}
+.hw-current {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  position: relative;
+  min-height: 2.75rem;
+}
+.hw-current:after {
+  content: "";
+  width: 0.38rem;
+  height: 0.38rem;
+  border: solid var(--accent);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -0.2rem 0.25rem 0 0;
+}
+.hw-current small {
   color: var(--accent);
-  text-align: center;
+  font: inherit;
 }
-.hw-foot b small {
-  margin-left: 0.5rem;
-  font: 500 0.75rem var(--mono);
-  letter-spacing: 0;
-  color: var(--muted);
+.hw-current strong {
+  font: inherit;
 }
-/* Folded, it's the hills and the road with the wagon parked in Boston, and "Drive it" */
-.trip-folded .hw-scene {
-  padding-top: 9.375rem;
+.hw-current select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 1rem;
 }
-.trip-folded :is(.hw-stand, .hw-foot) {
+.hw-play {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--accent);
+  border: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  cursor: pointer;
+}
+.hw-play[hidden] {
   display: none;
 }
-.drive-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 0.75rem;
+.hw-play svg {
+  width: 1.375rem;
+  height: 1.375rem;
 }
-@media (prefers-reduced-motion: reduce) {
-  .hw-rows.flip {
-    animation: none;
-  }
+.hw-current:focus-within,
+.hw-play:focus-visible,
+.hw-view:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.is-narrow .hw-dash {
+  gap: 0.15rem 0.5rem;
+  justify-content: space-between;
+}
+.is-narrow .hw-track {
+  order: -1;
+  flex-basis: 100%;
+  margin: 0.125rem 0 0.3rem;
+}
+.is-narrow .hw-current {
+  flex-direction: column;
+  gap: 0;
+  align-items: start;
+  justify-content: center;
+  padding-right: 1rem;
+  font-size: 0.75rem;
+}
+.is-narrow .hw-current:after {
+  position: absolute;
+  right: 0;
+  bottom: 0.69rem;
+}
+.is-narrow .hw-sign {
+  font-size: 0.8125rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.375rem;
+}
+.is-narrow .hw-sign svg {
+  grid-row: span 2;
+  width: 1.55rem;
+  height: 1.65rem;
+}
+.is-narrow .hw-sign b {
+  font-size: 0.625rem;
+}
+/* Too narrow for one line, so the stop always gets a row of its own and nothing jumps as names change */
+.is-tight .hw-dash {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.is-tight .hw-track {
+  grid-column: 1 / -1;
+}
+.is-tight .hw-sign {
+  justify-self: start;
+}
+.is-tight .hw-current {
+  order: 1;
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-self: start;
+  align-items: center;
+  justify-content: start;
+  gap: 0.625rem;
+}
+.is-tight .hw-current:after {
+  bottom: auto;
 }
 
 /* Long groups fold. The button under them says how many more, then "Fewer" */
@@ -1264,8 +1189,12 @@ html:has(.places) {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
+  /* One width for every pick, so a long name never resizes the compass */
   .invite-band .compass-stage {
-    min-width: min(18.75rem, 100%);
+    width: min(20rem, 100%);
+  }
+  .invite-band .compass-shell {
+    max-width: 18.75rem;
   }
   .invite-band .postcard {
     width: 100%;
@@ -1491,65 +1420,6 @@ html:has(.places) {
     width: 1.875rem;
     height: 1.0625rem;
     margin: -0.53125rem 0 0 -0.9375rem;
-  }
-  .hw-stand {
-    padding-bottom: 3.75rem;
-  }
-  .hw-stand::before,
-  .hw-stand::after {
-    width: 0.4375rem;
-  }
-  .hw {
-    border-radius: 0.75rem;
-  }
-  .hw-in {
-    padding: 0.75rem 0.9375rem 0.625rem;
-  }
-  .hw-top {
-    gap: 0.625rem;
-    height: 2.25rem;
-    margin-bottom: 0.5rem;
-  }
-  .hw-top svg {
-    width: 2.125rem;
-    height: 2.25rem;
-  }
-  .hw-top b {
-    font-size: 1.0625rem;
-  }
-  .hw-rows {
-    height: 5.90625rem;
-  }
-  .hw-row {
-    gap: 0.875rem;
-    font-size: 1.3125rem;
-  }
-  .hw-row.small {
-    font-size: 0.9375rem;
-  }
-  .hw:has(.hw-end:not([hidden])) .hw-rows {
-    height: 8.65625rem;
-  }
-  .hw:has(.hw-end:not([hidden])) .hw-row:first-child {
-    font-size: 2.125rem;
-  }
-  .hw-car {
-    width: 4.875rem;
-    height: 2.03125rem;
-  }
-  .hw-foot {
-    grid-template-columns: auto 1fr auto;
-    gap: 0.625rem;
-  }
-  .hw-foot b {
-    font-size: 1.0625rem;
-  }
-  .hw-foot b small {
-    display: block;
-    margin: 0.25rem 0 0;
-  }
-  .trip-folded .hw-scene {
-    padding-top: 6rem;
   }
   /* The line above "4 more" is enough, the theme towns skip theirs */
   .pnw-lead + .fold-foot:not([hidden]) + .towns-block {
@@ -1821,5 +1691,122 @@ html:has(.places) {
   }
   .atlas .target[aria-pressed="true"] {
     color: Highlight;
+  }
+}
+
+/* The stamp of the place the compass picked, in line with the compass and the name under it */
+.tele-stamp {
+  --stamp-size: 6.5rem;
+  width: var(--stamp-size);
+  min-height: calc(var(--stamp-size) * 17 / 22);
+  margin: 0.875rem 0 0.625rem;
+  position: relative;
+}
+@media (max-width: 44.375em) {
+  .tele-stamp {
+    --stamp-size: 5.75rem;
+  }
+}
+/* Two stamps sit closer together here, so the one behind stays off the S */
+.tele-stamp .ps-old {
+  transform: translate(-8%, -9%) rotate(-7deg) scale(0.92);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tele-stamp .is-swap,
+  .tele-stamp .is-swap .ps-front .ps-mark,
+  .tele-stamp .is-pick .ps-front .ps-mark {
+    animation: none;
+  }
+  .tele-stamp .is-pick {
+    animation: tele-land 0.36s 0.25s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+@keyframes tele-land {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem) rotate(var(--ps-angle)) scale(1.1);
+  }
+}
+
+/* The highlight sits a little outside the row, so its edge never touches the words */
+.is-spotlight {
+  box-shadow: 0 0 0 0.625rem var(--surface);
+}
+
+#places-status.failed {
+  min-height: 0;
+  margin: 2rem 0 0;
+}
+
+/* A stamp you pick up */
+.stamp-slot .ps-kit,
+.tele-stamp .ps-kit {
+  cursor: pointer;
+}
+.stamp-slot:has(.is-held, .is-dropping),
+.tele-stamp:has(.is-held, .is-dropping) {
+  z-index: 20;
+}
+.ps-kit.is-held,
+.ps-kit.is-dropping {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A filter makes Safari enlarge a small picture of the stamp, so a held one gets a plain shadow */
+.ps-kit.is-held .ps-front,
+.ps-kit.is-held .ps-old {
+  filter: none;
+}
+.ps-kit.is-held::before {
+  content: "";
+  position: absolute;
+  inset: 7% 5%;
+  z-index: -1;
+  box-shadow: 0 5px 14px #16233c59;
+}
+[data-theme="dark"] .ps-kit.is-held::before {
+  box-shadow: 0 0 0 1px #ffffff1f, 0 6px 22px 4px #000000b3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-kit.is-held,
+  .ps-kit.is-dropping {
+    transition: none;
+  }
+}
+
+/* Folded places take no room but stay where find in page can reach them */
+.folded > .extra[hidden="until-found"] {
+  display: block !important;
+  content-visibility: hidden;
+  position: absolute;
+  height: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: clip;
+}
+
+/* The coast's stops as a list, for when its map can't load */
+.coast-stops {
+  columns: 2;
+  column-gap: 3rem;
+  font: 500 1.15rem/1.65 var(--news);
+}
+.coast-stops li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  break-inside: avoid;
+  border-bottom: 1px solid var(--line);
+}
+.coast-stops span {
+  font: 500 0.75rem var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (max-width: 36em) {
+  .coast-stops {
+    columns: 1;
   }
 }

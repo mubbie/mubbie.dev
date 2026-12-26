@@ -58,7 +58,7 @@ export function mountRoadMap(el, place) {
   let mile = reducedMotion.matches ? total : 0;
   let running = false;
   let driven = reducedMotion.matches;
-  let parked = false;
+  let parked = false, visible = false, timer = 0, destination = total, touring = true;
   let frame = 0;
 
   const targets = stops.map((s, i) => {
@@ -179,7 +179,7 @@ export function mountRoadMap(el, place) {
   // The whole drive goes at a steady pace. A hop to one stop eases in and out
   function drive(to, all) {
     cancelAnimationFrame(frame);
-    driven = true;
+    driven = true; parked = false; destination = to; touring = all;
     if (all && mile >= total) paint(0);
     const from = mile;
     if (reducedMotion.matches || from === to) {
@@ -209,25 +209,60 @@ export function mountRoadMap(el, place) {
   let loading = null;
   const load = () => {
     loading ??= fetchJSON('/data/pch-map.json')
-      .then((d) => { data = d; draw(); new ResizeObserver(draw).observe(el); })
-      .catch((err) => { box.hidden = true; throw err; });
+      .then((d) => { data = d;
+        draw();
+        let width=el.clientWidth/textScale();
+        new ResizeObserver(() => {
+          const next=el.clientWidth/textScale();
+          if (width===next) return;
+          width=next;
+          requestAnimationFrame(draw);
+        }).observe(el); })
+      .catch((err) => {
+        box.hidden = true;
+        const route = document.createElement('ol');
+        route.className = 'coast-stops';
+        route.setAttribute('aria-label','Coast stops');
+        for(const {name,mile} of stops) {
+          const li = document.createElement('li'), distance = document.createElement('span');
+          distance.textContent = fmt(mile)+' mi';
+          li.append(name,distance);
+          route.append(li);
+        }
+        el.replaceChildren(route);
+        throw err;
+      });
     return loading;
   };
   box.style.height = `${(matchMedia('(max-width: 44.375em)').matches ? PHONE : WIDE).height / 16}rem`;
   if (!('IntersectionObserver' in window)) {
-    load();
+    load().catch(() => {});
     return;
   }
   const near = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) { near.disconnect(); load().catch(() => {}); }
   }, { rootMargin: '600px 0px' });
   near.observe(el);
-  const seen = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting && !driven) setTimeout(() => { if (!driven) load().then(() => drive(total, true), () => {}); }, 350);
-      if (!e.isIntersecting && running) { stop(); parked = true; }
-      else if (e.isIntersecting && parked) { parked = false; drive(total, true); }
+  function sync() {
+    clearTimeout(timer);
+    if (!visible || document.hidden) {
+      if (running) { stop(); parked = true; }
+      return;
     }
-  }, { threshold: 0.45 });
+    if (parked) drive(destination, touring);
+    else if (!driven && !reducedMotion.matches) timer = setTimeout(() => {
+      load().then(() => {
+        if (visible && !document.hidden && !driven && !reducedMotion.matches) drive(total,true);
+      }, () => {});
+    },350);
+  }
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) { stop(); driven = true; parked = false; paint(total); }
+  });
+  document.addEventListener('visibilitychange',sync);
+  const seen = new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= .35;
+    sync();
+  }, {threshold:[0,.35]});
   seen.observe(box);
 }
