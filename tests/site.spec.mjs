@@ -440,6 +440,28 @@ test('greeting: the hand sits level with the words, whatever the hello', async (
   }
 });
 
+test('photo: signed across the corner, clear of the face, and the drawing loads', async ({ page }) => {
+  for (const width of [320, 390, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const spot = await page.locator('.home .hero .me .autograph').evaluate(async (s) => {
+      await s.decode(); // throws if the drawing is missing or broken
+      const print = s.offsetParent;
+      const photo = print.querySelector('picture img');
+      print.style.transform = 'none'; // the print is tilted, so straighten it to measure
+      print.style.transition = 'none';
+      const p = print.getBoundingClientRect();
+      const f = photo.getBoundingClientRect();
+      const b = s.getBoundingClientRect();
+      return { inside: b.left >= p.left && b.right <= p.right && b.bottom <= p.bottom, crosses: b.top < f.bottom && b.bottom > f.bottom, from: (b.top - p.top) / p.height, wide: b.width };
+    });
+    expect(spot.inside, String(width)).toBe(true);
+    expect(spot.crosses, String(width)).toBe(true);
+    expect(spot.from, String(width)).toBeGreaterThan(0.7);
+    expect(spot.wide, String(width)).toBeGreaterThan(50);
+  }
+});
+
 test('greeting: hellos from home are in the mix at any hour, each in its language', async ({ page }) => {
   const home = [['How far', 'pcm'], ['How you dey', 'pcm'], ['Wetin dey happen', 'pcm'], ['Báwo ni', 'yo'], ['Abo le', 'idu'], ['Sannu', 'ha'], ['Kedu', 'ig']];
   for (const [hour, ownCount] of [[9, 5], [14, 5], [20, 4]]) {

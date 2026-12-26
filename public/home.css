@@ -3109,6 +3109,18 @@ body:has(dialog[open]) {
   height: auto;
   border-radius: 2px;
 }
+/* Signed across the corner, over the photo and the white strip. Multiply lets the shirt
+   show through a little, like ink */
+.home .hero .me .autograph {
+  position: absolute;
+  right: 4%;
+  bottom: 3%;
+  width: 54%;
+  opacity: 0.96;
+  mix-blend-mode: multiply;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
 /* On paper the soft shadow comes out as a grey block, and the tape loses its green */
 @media print {
   .home .hero .me {
