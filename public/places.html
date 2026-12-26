@@ -10,14 +10,14 @@
   <meta property="og:description" content="Asked my friends where I should travel to. Here’s the list so far.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mubbie.dev/places">
-  <meta property="og:image" content="https://mubbie.dev/og-image.png?v=7">
+  <meta property="og:image" content="https://mubbie.dev/og-places.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mubbie Idoko">
+  <meta property="og:image:alt" content="Places to go. Stamps for Japan, Kenya, Iceland, The Bahamas and Peru, one for San Francisco with a visited postmark, and one with a question mark.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:creator" content="@imubbiee">
-  <meta name="twitter:image" content="https://mubbie.dev/og-image.png?v=7">
-  <meta name="twitter:image:alt" content="Mubbie Idoko">
+  <meta name="twitter:image" content="https://mubbie.dev/og-places.png">
+  <meta name="twitter:image:alt" content="Places to go. Stamps for Japan, Kenya, Iceland, The Bahamas and Peru, one for San Francisco with a visited postmark, and one with a question mark.">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -49,7 +49,7 @@
     <section class="mast" aria-labelledby="page-title">
       <h1 id="page-title">Places <em>to go</em></h1>
       <p class="lede">Asked my friends where I should travel to. Here’s the list so far.</p>
-      <a class="shelfLink pickLink" id="pick-link" href="#where-next"><svg class="mini" viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="23" cy="23" r="20" stroke-opacity=".45" stroke-width="1.4"/><circle cx="23" cy="23" r="12.5" stroke-opacity=".25" stroke-dasharray="2 3"/><path d="M23 1.5v4M44.5 23h-4M23 44.5v-4M1.5 23h4" stroke-opacity=".6" stroke-width="1.4"/><g fill="currentColor" stroke="none" fill-opacity=".55"><circle cx="31" cy="11" r="1.4"/><circle cx="35" cy="16" r="1.4"/><circle cx="33" cy="29" r="1.4"/><circle cx="12" cy="30" r="1.4"/><circle cx="29" cy="35" r="1.4"/><circle cx="37" cy="23" r="1.4"/></g><g class="mini-needle"><path d="M23 23 17 8" stroke="var(--hot)" stroke-width="2"/><path d="m15.6 10.6 1.4-3.6 3 2.4" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round"/></g><circle cx="23" cy="23" r="3.4" fill="var(--bg)" stroke-width="2"/></svg><u>Pick one for me</u></a>
+      <a class="shelfLink pickLink" id="pick-link" hidden href="#where-next"><svg class="mini" viewBox="0 0 46 46" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="23" cy="23" r="20" stroke-opacity=".45" stroke-width="1.4"/><circle cx="23" cy="23" r="12.5" stroke-opacity=".25" stroke-dasharray="2 3"/><path d="M23 1.5v4M44.5 23h-4M23 44.5v-4M1.5 23h4" stroke-opacity=".6" stroke-width="1.4"/><g fill="currentColor" stroke="none" fill-opacity=".55"><circle cx="31" cy="11" r="1.4"/><circle cx="35" cy="16" r="1.4"/><circle cx="33" cy="29" r="1.4"/><circle cx="12" cy="30" r="1.4"/><circle cx="29" cy="35" r="1.4"/><circle cx="37" cy="23" r="1.4"/></g><g class="mini-needle"><path d="M23 23 17 8" stroke="var(--hot)" stroke-width="2"/><path d="m15.6 10.6 1.4-3.6 3 2.4" stroke="var(--hot)" stroke-width="2" stroke-linejoin="round"/></g><circle cx="23" cy="23" r="3.4" fill="var(--bg)" stroke-width="2"/></svg><u>Pick one for me</u></a>
     </section>
     <nav class="jump" id="jump" aria-label="Jump to a group of places"></nav>
 
@@ -59,9 +59,10 @@
 
     <!-- Every place on the list by its direction from Seattle, beside the postcard asking for more -->
     <section class="band invite-band" id="where-next" aria-labelledby="invite-heading">
-      <div class="compass-stage">
+      <div class="compass-stage" hidden>
         <div class="compass-shell" id="compass-shell"></div>
         <div class="compass-foot">
+          <span class="tele-stamp" id="tele-stamp" aria-hidden="true"></span>
           <button type="button" class="telemetry" id="telemetry">
             <span class="sr-only">Go to</span>
             <span class="tele-route" id="tele-route"></span>
@@ -81,7 +82,7 @@
           <p class="pc-note">Email me and I’ll add it.</p>
         </div>
         <ul class="pc-lines">
-          <li><a class="pc-to" href="mailto:hi@mubbie.dev">hi@mubbie.dev</a></li>
+          <li><a class="pc-to" href="mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20">hi@mubbie.dev</a></li>
           <li>Mubbie Idoko</li>
           <li>Seattle, WA</li>
         </ul>

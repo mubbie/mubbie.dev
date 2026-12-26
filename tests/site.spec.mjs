@@ -3259,7 +3259,7 @@ test.describe('places', () => {
   test('the postcard at the bottom asks where else to go and opens an email', async ({ page }) => {
     await open(page);
     await expect(page.locator('.postcard h2')).toHaveText('Where else should I go?');
-    await expect(page.locator('.postcard .pc-to')).toHaveAttribute('href', 'mailto:hi@mubbie.dev');
+    await expect(page.locator('.postcard .pc-to')).toHaveAttribute('href', 'mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20');
     await expect(page.locator('#copy-email')).toHaveCount(0);
   });
 
@@ -3362,64 +3362,243 @@ test.describe('places', () => {
     await expect(car).toHaveAttribute('aria-label', 'Drive it again');
   });
 
-  test('the cross-country trip starts folded, and Drive it shows the I-90 sign and drives to Seattle', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('the cross-country drive waits in Boston, and any stop on the list goes straight there', async ({ page }) => {
     await open(page);
     const i90 = page.locator('[data-road="boston-seattle"]');
     await expect(i90.locator('h2')).toHaveText('Boston to Seattle');
-    const sign = i90.locator('.hw');
-    const hits = i90.locator('.hw-hit');
-    await expect(hits).toHaveCount(12);
-    await expect(hits.first()).toHaveAttribute('aria-label', /^Boston,/);
-    await expect(hits.last()).toHaveAttribute('aria-label', /^Seattle,/);
-    await expect(sign).toBeHidden();
-    // The sign lists the next two stops and Seattle
-    await expect(i90.locator('.hw-row span:first-child')).toHaveText(['Niagara Falls', 'Cleveland', 'Seattle']);
-    const drive = i90.getByRole('button', { name: 'Drive it', exact: true });
-    await drive.scrollIntoViewIfNeeded();
-    await drive.click();
-    await expect(drive).toHaveCount(0);
-    await expect(sign).toBeVisible();
-    await expect(sign).toBeFocused();
-    await expect(sign).toHaveAttribute('aria-label', 'End of I-90 in Seattle');
-    await expect(i90.locator('.hw-end')).toBeVisible();
-    await expect(i90.locator('.hw-rows')).toContainText('3,260 mi from Boston');
-    await hits.nth(4).click();
-    await expect(hits.nth(4)).toHaveAttribute('aria-pressed', 'true');
-    await expect(i90.locator('.hw-row span:first-child')).toHaveText(['Badlands', 'Mount Rushmore', 'Seattle']);
-    // The coast map is left alone
-    await expect(page.locator('[data-road="pch"] .road-car')).toHaveAttribute('aria-label', 'Drive it again');
+    const picker = i90.getByRole('combobox', { name: 'Go to a stop' });
+    await expect(picker.locator('option')).toHaveCount(12);
+    await expect(picker.locator('option').first()).toHaveText('Boston · 0 mi');
+    await expect(picker.locator('option').last()).toHaveText('Seattle · 3,260 mi');
+    await expect(i90.locator('.hw-sign')).toContainText('Seattle 3,260 mi');
+    await expect(i90.locator('.hw-play')).toHaveAttribute('aria-label', 'Drive it');
+    const at = i90.locator('.hw-current strong');
+    await expect(at).toHaveText('Boston');
+    for (const [stop, day] of [['Mount Rushmore', 'Day 4'], ['Yellowstone', 'Day 5'], ['Seattle', 'Day 6']]) {
+      const value = await picker.locator('option', { hasText: stop }).getAttribute('value');
+      await picker.selectOption(value);
+      await expect(at).toHaveText(stop);
+      await expect(i90.locator('.hw-current small')).toHaveText(day);
+    }
+    await expect(i90.locator('.hw-sign')).toContainText('END');
+    await expect(i90.locator('.hw-play')).toHaveAttribute('aria-label', 'Drive again');
+    await expect(i90.locator('.hw-view')).toHaveAccessibleDescription('Seattle, mile 3,260 of 3,260, day 6.');
+    // The road runs west, so the left arrow goes on to the next stop and the right one goes back
+    await picker.press('Home');
+    await expect(at).toHaveText('Boston');
+    await picker.press('ArrowLeft');
+    await expect(at).toHaveText('Niagara Falls');
+    await picker.press('ArrowRight');
+    await expect(at).toHaveText('Boston');
   });
 
-  test('the I-90 drive stops in each town long enough to read the sign, and a tap ends it', async ({ page }) => {
+  test('the I-90 drive only moves when asked, and the picture and the button both pause it', async ({ page }) => {
     await open(page);
     const i90 = page.locator('[data-road="boston-seattle"]');
-    const drive = i90.getByRole('button', { name: 'Drive it', exact: true });
-    await drive.scrollIntoViewIfNeeded();
-    // Watch the sign for a few seconds: in Niagara Falls it holds still on whole miles
-    const held = page.evaluate(() => new Promise((resolve) => {
-      const rows = document.querySelector('[data-road="boston-seattle"] .hw-rows');
-      const since = new Map();
-      let longest = 0;
-      const t0 = performance.now();
-      const tick = (now) => {
-        const text = rows.textContent;
-        if (!since.has(text)) since.clear();
-        if (!since.has(text)) since.set(text, now);
-        if (text.includes('Cleveland205')) longest = Math.max(longest, now - since.get(text));
-        if (now - t0 < 4000) requestAnimationFrame(tick);
-        else resolve(longest);
-      };
-      requestAnimationFrame(tick);
-    }));
-    await drive.click();
-    expect(await held).toBeGreaterThan(700);
-    // Tapping a stop goes there and the drive doesn't carry on past it
-    const hits = i90.locator('.hw-hit');
-    await hits.nth(3).click();
-    await expect(hits.nth(3)).toHaveAttribute('aria-pressed', 'true');
-    await page.waitForTimeout(3500);
-    await expect(hits.nth(3)).toHaveAttribute('aria-pressed', 'true');
+    const view = i90.locator('.hw-view'), play = i90.locator('.hw-play');
+    const mile = async () => Number((await view.getAttribute('aria-describedby').then((id) => page.locator(`#${id}`).textContent())).match(/mile ([\d,]+)/)[1].replace(',', ''));
+    await view.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(600);
+    expect(await mile()).toBe(0);
+    await view.click();
+    await expect(play).toHaveAttribute('aria-label', 'Pause');
+    await expect.poll(mile).toBeGreaterThan(20);
+    await play.click();
+    await expect(play).toHaveAttribute('aria-label', 'Resume');
+    const stopped = await mile();
+    await page.waitForTimeout(600);
+    expect(await mile()).toBe(stopped);
+    await play.press('Enter');
+    await expect(view).toHaveAttribute('aria-label', 'Pause');
+    await expect.poll(mile).toBeGreaterThan(stopped);
+  });
+
+  test('with reduced motion the I-90 drive is a still picture, and the list of stops still changes it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const i90 = page.locator('[data-road="boston-seattle"]');
+    await expect(i90.locator('.hw-play')).toBeHidden();
+    await expect(i90.getByRole('img', { name: 'Boston to Seattle on I-90' })).toBeVisible();
+    await i90.getByRole('combobox', { name: 'Go to a stop' }).selectOption({ label: 'Chicago · 1,020 mi' });
+    await expect(i90.locator('.hw-current strong')).toHaveText('Chicago');
+  });
+
+  test('a link to a group lands on its heading, and one to a place you’ve been opens its fold', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/places#sec-europe');
+    const europe = page.locator('#sec-europe h2');
+    await expect(europe).toBeInViewport();
+    await expect.poll(() => europe.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(200);
+    await page.goto('about:blank');
+    await page.goto('/places#houston');
+    const houston = page.locator('[data-place="houston"]');
+    await expect(houston).toBeInViewport();
+    await expect(houston).toHaveClass(/is-spotlight/);
+    await expect(houston.locator('.been-name')).toBeFocused();
+  });
+
+  test('a stamp comes up close with a tap, and a tap, Escape or scrolling puts it back', async ({ page }) => {
+    await open(page);
+    const kit = page.locator('[data-place="london"] .stamp-slot .ps-kit');
+    await page.locator('[data-place="london"]').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(kit).toBeVisible();
+    const width = () => kit.evaluate((el) => el.getBoundingClientRect().width);
+    const small = await kit.evaluate((el) => el.offsetWidth);
+    const held = page.locator('.ps-kit.is-held');
+    // Tap the spot. kit.click() waits for a moving stamp to settle, and scrolls the page when it won't
+    const tap = async () => {
+      const at = await kit.boundingBox();
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+    };
+    await tap();
+    await expect.poll(width).toBeGreaterThan(small * 1.8);
+    const box = await kit.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await tap();
+    await expect(held).toHaveCount(0);
+    await expect.poll(width).toBeLessThan(small * 1.15);
+    await tap();
+    await expect(held).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(held).toHaveCount(0);
+    await expect.poll(width).toBeLessThan(small * 1.15);
+    await tap();
+    await expect(held).toHaveCount(1);
+    await page.evaluate(() => scrollBy(0, 40));
+    await expect(held).toHaveCount(0);
+  });
+
+  test('Fewer stays where it was pressed, and find in page can open a folded group', async ({ page }) => {
+    await open(page);
+    const btn = page.locator('.fold-btn[aria-controls="list-europe"]');
+    await btn.click();
+    await btn.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const top = () => btn.evaluate((el) => el.getBoundingClientRect().top);
+    const was = await top();
+    await btn.click();
+    await expect(btn).toHaveText('11 more');
+    expect(Math.abs(await top() - was)).toBeLessThan(3);
+    const croatia = page.locator('[data-place="croatia"]');
+    await expect(croatia).toBeHidden();
+    if (await croatia.evaluate((el) => 'onbeforematch' in el)) {
+      await expect(croatia).toHaveAttribute('hidden', 'until-found');
+      await croatia.evaluate((el) => el.dispatchEvent(new Event('beforematch', { bubbles: true })));
+      await expect(croatia).toBeVisible();
+      await expect(btn).toHaveText('Fewer');
+    }
+  });
+
+  test('the compass shows the stamp of its pick, and never picks a finished place', async ({ page }) => {
+    await page.route('**/data/places.json*', async (route) => {
+      const data = await (await route.fetch()).json();
+      // Every place is done but Spokane and Vancouver
+      for (const p of data.places) if (p.group !== 'been' && !['spokane', 'vancouver'].includes(p.id)) p.visits = [{ when: '2026-01' }, { when: '2026-02' }];
+      await route.fulfill({ json: data });
+    });
+    await open(page);
+    await expect(page.locator('#tele-stamp .ps-kit')).toHaveCount(1);
+    for (const place of ['Spokane', 'Vancouver', 'Spokane']) {
+      await page.getByRole('button', { name: 'Pick another' }).click();
+      await expect(page.locator('#telemetry')).toContainText(place);
+    }
+    await expect(page.locator('#tele-stamp .ps-kit')).toHaveCount(1);
+  });
+
+  test('the compass’s stamp comes up close with a tap, clear of its name, and the tap that puts it back presses nothing', async ({ page }) => {
+    await open(page);
+    const kit = page.locator('.tele-stamp .ps-kit');
+    await kit.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(700);
+    const tap = async (el) => {
+      const b = await el.boundingBox();
+      await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    };
+    await tap(kit);
+    await expect(kit).toHaveClass(/is-held/);
+    await expect.poll(async () => {
+      const [front, name] = [await kit.locator('.ps-front').boundingBox(), await page.locator('#telemetry').boundingBox()];
+      return front.width > 200 && front.y + front.height <= name.y;
+    }).toBe(true);
+    const y = await page.evaluate(() => scrollY);
+    await tap(page.locator('#telemetry'));
+    await expect(kit).not.toHaveClass(/is-held/);
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+    await expect(page.locator('.is-spotlight')).toHaveCount(0);
+  });
+
+  test('the compass stays one size for every place, and the stamp keeps off the S and the name', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await open(page);
+    const seen = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const south = [...document.querySelectorAll('.compass-cardinal')].find((t) => t.textContent === 'S');
+      const sizes = new Set();
+      const close = [];
+      for (const node of document.querySelectorAll('.compass-node')) {
+        node.focus({ preventScroll: true });
+        sizes.add(`${box('.compass-shell').width.toFixed(1)} ${box('.compass-stage').height.toFixed(1)}`);
+        const top = Math.min(...[...document.querySelectorAll('.tele-stamp :is(.ps-old, .ps-front)')].map((el) => el.getBoundingClientRect().top));
+        if (top < south.getBoundingClientRect().bottom + 6 || box('.tele-stamp .ps-front').bottom > box('#telemetry').top - 6) close.push(node.dataset.nodeId);
+      }
+      return { sizes: [...sizes], close };
+    });
+    expect(seen.sizes).toHaveLength(1);
+    expect(seen.close).toEqual([]);
+  });
+
+  test('a dot that scrolls under a still mouse doesn’t change the pick, and one the mouse moves to does', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'phones have no mouse');
+    await open(page);
+    await page.locator('.compass-stage').scrollIntoViewIfNeeded();
+    await expect(page.locator('#tele-detail')).toContainText('Vancouver');
+    const dot = page.locator('.compass-node[data-node-id="hawaii"]');
+    const b = await dot.locator('.node-dot').boundingBox();
+    const at = { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, pointerType: 'mouse', bubbles: true };
+    await page.evaluate((o) => document.body.dispatchEvent(new PointerEvent('pointermove', o)), at);
+    await dot.dispatchEvent('pointerenter', at);
+    await dot.dispatchEvent('pointermove', at);
+    await expect(page.locator('#tele-detail')).toContainText('Vancouver');
+    await dot.dispatchEvent('pointermove', { ...at, clientX: at.clientX + 1 });
+    await expect(page.locator('#tele-detail')).toContainText('Hawaii');
+  });
+
+  test('a finished trip drops its plan, keeps a note about a song, and is postmarked with its month', async ({ page }) => {
+    await page.route('**/data/places.json*', async (route) => {
+      const data = await (await route.fetch()).json();
+      const visits = { chicago: [{ when: 'round 1' }, { when: '2027-03' }], bahamas: [{ when: '2027-11' }] };
+      for (const p of data.places) if (visits[p.id]) p.visits = visits[p.id];
+      await route.fulfill({ json: data });
+    });
+    await open(page);
+    const row = (id) => page.locator(`.ledger-row[data-place="${id}"]`);
+    await row('chicago').scrollIntoViewIfNeeded();
+    await expect(row('chicago').locator('.row-quip')).toBeHidden();
+    await expect(row('chicago').locator('.ps-front .ps-mark')).toContainText('MAR 2027');
+    await expect(row('san-francisco').locator('.row-quip')).toHaveText('round two');
+    await expect(row('san-francisco').locator('.row-quip')).toBeVisible();
+    await row('bahamas').scrollIntoViewIfNeeded();
+    await expect(row('bahamas').locator('.row-quip')).not.toHaveAttribute('hidden');
+    await expect(row('bahamas').locator('.ps-front .ps-mark')).toContainText('NOV 2027');
+  });
+
+  test('when the places can’t load there’s a way to try again, and without its map the coast is a list', async ({ page }) => {
+    let down = true;
+    await page.route('**/data/places.json*', (route) => (down ? route.abort() : route.continue()));
+    await page.goto('/places');
+    await expect(page.locator('#places-status')).toContainText('Could not load the places.');
+    await expect(page.locator('.compass-stage')).toBeHidden();
+    await expect(page.locator('#invite-heading')).toBeVisible();
+    await page.route('**/data/pch-map.json*', (route) => route.abort());
+    down = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    const list = page.getByRole('list', { name: 'Coast stops' });
+    await list.scrollIntoViewIfNeeded().catch(() => {});
+    await page.locator('[data-road="pch"]').scrollIntoViewIfNeeded();
+    await expect(list.locator('li').first()).toHaveText('Seattle0 mi');
+    await expect(list.locator('li').last()).toHaveText('San Diego1,770 mi');
   });
 
   test('long groups fold to a few, and the button under them opens and closes the rest', async ({ page }) => {

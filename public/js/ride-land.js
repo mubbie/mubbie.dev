@@ -382,7 +382,8 @@ export function bike(b, x, frame) {
 
 // ── Tiles: 256 pixels wide, painted when they're about to be needed ──
 const TILE = 256;
-export function world(palettes, keys) {
+export { fir, leafy, massif, hills, block, barn, house };
+export function world(palettes, keys, painters = PAINT) {
   const cache = new Map();
   function tile(name, day, key, n) {
     const id = `${name}/${day}/${key}/${n}`;
@@ -397,7 +398,7 @@ export function world(palettes, keys) {
       const w = TILE * 4;
       [[20, 40, 60, 9], [96, 27, 74, 7], [190, 46, 52, 7], [262, 33, 88, 12], [380, 42, 66, 8], [470, 25, 60, 6], [545, 44, 84, 11], [650, 34, 46, 6], [730, 45, 70, 9], [830, 28, 64, 7], [915, 40, 80, 11]].forEach(([x, y, a, t], i) => { for (const o of [0, -w, w]) if (!b.off(x + o + a / 2, a / 2 + 16)) cloudOn(g, p.box, P, 0, P.day, x + o, y, a, t, 640 + i * 53); });
     } else if (VIEWS[name]) VIEWS[name](b, L, R, T);
-    else PAINT[name](b, L, R, day, T, P);
+    else painters[name](b, L, R, day, T, P);
     cache.set(id, c);
     if (cache.size > 120) cache.delete(cache.keys().next().value);
     return c;

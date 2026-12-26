@@ -393,9 +393,10 @@ art.push(distant(path('M0 104V84H8V70H16V88H22V62H30V80H36V66H44V104ZM60 104V90H
  +cut('M10 132q14-4 28 0t28 0M150 132q14-4 28 0t28 0'))
 
 const palettes=['115933 b8eac8','194bb4 c3deff','983806 ffd2ae','143b74 aae5ef','253040 e1e5ff']
+const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']
 function mark(visit){
- const date=/^\d{4}-\d{2}$/.test(visit?.when)?visit.when:'VISITED'
- return `<svg class="ps-mark" viewBox="0 0 220 170" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5">${repeat(4,i=>at(0,67+i*14,1,path('M-5 0q14-10 29 0t29 0t29 0t29 0')))}<circle cx="158" cy="88" r="55"/><circle cx="158" cy="88" r="47" stroke-width="2"/><path d="M118 71H198M118 103H198"/></g><g fill="currentColor" text-anchor="middle" font-family="monospace" font-weight="bold"><text x="158" y="94" font-size="18">${date}</text><text x="158" y="64" font-size="15">POST</text><text x="158" y="122" font-size="17">★</text></g></svg>`
+ const date=/^\d{4}-(0[1-9]|1[0-2])$/.test(visit?.when)?months[visit.when.slice(5)-1]+' '+visit.when.slice(0,4):'VISITED'
+ return `<svg class="ps-mark" viewBox="0 0 220 170" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5">${repeat(4,i=>at(0,67+i*14,1,path('M-5 0q14-10 29 0t29 0t29 0t29 0')))}<circle cx="158" cy="88" r="55"/><circle cx="158" cy="88" r="47" stroke-width="2"/><path d="M118 71H198M118 103H198"/></g><g fill="currentColor" text-anchor="middle" font-family="monospace" font-weight="bold"><text x="158" y="94" font-size="${date.length>7?17:18}">${date}</text><text x="158" y="64" font-size="15">POST</text><text x="158" y="122" font-size="17">★</text></g></svg>`
 }
 function html(id,place={}){
  const i=ids.indexOf(id)
