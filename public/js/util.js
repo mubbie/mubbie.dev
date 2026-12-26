@@ -7,6 +7,9 @@ export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 // How much bigger than usual the reader's text is: 1 at the browser's default size, 1.5 at 24px.
 // Sizes in the CSS are in rem, so anything a script places by the pixel divides by this first.
 export const textScale = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+// The pause button by the invite holds everything that moves down there: the ideas, the rain and
+// the snow. Whoever starts later reads it here; 'motion:held' says when it changes.
+export const motion = { held: false };
 export const coarsePointer = matchMedia('(pointer: coarse)');
 
 // The single-key shortcuts (/ and 1 to 6) can be turned off in the terminal with `shortcuts off`,

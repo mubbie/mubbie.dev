@@ -886,7 +886,7 @@ body.editor-open {
 .panorama canvas {
   width: 100%;
   height: auto;
-  min-width: 50rem;
+  min-width: min(50rem, 800px);
   display: block;
   image-rendering: pixelated;
   position: relative;
@@ -1182,7 +1182,7 @@ body:has(dialog[open]) {
     padding-top: 2.5rem;
   }
   .panorama canvas {
-    min-width: 45rem;
+    min-width: min(45rem, 720px, 340vw);
   }
   #console {
     padding: 0.25rem 1rem max(0.25rem, env(safe-area-inset-bottom));
@@ -1436,7 +1436,7 @@ body:has(dialog[open]) {
 }
 /* One handwritten line, in the same hand as the greeting: "probably" in ink, the activity in green */
 .home #connect .panorama canvas {
-  min-width: 45rem;
+  min-width: min(45rem, 720px, 340vw);
 }
 #projects,
 #notebook {
@@ -1641,7 +1641,7 @@ body:has(dialog[open]) {
   text-wrap: pretty;
 }
 .home .greetings button.wave,
-.home .greetings #helloText,
+.home .greetings button#helloText,
 #stop button,
 .posterhead button,
 #console .termTop button,
@@ -2849,7 +2849,7 @@ body:has(dialog[open]) {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 0.25rem;
-  white-space: nowrap;
+  text-align: center;
 }
 @media (hover: hover) {
   .live:hover {
@@ -3108,6 +3108,14 @@ body:has(dialog[open]) {
   width: 100%;
   height: auto;
   border-radius: 2px;
+}
+/* On paper the soft shadow comes out as a grey block, and the tape loses its green */
+@media print {
+  .home .hero .me {
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 @media (hover: hover) {
   .home .hero .me:hover {

@@ -192,7 +192,7 @@ export const MAN_PAGES = {
   sort:     'Sort lines.\n\n  Usage: … | sort [-r] [-n] [-u]',
   uniq:     'Collapse repeated adjacent lines.\n\n  Usage: … | uniq [-c]',
   export:   'Set a variable for this visit.\n\n  Usage: export NAME=value, then echo $NAME',
-  sky:      'Show the Seattle waterfront at another time of day. It follows Seattle time on its own.\n\n  sky sunrise    (alias: dawn)\n  sky day        (alias: midday, noon)\n  sky sunset     (alias: dusk)\n  sky night\n  sky live       back to Seattle time (also: sky)\n\n  It goes back to Seattle time after 20 seconds. Tapping the skyline does the same.',
+  sky:      'Show the Seattle waterfront at another time of day. It follows Seattle time and weather on its own.\n\n  sky sunrise    (alias: dawn)\n  sky day        (alias: midday, noon)\n  sky sunset     (alias: dusk)\n  sky night\n  sky live       back to Seattle time (also: sky)\n\n  It goes back to Seattle time after 20 seconds. Tapping the skyline moves on to the next time of day.',
   officecat: 'What officecat does. To get it, open officecat',
   sl:       'You meant ls. Here is a train anyway. Press Ctrl+C to stop it.',
   vim:      'Open vim. Getting out is your problem. Hint: :q\n\n  Alias: vi',

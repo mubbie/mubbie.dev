@@ -104,7 +104,10 @@ test.describe('axe finds nothing', () => {
       await page.locator('.racebar .share').click();
       await expect(page.locator('dialog[open] canvas')).toBeVisible();
       expect(await scan(page)).toEqual([]);
+      // Closing hands focus back to the share button a few ms later; "/" sooner than that would lose it
+      await page.evaluate(() => { window.__closed = new Promise((done) => { document.querySelector('#poster').addEventListener('close', done, { once: true }); }); });
       await page.keyboard.press('Escape');
+      await page.evaluate(() => window.__closed.then(() => {}));
 
       await openTerminal(page);
       await run(page, 'help');
@@ -247,14 +250,14 @@ test.describe('keyboard and screen readers', () => {
     await visit(page, '/', baseURL);
     const word = page.locator('#activity');
     await word.scrollIntoViewIfNeeded();
-    await page.getByRole('button', { name: 'Pause the ideas' }).click();
+    await page.getByRole('button', { name: 'Pause the motion here' }).click();
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
     await page.waitForTimeout(1500); // anything half typed finishes
     const held = await word.textContent();
     await page.waitForTimeout(4000);
     await expect(word).toHaveText(held);
-    await page.getByRole('button', { name: 'Keep the ideas coming' }).click();
+    await page.getByRole('button', { name: 'Start the motion again' }).click();
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.activeElement.blur());
     await expect(word).not.toHaveText(held, { timeout: 8000 });
