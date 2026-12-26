@@ -95,7 +95,11 @@
       {"title":"On the Basis of Sex","by":"2018","wiki":"On the Basis of Sex","url":"https://letterboxd.com/film/on-the-basis-of-sex/","img":"/img/favorites/movies-on-the-basis-of-sex.webp"},
       {"title":"The Ministry of Ungentlemanly Warfare","by":"2024","note":"hilarious","wiki":"The Ministry of Ungentlemanly Warfare","url":"https://letterboxd.com/film/the-ministry-of-ungentlemanly-warfare/","img":"/img/favorites/movies-the-ministry-of-ungentlemanly-warfare.webp"},
       {"title":"One Battle After Another","by":"2025","wiki":"One Battle After Another","url":"https://letterboxd.com/film/one-battle-after-another/","img":"/img/favorites/movies-one-battle-after-another.webp"},
-      {"title":"Mad Max: Fury Road","by":"2015","wiki":"Mad Max: Fury Road","url":"https://letterboxd.com/film/mad-max-fury-road/","img":"/img/favorites/movies-mad-max-fury-road.webp"}
+      {"title":"Mad Max: Fury Road","by":"2015","wiki":"Mad Max: Fury Road","url":"https://letterboxd.com/film/mad-max-fury-road/","img":"/img/favorites/movies-mad-max-fury-road.webp"},
+      {"title":"Parasite","by":"2019","wiki":"Parasite (2019 film)","url":"https://letterboxd.com/film/parasite-2019/","img":"/img/favorites/movies-parasite.webp"},
+      {"title":"Sherlock Holmes","by":"2009","wiki":"Sherlock Holmes (2009 film)","url":"https://letterboxd.com/film/sherlock-holmes-2009/","img":"/img/favorites/movies-sherlock-holmes.webp"},
+      {"title":"Sherlock Holmes: A Game of Shadows","by":"2011","wiki":"Sherlock Holmes: A Game of Shadows","url":"https://letterboxd.com/film/sherlock-holmes-a-game-of-shadows/","img":"/img/favorites/movies-sherlock-holmes-a-game-of-shadows.webp"},
+      {"title":"Enola Holmes","by":"2020","wiki":"Enola Holmes (film)","url":"https://letterboxd.com/film/enola-holmes/","img":"/img/favorites/movies-enola-holmes.webp"}
     ]},
     { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
       {"title":"Band of Brothers","by":"2001","note":"the best show I’ve ever seen","wiki":"Band of Brothers (miniseries)","url":"https://www.imdb.com/title/tt0185906/","img":"/img/favorites/tv-band-of-brothers.webp"},
@@ -472,6 +476,8 @@
       {"title":"Shrek","by":"2001","wiki":"Shrek","url":"https://letterboxd.com/film/shrek/","img":"/img/favorites/next-movies-shrek.webp"},
       {"title":"Ratatouille","by":"2007","wiki":"Ratatouille (film)","url":"https://letterboxd.com/film/ratatouille/","img":"/img/favorites/next-movies-ratatouille.webp"},
       {"title":"The Godfather","by":"1972","wiki":"The Godfather","url":"https://letterboxd.com/film/the-godfather/","img":"/img/favorites/next-movies-the-godfather.webp"},
+      {"title":"The Godfather Part II","by":"1974","wiki":"The Godfather Part II","url":"https://letterboxd.com/film/the-godfather-part-ii/","img":"/img/favorites/next-movies-the-godfather-part-ii.webp"},
+      {"title":"The Godfather Part III","by":"1990","wiki":"The Godfather Part III","url":"https://letterboxd.com/film/the-godfather-part-iii/","img":"/img/favorites/next-movies-the-godfather-part-iii.webp"},
       {"title":"Pressure","by":"2026","wiki":"Pressure (2026 film)","url":"https://letterboxd.com/film/pressure-3/","img":"/img/favorites/next-movies-pressure.webp"},
       {"title":"Magellan","by":"2025","wiki":"Magellan (film)","url":"https://letterboxd.com/film/magellan-2025/","img":"/img/favorites/next-movies-magellan.webp"},
       {"title":"Devotion","by":"2022","wiki":"Devotion (2022 film)","url":"https://letterboxd.com/film/devotion-2022/","img":"/img/favorites/next-movies-devotion.webp"},
@@ -516,7 +522,21 @@
       {"title":"The Green Mile","by":"1999","wiki":"The Green Mile (film)","url":"https://letterboxd.com/film/the-green-mile/","img":"/img/favorites/next-movies-the-green-mile.webp"},
       {"title":"Heat","by":"1995","wiki":"Heat (1995 film)","url":"https://letterboxd.com/film/heat-1995/","img":"/img/favorites/next-movies-heat.webp"},
       {"title":"City of God","by":"2002","wiki":"City of God (2002 film)","url":"https://letterboxd.com/film/city-of-god/","img":"/img/favorites/next-movies-city-of-god.webp"},
-      {"title":"Scarface","by":"1983","wiki":"Scarface (1983 film)","url":"https://letterboxd.com/film/scarface-1983/","img":"/img/favorites/next-movies-scarface.webp"}
+      {"title":"Scarface","by":"1983","wiki":"Scarface (1983 film)","url":"https://letterboxd.com/film/scarface-1983/","img":"/img/favorites/next-movies-scarface.webp"},
+      {"title":"Apocalypse Now","by":"1979","wiki":"Apocalypse Now","url":"https://letterboxd.com/film/apocalypse-now/","img":"/img/favorites/next-movies-apocalypse-now.webp"},
+      {"title":"Taxi Driver","by":"1976","wiki":"Taxi Driver","url":"https://letterboxd.com/film/taxi-driver/","img":"/img/favorites/next-movies-taxi-driver.webp"},
+      {"title":"One Flew Over the Cuckoo’s Nest","by":"1975","wiki":"One Flew Over the Cuckoo's Nest (film)","url":"https://letterboxd.com/film/one-flew-over-the-cuckoos-nest/","img":"/img/favorites/next-movies-one-flew-over-the-cuckoos-nest.webp"},
+      {"title":"Good Will Hunting","by":"1997","wiki":"Good Will Hunting","url":"https://letterboxd.com/film/good-will-hunting/","img":"/img/favorites/next-movies-good-will-hunting.webp"},
+      {"title":"The Pianist","by":"2002","wiki":"The Pianist (2002 film)","url":"https://letterboxd.com/film/the-pianist/","img":"/img/favorites/next-movies-the-pianist.webp"},
+      {"title":"Seven Samurai","by":"1954","wiki":"Seven Samurai","url":"https://letterboxd.com/film/seven-samurai/","img":"/img/favorites/next-movies-seven-samurai.webp"},
+      {"title":"Psycho","by":"1960","wiki":"Psycho (1960 film)","url":"https://letterboxd.com/film/psycho/","img":"/img/favorites/next-movies-psycho.webp"},
+      {"title":"Citizen Kane","by":"1941","wiki":"Citizen Kane","url":"https://letterboxd.com/film/citizen-kane/","img":"/img/favorites/next-movies-citizen-kane.webp"},
+      {"title":"Rear Window","by":"1954","wiki":"Rear Window","url":"https://letterboxd.com/film/rear-window/","img":"/img/favorites/next-movies-rear-window.webp"},
+      {"title":"2001: A Space Odyssey","by":"1968","wiki":"2001: A Space Odyssey","url":"https://letterboxd.com/film/2001-a-space-odyssey/","img":"/img/favorites/next-movies-2001-a-space-odyssey.webp"},
+      {"title":"Do the Right Thing","by":"1989","wiki":"Do the Right Thing","url":"https://letterboxd.com/film/do-the-right-thing/","img":"/img/favorites/next-movies-do-the-right-thing.webp"},
+      {"title":"Get Out","by":"2017","wiki":"Get Out","url":"https://letterboxd.com/film/get-out-2017/","img":"/img/favorites/next-movies-get-out.webp"},
+      {"title":"Selma","by":"2014","wiki":"Selma (film)","url":"https://letterboxd.com/film/selma/","img":"/img/favorites/next-movies-selma.webp"},
+      {"title":"Spirited Away","by":"2001","wiki":"Spirited Away","url":"https://letterboxd.com/film/spirited-away/","img":"/img/favorites/next-movies-spirited-away.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
