@@ -44,6 +44,9 @@ public/                 the site (static, no build step)
   js/hangout.js         the Seattle Hangouters invite and its group chat
   js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and wind
   js/waterfront.js      draws it
+  js/ride.js            the bike ride to Vancouver on /places: the clock, the riders and what moves
+  js/ride-land.js       its scenery, on one long road
+  js/pixels.js          the pens, light and rider the waterfront and the ride share
   js/moments.js         when its rare moments happen: New Year’s fireworks, race days
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
   js/drawer.js          the terminal drawer: open, close, focus trap

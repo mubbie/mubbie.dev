@@ -3621,15 +3621,57 @@ test.describe('places', () => {
     await expect(ride).toHaveAttribute('aria-label', 'Play the ride');
     await ride.press('Enter');
     await expect(ride).toHaveAttribute('aria-label', 'Pause the ride');
-    await expect(ride).toHaveAttribute('aria-label', 'Ride again', { timeout: 12_000 });
-    await expect(card.locator('.r-miles')).toHaveText('184 mi');
+    await expect(card.locator('.ride-day')).toHaveText('Day 1');
+    await expect(card.locator('.ride-place')).toHaveText('Seattle');
 
+    // Asking for less motion partway stops it on a still picture of the finish
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.reload();
     const still = page.locator('#ride [role="img"]');
     await expect(still).toHaveAttribute('aria-label', /^Seattle to Vancouver by bike, 184 miles/);
     await expect(page.locator('#ride button')).toHaveCount(0);
     await expect(page.locator('#ride .r-miles')).toHaveText('184 mi');
+    await expect(page.locator('#ride .ride-place')).toHaveText('Vancouver');
+  });
+
+  test('the ride goes through every place in order, crosses the border on day two and can be ridden again', async ({ page }) => {
+    test.setTimeout(90_000);
+    // Every frame counts as a tenth of a second, so the 65 seconds go by quickly
+    await page.addInitScript(() => {
+      const real = window.requestAnimationFrame.bind(window);
+      let t = 0;
+      window.requestAnimationFrame = (f) => real(() => f((t += 100)));
+    });
+    await open(page);
+    const card = page.locator('[data-place="vancouver"]');
+    const ride = card.locator('.ride-btn');
+    await page.evaluate(() => {
+      const seen = (window.seenOnRide = []);
+      const place = document.querySelector('.ride-place'), day = document.querySelector('.ride-day');
+      const note = () => { const s = `${day.textContent} ${place.textContent}`; if (seen.at(-1) !== s) seen.push(s); };
+      note();
+      new MutationObserver(note).observe(document.querySelector('.ride-axis'), { childList: true, characterData: true, subtree: true });
+    });
+    await ride.scrollIntoViewIfNeeded();
+    await expect(ride).toHaveAttribute('aria-label', 'Ride again', { timeout: 60_000 });
+    expect(await page.evaluate(() => window.seenOnRide)).toEqual([
+      'Day 1 Seattle', 'Day 1 Lake Washington', 'Day 1 Snohomish', 'Day 1 Centennial Trail', 'Day 1 Skagit Valley', 'Day 1 Chuckanut Drive', 'Day 1 Bellingham',
+      'Day 2 Bellingham', 'Day 2 Whatcom County', 'Day 2 Drayton Harbor', 'Day 2 Peace Arch', 'Day 2 White Rock', 'Day 2 Fraser River', 'Day 2 Vancouver',
+    ]);
+    await expect(card.locator('.r-miles')).toHaveText('184 mi');
+    await ride.click();
+    await expect(ride).toHaveAttribute('aria-label', 'Pause the ride');
+    await expect(card.locator('.ride-day')).toHaveText('Day 1');
+  });
+
+  test('the ride fits its card at any text size', async ({ page }) => {
+    await open(page);
+    for (const size of ['16px', '24px', '32px']) {
+      await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+      await expect.poll(() => page.evaluate(() => {
+        const card = document.querySelector('[data-place="vancouver"]').getBoundingClientRect(), ride = document.querySelector('#ride .ride-btn').getBoundingClientRect();
+        return ride.left >= card.left - 1 && ride.right <= Math.min(card.right, innerWidth) + 1;
+      }), size).toBe(true);
+    }
   });
 
   test('if the places cannot load, the page says so', async ({ page }) => {

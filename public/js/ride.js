@@ -1,386 +1,315 @@
-// The bike ride on Vancouver's card. Seattle to Vancouver, 184 miles over two days, the way
-// the RSVP ride goes. Day one ends in Bellingham (105 mi), day two crosses at the Peace Arch
-// (151 mi). Drawn pixel by pixel like the waterfront at the bottom of the homepage, and the
-// rider is the homepage's cyclist. It plays once when scrolled to, and the scene is a button
-// that pauses, plays and starts it again. With reduced motion it is a still picture of the finish.
+// The bike ride on Vancouver's card. Seattle to Vancouver, 184 miles over two August days, the way the
+// RSVP ride goes. The riders stay put and the road moves past them; ride-land.js draws what goes by.
+// It plays once when scrolled to, and the picture is a button that pauses, plays and starts it again.
+// With reduced motion it is a still picture of the finish.
+import { reducedMotion as reduced, textScale } from './util.js';
+import { BACK, BELL, bike, BORDER, FAR, LIGHTS, MID, mileAt, PLACES, pos, tinter, TOTAL, view, wetAt, world } from './ride-land.js';
+import { clamp, drawMoon, FRIENDS, h, INK, LAMP, ME, mix, palette, PEARL, pens, rider, smooth } from './pixels.js';
 
-import { textScale } from './util.js';
+const ABOUT = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and ends in Vancouver.';
+const P1 = pos(BELL), P2 = pos(TOTAL);
+const T1 = 34000, TN = 7000, T2 = 24000, T_END = T1 + TN + T2, LINGER = 8000;
+const TOP = 8, H = 118;   // the rows of the 128-row drawing that show
 
-const TOTAL_MILES = 184;
-const DESCRIPTION = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and ends in Vancouver.';
-const BELL = 105 / TOTAL_MILES;
-const BORDER = 151 / TOTAL_MILES;
+// p goes 0 sunrise, 1 midday, 2 sunset, 3 night, 4 sunrise, 5 midday
+const LIGHT1 = [[0, 0.06], [9, 0.22], [20, 0.5], [34, 0.9], [44, 1], [64, 1.12], [76, 1.42], [84, 1.8], [92, 2], [100, 2.2], [105, 2.42]];
+const LIGHT2 = [[105, 4], [116, 4.16], [130, 4.6], [142, 4.94], [150, 5], [184, 5.06]];
+const along = (list, m) => { let i = 1; while (i < list.length - 1 && m > list[i][0]) i++; const [a, u] = list[i - 1], [b, v] = list[i]; return u + (v - u) * clamp((m - a) / (b - a)); };
+const KEYS = [0.06, 0.3, 0.62, 1, 1.3, 1.65, 2, 2.42, 3, 3.6, 4, 4.3, 4.65, 5, 5.06];
+const roll = (u, r) => { u = clamp(u); const v = 1 / (1 - r); if (u < r) return (v * u * u) / (2 * r); if (u > 1 - r) return 1 - (v * (1 - u) ** 2) / (2 * r); return v * (u - r / 2); };
 
-// Day one, the night in Bellingham, day two (ms)
-const T_D1 = 3600;
-const T_NIGHT = 1400;
-const T_D2 = 2800;
-const T_END = T_D1 + T_NIGHT + T_D2;
+function at(ms) {
+  if (ms <= T1) { const x = P1 * roll(ms / T1, 0.07), m = Math.min(BELL, mileAt(x)); return { x, m, p: along(LIGHT1, m), day: 1, night: 0 }; }
+  if (ms <= T1 + TN) {
+    const u = (ms - T1) / TN;
+    return { x: P1, m: BELL, p: u < 0.4 ? 2.42 + 0.58 * smooth(u / 0.34) : 3 + smooth((u - 0.54) / 0.46), day: u < 0.55 ? 1 : 2, night: u || 1e-6 };
+  }
+  const x = P1 + (P2 - P1) * roll((ms - T1 - TN) / T2, 0.1), m = Math.min(TOTAL, mileAt(x));
+  return { x, m, p: along(LIGHT2, m), day: 2, night: 0 };
+}
+// The moment each mile goes by, so boats and birds can set off from there
+const PASS = Array.from({ length: TOTAL + 1 }, (_, m) => { let a = m > BELL ? T1 + TN : 0, c = m > BELL ? T_END : T1; for (let i = 0; i < 18; i++) { const t = (a + c) / 2; if (at(t).m < m) a = t; else c = t; } return a; });
+const keyAt = (p) => { let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1]) i++; return [i, clamp((p - KEYS[i]) / (KEYS[i + 1] - KEYS[i]))]; };
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-
-// The homepage's colors for each time of day
-const SKIES = {
-  day: ['#409acf', '#58b3e5', '#64bcec', '#87cdf1', '#b6def1', '#d7e9e7', '#fff6db'],
-  dusk: ['#0b1220', '#1a203f', '#383369', '#704c88', '#c16587', '#fc896e', '#ffcb7c'],
-  night: ['#0b1220', '#101934', '#1b2953', '#273c6a', '#365686', '#4877a3', '#70abc1'],
-  dawn: ['#534881', '#8864a3', '#ce82ad', '#f9a6a0', '#ffb676', '#ffdc89', '#fff5d2'],
-};
-const INK = '#0b1220';
-const DEEP = '#131d34';
-
-// Small pixel tools, the same ones the homepage uses
-function pen(g) {
-  const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.floor(x), Math.floor(y), w, h); };
-  const dot = (x, y, c) => box(x, y, 1, 1, c);
-  const line = (x, y, a, b, c) => {
-    const n = Math.max(Math.abs(a - x), Math.abs(b - y)) || 1;
-    for (let i = 0; i <= n; i++) dot(Math.round(x + (i * (a - x)) / n), Math.round(y + (i * (b - y)) / n), c);
-  };
-  const circle = (x, y, R, c) => {
-    for (let i = -R; i <= R; i++) { const j = Math.floor(Math.sqrt(R * R - i * i)); box(x - j, y + i, 2 * j + 1, 1, c); }
-  };
-  return { box, dot, line, circle };
+const colours = new Map();
+function palettes(p) {
+  const k = Math.round(p * 100);
+  if (!colours.has(k)) { if (colours.size > 80) colours.clear(); colours.set(k, palette({ p: k / 100, cover: 0.05, snow: 0, fog: 0, rain: 0 })); }
+  return colours.get(k);
 }
 
-// Everything that stays still, from the sky and Mount Baker to the towns, trees and fields
-function backdrop(W, H, phase, X) {
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const g = c.getContext('2d');
-  const { box, dot, line, circle } = pen(g);
-  let seed = 7;
-  const r = (n) => (((seed = (seed * 16807) % 2147483647) / 2147483647) * n) | 0;
-  const night = phase === 'night', day = phase === 'day', dawn = phase === 'dawn', dusk = phase === 'dusk';
-  const lit = night || dusk;
-  const light = night ? '#a1e2ff' : '#fff0b3';
-  const sky = SKIES[phase];
-  const horizon = H - 16;
-
-  for (let y = 0; y < horizon; y++) {
-    const t = Math.min(5.999, (y / horizon) * 6), k = t | 0;
-    const col = [1, 3, 5].map((j) => {
-      const a = parseInt(sky[k].slice(j, j + 2), 16), b = parseInt(sky[k + 1].slice(j, j + 2), 16);
-      return Math.round((a + (b - a) * (t - k)) / 3) * 3;
-    });
-    box(0, y, W, 1, `rgb(${col})`);
+// Where every strip sits at a moment. Used to paint, and to get the next tiles ready
+function strips(W, phone, now, life) {
+  const ax = Math.round(W * (phone ? 0.56 : 0.42)), cx = Math.round(W / 2), out = [];
+  out.push({ name: 'cloud', day: 0, x: -Math.round(now.x * 0.03 + life / 900), a: 0.9 - 0.45 * palettes(now.p).night });
+  // Overnight, one side of the road gives way to the other
+  const n = now.night, sides = n > 0.45 && n < 0.66 ? [[1, 1], [2, smooth((n - 0.45) / 0.21)]] : [[n ? (n < 0.55 ? 1 : 2) : now.day, 1]];
+  for (const [d, a] of sides) {
+    for (const [name, k, mid, sink] of view(d === 1 ? Math.min(now.m, 105) : Math.max(now.m, 105.002))) out.push({ name, day: 0, x: cx - Math.round((now.x - pos(mid)) * FAR), y: Math.round(sink), a: a * k });
+    out.push({ name: 'back', day: d, x: cx - Math.round(now.x * BACK), a });
+    out.push({ name: 'mid', day: d, x: cx - Math.round(now.x * MID), a });
   }
-  for (let i = 0; i < W / 4; i++) { const x = r(W), y = r(horizon - 20); if (night) dot(x, y, i % 3 ? '#a097b5' : light); }
-
-  // Sun or moon over Mount Baker
-  const bx = Math.round(W * 0.6);
-  circle(bx - 2, night ? 12 : dawn || dusk ? 24 : 9, 5, light);
-  if (night) circle(bx - 4, 10, 5, sky[1]);
-  for (let i = 0; i < W / 40; i++) {
-    const x = r(W), y = 8 + r(16);
-    for (let j = 0; j < 6; j++) { const w = 4 + r(10), xx = x + r(20), yy = y + r(3); if (!night) box(xx, yy, w, 1, day ? '#e4f1f6' : dawn ? '#ffd8b6' : '#e17b87'); }
-  }
-
-  const ridge = (pts, col) => {
-    for (let i = 1; i < pts.length; i++) {
-      const [x, y] = pts[i - 1], [a, b] = pts[i];
-      for (let j = Math.round(x); j < a; j++) { const h = Math.round(y + ((b - y) * (j - x)) / (a - x)) + r(2); box(j, h, 1, H - h, col); }
-    }
-  };
-  const far = day ? '#5681a4' : night ? '#304071' : '#7c5478';
-  const mid = day ? '#395f76' : night ? '#243155' : '#503d64';
-  const near = day ? '#2b4a5e' : night ? '#1a2645' : '#3a2f52';
-  ridge(Array.from({ length: Math.ceil(W / 18) + 1 }, (_, i) => [i * 18, horizon - 14 + r(8)]), far);
-  ridge([[bx - 30, horizon - 10], [bx - 12, horizon - 26], [bx - 5, horizon - 33], [bx + 3, horizon - 33], [bx + 10, horizon - 26], [bx + 30, horizon - 10]], far);
-  ridge([[bx - 12, horizon - 26], [bx - 5, horizon - 33], [bx + 3, horizon - 33], [bx + 10, horizon - 26]], day ? '#fffbf3' : night ? '#83aac6' : '#ffc195');
-  ridge([[bx - 13, horizon - 25], [bx - 7, horizon - 28], [bx - 6, horizon - 26], [bx - 1, horizon - 29], [bx + 2, horizon - 27], [bx + 6, horizon - 29], [bx + 11, horizon - 25]], far);
-  ridge(Array.from({ length: Math.ceil(W / 14) + 1 }, (_, i) => [i * 14, horizon - 6 + r(5)]), mid);
-
-  // Chuckanut Bay, just before Bellingham
-  const water = day ? '#3683a9' : night ? '#333862' : '#4b456f';
-  for (let y = horizon - 2; y < horizon + 4; y++) for (let x = Math.round(X(BELL) - 22); x < X(BELL) - 8; x++) if (r(4)) dot(x, y, r(5) ? water : light);
-
-  // Seattle at the start, the Space Needle and a few towers
-  const towers = (list) => {
-    for (const [x, h] of list) {
-      box(x, horizon - h, 4, h, DEEP);
-      for (let y = horizon - h + 2; y < horizon; y += 3) if (r(2)) dot(x + 1 + r(2), y, lit ? light : '#444160');
-    }
-  };
-  const sx = 10;
-  towers([[sx + 6, 14], [sx + 11, 18], [sx + 15, 11], [sx + 19, 16]]);
-  box(sx, horizon - 22, 1, 22, DEEP);
-  box(sx - 3, horizon - 20, 7, 2, DEEP);
-  box(sx - 1, horizon - 18, 3, 1, light);
-  dot(sx, horizon - 23, '#ff8478');
-
-  // Bellingham, a small harbor town, its windows warm once it gets dark
-  const bel = Math.round(X(BELL));
-  for (let i = 0; i < 6; i++) {
-    const x = bel - 12 + i * 5, h = 4 + r(5);
-    box(x, horizon - h, 4, h, DEEP);
-    box(x, horizon - h - 1, 4, 1, i % 2 ? '#7a3b2e' : DEEP);
-    dot(x + 1, horizon - h + 2, lit || dawn ? '#ffd36e' : '#444160');
-  }
-
-  // The Peace Arch at the border, a flag either side
-  const pa = Math.round(X(BORDER));
-  box(pa - 4, horizon - 9, 9, 9, '#e8e4da');
-  box(pa - 2, horizon - 6, 5, 6, near);
-  box(pa - 5, horizon - 10, 11, 1, '#e8e4da');
-  box(pa - 6, horizon - 15, 1, 6, INK);
-  box(pa - 9, horizon - 15, 3, 2, '#d23a3a');
-  box(pa + 6, horizon - 15, 1, 6, INK);
-  box(pa + 7, horizon - 15, 3, 2, '#3f63c8');
-
-  // Vancouver at the finish, its towers and the Lions Gate Bridge
-  const vx = W - 34;
-  line(vx - 18, horizon - 3, vx - 10, horizon - 12, DEEP);
-  line(vx - 10, horizon - 12, vx - 2, horizon - 3, DEEP);
-  box(vx - 11, horizon - 13, 2, 13, DEEP);
-  towers([[vx + 2, 16], [vx + 7, 21], [vx + 12, 13], [vx + 16, 18], [vx + 21, 11], [vx + 25, 15]]);
-
-  const pine = (x, y, h, col) => {
-    box(x, y - h, 1, h, col);
-    for (let j = 2; j < h; j++) { const w = ((j / h) * 3.4) | 0; box(x - w, y - h + j, 2 * w + 1, 1, col); }
-  };
-  for (let i = 0; i < W / 9; i++) {
-    const x = r(W), h = 4 + r(6), col = r(2) ? near : INK;
-    if (Math.abs(x - bel) > 16 && Math.abs(x - pa) > 12 && x > 34 && x < vx - 22) pine(x, horizon + 1, h, col);
-  }
-
-  // Fields in rows below the road, like the water on the homepage
-  box(0, horizon, W, H - horizon, day ? '#24433a' : night ? '#151d33' : '#2a2440');
-  for (let y = horizon + 9; y < H; y++) {
-    for (let i = 0; i < W / 10; i++) {
-      const x = r(W), w = 1 + r(5), two = r(2);
-      box(x, y, w, 1, day ? (two ? '#2e5244' : '#36604c') : night ? (two ? '#1b2540' : '#232c4a') : (two ? '#332a4c' : '#3d3156'));
-    }
-  }
-  for (let i = 0; i < W / 16; i++) pine(r(W), H, 3 + r(4), day ? '#1c3a30' : night ? '#0e1426' : '#221b36');
-  return c;
+  for (const [d, a] of sides) out.push({ name: 'near', day: d, x: ax - Math.round(now.x), a });
+  return { ax, cx, list: out };
 }
 
-// The homepage's cyclist, with x at the middle of the bike and y at the axles
-function cyclist(p, x, y, { crank = 0, jersey = '#fc6347', shade = '#ff8459', frame = '#ffa152', skin = '#c5805d', cheer = false, ghost = false }) {
-  const { box, dot, line, circle } = p;
-  const tire = ghost ? '#3b4258' : INK;
-  const spoke = ghost ? '#4a5168' : '#6b6680';
-  for (const n of [x - 7, x + 7]) {
-    circle(n, y, 5, tire);
-    circle(n, y, 4, ghost ? '#4a5168' : '#4e4960');
-    circle(n, y, 3, '#232942');
-    // Spokes turn with the pedals
-    const a = crank * 1.6;
-    line(Math.round(n - Math.cos(a) * 3), Math.round(y - Math.sin(a) * 3), Math.round(n + Math.cos(a) * 3), Math.round(y + Math.sin(a) * 3), spoke);
-    line(n, y, x + 1, y, frame);
+function paint(g, W, land, ms, life, phone, again) {
+  const now = at(ms), { x: road, m, p, day } = now, P = palettes(p), b = pens(g), T = tinter(p, P);
+  const [key, f] = keyAt(p), { ax, cx, list } = strips(W, phone, now, life);
+  const lay = (s) => {
+    g.globalAlpha = s.a; land.lay(g, W, s.name, s.day, key, s.x, s.y);
+    if (f > 0.02) { g.globalAlpha = s.a * f; land.lay(g, W, s.name, s.day, key + 1, s.x, s.y); }
+    g.globalAlpha = 1;
+  };
+  g.setTransform(1, 0, 0, 1, 0, -TOP);
+  for (let y = TOP; y < 92; y++) { const t = Math.min(4.999, y / 17), n = Math.floor(t); b.box(0, y, W, 1, mix(P.sky[n], P.sky[n + 1], t - n)); }
+  const starry = smooth(P.night * 1.5 - 0.35);
+  if (starry > 0) {
+    g.globalAlpha = starry;
+    for (let n = 0; n < W / 2.6; n++) {
+      const x = Math.floor(h(n * 3) * W), y = 10 + Math.floor(h(n * 3 + 1) * 58), tw = h(n + Math.floor(life / 700)) > 0.93;
+      if (n % 41 === 7) { b.box(x - 1, y, 3, 1, '#7eb3ed'); b.box(x, y - 1, 1, 3, '#7eb3ed'); }
+      b.dot(x, y, tw ? '#ffffff' : n % 9 === 0 ? '#d9f2ff' : n % 3 ? '#6075a5' : '#9fb6d6');
+    }
+    g.globalAlpha = 1;
+    // Now and then a shooting star, on a second ride
+    const v = (now.night - 0.27) / 0.12;
+    if (again % 2 === 1 && v > 0 && v < 1) for (let j = 0; j < 15; j++) { g.globalAlpha = (1 - j / 15) * Math.sin(v * Math.PI); b.dot(W * 0.78 - 46 * v + j, 17 + 19 * v - j * 0.42, PEARL); }
+    g.globalAlpha = 1;
   }
-  line(x - 2, y - 7, x + 5, y - 7, frame);
-  line(x, y, x + 5, y - 7, frame);
-  line(x - 3, y - 9, x + 1, y, tire);
-  line(x + 5, y - 7, x + 6, y - 9, tire);
-  // Each leg runs hip to knee to pedal, the far one first and darker
-  const hip = [x - 3, y - 8];
-  for (const [k, col] of [[Math.PI, ghost ? '#2a2f42' : '#1a1f30'], [0, tire]]) {
-    const fx = x + 1 + Math.cos(crank + k) * 3, fy = y + Math.sin(crank + k) * 3;
-    const dx = fx - hip[0], dy = fy - hip[1], d = Math.min(Math.hypot(dx, dy), 10.8);
-    const bend = Math.sqrt(Math.max(0, 5.5 ** 2 - (d / 2) ** 2));
-    const kx = hip[0] + dx / 2 + (-dy / Math.hypot(dx, dy)) * -bend, ky = hip[1] + dy / 2 + (dx / Math.hypot(dx, dy)) * -bend;
-    line(hip[0], hip[1], Math.round(kx), Math.round(ky), col);
-    line(Math.round(kx), Math.round(ky), Math.round(fx), Math.round(fy), col);
-    if (!k) box(Math.round(fx) - 1, Math.round(fy), 3, 1, ghost ? '#6b7186' : '#fff0b3');
+  // The sun comes up on the left at Seattle, goes down over the islands, and is back behind Baker
+  let sun = null;
+  if (p < 0.62) sun = { x: W * 0.13, y: 88 - 120 * p, r: 11, k: 1 };
+  else if (p > 1.02 && p < 2.6) sun = { x: W * 0.62, y: -16 + 106 * clamp((p - 1) / 1.35) ** 0.75, r: 9 + 3 * clamp(p - 1), k: 1 };
+  else if (p > 3.6) sun = { x: cx + 30 - 26 * clamp((p - 3.9) / 1.2), y: 92 - 112 * clamp((p - 3.62) / 1.38) ** 1.15, r: 12 - 3 * clamp(p - 4), k: 1 };
+  if (sun) { const x = Math.round(sun.x), y = Math.round(sun.y); b.glow(x, y, 84, P.glow, (0.85 - 0.5 * P.day) * (1 - P.night)); b.glow(x, y, 26, P.sun, 0.5); b.disc(x, y, Math.round(sun.r), P.sun); }
+  // A young moon follows it down in the west
+  const moon = P.night > 0.2 && now.night < 0.46 ? { x: Math.round(W * (phone ? 0.6 : 0.55)), y: Math.round(26 + 26 * clamp((p - 2.2) / 1.4)) } : null;
+  if (moon) { g.globalAlpha = smooth((P.night - 0.2) / 0.4) * (1 - smooth((now.night - 0.36) / 0.1)); b.glow(moon.x, moon.y, 40, '#5da7ff', 0.34); drawMoon(b.dot, moon.x, moon.y, 8, 0.14, '#e0f7ff', P.sky); g.globalAlpha = 1; }
+
+  const S = { b, g, W, P, T, now, since: (mile) => (ms - PASS[mile]) / 1000, life, road, m, day, cx, ax, again, sun, moon, sx: (mile) => cx + Math.round((pos(mile) - road) * MID) };
+  for (const s of list) {
+    if (s.name === 'near') continue;
+    lay(s);
+    if (s.name === 'mid' && s.a === 1) shimmer(S, s.x, s.day);
   }
-  // Body, head and arms
-  line(x - 4, y - 9, x, y - 13, jersey);
-  line(x - 4, y - 8, x + 1, y - 13, jersey);
-  line(x - 2, y - 8, x + 1, y - 11, shade);
-  circle(x + 2, y - 15, 3, tire);
-  box(x + 3, y - 15, 3, 2, skin);
-  if (cheer) {
-    line(x + 1, y - 12, x + 3, y - 18, tire);
-    dot(x + 3, y - 19, skin);
+  const crossing = list.filter((s) => s.name === 'near').length > 1;
+  if (!crossing) { rows(S); guests(S); }
+  for (const s of list) if (s.name === 'near') lay(s);
+  if (!crossing) front(S);
+
+  // The riders. Overnight only the bikes are left, against the rail
+  const n = now.night, asleep = n ? smooth((n - 0.12) / 0.1) * (1 - smooth((n - 0.86) / 0.1)) : 0, glowK = 0.75 + 0.25 * Math.sin(life / 600);
+  const sway = (i) => Math.round(3.4 * Math.sin(road / 90 + i * 2.1)), team = phone ? [[FRIENDS[again % 3], -39]] : [[FRIENDS[again % 3], -42], [FRIENDS[(again + 2) % 3], 45]];
+  if (asleep > 0) { g.globalAlpha = asleep; bike(b, ax, ME.frame); team.forEach(([kit, o], i) => bike(b, ax + o + sway(i), kit.frame)); }
+  if (asleep < 1) {
+    g.globalAlpha = 1 - asleep;
+    team.forEach(([kit, o], i) => rider(g, ax + o + sway(i), road + i * 11 + 7, { snow: 0 }, P, glowK, kit));
+    rider(g, ax, road, { snow: 0 }, P, glowK);
+    if (m >= TOTAL - 0.02) {
+      // One arm up at the end
+      const up = Math.round(Math.sin(life / 320) * 0.7);
+      for (const [o, c] of [[0, '#5b3523'], [1, '#7a4a31']]) b.line(ax + 6 + o, 96, ax + 10 + o, 88 + up, c);
+      b.box(ax + 10, 86 + up, 3, 3, '#7a4a31'); b.box(ax + 10, 88 + up, 2, 1, '#5b3523');
+      b.line(ax + 3, 98, ax + 6, 96, ME.sleeve[0]); b.line(ax + 4, 98, ax + 6, 97, ME.sleeve[1]);
+    }
+  }
+  g.globalAlpha = 1;
+  return now;
+}
+
+// Light on the water: under the sun or moon, under the lamps, and a soft shimmer everywhere else
+function shimmer({ b, g, W, P, life, sun, moon }, ox, day) {
+  const beat = Math.floor(life / 260), src = moon ? { x: moon.x, c: '#cfeaff', k: 0.85 } : sun ? { x: sun.x, c: mix(P.sun, P.glow, 0.35), k: 0.35 + 0.65 * (1 - P.day) } : null;
+  for (let y = 90; y < 114; y++) {
+    const d = y - 89;
+    for (let n = 0; n < W / 26; n++) {
+      const span = W + 20, x = Math.floor(((h(n * 31 + y * 7) * span + (life / 1000) * (0.8 + d * 0.12) * (y % 2 ? 1 : -1)) % span + span) % span) - 10;
+      if (h(n * 7 + y * 3 + beat) < 0.62 && wetAt(x - ox, y, day) && wetAt(x + 5 - ox, y, day)) { g.globalAlpha = 0.34; b.box(x, y, 2 + d * 0.3, 1, y % 3 ? P.water[0] : P.water[3]); }
+    }
+    if (src) for (let n = 0; n < 6; n++) {
+      const x = Math.round(src.x + (h(n * 17 + y * 5 + beat) - 0.5) * (5 + d * 0.9) * 2);
+      if (wetAt(x - ox, y, day) && h(n + y * 11 + beat * 3) < 0.78) { g.globalAlpha = src.k * (0.35 + 0.6 * h(n * 3 + beat + y)); b.box(x, y, 1 + n % 4, 1, src.c); }
+    }
+  }
+  if (P.lamps > 0.3 && day === 1) for (const [at, w] of LIGHTS()) {
+    const x0 = at + ox;
+    if (x0 < -20 || x0 > W + 20) continue;
+    for (let y = 100; y < 114; y++) for (let n = 0; n < 2; n++) {
+      const k = h(at + y * 13 + n * 5 + Math.floor(life / 340 + h(y + at) * 3)), x = Math.round(x0 + (k - 0.5) * w);
+      if (!wetAt(x - ox, y, day)) continue;
+      g.globalAlpha = P.lamps * (0.25 + 0.6 * k) * (1 - (y - 100) / 22); b.box(x, y, 1 + k * 5, 1, n ? '#ff9d44' : LAMP);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+// Crops in rows, fanning out toward the road as it goes by
+function rows({ b, W, T, now, day, cx, ax, road, P }) {
+  const field = day === 1 ? { a: 57.6, c: 79, gap: 24, soil: '#d9ae4e', dark: '#b98a3c', lite: '#ffe28c' } : { a: 113, c: 135.4, gap: 27, soil: '#a98a62', dark: '#3f7d43', lite: '#69a656' };
+  if (now.night || pos(field.a) - road > W * 2 || road - pos(field.c) > W * 2) return;
+  const A = pos(field.a), C = pos(field.c), soil = T(field.soil, 0.05), dark = T(field.dark, 0.05), lite = T(field.lite, 0.05), berry = T('#c4394c');
+  for (let y = 96; y < 112; y++) {
+    const t = (y - 90) / 25, k = MID + (1 - MID) * t, mid = cx + (ax - cx) * t, X = (v) => mid + (v - road) * k;
+    const l = Math.max(0, Math.round(X(A) - (y - 96) * 1.5)), r = Math.min(W, Math.round(X(C) + (y - 96) * 1.5));
+    if (r <= l) continue;
+    b.box(l, y, r - l, 1, soil);
+    for (let v = Math.ceil((road + (l - mid) / k) / field.gap) * field.gap - field.gap; X(v) < r; v += field.gap) {
+      const x = Math.round(X(v)), w = Math.round(field.gap * k * 0.62), from = Math.max(l, x), to = Math.min(r, x + w);
+      if (to <= from) continue;
+      b.box(from, y, to - from, 1, day === 1 ? lite : dark);
+      if (day === 1) { if (x >= l && x < r) b.box(x, y, 1 + t, 1, dark); } else { if (h(v + y * 7) > 0.35) b.box(from, y, Math.max(1, (to - from) * 0.5), 1, lite); if (h(v * 3 + y * 11) > 0.72) b.dot(Math.round((from + to) / 2), y, berry); }
+    }
+    for (let i = 0; i < 5; i++) { const v = Math.floor(road / 60 + i * 3) * 60 + h(y * 9 + i) * 60, x = Math.round(X(v)); if (x > l && x < r - 3) b.box(x, y, 2, 1, i % 2 ? soil : lite); }
+  }
+}
+
+// What moves by itself
+function guests({ b, g, W, P, T, now, since, life, m, day, cx, sx, again }) {
+  const near = (x, w = 60) => x > -w && x < W + w, w = T('#fdfaf0'), dark = T('#33465a'), beat = life / 1000;
+  const birds = (x, y, n, seed) => { const c = T('#24354a'); for (let i = 0; i < n; i++) { const a = x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6, d = y + Math.ceil(i / 2) * 3, up = Math.sin(beat * 4.6 + i + seed) > 0 ? 1 : 0; b.dot(a, d, c); b.box(a - 2, d - up, 2, 1, c); b.box(a + 1, d - up, 2, 1, c); } };
+  const sail = (x, y, t) => { if (!near(x, 14)) return; y += Math.round(0.6 * Math.sin(beat * 1.4 + x * 0.01)); for (let i = 0; i < t; i++) { b.box(x + 1, y - t + i, Math.ceil(i * 0.55), 1, w); b.box(x - Math.ceil(i * 0.35), y - t + i, Math.ceil(i * 0.35), 1, T('#e3d9d6')); } b.box(x - 3, y, 8, 1, dark); for (let j = 1; j < 4; j++) { g.globalAlpha = 0.4 - j * 0.1; b.box(x - 1 + Math.sin(beat * 2 + j), y + j * 2, 3, 1, w); } g.globalAlpha = 1; };
+  if (day === 1) {
+    // A seaplane on Lake Union
+    const f = sx(-3.6) + Math.round(since(0) * 4), r = T('#d8492f');
+    if (near(f)) { const y = 97; b.box(f - 9, y - 5, 18, 3, w); b.box(f - 13, y - 5, 5, 2, w); b.box(f - 14, y - 9, 3, 4, r); b.box(f - 9, y - 3, 17, 1, r); b.box(f + 2, y - 6, 5, 2, dark); b.box(f - 4, y - 8, 11, 2, w); b.box(f - 4, y - 7, 11, 1, r); b.box(f + 9, y - 5, 1, 2, dark); b.box(f + 10, y - 7 + Math.floor(beat * 14) % 3, 1, 3, dark); b.box(f - 4, y - 2, 1, 3, dark); b.box(f + 4, y - 2, 1, 3, dark); b.box(f - 8, y + 1, 17, 1, w); b.box(f - 16, y + 2, 25, 1, mix(P.water[0], '#ffffff', 0.35)); }
+    sail(sx(-9) + Math.round(Math.sin(beat / 5) * 4), 94, 8); sail(sx(2.6) + Math.round(Math.sin(beat / 6 + 2) * 4), 92, 6);
+    // A crew out early on Lake Washington, under Rainier
+    const c = sx(12.6) + Math.round(since(13) * 4);
+    if (near(c)) {
+      const y = 98, pull = Math.sin(beat * 2.6);
+      b.box(c - 25, y + 1, 51, 1, T('#ffbf50')); b.box(c - 22, y, 44, 1, w); b.box(c - 22, y + 2, 48, 1, P.water[3]);
+      for (let i = 0; i < 4; i++) { const a = c - 15 + i * 9, q = Math.round(1.4 * pull); b.line(a, y - 1, a + q, y - 4, dark); b.box(a + q - 1, y - 6, 2, 2, T('#2a1c1a')); b.box(a + q - 1, y - 3, 2, 2, T('#6a4aa8')); b.line(a, y - 1, a + 5 * pull, y + 3, dark); b.box(a + 5 * pull - 1, y + 3, 2, 1, w); }
+      b.box(c - 33, y + 1, 8, 1, mix(P.water[0], '#ffffff', 0.4));
+    }
+    // Snohomish mornings bring out the balloons
+    for (const [q, y, s, v] of [[28.2, 40, 8, 1.5], [31.4, 27, 5, 1]]) {
+      const x = sx(q) - 12 + Math.round(since(28) * v), z = y + Math.round(1.5 * Math.sin(beat * 0.5 + q)); if (!near(x, 20) || m < 18 || m > 44) continue;
+      for (let j = -s; j <= s + 2; j++) { const t = j < 1 ? Math.sqrt(s * s - j * j) : s - (j * j) / (s + 3); for (let i = -Math.round(t); i <= Math.round(t); i++) { const k = Math.round((i / Math.max(1, t)) * 2.4); b.dot(x + i, z + j, T(k % 2 ? '#f6e7b8' : k === 0 ? '#e0563f' : '#eea33b')); } }
+      b.box(x - 1, z + s + 3, 1, 2, dark); b.box(x + 1, z + s + 3, 1, 2, dark); b.box(x - 1, z + s + 5, 3, 2, T('#8a5a3a'));
+    }
+    birds(sx(13) - 60 + Math.round(since(13) * 6), 40, 5, 1); birds(sx(67) - 20 + Math.round(since(67) * 8), 42, 5, 2);
+    for (const [q, y, t] of [[84.8, 93, 7], [88.4, 91, 5], [92.6, 96, 10], [96.2, 92, 6]]) sail(sx(q) + Math.round(Math.sin(life / 5000 + q) * 5), y, t);
+    // An orca off Chuckanut, on a third ride
+    if (again % 3 === 2 && m > 86 && m < 96) { const u = (beat % 5) / 5, up = Math.sin(clamp(u / 0.6) * Math.PI) * 7, x = sx(91) + Math.round(u * 26); if (up > 0.5) { b.box(x - 5, 102 - Math.round(up * 0.45), 11, Math.round(up * 0.45), INK); b.box(x - 1, 102 - Math.round(up), 2, Math.round(up), INK); b.box(x + 3, 101 - Math.round(up * 0.3), 2, 1, PEARL); b.box(x - 8, 102, 17, 1, mix(P.water[0], '#ffffff', 0.4)); } }
+    // The train runs along the water below Chuckanut Drive
+    if (m > 84 && m < 101) {
+      const x = Math.round(W + 40 - (now.x - pos(86)) * (W + 260) / 300), l = Math.max(0, sx(83.4)), r = Math.min(W, sx(98));
+      if (r > l) b.box(l, 106, r - l, 1, T('#5a4b4a'));
+      for (let k = 0; k < 6; k++) { const a = x + k * 25; if (a + 24 > r || a < l) continue; b.box(a, 99, 24, 6, T(k ? '#eee9dc' : '#2f6b52')); b.box(a, 103, 24, 2, T(k ? '#2f6b52' : '#8a5a3a')); if (!k) { b.box(a - 2, 101, 2, 4, T('#2f6b52')); b.dot(a - 2, 103, PEARL); } for (let i = 2; i < 22; i += 4) b.box(a + i, 100, 3, 2, mix(T('#39495a'), LAMP, clamp(now.p - 1.4))); }
+    }
+    // A boat at anchor in Bellingham, its mast light on
+    const a = sx(105) + 14, y = 103 + Math.round(0.6 * Math.sin(beat * 1.5));
+    if (near(a, 30)) { b.box(a - 11, y, 22, 2, T('#e8eceb')); b.box(a - 9, y + 2, 17, 1, dark); b.box(a - 4, y - 3, 9, 3, T('#c9d2d6')); for (const o of [-3, 0, 3]) b.box(a + o, y - 2, 2, 1, P.lamps > 0.3 ? LAMP : dark); b.box(a, y - 22, 1, 19, T('#dfe5e6')); b.line(a, y - 20, a + 10, y - 1, T('#8697a3', 0.3)); b.line(a, y - 20, a - 9, y - 1, T('#8697a3', 0.3)); b.box(a - 8, y - 6, 8, 1, T('#5b7fa8')); b.dot(a, y - 23, PEARL); if (P.lamps > 0.3) b.glow(a, y - 23, 6, PEARL, 0.6 * P.lamps); }
   } else {
-    line(x + 1, y - 12, x + 5, y - 9, tire);
+    if (!now.night) { birds(sx(122) - 40 - Math.round(since(122) * 6), 34, 3, 5); birds(sx(158) + Math.round(since(158) * 7), 46, 5, 3); }
+    // A heron fishing the edge of Drayton Harbor
+    const q = sx(142), y = 106; if (near(q, 12)) { const c = T('#7f95a8'), dip = Math.sin(beat * 0.7) > 0.75 ? 3 : 0; b.box(q - 1, y - 5, 1, 6, dark); b.box(q + 1, y - 5, 1, 6, dark); b.box(q - 4, y - 9, 7, 3, c); b.box(q - 6, y - 8, 3, 2, T('#5b7186')); b.line(q + 2, y - 9, q + 4 + dip, y - 14 + dip * 2, c); b.box(q + 3 + dip, y - 15 + dip * 2, 2, 1, w); b.box(q + 5 + dip, y - 15 + dip * 2, 3, 1, T('#e0a33c')); }
+    sail(sx(144.2) + Math.round(Math.sin(beat / 5) * 4), 92, 6);
+    const a = sx(BORDER), wv = (i) => Math.round(Math.sin(beat * 3 + i * 0.9));
+    if (near(a, 40)) for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) { b.dot(a - 8 + i, 42 + j + wv(i), T(i < 5 && j < 4 ? (i + j) % 2 ? '#34508c' : '#4a68a8' : j % 2 ? '#f6f3ec' : '#cf3440')); b.dot(a + 10 + i, 42 + j + wv(i + 3), T(i < 3 || i > 8 ? '#d8343c' : (i === 5 || i === 6) && j > 0 && j < 6 || (i === 4 || i === 7) && (j === 2 || j === 3) ? '#d8343c' : '#fbf8f2')); }
+    // SkyTrain over the river, and a tug with its raft of logs below
+    const s = sx(170.8);
+    if (near(s, 130)) {
+      const L = sx(165.8), R = sx(176.3), x = Math.round(L - 60 + ((now.x - pos(164)) * (R - L + 120)) / 240);
+      for (let k = 0; k < 4; k++) { const v = x + k * 13; if (v > L && v + 12 < R) { b.box(v, 73, 12, 5, T('#f3f5f4')); b.box(v, 76, 12, 1, T('#2f6bb0')); b.box(v + 1, 74, 10, 1, T('#33475a')); } }
+      const t = sx(171.6) + Math.round(since(171) * 2); b.box(t, 100, 13, 3, T('#a8372e')); b.box(t + 1, 103, 11, 1, dark); b.box(t + 5, 96, 6, 4, w); b.box(t + 6, 97, 4, 1, dark); b.box(t + 3, 94, 2, 6, T('#e0a33c')); b.line(t, 101, t - 10, 103, dark);
+      for (let i = 0; i < 9; i++) { b.box(t - 38 + i * 3, 102 + (i % 2), 9, 1, T('#7a5a42')); b.dot(t - 38 + i * 3, 102 + (i % 2), T('#b98d63')); }
+    }
+    // Vancouver's little rainbow ferries, and a floatplane going over
+    for (const [q, y, v] of [[62, 98, 1.6], [150, 95, -1.2]]) {
+      const x = sx(184) + q + Math.round((since(184) + 1) * v), z = y + Math.round(0.6 * Math.sin(beat * 2 + q)); if (!near(x, 24)) continue;
+      b.box(x - 13, z, 26, 2, T('#1c2a3c')); b.box(x - 10, z - 7, 20, 7, w); b.box(x - 11, z - 8, 22, 1, T('#1c2a3c')); b.box(x - 4, z - 10, 6, 2, T('#d53834')); for (let i = -9; i < 10; i += 4) b.box(x + i, z - 6, 3, 3, dark);
+      for (let i = 0; i < 6; i++) b.box(x - 12 + i * 4, z - 2, 4, 2, T(['#e84b3c', '#ff9038', '#ffcf47', '#45bc65', '#3996e6', '#8759bd'][i])); b.box(v > 0 ? x - 21 : x + 13, z + 1, 8, 1, mix(P.water[0], '#ffffff', 0.45));
+    }
+    if (m > 177) { const u = since(180) * 15, x = Math.round(cx + W * 0.62 - u), y = 58 - Math.round(u / 22); b.box(x, y, 11, 2, w); b.box(x + 9, y - 2, 2, 2, T('#d8343c')); b.box(x + 2, y - 1, 5, 1, T('#d8343c')); b.box(x + 1, y + 3, 8, 1, w); b.dot(x - 1, y + (Math.floor(beat * 12) % 2), dark); }
   }
+}
+// Early light through the firs on the Centennial Trail
+function front({ g, b, W, P, m, day, road, life }) {
+  const k = day === 1 ? smooth((m - 34.5) / 3) * (1 - smooth((m - 46) / 3)) : 0;
+  if (k <= 0) return;
+  for (let j = 0; j < W / 74 + 2; j++) {
+    const n = Math.floor(road * 0.34 / 74) + j, x = n * 74 - road * 0.34 + h(n * 7) * 30;
+    for (let i = 0; i < 4; i++) { const w = 3 + h(n * 5 + i) * 7, o = x + i * 9; g.globalAlpha = k * (0.09 + 0.05 * Math.sin(life / 1700 + n + i)); g.fillStyle = '#ffeaa0'; g.beginPath(); g.moveTo(o, 0); g.lineTo(o + w, 0); g.lineTo(o + w + 56, 112); g.lineTo(o + 50, 112); g.fill(); }
+  }
+  g.globalAlpha = 1;
+  b.glow(W * 0.55, 34, 80, '#ffe99c', 0.2 * k);
 }
 
 export function mountRide(host) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const still = reduced.matches;
-  const uid = `r${Math.floor(Math.random() * 1e6).toString(36)}`;
-  const state = { raf: 0, running: false, visible: true, autoplayed: false, held: null, offAt: null, t0: 0, ms: still ? T_END : 0 };
-  let scene = null;
+  const uid = `ride-${Math.random().toString(36).slice(2, 8)}`, land = world(palettes, KEYS);
+  let still, btn, canvas, g, el, W = 0, phone = false, ms = 0, life = 4000, again = 0, playing = false, started = false, near = false, visible = false, frame = 0, last = 0, readied = 0;
 
-  host.classList.add('ride-host');
-  host.innerHTML = `
-    <${still ? 'div role="img"' : 'button type="button"'} class="ride-btn" aria-label="${still ? DESCRIPTION : 'Play the ride'}"${still ? '' : ` aria-describedby="${uid}-about"`}>
-      <span class="ride-frame"><canvas class="ride-canvas" aria-hidden="true"></canvas><span class="r-miles" aria-hidden="true">0 mi</span></span>
-      <span class="ride-axis" aria-hidden="true">
-        <span class="ride-axis-end is-start">SEA</span>
-        <span class="ride-axis-stop r-stop-bell">BLI</span>
-        <span class="ride-axis-end is-finish">YVR</span>
-      </span>
-    </${still ? 'div' : 'button'}>
-    ${still ? '' : `<p class="ride-about" id="${uid}-about">${DESCRIPTION}</p>`}`;
-  const btn = host.querySelector('.ride-btn');
-  const canvas = host.querySelector('.ride-canvas');
-  const miles = host.querySelector('.r-miles');
-  const bell = host.querySelector('.r-stop-bell');
-
-  // The width at normal text size, so larger text gets a larger picture
-  const designWidth = () => Math.round((host.clientWidth || 0) / textScale());
-
-  // Big screens get slightly bigger pixels, phones a few more of them
-  function build() {
-    const cssW = Math.max(240, designWidth() || 360);
-    const size = cssW >= 600 ? 2.5 : 2;
-    const W = Math.round(cssW / size);
-    const H = 76;
-    canvas.width = W;
-    canvas.height = H;
-    // Both ends keep the whole bike clear of the faded edges
-    const x0 = 18;
-    const x1 = W - 26;
-    const X = (s) => x0 + s * (x1 - x0);
-    const horizon = H - 16;
-    const roadY = Array.from({ length: W }, (_, x) => {
-      const t = x / W;
-      return Math.round(horizon + 6 + Math.sin(t * 17) * 1.6 + Math.sin(t * 5.3) * 1.2);
-    });
-    const skies = Object.fromEntries(Object.keys(SKIES).map((k) => [k, backdrop(W, H, k, X)]));
-    scene = { W, H, X, roadY, skies, g: canvas.getContext('2d'), sameSize: cssW };
-    bell.style.left = `${((X(BELL) / W) * 100).toFixed(2)}%`;
+  // Whole screen pixels only, so every square is the same size. Phones get slightly smaller ones
+  function layout() {
+    const dpr = globalThis.devicePixelRatio || 1, px = Math.round(host.getBoundingClientRect().width * dpr), scale = textScale();
+    if (!px) return;
+    phone = px / dpr / scale < 600;
+    const unit = Math.max(1, Math.min(Math.floor(px / 150) || 1, Math.round(dpr * scale * (phone ? 2 : 2.5)))), w = Math.max(150, Math.ceil(px / unit)), size = Math.min(unit, px / 150) / dpr;
+    canvas.style.width = `${w * size}px`; canvas.style.height = `${H * size}px`;
+    if (w !== W || !g) { W = canvas.width = w; canvas.height = H; g = canvas.getContext('2d', { alpha: false }); }
+    draw();
   }
-
-  // How far along the ride is at a moment, which sky it's under, and whether they're resting
-  function at(ms) {
-    if (ms <= T_D1) {
-      const u = ms / T_D1;
-      return { s: BELL * ease(u), a: 'day', b: 'dusk', w: smooth(0.6, 1, u), crank: ms / 70 };
-    }
-    if (ms <= T_D1 + T_NIGHT) {
-      const u = (ms - T_D1) / T_NIGHT;
-      return u < 0.5
-        ? { s: BELL, a: 'dusk', b: 'night', w: smooth(0, 0.4, u), crank: T_D1 / 70, rest: u }
-        : { s: BELL, a: 'night', b: 'dawn', w: smooth(0.6, 1, u), crank: T_D1 / 70, rest: u };
-    }
-    const v = Math.min(1, (ms - T_D1 - T_NIGHT) / T_D2);
-    return { s: BELL + (1 - BELL) * ease(v), a: 'dawn', b: 'day', w: smooth(0, 0.6, v), crank: (ms - T_NIGHT) / 70 };
+  const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
+  function draw() {
+    if (!g) return;
+    const now = near ? paint(g, W, land, ms, life, phone, again) : at(ms);
+    put(el.day, `Day ${ms < T1 + TN * 0.6 ? 1 : 2}`); put(el.place, PLACES.findLast(([m]) => now.m + 0.01 >= m)[1]); put(el.miles, `${Math.floor(now.m + 0.01)} mi`);
+    el.line.style.setProperty('--at', `${(now.m / TOTAL) * 100}%`);
   }
-
-  function draw(ms) {
-    const { W, H, X, roadY, skies, g } = scene;
-    const now = at(ms);
-    const p = pen(g);
-    g.globalAlpha = 1;
-    g.drawImage(skies[now.a], 0, 0);
-    if (now.w > 0) {
-      g.globalAlpha = now.w;
-      g.drawImage(skies[now.b], 0, 0);
-      g.globalAlpha = 1;
-    }
-    const done = '#3ad07a';
-    const left = now.a === 'night' || now.b === 'night' ? '#2c3554' : '#3d5a4c';
-    const x = Math.round(X(now.s));
-    for (let i = Math.round(X(0)); i <= X(1); i++) p.box(i, roadY[i], 1, 2, i <= x ? done : left);
-    for (const s of [BELL, BORDER]) { const mx = Math.round(X(s)); p.box(mx - 1, roadY[mx] - 1, 3, 4, now.s >= s ? done : '#8fa3a6'); }
-
-    // A friend rides a little behind, the way the RSVP goes in groups
-    const fx = x - 22;
-    if (fx > 8) cyclist(p, fx, roadY[fx] - 6, { crank: now.crank + 1.3, jersey: '#5b7fb8', shade: '#7a9bd0', frame: '#9aa3b8', skin: '#8a6a58', ghost: true });
-    const y = roadY[x] - 6;
-    cyclist(p, x, y, { crank: now.crank, cheer: ms >= T_END });
-    // A night's sleep in Bellingham
-    if (now.rest != null && now.rest > 0.15 && now.rest < 0.85) {
-      const lift = Math.round(((now.rest * 6) % 1) * 4);
-      p.line(x + 6, y - 22 - lift, x + 8, y - 22 - lift, '#a1e2ff');
-      p.line(x + 8, y - 22 - lift, x + 6, y - 20 - lift, '#a1e2ff');
-      p.line(x + 6, y - 20 - lift, x + 8, y - 20 - lift, '#a1e2ff');
-    }
-
-    miles.textContent = `${Math.round(now.s * TOTAL_MILES)} mi`;
-    miles.style.left = `${(x / W) * 100}%`;
-    miles.style.top = `${((y - 22) / H) * 100}%`;
-    miles.classList.toggle('is-end', x > W - 30);
-    bell.classList.toggle('is-reached', now.s >= BELL);
-    host.classList.toggle('is-done', ms >= T_END);
-  }
-
-  function tick(now) {
-    if (!state.running) return;
-    if (!state.visible) {
-      state.offAt = now - state.t0;
-      state.raf = 0;
-      return;
-    }
-    state.ms = Math.min(T_END, now - state.t0);
-    draw(state.ms);
-    if (state.ms < T_END) state.raf = requestAnimationFrame(tick);
-    else {
-      state.running = false;
-      state.raf = 0;
-      label('Ride again');
+  // One coming tile at a time, so nothing stutters
+  function ahead() {
+    for (const t of [900, 2200, 3600]) {
+      const now = at(Math.min(T_END, ms + t)), [key] = keyAt(now.p);
+      for (const s of strips(W, phone, now, life + t).list) for (const k of [key, key + 1]) if (!land.ready(W, s.name, s.day, k, s.x)) return;
     }
   }
-
-  const label = (text) => { if (!still) btn.setAttribute('aria-label', text); };
-  function ride() {
-    cancelAnimationFrame(state.raf);
-    state.running = true;
-    state.held = null;
-    state.offAt = null;
-    state.t0 = performance.now();
-    state.raf = requestAnimationFrame(tick);
-    label('Pause the ride');
+  const label = () => { if (!still) btn.setAttribute('aria-label', playing && ms < T_END ? 'Pause the ride' : ms >= T_END ? 'Ride again' : 'Play the ride'); };
+  function tick(t) {
+    frame = 0;
+    if (!playing || !visible || document.hidden) { last = 0; return; }
+    const dt = last ? Math.min(100, t - last) : 16, done = ms >= T_END;
+    last = t; life += dt; ms = Math.min(T_END + LINGER, ms + dt);
+    draw();
+    if (!done && ms >= T_END) label();
+    if (ms >= T_END + LINGER) { playing = false; last = 0; return; }
+    if (t - readied > 60) { readied = t; ahead(); }
+    frame = requestAnimationFrame(tick);
   }
-  if (!still) {
-    btn.addEventListener('click', () => {
-      if (state.running) {
-        state.held = performance.now() - state.t0;
-        state.running = false;
-        cancelAnimationFrame(state.raf);
-        state.raf = 0;
-        label('Play the ride');
-      } else if (state.held != null) {
-        state.t0 = performance.now() - state.held;
-        state.held = null;
-        state.running = true;
-        state.raf = requestAnimationFrame(tick);
-        label('Pause the ride');
-      } else {
-        state.autoplayed = true;
-        ride();
-      }
-    });
+  const go = () => { last = 0; if (playing && visible && !document.hidden && !frame) frame = requestAnimationFrame(tick); };
+  function press() {
+    if (ms >= T_END) { ms = 0; again += 1; playing = true; } else playing = !playing;
+    started = true; label(); draw(); go();
   }
-
-  build();
-  draw(state.ms);
-
-  // It rides once when it comes into view, and waits while it's off screen
-  if (!still && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      state.visible = entry.isIntersecting;
-      if (!state.visible) return;
-      if (state.running && state.offAt != null && !state.raf) {
-        state.t0 = performance.now() - state.offAt;
-        state.offAt = null;
-        state.raf = requestAnimationFrame(tick);
-      } else if (!state.autoplayed && !state.running) {
-        state.autoplayed = true;
-        ride();
-      }
+  function mount() {
+    still = reduced.matches; playing = started = false; g = null; W = 0;
+    ms = still ? T_END : 0;
+    const open = still ? `div role="img" aria-label="${ABOUT}"` : `button type="button" aria-describedby="${uid}"`;
+    host.classList.add('ride-host');
+    host.innerHTML = `<${open} class="ride-btn">
+      <span class="ride-frame"><canvas class="ride-canvas" aria-hidden="true"></canvas></span>
+      <span class="ride-axis" aria-hidden="true"><span class="ride-day"></span><span class="ride-place"></span><span class="ride-line"><i style="left:${(BELL / TOTAL) * 100}%"></i><i style="left:${(BORDER / TOTAL) * 100}%"></i></span><span class="r-miles"></span></span>
+    </${still ? 'div' : 'button'}>${still ? '' : `<p class="ride-about" id="${uid}">${ABOUT}</p>`}`;
+    const $ = (q) => host.querySelector(q);
+    btn = $('.ride-btn'); canvas = $('canvas'); el = { day: $('.ride-day'), place: $('.ride-place'), miles: $('.r-miles'), line: $('.ride-line') };
+    if (!still) btn.addEventListener('click', press);
+    label(); layout();
+    if (visible && !still && 'IntersectionObserver' in window) { started = playing = true; label(); go(); }
+  }
+  mount();
+  reduced.addEventListener('change', mount);
+  document.addEventListener('visibilitychange', go);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); near = true; draw(); } }, { rootMargin: '800px 0px' }).observe(host);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !started && !still) { started = playing = true; label(); }
+      go();
     }, { threshold: 0.35 }).observe(host);
+  } else {
+    near = visible = true;
+    draw();
   }
-
-  // A new width redraws the scene at the same moment of the ride
-  if ('ResizeObserver' in window) {
-    new ResizeObserver(() => {
-      const w = Math.max(240, designWidth());
-      if (host.clientWidth >= 200 && Math.abs(w - scene.sameSize) > 2) {
-        build();
-        draw(state.ms);
-      }
-    }).observe(host);
-  }
-
-  return { ride, DURATION: T_END, BELL, BORDER };
+  new ResizeObserver(layout).observe(host);
 }
