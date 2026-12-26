@@ -30,7 +30,7 @@ function cover(item, eager, first) {
     ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list<i class="arrow"></i></span></span>`
     : img
       ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async"></span>`
-      : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
+      : `<span class="art none${item.title.length > 40 ? ' long' : ''}" aria-hidden="true">${esc(item.title)}</span>`;
   // A title card already shows the title, so the one below it is for screen readers only
   const text = `<span class="t${img || list ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;

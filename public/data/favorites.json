@@ -337,7 +337,9 @@
       {"title":"Mechanical Habits","by":"matklad","url":"https://matklad.github.io/2025/12/06/mechanical-habits.html"},
       {"title":"Try to Fix It One Level Deeper","by":"matklad","url":"https://matklad.github.io/2024/09/06/fix-one-level-deeper.html"},
       {"title":"Basic Things","by":"matklad","url":"https://matklad.github.io/2024/03/22/basic-things.html"},
-      {"title":"More Challenging Projects Every Programmer Should Try","by":"Austin Henley","url":"https://austinhenley.com/blog/morechallengingprojects.html","img":"/img/favorites/articles-more-challenging-projects-every-programmer-should-try.webp"}
+      {"title":"More Challenging Projects Every Programmer Should Try","by":"Austin Henley","url":"https://austinhenley.com/blog/morechallengingprojects.html","img":"/img/favorites/articles-more-challenging-projects-every-programmer-should-try.webp"},
+      {"title":"(Even More) Challenging Programming Projects You Should Try","by":"jamesg.blog","url":"https://jamesg.blog/2024/02/28/programming-projects"},
+      {"title":"End of an Era","by":"Steve Troughton-Smith","url":"https://www.highcaffeinecontent.com/blog/20261224-End-Of-An-Era"}
     ]},
     { "key": "apps", "label": "Apps", "kind": "app", "items": [
       {"title":"Monarch","by":"money","url":"https://www.monarchmoney.com","img":"/img/favorites/apps-monarch.webp"},
@@ -437,6 +439,7 @@
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
       {"title":"The 100 Best TV Shows of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2026/arts/television/best-tv-shows-21st-century.html","list":{"n":"100","of":"best TV shows of the century","from":"NYT"}},
+      {"title":"300 Best Movies of All Time","by":"Rotten Tomatoes","url":"https://editorial.rottentomatoes.com/guide/best-movies-of-all-time/","list":{"n":"300","of":"best movies of all time","from":"RT"}},
       {"title":"The Further Mis-Adventures of Cliff Booth","by":"2026","wiki":"The Further Mis-Adventures of Cliff Booth","url":"https://letterboxd.com/film/the-further-mis-adventures-of-cliff-booth/","img":"/img/favorites/next-movies-the-further-mis-adventures-of-cliff-booth.webp"},
       {"title":"Wild Horse Nine","by":"2026","wiki":"Wild Horse Nine","url":"https://letterboxd.com/film/wild-horse-nine/","img":"/img/favorites/next-movies-wild-horse-nine.webp"},
       {"title":"The Invite","by":"2026","wiki":"The Invite","url":"https://letterboxd.com/film/the-invite-2026/","img":"/img/favorites/next-movies-the-invite.webp"},
@@ -496,7 +499,10 @@
       {"title":"The Dark Knight","by":"2008","wiki":"The Dark Knight","url":"https://letterboxd.com/film/the-dark-knight/","img":"/img/favorites/next-movies-the-dark-knight.webp"},
       {"title":"The Shawshank Redemption","by":"1994","wiki":"The Shawshank Redemption","url":"https://letterboxd.com/film/the-shawshank-redemption/","img":"/img/favorites/next-movies-the-shawshank-redemption.webp"},
       {"title":"Schindler’s List","by":"1993","wiki":"Schindler's List","url":"https://letterboxd.com/film/schindlers-list/","img":"/img/favorites/next-movies-schindlers-list.webp"},
-      {"title":"The Green Mile","by":"1999","wiki":"The Green Mile (film)","url":"https://letterboxd.com/film/the-green-mile/","img":"/img/favorites/next-movies-the-green-mile.webp"}
+      {"title":"The Green Mile","by":"1999","wiki":"The Green Mile (film)","url":"https://letterboxd.com/film/the-green-mile/","img":"/img/favorites/next-movies-the-green-mile.webp"},
+      {"title":"Heat","by":"1995","wiki":"Heat (1995 film)","url":"https://letterboxd.com/film/heat-1995/","img":"/img/favorites/next-movies-heat.webp"},
+      {"title":"City of God","by":"2002","wiki":"City of God (2002 film)","url":"https://letterboxd.com/film/city-of-god/","img":"/img/favorites/next-movies-city-of-god.webp"},
+      {"title":"Scarface","by":"1983","wiki":"Scarface (1983 film)","url":"https://letterboxd.com/film/scarface-1983/","img":"/img/favorites/next-movies-scarface.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
