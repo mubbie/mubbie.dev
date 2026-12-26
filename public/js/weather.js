@@ -47,9 +47,33 @@ const WEATHER_EMOJI = {
   377: '🌧️',   // Moderate or heavy showers of ice pellets
   386: '⛈️',   // Patchy light rain with thunder
   389: '⛈️',   // Moderate or heavy rain with thunder
-  392: '⛈️',   // Patchy light snow with thunder
-  395: '⛈️',   // Moderate or heavy snow with thunder
+  392: '🌨️',   // Patchy light snow with thunder
+  395: '🌨️',   // Moderate or heavy snow with thunder
 };
+
+// No sun in the emoji after dark
+const AFTER_DARK = { '☀️': '🌙', '⛅': '☁️', '🌦️': '🌧️' };
+export async function emojiFor(code) {
+  const emoji = WEATHER_EMOJI[code] || '🌡️';
+  if (!AFTER_DARK[emoji]) return emoji;
+  const night = await import('./sky.js').then(({ lightAt }) => lightAt().phase === 'night').catch(() => false);
+  return night ? AFTER_DARK[emoji] : emoji;
+}
+
+// What the waterfront shows: rain, light rain or snow. Clouds and fog count as clear there,
+// or it would be grey most of the winter.
+const SNOW = [179, 227, 230, 317, 320, 323, 326, 329, 332, 335, 338, 362, 365, 368, 371, 392, 395];
+const LIGHT_RAIN = [176, 182, 185, 263, 266, 281, 293, 296, 311, 353, 374, 386];
+const RAIN = [200, 284, 299, 302, 305, 308, 314, 350, 356, 359, 377, 389];
+export const skyFor = (code) => (SNOW.includes(code) ? 'snow' : LIGHT_RAIN.includes(code) ? 'light' : RAIN.includes(code) ? 'rain' : 'clear');
+
+// The weather the footer is showing, or null. The waterfront follows it.
+let current = null;
+export const weatherNow = () => current;
+export function setWeatherNow(w) {
+  current = w;
+  document.dispatchEvent(new CustomEvent('weather:now'));
+}
 
 export function fetchWeather(timeoutMs = 5000) {
   return fetch('/api/weather', { signal: AbortSignal.timeout(timeoutMs) })
@@ -57,8 +81,10 @@ export function fetchWeather(timeoutMs = 5000) {
       if (!res.ok) throw new Error(res.status);
       return res.json();
     })
-    .then((w) => ({
-      emoji: WEATHER_EMOJI[w.code] || '🌡️',
+    .then(async (w) => ({
+      emoji: await emojiFor(w.code),
+      code: w.code,
+      sky: skyFor(w.code),
       desc: w.desc,
       f: w.f,
       c: w.c,

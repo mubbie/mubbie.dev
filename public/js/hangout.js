@@ -1,7 +1,7 @@
 // ─── Seattle Hangouters invite: "for the next {activity}", typed out every few seconds,
 //     beside a group chat that plays once when it comes into view ───
 
-import { q, qa, ICONS, reducedMotion, autoRotate } from './util.js';
+import { q, qa, ICONS, motion, reducedMotion, autoRotate } from './util.js';
 import { initReactions } from './chat.js';
 
 // Ideas pulled from past Hangouters outings (the terminal's `hangout` rolls from these too)
@@ -142,7 +142,7 @@ export function initHangout() {
   hold.type = 'button';
   hold.className = 'hold';
   const label = () => {
-    hold.setAttribute('aria-label', held ? 'Keep the ideas coming' : 'Pause the ideas');
+    hold.setAttribute('aria-label', held ? 'Start the motion again' : 'Pause the motion here');
     hold.innerHTML = held ? ICONS.play : ICONS.pause;
   };
   hold.addEventListener('click', () => {
@@ -150,6 +150,9 @@ export function initHangout() {
     shownAt = Date.now();
     label();
     check();
+    // The rain or snow over the waterfront stops with them
+    motion.held = held;
+    document.dispatchEvent(new CustomEvent('motion:held'));
   });
   label();
   word.before(hold);

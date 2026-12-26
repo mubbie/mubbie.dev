@@ -54,3 +54,18 @@ test('sections: a post shows the day it went out in Seattle, not in London', asy
   assert.ok(writingRows([{ title: 'Agents are Loops', canonical_url: 'https://notebook.mubbie.dev/p/agents', post_date: '2026-04-28T00:29:07.967Z' }])
     .includes('datetime="2026-04-27"'));
 });
+
+test('weather: every code has an emoji and a picture that agree', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { skyFor } = await import('../public/js/weather.js');
+  const source = await readFile(new URL('../public/js/weather.js', import.meta.url), 'utf8');
+  const codes = [...source.matchAll(/^  (\d{3}): '([^']+)'/gm)].map(([, code, emoji]) => [Number(code), emoji]);
+  assert.equal(codes.length, 48);
+  const allowed = {
+    clear: ['☀️', '⛅', '☁️', '🌫️'], light: ['🌦️', '🌧️', '⛈️'], rain: ['🌧️', '⛈️'], snow: ['🌨️', '❄️'],
+  };
+  for (const [code, emoji] of codes) assert.ok(allowed[skyFor(code)].includes(emoji), `${code} ${emoji} draws ${skyFor(code)}`);
+  // Both rains share an emoji, so the light ones are named
+  assert.deepEqual([176, 182, 374, 302, 392, 395].map(skyFor), ['light', 'light', 'light', 'rain', 'snow', 'snow']);
+  assert.equal(skyFor(999), 'clear');
+});

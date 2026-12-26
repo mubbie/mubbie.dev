@@ -6,11 +6,21 @@ import { popPopcorn } from './popcorn.js';
 const HANDS = ['👋🏾', '💪🏾', '✌🏾', '🤟🏾', '🤙🏾'];
 const POPPIN = 'What’s poppin’';
 
-// The visitor's own time of day
+// Hellos from home, at any hour. Each has its language, so a screen reader says it right.
+const LANG = {
+  'How far': 'pcm', 'How you dey': 'pcm', 'Wetin dey happen': 'pcm', // Nigerian Pidgin
+  'Báwo ni': 'yo', // Yoruba
+  'Abo le': 'idu', // Idoma
+  Sannu: 'ha', // Hausa
+  Kedu: 'ig', // Igbo
+};
+const HOME = Object.keys(LANG);
+
+// The visitor's own time of day, then the hellos from home
 function greetings(hour = new Date().getHours()) {
-  if (hour < 12) return [POPPIN, 'Good morning', 'Rise and shine', 'Top of the morning', 'Morning'];
-  if (hour < 18) return [POPPIN, 'Good afternoon', 'Hey there', 'What’s good', 'Afternoon'];
-  return [POPPIN, 'Good evening', 'Evening', 'What’s good'];
+  if (hour < 12) return [POPPIN, 'Good morning', 'Rise and shine', 'Top of the morning', 'Morning', ...HOME];
+  if (hour < 18) return [POPPIN, 'Good afternoon', 'Hey there', 'What’s good', 'Afternoon', ...HOME];
+  return [POPPIN, 'Good evening', 'Evening', 'What’s good', ...HOME];
 }
 
 let hand = 0;
@@ -28,7 +38,7 @@ export function fitGreeting() {
   let size = compact ? Math.min(34 * scale, innerWidth * 0.082) : width * 0.097;
   const apply = () => {
     text.style.fontSize = `${size}px`;
-    wave.style.fontSize = `${Math.max(19 * scale, size * 0.71)}px`;
+    wave.style.fontSize = `${Math.max(19, size * 0.71)}px`;
   };
   apply();
   const measure = () => text.scrollWidth + wave.offsetWidth + (parseFloat(getComputedStyle(wave).marginLeft) || 0) + 6;
@@ -50,6 +60,7 @@ function render(label) {
     text = els.text = span;
   }
   text.textContent = label;
+  if (LANG[label]) text.lang = LANG[label];
   text.className = label.length > 16 ? 'longest longer' : label.length > 14 ? 'longer' : '';
   fitGreeting();
 }
