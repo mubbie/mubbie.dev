@@ -534,6 +534,73 @@ if (term && document.documentElement.classList.contains('animate')) {
   }).observe(term, { attributes: true, attributeFilter: ['class'] });
 }
 
+// ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───
+{
+  const deck = $('deck');
+  const cards = [...deck.children];
+  const n = cards.length;
+  let mid = cards.findIndex((c) => c.dataset.at === '0');
+  const turn = (by) => {
+    mid = (mid + by % n + n) % n;
+    cards.forEach((card, i) => {
+      const at = (i - mid + n) % n;
+      card.dataset.at = at > n / 2 ? at - n : at;
+      // One Tab stop. The arrow keys reach the rest
+      card.tabIndex = i === mid ? 0 : -1;
+      if (i === mid) card.setAttribute('aria-current', 'true');
+      else card.removeAttribute('aria-current');
+    });
+  };
+  // A drag turns the fan one photo at a time as it goes
+  let from = null;
+  let turned = 0;
+  let dragged = false;
+  const drop = () => { from = null; deck.classList.remove('dragging'); };
+  deck.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button) return;
+    from = e.clientX;
+    turned = 0;
+    dragged = false;
+  });
+  addEventListener('pointermove', (e) => {
+    if (from === null || !e.isPrimary) return;
+    // The mouse let go outside the window
+    if (e.pointerType === 'mouse' && !e.buttons) return drop();
+    if (Math.abs(e.clientX - from) > 8) dragged = true;
+    const now = Math.round((e.clientX - from) / (cards[0].offsetWidth * 0.55));
+    if (now === turned) return;
+    turn(turned - now);
+    turned = now;
+    deck.classList.add('dragging');
+  });
+  addEventListener('pointerup', (e) => {
+    if (from === null || !e.isPrimary) return;
+    // A short flick still turns it by one
+    const by = e.clientX - from;
+    if (dragged && !turned && Math.abs(by) > 16) turn(by < 0 ? 1 : -1);
+    drop();
+  });
+  addEventListener('pointercancel', drop);
+  deck.addEventListener('click', (e) => {
+    const i = cards.indexOf(e.target.closest('button'));
+    // Letting go of a drag is not a tap. The keyboard's click has no detail
+    if (i < 0 || (dragged && e.detail)) return;
+    // The one in the middle makes way for the next
+    turn(i === mid ? 1 : Number(cards[i].dataset.at));
+    // Focus stays in the middle, so Enter keeps going round
+    if (!e.detail) cards[mid].focus({ preventScroll: true });
+  });
+  deck.addEventListener('keydown', (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!by || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    turn(by);
+    cards[mid].focus({ preventScroll: true });
+  });
+  // Once open, it stays open
+  scene(deck, { show: () => deck.classList.add('played'), hide: () => {} });
+}
+
 // ─── The tabs mark the last row whose top has passed under them ───
 {
   const jump = $('jump');

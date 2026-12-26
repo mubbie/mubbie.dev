@@ -3864,6 +3864,90 @@ test('connect: the race row counts the races left and a pick changes the bib', a
   expect(errors).toEqual([]);
 });
 
+test('connect: the photos fan out, and a tap, a swipe or an arrow key turns them', async ({ page }, testInfo) => {
+  await page.goto('/connect');
+  const deck = page.locator('#deck');
+  const cards = deck.locator('button');
+  const mid = deck.locator('[data-at="0"] img');
+  const phone = isMobile(testInfo);
+  await deck.scrollIntoViewIfNeeded();
+  await expect(deck).toHaveClass(/played/);
+  await expect(cards).toHaveCount(11);
+  await expect(mid).toHaveAttribute('alt', /beret/);
+  // Every photo loads
+  await expect.poll(() => deck.locator('img').evaluateAll((els) => els.every((el) => el.complete && el.naturalWidth === 464))).toBe(true);
+
+  // A tap brings a photo to the middle, and the middle one makes way for the next
+  // The edge that shows, clear of the photo in front of it
+  const next = await deck.locator('[data-at="1"]').boundingBox();
+  const spot = [next.x + next.width * 0.78, next.y + next.height * 0.4];
+  if (phone) await page.touchscreen.tap(...spot);
+  else await page.mouse.click(...spot);
+  await expect(mid).toHaveAttribute('alt', /Rainier/);
+  await deck.locator('[data-at="0"]').click();
+  await expect(mid).toHaveAttribute('alt', /skydiving/);
+  await expect(deck.locator('[aria-current="true"]')).toHaveCount(1);
+
+  // Arrow keys go both ways and round the ends, and focus follows
+  await deck.locator('[data-at="0"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(mid).toHaveAttribute('alt', /pink shorts/);
+  await page.keyboard.press('ArrowRight');
+  await expect(mid).toHaveAttribute('alt', /swimming pool/);
+  await expect(deck.locator('[data-at="0"]')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(mid).toHaveAttribute('alt', /pink shorts/);
+  // Enter keeps going round, one photo at a time
+  await page.keyboard.press('Enter');
+  await expect(mid).toHaveAttribute('alt', /swimming pool/);
+  await page.keyboard.press('Enter');
+  await expect(mid).toHaveAttribute('alt', /great smile/);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(mid).toHaveAttribute('alt', /pink shorts/);
+
+  // A drag to the left brings in the next one, and letting go isn't a tap
+  const at = await deck.locator('[data-at="0"]').boundingBox();
+  const y = at.y + at.height / 2;
+  await page.mouse.move(at.x + at.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width * 0.1, y, { steps: 6 });
+  await page.mouse.up();
+  await expect(mid).toHaveAttribute('alt', /swimming pool/);
+
+  // A small drag that turns nothing isn't a tap either
+  await page.mouse.move(at.x + at.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2 + 12, y, { steps: 3 });
+  await page.mouse.up();
+  await expect(mid).toHaveAttribute('alt', /swimming pool/);
+  // A short flick to the right goes back one, and forward again to the left
+  for (const [by, alt] of [[30, /pink shorts/], [-30, /swimming pool/]]) {
+    await page.mouse.move(at.x + at.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + at.width / 2 + by, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(mid).toHaveAttribute('alt', alt);
+  }
+  // Held-down arrow keys outrun the animation, and focus still follows
+  expect(await deck.evaluate((el) => {
+    const middle = () => el.querySelector('[data-at="0"]');
+    middle().focus();
+    return [...el.children].every(() => {
+      middle().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      return document.activeElement === middle();
+    });
+  })).toBe(true);
+  // One Tab stop, then the links
+  await expect(deck.locator('button:not([tabindex="-1"])')).toHaveCount(1);
+  await expect(deck.locator('[data-at="0"]')).not.toHaveAttribute('tabindex', '-1');
+
+  // Seven show, or five on a phone, and the rest are out of reach. Nothing makes the page wider
+  await expect.poll(() => cards.evaluateAll((els) => els.filter((el) => getComputedStyle(el).visibility === 'visible').length)).toBe(phone ? 5 : 7);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await expect(page.locator('#keep-up .elsewhere a')).toHaveText(['Instagram', 'Threads', 'X', 'LinkedIn']);
+});
+
 // One shared fan: three things, the middle one in front, all of them moving on hover
 test('every fan link has the same angles, order and hover', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
