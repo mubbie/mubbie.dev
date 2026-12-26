@@ -99,7 +99,10 @@
       {"title":"Parasite","by":"2019","wiki":"Parasite (2019 film)","url":"https://letterboxd.com/film/parasite-2019/","img":"/img/favorites/movies-parasite.webp"},
       {"title":"Sherlock Holmes","by":"2009","wiki":"Sherlock Holmes (2009 film)","url":"https://letterboxd.com/film/sherlock-holmes-2009/","img":"/img/favorites/movies-sherlock-holmes.webp"},
       {"title":"Sherlock Holmes: A Game of Shadows","by":"2011","wiki":"Sherlock Holmes: A Game of Shadows","url":"https://letterboxd.com/film/sherlock-holmes-a-game-of-shadows/","img":"/img/favorites/movies-sherlock-holmes-a-game-of-shadows.webp"},
-      {"title":"Enola Holmes","by":"2020","wiki":"Enola Holmes (film)","url":"https://letterboxd.com/film/enola-holmes/","img":"/img/favorites/movies-enola-holmes.webp"}
+      {"title":"Enola Holmes","by":"2020","wiki":"Enola Holmes (film)","url":"https://letterboxd.com/film/enola-holmes/","img":"/img/favorites/movies-enola-holmes.webp"},
+      {"title":"3 Idiots","by":"2009","wiki":"3 Idiots","url":"https://letterboxd.com/film/3-idiots/","img":"/img/favorites/movies-3-idiots.webp"},
+      {"title":"King of Boys","by":"2018","wiki":"King of Boys","url":"https://letterboxd.com/film/king-of-boys/","img":"/img/favorites/movies-king-of-boys.webp"},
+      {"title":"Osuofia in London","by":"2003","wiki":"Osuofia in London","url":"https://letterboxd.com/film/osuofia-in-london/","img":"/img/favorites/movies-osuofia-in-london.webp"}
     ]},
     { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
       {"title":"Band of Brothers","by":"2001","note":"the best show I’ve ever seen","wiki":"Band of Brothers (miniseries)","url":"https://www.imdb.com/title/tt0185906/","img":"/img/favorites/tv-band-of-brothers.webp"},
@@ -118,7 +121,8 @@
       {"title":"BoJack Horseman","by":"2014","url":"https://www.imdb.com/title/tt3398228/","img":"/img/favorites/tv-bojack-horseman.webp"},
       {"title":"Behind Her Eyes","by":"2021","url":"https://www.imdb.com/title/tt9698442/","img":"/img/favorites/tv-behind-her-eyes.webp"},
       {"title":"Pluribus","by":"2025","url":"https://www.imdb.com/title/tt22202452/","img":"/img/favorites/tv-pluribus.webp"},
-      {"title":"The Studio","by":"2025","url":"https://www.imdb.com/title/tt23649128/","img":"/img/favorites/tv-the-studio.webp"}
+      {"title":"The Studio","by":"2025","url":"https://www.imdb.com/title/tt23649128/","img":"/img/favorites/tv-the-studio.webp"},
+      {"title":"To Kill a Monkey","by":"2025","wiki":"To Kill a Monkey","url":"https://www.imdb.com/title/tt31158597/","img":"/img/favorites/tv-to-kill-a-monkey.webp"}
     ]},
     { "key": "documentaries", "label": "Documentaries", "kind": "doc", "items": [
       {"title":"World War II: From the Frontlines","by":"2023","url":"https://www.imdb.com/title/tt28756878/","img":"/img/favorites/documentaries-world-war-ii-from-the-frontlines.webp"},
@@ -536,7 +540,9 @@
       {"title":"Do the Right Thing","by":"1989","wiki":"Do the Right Thing","url":"https://letterboxd.com/film/do-the-right-thing/","img":"/img/favorites/next-movies-do-the-right-thing.webp"},
       {"title":"Get Out","by":"2017","wiki":"Get Out","url":"https://letterboxd.com/film/get-out-2017/","img":"/img/favorites/next-movies-get-out.webp"},
       {"title":"Selma","by":"2014","wiki":"Selma (film)","url":"https://letterboxd.com/film/selma/","img":"/img/favorites/next-movies-selma.webp"},
-      {"title":"Spirited Away","by":"2001","wiki":"Spirited Away","url":"https://letterboxd.com/film/spirited-away/","img":"/img/favorites/next-movies-spirited-away.webp"}
+      {"title":"Spirited Away","by":"2001","wiki":"Spirited Away","url":"https://letterboxd.com/film/spirited-away/","img":"/img/favorites/next-movies-spirited-away.webp"},
+      {"title":"Snatch","by":"2000","wiki":"Snatch (film)","url":"https://letterboxd.com/film/snatch/","img":"/img/favorites/next-movies-snatch.webp"},
+      {"title":"Lock, Stock and Two Smoking Barrels","by":"1998","wiki":"Lock, Stock and Two Smoking Barrels","url":"https://letterboxd.com/film/lock-stock-and-two-smoking-barrels/","img":"/img/favorites/next-movies-lock-stock-and-two-smoking-barrels.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
