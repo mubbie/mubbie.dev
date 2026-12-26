@@ -350,6 +350,13 @@
       {"title":"Listy","note":"what to watch, play and read","url":"https://listy.is","img":"/img/favorites/apps-listy.webp"},
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
+    { "key": "websites", "label": "Websites", "kind": "article", "items": [
+      {"title":"Seattle Permit Map","by":"what’s being built in Seattle","url":"https://seattlepermitmap.com/","img":"/img/favorites/websites-seattle-permit-map.webp"},
+      {"title":"US Gov Graph","by":"the federal government, mapped","url":"https://graph.civlab.org/us","img":"/img/favorites/websites-us-gov-graph.webp"},
+      {"title":"DeepWiki","by":"a wiki for any GitHub repo","url":"https://deepwiki.com/","img":"/img/favorites/websites-deepwiki.webp"},
+      {"title":"keybr","by":"typing practice","url":"https://www.keybr.com/","img":"/img/favorites/websites-keybr.webp"},
+      {"title":"Steam Deck Guide","by":"tips and answers","url":"https://steamdeck.guide/","img":"/img/favorites/websites-steam-deck-guide.webp"}
+    ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [
       {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever gotten","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"},
       {"title":"Steam Deck","by":"Valve","url":"https://store.steampowered.com/steamdeck","img":"/img/favorites/things-steam-deck.webp"},
