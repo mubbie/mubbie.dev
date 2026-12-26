@@ -89,7 +89,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('.writing-item')).toHaveCount(5);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
-  await expect(page.locator('.dock-item')).toHaveCount(6);
+  await expect(page.locator('.dock-item')).toHaveCount(7);
   await expect(page.locator('.bucket-item')).toHaveCount(12);
   await expect(page.locator('.connect-link')).toHaveCount(7);
   await expect(page.locator('#connect .join')).toHaveAttribute('href', /^https:\/\/chat\.whatsapp\.com\//);
@@ -2084,6 +2084,10 @@ test('terminal: read, race, favorite and places spin show one piece of the site'
 
   await run(page, 'fav movies');
   await expect(history).toContainText('One of my favorite movies');
+  await run(page, 'fav websites');
+  await expect(history).toContainText('One of my favorite websites');
+  await run(page, 'clear');
+  await run(page, 'fav movies');
   await expect(history.locator('a')).toHaveAttribute('href', '/favorites#movies');
   // a page on this site opens in the same tab
   await expect(history.locator('a')).not.toHaveAttribute('target', '_blank');
@@ -2492,13 +2496,16 @@ other.onclick = () => tell('ready', false);</script>` }));
     const bad = await page.evaluate(() => [...document.querySelectorAll('.cover')].filter((c) =>
       !c.matches('a[href^="https://"][target="_blank"][rel~="noopener"]') || !c.querySelector('.art img, .art.none, .art.list')).length);
     expect(bad).toBe(0);
-    // The Times' lists lead To read and To watch, as cards that link to the whole list
+    // The big lists lead To read and To watch, as cards that link to the whole list
     await expect(page.locator('#next-books .cover').first()).toHaveAttribute('href', /nytimes\.com\/interactive\/2024\/books\/best-books-21st-century/);
     await expect(page.locator('#next-books .art.list').first()).toContainText('best books of the century');
-    await expect(page.locator('#next-movies .art.list')).toHaveCount(2);
+    await expect(page.locator('#next-movies .art.list')).toHaveCount(3);
     await expect(page.locator('#next-movies .cover').nth(1)).toHaveAttribute('href', /best-tv-shows-21st-century/);
+    await expect(page.locator('#next-movies .cover').nth(2)).toHaveAttribute('href', /rottentomatoes\.com\/guide\/best-movies-of-all-time/);
     const cards = await page.locator('.art.list').evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth));
     expect(cards.every((d) => d <= 0), 'nothing spills out of a list card').toBe(true);
+    const titles = await page.locator('.art.none').evaluateAll((els) => els.map((e) => e.scrollHeight - e.clientHeight));
+    expect(titles.every((d) => d <= 1), 'a title card holds its whole title').toBe(true);
     // Handwritten notes come through
     await expect(page.locator('#tv .note').first()).toHaveText('the best show I’ve ever seen');
     expect(await page.evaluate(() => document.body.innerText)).not.toContain('—');
@@ -2722,7 +2729,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
     await page.goto('/favorites');
     await expect(page.locator('.cover').first()).toBeVisible();
-    for (const width of [320, 390, 710, 711, 820, 899, 900, 1280]) {
+    for (const width of [320, 390, 710, 711, 820, 899, 900, 959, 960, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);

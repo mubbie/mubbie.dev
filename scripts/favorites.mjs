@@ -20,7 +20,7 @@
 //   podcasts     cover: Apple Podcasts                  link: set by hand
 //   apps         icon: App Store                        link: set by hand
 //   videos       YouTube thumbnail                      link: set by hand
-//   articles     the page's og:image                    link: set by hand
+//   articles, sites the page’s og:image                 link: set by hand
 // "wiki" on an item names its Wikipedia page, for titles that are ambiguous.
 // "list" marks a link to a whole list ("100", "best books of the century", "NYT"): it
 // gets a drawn card instead of a cover, so it is skipped here.
@@ -41,7 +41,7 @@ const UA = 'favorites-cover-fetcher/1.0';
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
   album: 'square', song: 'square', podcast: 'square', thing: 'square', app: 'icon',
-  video: 'wide', article: 'wide',
+  video: 'wide', article: 'wide', site: 'wide',
 };
 const SIZE = { tall: [320, 480], square: [340, 340], icon: [184, 184], wide: [520, 292] };
 
@@ -387,7 +387,7 @@ async function main() {
           const ok = await fetch(src, { method: 'HEAD' }).then((r) => r.ok, () => false);
           if (!ok) src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
         }
-      } else if (kind === 'article') {
+      } else if (kind === 'article' || kind === 'site') {
         if (needImg && it.url) src = await ogImage(it.url);
       } else if (kind === 'tv' || kind === 'doc') {
         const tm = await tvmaze(it);

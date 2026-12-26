@@ -4,5 +4,6 @@
   { "icon": "img/tools/dinkus.webp", "name": "Dinkus", "note": "markdown editor", "url": "https://dinkus.textualize.io" },
   { "icon": "img/tools/heynote.webp", "name": "Heynote", "note": "scratch pad for half-formed thoughts", "url": "https://heynote.com" },
   { "icon": "img/tools/notion.webp", "name": "Notion", "note": "runs my life and my meetings, mostly", "url": "https://www.notion.com" },
-  { "icon": "img/tools/ticktick.webp", "name": "TickTick", "note": "my to-do list", "url": "https://ticktick.com" }
+  { "icon": "img/tools/ticktick.webp", "name": "TickTick", "note": "my to-do list", "url": "https://ticktick.com" },
+  { "icon": "img/tools/excalidraw.webp", "name": "Excalidraw", "note": "whiteboard for sketching ideas", "url": "https://excalidraw.com" }
 ]

@@ -8,10 +8,10 @@ import { esc, safeUrl } from './util.js';
 const SHAPE = {
   book: 'tall', film: 'tall', tv: 'tall', doc: 'tall', game: 'tall',
   album: 'square', song: 'square', podcast: 'square', thing: 'square', app: 'icon',
-  video: 'wide', article: 'wide',
+  video: 'wide', article: 'wide', site: 'wide',
 };
 // The links at the top are short; the menu that pins on phones has room for full names
-export const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 'Talks' };
+export const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 'Talks', websites: 'Sites' };
 // My On Repeat on Spotify. Spotify keeps the songs up to date
 export const PLAYLIST = '37i9dQZF1EpkYE3fczIg2Z';
 const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ? src : '');
@@ -30,7 +30,7 @@ function cover(item, eager, first) {
     ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list<i class="arrow"></i></span></span>`
     : img
       ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async"></span>`
-      : `<span class="art none" aria-hidden="true">${esc(item.title)}</span>`;
+      : `<span class="art none${item.title.length > 40 ? ' long' : ''}" aria-hidden="true">${esc(item.title)}</span>`;
   // A title card already shows the title, so the one below it is for screen readers only
   const text = `<span class="t${img || list ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;

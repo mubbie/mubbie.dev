@@ -206,7 +206,7 @@ export const MAN_PAGES = {
   project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: lena, gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
   read:     'The title, date and length of my newest post, with a link.\n\n  Usage: read latest\n  To open it right away: open latest',
   race:     'The next race on my calendar: when, where and how far.\n\n  Usage: race next\n  The whole season: cd races',
-  favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, things\n\n  Alias: fav',
+  favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, websites, things\n\n  Alias: fav',
   places:   'Spin the compass on /places and see where it stops.\n\n  Usage: places spin',
   lena:     'Lena keeps schools learning on a weak connection. The link goes to what I built.\n\n  Lena\'s own site: open lena',
   rm:       'Nice try.',
