@@ -350,12 +350,19 @@
       {"title":"Listy","note":"what to watch, play and read","url":"https://listy.is","img":"/img/favorites/apps-listy.webp"},
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
-    { "key": "websites", "label": "Websites", "kind": "article", "items": [
+    { "key": "websites", "label": "Websites", "kind": "site", "items": [
       {"title":"Seattle Permit Map","by":"what’s being built in Seattle","url":"https://seattlepermitmap.com/","img":"/img/favorites/websites-seattle-permit-map.webp"},
       {"title":"US Gov Graph","by":"the federal government, mapped","url":"https://graph.civlab.org/us","img":"/img/favorites/websites-us-gov-graph.webp"},
       {"title":"DeepWiki","by":"a wiki for any GitHub repo","url":"https://deepwiki.com/","img":"/img/favorites/websites-deepwiki.webp"},
       {"title":"keybr","by":"typing practice","url":"https://www.keybr.com/","img":"/img/favorites/websites-keybr.webp"},
-      {"title":"Steam Deck Guide","by":"tips and answers","url":"https://steamdeck.guide/","img":"/img/favorites/websites-steam-deck-guide.webp"}
+      {"title":"Steam Deck Guide","by":"tips and answers","url":"https://steamdeck.guide/","img":"/img/favorites/websites-steam-deck-guide.webp"},
+      {"title":"USAFacts","by":"government data","url":"https://usafacts.org/","img":"/img/favorites/websites-usafacts.webp"},
+      {"title":"We Have the Data","by":"maps and charts","url":"https://www.wehavethedata.net/","img":"/img/favorites/websites-we-have-the-data.webp"},
+      {"title":"Our World in Data","by":"data on the world’s biggest problems","url":"https://ourworldindata.org/","img":"/img/favorites/websites-our-world-in-data.webp"},
+      {"title":"xkcd","by":"a webcomic","url":"https://xkcd.com/","img":"/img/favorites/websites-xkcd.webp"},
+      {"title":"The Pudding","by":"visual essays","url":"https://pudding.cool/","img":"/img/favorites/websites-the-pudding.webp"},
+      {"title":"PhET","by":"science and math simulations","url":"https://phet.colorado.edu/","img":"/img/favorites/websites-phet.webp"},
+      {"title":"NASA’s Eyes","by":"explore space in 3D","url":"https://science.nasa.gov/eyes/","img":"/img/favorites/websites-nasas-eyes.webp"}
     ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [
       {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever gotten","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"},

@@ -2084,6 +2084,10 @@ test('terminal: read, race, favorite and places spin show one piece of the site'
 
   await run(page, 'fav movies');
   await expect(history).toContainText('One of my favorite movies');
+  await run(page, 'fav websites');
+  await expect(history).toContainText('One of my favorite websites');
+  await run(page, 'clear');
+  await run(page, 'fav movies');
   await expect(history.locator('a')).toHaveAttribute('href', '/favorites#movies');
   // a page on this site opens in the same tab
   await expect(history.locator('a')).not.toHaveAttribute('target', '_blank');
@@ -2725,7 +2729,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     test.skip(isMobile(testInfo), 'desktop resizes cover the widths');
     await page.goto('/favorites');
     await expect(page.locator('.cover').first()).toBeVisible();
-    for (const width of [320, 390, 710, 711, 820, 899, 900, 1280]) {
+    for (const width of [320, 390, 710, 711, 820, 899, 900, 959, 960, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(60);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px`).toBeLessThanOrEqual(0);

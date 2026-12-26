@@ -12,7 +12,7 @@ const WORDS_PER_MINUTE = 250;
 // Shelves by their kind, as they'd read after "one of my favorite"
 const SHELF_NAMES = {
   book: 'books', film: 'movies', tv: 'TV shows', doc: 'documentaries', game: 'games',
-  album: 'albums', podcast: 'podcasts', video: 'talks', article: 'articles', app: 'apps', thing: 'things',
+  album: 'albums', podcast: 'podcasts', video: 'talks', article: 'articles', app: 'apps', site: 'websites', thing: 'things',
 };
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -26,9 +26,9 @@ function milesFrom(home, place) {
   return Math.round(2 * 3958.7613 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
-// A year or "the trilogy" goes in brackets; a person goes after "by". Apps list a use, not a maker.
+// A year or "the trilogy" goes in brackets; a person goes after "by". Apps and websites list a use, not a maker.
 function byline(item, kind) {
-  if (!item.by || kind === 'app') return item.title;
+  if (!item.by || kind === 'app' || kind === 'site') return item.title;
   return /^\d{4}$|^the /.test(item.by) ? `${item.title} (${item.by})` : `${item.title}, by ${item.by}`;
 }
 

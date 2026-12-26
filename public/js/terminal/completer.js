@@ -57,7 +57,7 @@ function argCandidates(cmd, word, ctx) {
   if (cmd === 'read') return starts(['latest']);
   if (cmd === 'race') return starts(['next']);
   if (cmd === 'places') return starts(['spin']);
-  if (cmd === 'favorite') return starts(['books', 'movies', 'tv', 'documentaries', 'games', 'albums', 'podcasts', 'videos', 'articles', 'apps', 'things']);
+  if (cmd === 'favorite') return starts(['books', 'movies', 'tv', 'documentaries', 'games', 'albums', 'podcasts', 'videos', 'articles', 'apps', 'websites', 'things']);
   return [];
 }
 
