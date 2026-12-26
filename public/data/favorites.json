@@ -94,7 +94,8 @@
       {"title":"Home","by":"2015","wiki":"Home (2015 film)","url":"https://letterboxd.com/film/home-2015/","img":"/img/favorites/movies-home.webp"},
       {"title":"On the Basis of Sex","by":"2018","wiki":"On the Basis of Sex","url":"https://letterboxd.com/film/on-the-basis-of-sex/","img":"/img/favorites/movies-on-the-basis-of-sex.webp"},
       {"title":"The Ministry of Ungentlemanly Warfare","by":"2024","note":"hilarious","wiki":"The Ministry of Ungentlemanly Warfare","url":"https://letterboxd.com/film/the-ministry-of-ungentlemanly-warfare/","img":"/img/favorites/movies-the-ministry-of-ungentlemanly-warfare.webp"},
-      {"title":"One Battle After Another","by":"2025","wiki":"One Battle After Another","url":"https://letterboxd.com/film/one-battle-after-another/","img":"/img/favorites/movies-one-battle-after-another.webp"}
+      {"title":"One Battle After Another","by":"2025","wiki":"One Battle After Another","url":"https://letterboxd.com/film/one-battle-after-another/","img":"/img/favorites/movies-one-battle-after-another.webp"},
+      {"title":"Mad Max: Fury Road","by":"2015","wiki":"Mad Max: Fury Road","url":"https://letterboxd.com/film/mad-max-fury-road/","img":"/img/favorites/movies-mad-max-fury-road.webp"}
     ]},
     { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
       {"title":"Band of Brothers","by":"2001","note":"the best show I’ve ever seen","wiki":"Band of Brothers (miniseries)","url":"https://www.imdb.com/title/tt0185906/","img":"/img/favorites/tv-band-of-brothers.webp"},
@@ -485,7 +486,15 @@
       {"title":"Birdman","by":"2014","wiki":"Birdman (film)","url":"https://letterboxd.com/film/birdman-or-the-unexpected-virtue-of-ignorance/","img":"/img/favorites/next-movies-birdman.webp"},
       {"title":"Fight Club","by":"1999","wiki":"Fight Club","url":"https://letterboxd.com/film/fight-club/","img":"/img/favorites/next-movies-fight-club.webp"},
       {"title":"Seven","by":"1995","wiki":"Seven (1995 film)","url":"https://letterboxd.com/film/se7en/","img":"/img/favorites/next-movies-seven.webp"},
-      {"title":"Gone Girl","by":"2014","wiki":"Gone Girl (film)","url":"https://letterboxd.com/film/gone-girl/","img":"/img/favorites/next-movies-gone-girl.webp"}
+      {"title":"Gone Girl","by":"2014","wiki":"Gone Girl (film)","url":"https://letterboxd.com/film/gone-girl/","img":"/img/favorites/next-movies-gone-girl.webp"},
+      {"title":"Whiplash","by":"2014","wiki":"Whiplash (2014 film)","url":"https://letterboxd.com/film/whiplash-2014/","img":"/img/favorites/next-movies-whiplash.webp"},
+      {"title":"Nightcrawler","by":"2014","wiki":"Nightcrawler (film)","url":"https://letterboxd.com/film/nightcrawler/","img":"/img/favorites/next-movies-nightcrawler.webp"},
+      {"title":"The Silence of the Lambs","by":"1991","wiki":"The Silence of the Lambs (film)","url":"https://letterboxd.com/film/the-silence-of-the-lambs/","img":"/img/favorites/next-movies-the-silence-of-the-lambs.webp"},
+      {"title":"Inglourious Basterds","by":"2009","wiki":"Inglourious Basterds","url":"https://letterboxd.com/film/inglourious-basterds/","img":"/img/favorites/next-movies-inglourious-basterds.webp"},
+      {"title":"12 Angry Men","by":"1957","wiki":"12 Angry Men (1957 film)","url":"https://letterboxd.com/film/12-angry-men/","img":"/img/favorites/next-movies-12-angry-men.webp"},
+      {"title":"The Usual Suspects","by":"1995","wiki":"The Usual Suspects","url":"https://letterboxd.com/film/the-usual-suspects/","img":"/img/favorites/next-movies-the-usual-suspects.webp"},
+      {"title":"The Dark Knight","by":"2008","wiki":"The Dark Knight","url":"https://letterboxd.com/film/the-dark-knight/","img":"/img/favorites/next-movies-the-dark-knight.webp"},
+      {"title":"The Shawshank Redemption","by":"1994","wiki":"The Shawshank Redemption","url":"https://letterboxd.com/film/the-shawshank-redemption/","img":"/img/favorites/next-movies-the-shawshank-redemption.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
