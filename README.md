@@ -80,6 +80,8 @@ npm run test:browser        # Playwright: desktop Chrome/Safari/Firefox + iPhone
 
 - `BASE_URL=https://mubbie.dev npm run test:integration` runs the integration
   checks against production.
+- GitHub runs the unit and browser tests on every pull request and on `main`
+  (`.github/workflows/tests.yml`).
 - The browser tests reuse a server already on :8787. If that's a different checkout,
   pick another port: `PORT=8790 npm run test:browser`. A reused server needs `.dev.vars`
   from `.dev.vars.example` for the review page test; one the tests start sets that up itself.
