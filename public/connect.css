@@ -129,6 +129,10 @@
   position: absolute;
   inset: 0 -0.5625rem;
 }
+/* The last tab's tap area stops at its edge, or the row scrolls and cuts off the first tab */
+.jump a:last-child::after {
+  right: 0;
+}
 /* The tabs scroll sideways, which would clip a focus ring drawn outside them */
 .jump a:focus-visible {
   outline-offset: -2px;

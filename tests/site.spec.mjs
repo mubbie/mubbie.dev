@@ -3847,6 +3847,17 @@ test('plan: arrows on a book link change the month and keep keyboard focus', asy
   expect(await page.evaluate(() => document.activeElement?.matches('.stop[aria-pressed=true]'))).toBe(true);
 });
 
+test('connect: the tabs fit on desktop, so scrolling never cuts off the first one', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/connect');
+  const tabs = page.locator('#jump .tabs');
+  await expect(tabs.locator('a').first()).toHaveText('Race');
+  expect(await tabs.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.locator('#talk').scrollIntoViewIfNeeded();
+  await expect(tabs.locator('a').first()).not.toHaveAttribute('aria-current');
+  expect(await tabs.evaluate((el) => el.scrollLeft)).toBe(0);
+});
+
 test('connect: the race row counts the races left and a pick changes the bib', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -3854,6 +3865,7 @@ test('connect: the race row counts the races left and a pick changes the bib', a
   await page.goto('/connect');
   // Chilly Hilly is done by March 10, so 12 of the 13 races are left
   await expect(page.locator('#race-count')).toHaveText('12 races');
+  await expect(page.locator('#race .copy p')).toHaveText('I have 12 races coming up in 2027. Pick one and I’ll see you at the start.');
   const picks = page.locator('#race-strip button');
   await expect(picks).toHaveCount(3);
   await expect(picks.first()).toHaveAttribute('aria-pressed', 'true');
