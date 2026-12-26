@@ -494,7 +494,9 @@
       {"title":"12 Angry Men","by":"1957","wiki":"12 Angry Men (1957 film)","url":"https://letterboxd.com/film/12-angry-men/","img":"/img/favorites/next-movies-12-angry-men.webp"},
       {"title":"The Usual Suspects","by":"1995","wiki":"The Usual Suspects","url":"https://letterboxd.com/film/the-usual-suspects/","img":"/img/favorites/next-movies-the-usual-suspects.webp"},
       {"title":"The Dark Knight","by":"2008","wiki":"The Dark Knight","url":"https://letterboxd.com/film/the-dark-knight/","img":"/img/favorites/next-movies-the-dark-knight.webp"},
-      {"title":"The Shawshank Redemption","by":"1994","wiki":"The Shawshank Redemption","url":"https://letterboxd.com/film/the-shawshank-redemption/","img":"/img/favorites/next-movies-the-shawshank-redemption.webp"}
+      {"title":"The Shawshank Redemption","by":"1994","wiki":"The Shawshank Redemption","url":"https://letterboxd.com/film/the-shawshank-redemption/","img":"/img/favorites/next-movies-the-shawshank-redemption.webp"},
+      {"title":"Schindler’s List","by":"1993","wiki":"Schindler's List","url":"https://letterboxd.com/film/schindlers-list/","img":"/img/favorites/next-movies-schindlers-list.webp"},
+      {"title":"The Green Mile","by":"1999","wiki":"The Green Mile (film)","url":"https://letterboxd.com/film/the-green-mile/","img":"/img/favorites/next-movies-the-green-mile.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
