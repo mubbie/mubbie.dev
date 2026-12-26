@@ -345,7 +345,9 @@ export function initSky() {
   }
   fit();
   updateSky();
-  setInterval(updateSky, 30000);
+  // Every half minute, on the minute, so the year turns and the fireworks go off with the clock
+  const keepUp = () => setTimeout(() => { updateSky(); keepUp(); }, 30000 - Date.now() % 30000);
+  keepUp();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSky(); play(); });
   document.addEventListener('weather:now', updateSky);
   document.addEventListener('races:loaded', updateSky);

@@ -1078,6 +1078,18 @@ test('skyline: fireworks at New Year’s in Seattle, and not a minute before or 
   expect(await moves(page)).toBe(false);
 });
 
+test('skyline: the clock and the year turn over right at midnight', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  // Opened at an odd second, so nothing lines up by luck
+  await page.clock.install({ time: new Date('2027-01-01T07:58:47Z') });
+  await load(page);
+  await page.clock.pauseAt(new Date('2027-01-01T07:59:58Z'));
+  await expect(page.locator('#credit time')).toHaveText('23:59');
+  await page.clock.runFor(2500);
+  await expect(page.locator('#credit time')).toHaveText('00:00');
+  await expect(page.locator('#credit .year')).toHaveText('2027');
+});
+
 test('skyline: friends come along on race days, on bikes or on foot', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   await page.emulateMedia({ reducedMotion: 'reduce' });
