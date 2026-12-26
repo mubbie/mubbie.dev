@@ -3,11 +3,13 @@
 import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
 import { relabelHeadingLink } from './heading-links.js';
+import { raceOn } from './moments.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
 export const SEASONS = {
   2027: {
     file: '/data/races-2027.json',
+    sport: 'ride',
     listId: 'race-rail',
     rowClass: 'rail-race',
     plan: true,
@@ -17,6 +19,7 @@ export const SEASONS = {
   },
   2026: {
     file: '/data/races.json',
+    sport: 'run',
     listId: 'races-list',
     rowClass: 'race-item',
     plan: false,
@@ -69,6 +72,9 @@ export function cleanRaces(raw, y) {
 }
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
+
+// 'ride', 'run' or '': the waterfront brings friends along on race days
+export const raceToday = () => raceOn(today(), YEARS.map((y) => ({ sport: SEASONS[y].sport, races: data[y] ?? [] })));
 
 // Next event still to come, else the goal, else the first
 export function defaultEvent(events, now = today()) {
@@ -243,6 +249,7 @@ export function initRaces() {
     .then((raw) => { data[y] = cleanRaces(raw, y); })
     .catch((err) => { console.warn(`races ${y}:`, err); data[y] = []; })))
     .then(() => {
+      document.dispatchEvent(new CustomEvent('races:loaded'));
       const loaded = YEARS.filter((y) => data[y].length);
       YEARS.forEach((y) => {
         const button = q(`#y${y}`);

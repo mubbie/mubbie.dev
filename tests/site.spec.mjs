@@ -1038,6 +1038,71 @@ test('skyline: a clear night has tonight’s moon, when it is up, and no sun in 
   expect(downL + downR).toBeLessThan(20);
 });
 
+// ─── The rare ones: New Year's Eve, race days and an orca ───
+
+// How many pixels of the picture are exactly this colour
+const pixelsOf = (page, hex) => page.locator('#skyline').evaluate((c, want) => {
+  const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]) === want && data[i + 3] === 255) n++;
+  return n;
+}, parseInt(hex.slice(1), 16));
+
+test('skyline: fireworks at New Year’s in Seattle, and not a minute before or after', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  const view = page.locator('.viewSky');
+  const at = async (time) => {
+    await page.clock.setFixedTime(new Date(time));
+    await load(page);
+    await expect(page.locator('#skyline')).toHaveAttribute('data-phase', 'night');
+    await view.scrollIntoViewIfNeeded();
+  };
+  for (const [time, on] of [['2027-01-01T07:49:00Z', false], ['2027-01-01T07:51:00Z', true], ['2032-01-01T08:00:30Z', true], ['2027-01-01T08:11:00Z', false]]) {
+    await at(time);
+    if (on) await expect(view).toHaveAttribute('aria-label', /night, fireworks\. Show/);
+    else await expect(view).not.toHaveAttribute('aria-label', /fireworks/);
+  }
+  // Not in the daylight someone taps to
+  await at('2027-01-01T08:00:30Z');
+  await expect.poll(() => moves(page)).toBe(true);
+  await view.click();
+  await expect(view).not.toHaveAttribute('aria-label', /fireworks/);
+
+  // Reduced motion gets a still picture of them
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at('2027-01-01T07:49:00Z');
+  const dark = await frameOf(page);
+  await at('2027-01-01T08:00:30Z');
+  await expect(view).toHaveAttribute('aria-label', /fireworks/);
+  expect(await frameOf(page)).not.toBe(dark);
+  expect(await moves(page)).toBe(false);
+});
+
+test('skyline: friends come along on race days, on bikes or on foot', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const view = page.locator('.viewSky');
+  // A bike frame, and a pair of running shorts
+  for (const [day, bikes, shorts] of [['2027-04-25', true, false], ['2027-03-14', false, true], ['2027-05-22', false, true], ['2027-04-26', false, false]]) {
+    await page.clock.setFixedTime(new Date(`${day}T20:00:00Z`));
+    await load(page);
+    if (bikes || shorts) await expect(view).toHaveAttribute('aria-label', /, race day\. Show/);
+    else { await page.waitForTimeout(400); await expect(view).not.toHaveAttribute('aria-label', /race day/); }
+    expect((await pixelsOf(page, '#f2668b')) > 5, `bikes on ${day}`).toBe(bikes);
+    expect((await pixelsOf(page, '#3d4a63')) > 5, `runners on ${day}`).toBe(shorts);
+  }
+});
+
+test('skyline: once in a while an orca comes up to breathe', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  // A lucky visit
+  await page.addInitScript(() => { Math.random = () => 0.01; });
+  await load(page);
+  await page.locator('#skyline').scrollIntoViewIfNeeded();
+  expect(await pixelsOf(page, '#f8fcff')).toBe(0);
+  await expect.poll(() => pixelsOf(page, '#f8fcff'), { timeout: 25000, intervals: [150] }).toBeGreaterThan(2);
+});
+
 test('skyline: a tap moves nothing on the page, and Escape, the line above or 20 seconds bring Seattle time back', async ({ page }, testInfo) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   await page.clock.install({ time: new Date('2026-12-26T20:00:00Z') });

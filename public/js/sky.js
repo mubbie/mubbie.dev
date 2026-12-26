@@ -8,6 +8,8 @@ import SunCalc from './vendor/suncalc.js';
 import { q, motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
 import { createBay } from './waterfront.js';
+import { newYear, showSize } from './moments.js';
+import { raceToday } from './races.js';
 
 const PACIFIC = 'America/Los_Angeles';
 const SEATTLE = [47.6062, -122.3321];
@@ -79,7 +81,7 @@ const momentOf = (phase) => lightAt().t[{ sunrise: 'sunrise', day: 'solarNoon', 
 
 // ─── What the picture shows ───
 
-const sky = { p: 1, moon: 0, moonUp: -2, dark: false, ...CALM };
+const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, race: '', still: false, ...CALM };
 let bay = null;
 let fitted = false;
 let skyMode = 'auto';
@@ -89,6 +91,9 @@ let sweep = null; // the day running forward to another time
 let front = null; // new weather moving in
 let tick = 40;
 let untilStar = 1400;
+let midnight = null; // New Year's, while there are fireworks
+// About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
+let untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 let onScreen = false;
 let hovering = false;
 let resetTimer = null;
@@ -106,6 +111,9 @@ function realMoon(d = new Date()) {
 // A picture that fails must not take the page with it
 function paint(dt = 0) {
   if (!bay || !fitted) return;
+  sky.still = quiet();
+  // Only over the night sky, so not while someone looks at another time of day
+  sky.party = midnight && (skyMode === 'auto' ? light : skyMode) === 'night' ? showSize((Date.now() - midnight) / MINUTE) : 0;
   try {
     bay.draw(sky, tick, dt);
   } catch (err) {
@@ -181,6 +189,11 @@ function step(now) {
     untilStar = 1800 + 1800 * Math.random();
     if (showNight(sky.p)) bay?.star();
   }
+  untilOrca -= dt;
+  if (untilOrca < 0 && !sky.party) {
+    untilOrca = Infinity;
+    bay?.orca();
+  }
   paint(dt);
   if (!bay) return;
   if (sweep || front) frame = requestAnimationFrame(step);
@@ -238,6 +251,11 @@ export function updateSky() {
     clock.textContent = seattleTime(now);
     clock.dateTime = now.toISOString();
   }
+  midnight = newYear(now);
+  sky.race = raceToday();
+  // The year turns while the page is open
+  const year = q('#credit .year');
+  if (midnight && year) year.textContent = now.getFullYear();
   const canvas = q('#skyline');
   if (!canvas?.getContext) return;
   const real = lightAt(now);
@@ -260,7 +278,7 @@ export function updateSky() {
   Object.assign(canvas.dataset, { phase, weather, mode: String(sky.dark) });
 
   const label = SKY_LABELS[phase];
-  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}. Show ${SKY_LABELS[following(phase)]} next`);
+  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${sky.party ? ', fireworks' : ''}${sky.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
   const live = q('.panorama .live');
   if (live) {
     live.hidden = skyMode === 'auto';
@@ -330,6 +348,7 @@ export function initSky() {
   setInterval(updateSky, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) updateSky(); play(); });
   document.addEventListener('weather:now', updateSky);
+  document.addEventListener('races:loaded', updateSky);
   document.addEventListener('motion:held', play);
   reducedMotion.addEventListener?.('change', play);
   if (canvas && 'IntersectionObserver' in window) {

@@ -12,7 +12,8 @@
     "location": "Portland",
     "distance": "13.1 mi",
     "url": "https://www.shamrockrun.com/",
-    "note": "not a bike race. run with friends :)"
+    "note": "not a bike race. run with friends :)",
+    "sport": "run"
   },
   {
     "date": "2027-04-25",
@@ -37,7 +38,8 @@
     "location": "Portland",
     "distance": "8 km and 8 stations",
     "url": "https://hyrox.com/event/hyrox-portland-26-27/",
-    "note": "not a bike race either"
+    "note": "not a bike race either",
+    "sport": "run"
   },
   {
     "date": "2027-05-31",

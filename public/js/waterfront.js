@@ -7,6 +7,8 @@
 // The light is one number, p, that goes round with the day: 0 sunrise, 1 midday, 2 sunset, 3 night,
 // 4 sunrise again. Anything between two of them is a blend, so the day can run forward smoothly.
 //
+// A few things are rare: fireworks on New Year's Eve, friends along on race days, and an orca.
+//
 // The middle 260 columns hold the mountain, the Needle, the ferry and the rider, which is what a
 // phone sees. Wider screens see more shore on both sides. Every random choice has its own fixed
 // seed, so trees, windows and clouds stay the same ones as the light changes.
@@ -629,9 +631,47 @@ function paintFog(c, P, seed, top, deep) {
 
 // The rider: Mubbie, on drop bars. turn is how far the wheels have rolled, in pixels
 const SKIN = ['#3f2418', '#5b3523', '#7a4a31'];
-function rider(g, x, turn, s, P, glowK) {
+const ME = {
+  skin: SKIN,
+  top: ['#ff8950', '#fa482d', '#cc3324'],
+  frame: '#ffac42',
+  hat: '#e9f4ec',
+  sleeve: ['#088754', '#f1ffea', '#088754'],
+  shorts: '#31466f',
+};
+// Friends who come along on race days
+const FRIENDS = [
+  {
+    skin: ['#8a5a3c', '#b67c54', '#d69c70'],
+    top: ['#ffe07a', '#f0b429', '#c78a1a'],
+    frame: '#e8f1f4',
+    hat: '#ffd45e',
+    sleeve: ['#f0b429', '#f0b429', '#f0b429'],
+    hair: '#1b1210',
+    shorts: '#3d4a63',
+  },
+  {
+    skin: ['#4a2b1c', '#6d4129', '#8c5738'],
+    top: ['#7fe3d4', '#22a79a', '#177a72'],
+    frame: '#f2668b',
+    hat: '#7fe3d4',
+    sleeve: ['#22a79a', '#22a79a', '#22a79a'],
+    hair: '#120c0b',
+    shorts: '#7a3b5c',
+  },
+  {
+    skin: ['#b98263', '#e0ab88', '#f3c9a8'],
+    top: ['#c9b0ff', '#8d68dd', '#6847b0'],
+    frame: '#5cc2ee',
+    hat: '#d9c8ff',
+    sleeve: ['#8d68dd', '#8d68dd', '#8d68dd'],
+    hair: '#5a3420',
+    shorts: '#2f5f7d',
+  },
+];
+function rider(g, x, turn, s, P, glowK, kit = ME, number = false) {
   const { box, dot, line, glow } = pens(g), snowy = s.snow > 0.5, lit = 0.12 * P.day;
-  const [shade, skin, warm] = SKIN.map((c, i) => mix(c, P.sky[4], [0.03, 0.05, 0.07][i] + lit * 0.4));
+  const [shade, skin, warm] = kit.skin.map((c, i) => mix(c, P.sky[4], [0.03, 0.05, 0.07][i] + lit * 0.4));
   box(x - 15, 119, 32, 1, snowy ? mix(P.snowcap, INK, 0.45) : '#050e1b');
   const spin = turn / 6;
   for (const n of [x - 9, x + 9]) {
@@ -665,7 +705,7 @@ function rider(g, x, turn, s, P, glowK) {
     box(fx - 1, fy + 1, 4, 1, shoe);
   }
   leg(Math.PI, '#050b18', '#b9b29a');
-  const frame = '#ffac42';
+  const frame = kit.frame;
   line(x - 9, 112, x - 3, 104, frame);
   line(x - 9, 112, x, 112, frame);
   line(x - 3, 104, x + 6, 104, frame);
@@ -677,24 +717,31 @@ function rider(g, x, turn, s, P, glowK) {
   box(x - 7, 102, 5, 1, INK);
   box(x - 5, 100, 5, 4, INK);
   leg(0, INK, PEARL);
-  for (let i = 0; i < 5; i++) line(x - 5 + i, 101, x + 1 + i, 96, i < 2 ? '#ff8950' : '#fa482d');
-  box(x - 2, 101, 3, 1, '#cc3324');
+  for (let i = 0; i < 5; i++) line(x - 5 + i, 101, x + 1 + i, 96, kit.top[i < 2 ? 0 : 1]);
+  box(x - 2, 101, 3, 1, kit.top[2]);
+  if (number) {
+    // The number, pinned on the back
+    box(x - 4, 98, 4, 3, '#ffffff');
+    dot(x - 4, 98, kit.top[0]);
+    box(x - 3, 99, 2, 1, INK);
+  }
   // Face, neck and arms
   box(x + 3, 94, 4, 4, skin);
   box(x + 6, 95, 2, 2, skin);
   box(x + 3, 97, 3, 1, shade);
   dot(x + 6, 94, warm);
   dot(x + 7, 95, warm);
-  box(x + 2, 92, 6, 3, INK);
-  box(x + 3, 91, 4, 1, INK);
-  box(x + 5, 94, 4, 1, INK);
-  box(x + 3, 92, 4, 1, '#e9f4ec');
+  const shell = kit.hair ? kit.top[1] : INK;
+  box(x + 2, 92, 6, 3, shell);
+  box(x + 3, 91, 4, 1, shell);
+  box(x + 5, 94, 4, 1, shell);
+  box(x + 3, 92, 4, 1, kit.hat);
   line(x + 3, 98, x + 6, 102, shade);
   line(x + 4, 99, x + 7, 102, warm);
   line(x + 4, 98, x + 7, 101, skin);
-  box(x + 2, 97, 3, 1, '#088754');
-  box(x + 2, 98, 3, 1, '#f1ffea');
-  box(x + 3, 99, 3, 1, '#088754');
+  box(x + 2, 97, 3, 1, kit.sleeve[0]);
+  box(x + 2, 98, 3, 1, kit.sleeve[1]);
+  box(x + 3, 99, 3, 1, kit.sleeve[2]);
   // Lights once it's dark: a steady white one ahead, a red one that breathes behind
   box(x - 7, 103, 2, 1, mix('#7d2420', '#ff4936', glowK));
   dot(x + 10, 103, PEARL);
@@ -703,6 +750,194 @@ function rider(g, x, turn, s, P, glowK) {
     glow(x + 12, 104, 7, PEARL, 0.42 * P.lamps);
   }
 }
+// Running races: the same people, on foot, with a number on the front
+function runner(g, x, beat, s, P, kit) {
+  const { box, dot, line } = pens(g), lit = 0.12 * P.day, ph = beat * Math.PI * 2;
+  const [shade, skin, warm] = kit.skin.map((c, i) => mix(c, P.sky[4], [0.03, 0.05, 0.07][i] + lit * 0.4));
+  const up = Math.round(0.6 + 0.8 * Math.cos(ph * 2)), y = 119 - up, hip = y - 12;
+  box(x - 4, 119, 10, 1, s.snow > 0.5 ? mix(P.snowcap, INK, 0.45) : '#050e1b');
+  function leg(p, c, shoe) {
+    const a = 0.72 * Math.sin(p), bend = 0.25 + 1.15 * Math.max(0, Math.cos(p)) ** 1.5;
+    const kx = x + 6 * Math.sin(a), ky = hip + 6 * Math.cos(a), fx = kx + 6 * Math.sin(a - bend), fy = Math.min(y - 1, ky + 6 * Math.cos(a - bend));
+    const cloth = mix(kit.shorts, INK, c === skin ? 0 : 0.45);
+    for (let i = -1; i < 2; i++) line(x + i, hip, x + i + (kx - x) * 0.75, hip + (ky - hip) * 0.75, cloth);
+    line(x, hip + 3, kx, ky, c);
+    line(x + (kx - x) * 0.75 + 1, hip + (ky - hip) * 0.75, kx + 1, ky, c);
+    line(kx, ky, fx, fy, c);
+    line(kx + 1, ky, fx + 1, fy, c);
+    box(fx, fy, 3, 1, shoe);
+  }
+  function arm(p, c, cuff) {
+    const a = 0.8 * Math.sin(p), ex = x + 1 + 4 * Math.sin(a), ey = y - 20 + 4 * Math.cos(a);
+    line(x + 1, y - 20, ex, ey, cuff ?? c);
+    line(ex, ey, ex + 4 * Math.cos(a * 0.6), ey - 1 - 2 * Math.sin(a + 0.4), c);
+  }
+  arm(ph + Math.PI, shade);
+  leg(ph + Math.PI, shade, '#b9b29a');
+  leg(ph, skin, PEARL);
+  box(x - 2, y - 14, 4, 3, kit.shorts);
+  // Leaning into it a little
+  for (let i = 0; i < 7; i++) {
+    const o = i < 3 ? 0 : i < 6 ? -1 : -2;
+    box(x + o - 1 + (i === 0 ? 1 : 0), y - 21 + i, i === 0 ? 3 : 4, 1, kit.top[1]);
+    box(x + o - 1 + (i === 0 ? 1 : 0), y - 21 + i, 1, 1, kit.top[0]);
+  }
+  box(x, y - 18, 3, 3, '#ffffff');
+  box(x + 1, y - 17, 1, 1, INK);
+  box(x, y - 22, 2, 1, shade);
+  box(x, y - 26, 4, 4, skin);
+  dot(x + 4, y - 24, skin);
+  dot(x + 3, y - 25, warm);
+  box(x - 1, y - 27, 5, 2, kit.hair ?? INK);
+  dot(x - 1, y - 25, kit.hair ?? INK);
+  if (!kit.hair) {
+    box(x + 3, y - 26, 3, 1, INK);
+    box(x, y - 27, 3, 1, kit.hat);
+  }
+  arm(ph, skin);
+  box(x, y - 21, 2, 1, kit.sleeve[0]);
+  box(x, y - 20, 2, 1, kit.sleeve[1]);
+  box(x, y - 19, 2, 1, kit.sleeve[2]);
+}
+
+// ── New Year's Eve: fireworks off the Space Needle ──
+const SHOW = [['#ffd98a', '#fff3cf'], ['#7ff0bd', '#f4fff6'], ['#ff9fb4', '#ffe3e2'], ['#8fd8ff', '#eefaff'], ['#c9a6ff', '#f3eaff'], [
+  '#ffb06a',
+  '#fff0d0',
+]];
+function shellAt(id) {
+  const willow = h(id + 3) > 0.7;
+  return {
+    id,
+    age: 0,
+    willow,
+    x: 299 + (h(id) - 0.5) * 104,
+    y: 27 + h(id + 1) * 17,
+    size: (willow ? 23 : 17) + h(id + 2) * 9,
+    life: willow ? 70 : 52,
+    colors: willow ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)],
+  };
+}
+// Each one lights the sky behind it. The light swells and dies away, never a flash
+function skyLight(g, f, haze) {
+  const a = f.age - 9;
+  if (a > 0) pens(g).glow(f.x, f.y, Math.round(f.size * 1.9), f.colors[0], 0.42 * haze * smooth(a / 8) * smooth((f.life - a) / (f.life * 0.6)));
+}
+function firework(g, f, haze) {
+  const { dot } = pens(g), up = f.age / 9;
+  const put = (x, y, c, a) => {
+    a *= haze * smooth(y / 15);
+    if (a < 0.04 || y > 84) return;
+    g.globalAlpha = clamp(a);
+    dot(x, y, c);
+  };
+  if (up < 1) {
+    for (let i = 0; i < 6; i++) {
+      const k = clamp(up - i * 0.07), e = 1 - (1 - k) ** 2;
+      put(299 + (f.x - 299) * e, 36 + (f.y - 36) * e, '#ffe7b0', 0.75 * (1 - i / 6));
+    }
+    g.globalAlpha = 1;
+    return;
+  }
+  const a = f.age - 9, left = smooth((f.life - a) / (f.life * 0.6));
+  const rays = f.willow ? 24 : 26;
+  const at = (turn, far, b) => {
+    const r = far * (1 - Math.exp(-b / 6.5));
+    return [f.x + Math.sin(turn) * r, f.y - Math.cos(turn) * r * 0.94 + (f.willow ? 0.0068 : 0.004) * b * b];
+  };
+  for (const inner of f.willow ? [0] : [0, 1]) {
+    for (let i = 0; i < rays / (inner + 1); i++) {
+      const turn = (i / rays) * (inner + 1) * Math.PI * 2 + h(f.id + i) * 0.12, far = f.size * (inner ? 0.5 : 0.92 + 0.14 * h(f.id * 3 + i));
+      // Each ray is a line from where it was to where it is, brightest at the tip
+      const [x, y] = at(turn, far, a),
+        [px, py] = at(turn, far, Math.max(0, a - (f.willow ? 20 : 11))),
+        n = Math.max(1, Math.round(Math.max(Math.abs(x - px), Math.abs(y - py))));
+      const wink = a > f.life * 0.5 ? 0.45 + 0.55 * h(i * 7 + Math.floor(a / 2.5) * 31) : 1;
+      for (let j = n; j >= 0; j--) {
+        const k = j / n;
+        put(x + (px - x) * k, y + (py - y) * k, k < 0.2 ? f.colors[1] : inner ? f.colors[1] : f.colors[0], (1 - k) ** 1.2 * left * wink);
+      }
+    }
+  }
+  g.globalAlpha = 1;
+}
+// Gold falling from the deck
+function needleSparks(g, t, haze) {
+  const { dot, glow } = pens(g);
+  glow(299, 40, 24, '#ffcf7a', 0.4 * haze);
+  for (let i = 0; i < 46; i++) {
+    const life = 16 + h(i) * 12, k = ((t + h(i + 90) * 40) % life) / life, side = i % 2 ? 1 : -1;
+    g.globalAlpha = haze * (1 - k) * (0.5 + 0.5 * h(i + Math.floor(t / 2)));
+    dot(299 + side * (2 + h(i + 200) * 7 + k * (3 + 5 * h(i + 300))), 37 + 26 * k * k + 3 * k, k < 0.3 ? '#fff6da' : '#ffc766');
+  }
+  g.globalAlpha = 1;
+}
+
+// ── An orca, once in a long while. It comes up to breathe twice, then it's gone ──
+const ORCA_TICKS = 190;
+// Its outline from tail to nose: how high the back stands, and how far the fin stands above it
+const BACK = [0, 0.6, 1.2, 1.9, 2.6, 3.3, 4, 4.7, 5.3, 5.8, 6.2, 6.6, 6.9, 7, 7.1, 7.1, 7, 6.9, 6.7, 6.4, 6.1, 5.8, 5.4, 5, 4.5, 4, 3.3, 2.4, 1.3];
+const FIN = { 11: 10, 12: 9, 13: 7, 14: 5, 15: 3, 16: 1 };
+function orca(g, whale, t, P, wind) {
+  const { box, dot } = pens(g), sea = 105, skin = mix('#070d18', P.water[3], 0.12 + 0.1 * P.night), rim = mix(P.water[0], '#ffffff', 0.35);
+  for (const [from, blowAt] of [[0, 14], [96, 12]]) {
+    const a = whale.t - from, k = a / 84;
+    if (k < 0) continue;
+    const x = whale.x + (whale.t * 0.3), cx = x;
+    if (k < 1) {
+      // Nose up, over, and down again
+      const rise = Math.sin(Math.PI * k), pitch = 0.4 * Math.cos(Math.PI * k), deep = 11 - 11.5 * rise;
+      for (let i = 0; i < BACK.length; i++) {
+        const off = i - 14, y = Math.round(sea + deep - BACK[i] - off * pitch), sx = Math.round(cx) + off, tall = sea - y;
+        if (FIN[i]) {
+          const top = Math.round(sea + deep - BACK[i] - off * pitch - FIN[i] * clamp(0.35 + rise)), end = Math.min(sea, y);
+          if (top < end) box(sx, top, 1, end - top, skin);
+          if (i === 11 && top < end) box(sx, top, 1, Math.min(4, end - top), mix(skin, rim, 0.4));
+        }
+        if (tall < 1) continue;
+        box(sx, y, 1, tall, skin);
+        if (!FIN[i] && i > 2) dot(sx, y, mix(skin, rim, 0.45));
+        const mark = (from, high, c) => {
+          const m = Math.min(high, tall - from);
+          if (m > 0) box(sx, y + from, 1, m, c);
+        };
+        if (i > 6 && i < 11) mark(1, 2, '#7f93a6'); // the grey saddle behind the fin
+        if (i > 19 && i < 24) mark(1, i === 20 || i === 23 ? 1 : 2, '#f8fcff'); // the eye patch
+        if (i > 21) mark(5, 6, '#eaf4f8'); // the chin
+      }
+      // Water parts around it
+      const wet = Math.max(0, rise);
+      g.globalAlpha = 0.75 * wet;
+      for (let i = 0; i < 12; i++) {
+        const j = h(i * 3 + Math.floor(t / 5));
+        box(cx - 17 + i * 3 + j * 2, sea + (i % 3 === 1 ? 1 : 0), 2 + j * 2, 1, rim);
+      }
+      g.globalAlpha = 1;
+    }
+    // Its breath: a small puff that thins out on the wind
+    const m = (a - blowAt) / 40;
+    if (m > 0 && m < 1) {
+      const bx = whale.x + (from + blowAt) * 0.3 + 9;
+      for (let i = 0; i < 40; i++) {
+        const up = 1 - Math.exp(-3.4 * clamp(m - h(i) * 0.12)), wide = (h(i + 40) - 0.5) * (2 + 10 * up);
+        g.globalAlpha = 0.72 * (1 - m) * smooth(m * 7) * (0.5 + 0.5 * h(i + 80));
+        dot(bx + wide * (0.3 + up) + m * wind * 9, sea - 7 - up * (4 + 11 * h(i + 120)), mix('#ffffff', P.sky[4], 0.12));
+      }
+      g.globalAlpha = 1;
+    }
+    // Rings where it went under
+    const o = (a - 74) / 40;
+    if (o > 0 && o < 1) {
+      g.globalAlpha = 0.6 * (1 - o);
+      const r = 5 + 12 * o;
+      box(cx - r, sea, r * 0.7, 1, rim);
+      box(cx + r * 0.3, sea, r * 0.7, 1, rim);
+      box(cx - r * 0.5, sea + 1, r, 1, rim);
+      g.globalAlpha = 1;
+    }
+  }
+}
+
 // ── Everything together ──
 export function createBay(canvas) {
   const g = canvas.getContext('2d');
@@ -717,7 +952,10 @@ export function createBay(canvas) {
     birdX = 0,
     streakX = 0,
     shooting = null,
-    storm = null;
+    storm = null,
+    shells = [],
+    untilShell = 0,
+    whale = null;
   function size(width) {
     W = width;
     L = 260 - W / 2;
@@ -772,6 +1010,11 @@ export function createBay(canvas) {
   // dt is how many ticks (15 a second) went by; 0 holds everything still
   return {
     size,
+    orca: () => {
+      // Wherever there's open water, away from the ferry and the rider
+      const clear = (x) => Math.min(Math.abs(x + 14 - ferryX), Math.abs(x - 6 - ride), 60);
+      whale = { t: 0, x: [230, 200, 260, 170, 290].reduce((a, b) => (clear(b) > clear(a) ? b : a)) };
+    },
     star: () => {
       shooting = { t: 0, x: L + W * (0.12 + 0.3 * Math.random()), y: 18 + 8 * Math.random() };
     },
@@ -787,14 +1030,14 @@ export function createBay(canvas) {
       ferryX += dt * 0.11 * ferryGo;
       if (ferryX > R + 34) ferryGo = -1;
       if (ferryX < L - 34) ferryGo = 1;
-      const pace = 0.5;
+      const crew = s.race ? 3 : 0, foot = s.race === 'run', gap = foot ? 15 : 35, pace = foot ? 0.36 : 0.5;
       rolled += dt * pace;
       if (rest > 0) {
         rest -= dt;
         if (rest <= 0) ride = L - 20;
       } else {
         ride += dt * pace;
-        if (ride > R + 24) rest = 60;
+        if (ride > R + 24 + crew * gap) rest = 60;
       }
 
       g.setTransform(1, 0, 0, 1, 0, 0);
@@ -852,6 +1095,19 @@ export function createBay(canvas) {
         for (let x = o - n; x < W; x += n) g.drawImage(c, L + x, 0);
       });
       if (bolt > 0) glow(storm.x, 46, 58, '#dfe4ff', 0.16 * bolt);
+      // New Year's Eve: the next firework goes up, and those already up light the sky
+      if (s.party) {
+        if (s.still && !shells.length) shells = [[0, 16], [2, 24], [4, 11]].map(([i, age]) => ({ ...shellAt(i), age: age + 9 }));
+        untilShell -= dt;
+        if (untilShell <= 0 && dt) {
+          shells.push(shellAt(Math.floor(Math.random() * 900)));
+          untilShell = (6 + 6 * Math.random()) / s.party;
+        }
+      }
+      if (s.still && !s.party) shells = [];
+      shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
+      const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
+      for (const f of shells) skyLight(g, f, haze);
       // Only the sky melts into the page. On a white page it goes by way of its own blue, not grey
       g.setTransform(1, 0, 0, 1, 0, 0);
       const F = 34;
@@ -899,6 +1155,11 @@ export function createBay(canvas) {
           if (a > 0.6) glow(x, y, 4, '#ff6a50', w.lamps * (a - 0.6));
         });
       }
+
+      // Fireworks off the Space Needle
+      const gold = s.still && s.party ? 1 : smooth((s.party - 0.45) / 0.4); // the Needle itself pours gold at midnight
+      if (gold) needleSparks(g, t, haze * gold);
+      for (const f of shells) firework(g, f, haze);
 
       // Birds, by day and in kind weather
       const birds = clamp(1.4 - w.night * 3) * clamp(1.3 - s.rain * 2 - s.snow * 2 - s.fog * 2 - s.thunder);
@@ -964,6 +1225,11 @@ export function createBay(canvas) {
         shimmer(moon.x, 18, 26, '#60bafe', k, 23);
         shimmer(moon.x + 2, 8, 21, light.night.sun, k, 24);
       }
+      shells.forEach((f, i) => {
+        const k = f.age - 9;
+        if (k > 0) shimmer(f.x, 26, 28, f.colors[0], 0.8 * haze * smooth(k / 7) * smooth((f.life - k) / 22), 40 + (f.id % 20));
+      });
+      if (gold) shimmer(299, 7, 24, LAMP, 0.7 * haze * gold, 39);
       if (wind > 0.35) {
         for (let i = 0; i < W * 0.09 * (wind - 0.2); i++) {
           const beat = Math.floor(t / 9 + h(i + 60) * 9),
@@ -1007,6 +1273,11 @@ export function createBay(canvas) {
         }
         g.globalAlpha = 1;
       }
+      if (whale) {
+        whale.t += dt;
+        if (whale.t > ORCA_TICKS) whale = null;
+        else orca(g, whale, t, w, wind);
+      }
       if (s.fog > 0.02) fog(layers.fog[1], 1, s.fog * 0.75);
 
       // ── Trees: the tops lean a pixel or two in the wind ──
@@ -1043,7 +1314,12 @@ export function createBay(canvas) {
           box(x - 3, 124, 7, 1, '#6d4a26');
           g.globalAlpha = 1;
         }
-        rider(g, x, rolled, s, w, 0.55 + 0.45 * Math.sin(t / 7));
+        for (let i = crew; i >= 0; i--) {
+          const at = Math.round(ride - i * gap + (i ? 2.4 * Math.sin(t / 47 + i * 2.1) : 0)), kit = i ? FRIENDS[i - 1] : ME;
+          if (at < L - 24 || at > R + 24) continue;
+          if (foot) runner(g, at, t / 15 + i * 0.37, s, w, kit);
+          else rider(g, at, rolled + i * 11, s, w, 0.55 + 0.45 * Math.sin(t / 7 + i), kit, Boolean(crew));
+        }
       }
 
       // ── What falls ──
