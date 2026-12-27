@@ -3545,6 +3545,14 @@ test.describe('places', () => {
 
   test('a link to a group lands on its heading, and one to a place you’ve been opens its fold', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The spotlight fades after 3.2 seconds, which a slow phone run can outlast before it looks, so the
+    // page notes each place that lights up
+    await page.addInitScript(() => {
+      window.__lit = [];
+      new MutationObserver((changes) => {
+        for (const { target } of changes) if (target.classList?.contains('is-spotlight')) window.__lit.push(target.dataset.place);
+      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
     await page.goto('/places#sec-europe');
     const europe = page.locator('#sec-europe h2');
     await expect(europe).toBeInViewport();
@@ -3553,7 +3561,7 @@ test.describe('places', () => {
     await page.goto('/places#houston');
     const houston = page.locator('[data-place="houston"]');
     await expect(houston).toBeInViewport();
-    await expect(houston).toHaveClass(/is-spotlight/);
+    await expect.poll(() => page.evaluate(() => window.__lit)).toContain('houston');
     await expect(houston.locator('.been-name')).toBeFocused();
   });
 
