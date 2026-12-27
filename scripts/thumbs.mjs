@@ -18,7 +18,7 @@ const ROOT = new URL('../public/', import.meta.url);
 
 // The covers in the fans on / and /favorites
 export const FAN = [
-  '/img/plan/a-philosophy-of-software-design.webp',
+  '/img/plan/a-philosophy-of-software-design-2.webp',
   '/img/favorites/next-books-designing-data-intensive-applications.webp',
   '/img/favorites/books-never-split-the-difference.webp',
   '/img/favorites/albums-random-access-memories.webp',

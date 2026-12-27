@@ -4,7 +4,7 @@
       "month": "2026-12",
       "topic": "Software design",
       "books": [
-        {"title":"A Philosophy of Software Design","by":"John Ousterhout","url":"https://web.stanford.edu/~ouster/cgi-bin/book.php","img":"/img/plan/a-philosophy-of-software-design.webp"},
+        {"title":"A Philosophy of Software Design","by":"John Ousterhout","url":"https://web.stanford.edu/~ouster/cgi-bin/book.php","img":"/img/plan/a-philosophy-of-software-design-2.webp"},
         {"title":"If You Can","by":"William J. Bernstein","url":"https://efficientfrontier.com/ef/0adhoc/ifyoucan.pdf","img":"/img/favorites/next-books-if-you-can.webp","detail":"Read · free PDF"},
         {"title":"The Little Book of Common Sense Investing","by":"John C. Bogle","url":"https://www.goodreads.com/book/show/171127","img":"/img/favorites/next-books-the-little-book-of-common-sense-investing.webp"}
       ],
