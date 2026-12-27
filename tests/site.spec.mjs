@@ -1301,9 +1301,9 @@ test('no horizontal scrolling at any width, in either theme', async ({ page }, t
     await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
     for (const width of [320, 360, 390, 430, 600, 710, 711, 768, 900, 1024, 1280, 1600]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(60);
-      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(over, `${theme} ${width}px`).toBeLessThanOrEqual(0);
+      // Some of the page is laid out again after a resize, which takes a moment on a slow machine
+      const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      await expect.poll(over, { message: `${theme} ${width}px` }).toBeLessThanOrEqual(0);
     }
   }
   // The drawer fits a short phone screen too
@@ -2848,11 +2848,19 @@ test.describe('lena', () => {
   test('cutting the data before the inbox brings it home; after the inbox it carries on', async ({ page }) => {
     await open(page);
     const data = page.getByRole('switch', { name: 'Mobile data' });
-    const server = page.getByRole('switch', { name: 'Server' });
-    await data.click();
-    await page.waitForTimeout(150);
-    expect(await scene(page)).toMatchObject({ phase: 'sending', tick: false }); // no tick before the inbox has it
-    await data.click();
+    // Each leg takes under a second, so the page flips the switch back itself. A slow machine could miss it.
+    const midway = await data.evaluate(async (el) => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const route = document.querySelector('.route');
+      el.click();
+      while (route.dataset.phase === 'home') await frame();
+      await frame();
+      await frame();
+      const seen = { phase: route.dataset.phase, tick: Number(getComputedStyle(document.querySelector('.sent')).opacity) > 0.5 };
+      el.click();
+      return seen;
+    });
+    expect(midway).toEqual({ phase: 'sending', tick: false }); // no tick before the inbox has it
     await settle(page, 'home');
     expect(await scene(page)).toMatchObject({ sheet: true, tick: false });
     // Past the inbox, the data no longer matters
@@ -2862,10 +2870,17 @@ test.describe('lena', () => {
     await settle(page, 'done');
     // Pulling the plug while it heads for the server sends it back to the inbox, never the phone
     await page.getByRole('button', { name: 'Start over' }).click();
-    await data.click();
-    await expect.poll(async () => (await scene(page)).tick, { timeout: 4000 }).toBe(true);
-    await page.waitForTimeout(120);
-    await server.click();
+    await data.evaluate((el) => new Promise((done) => {
+      const route = document.querySelector('.route');
+      const watch = new MutationObserver(() => {
+        if (route.dataset.phase !== 'onward') return;
+        watch.disconnect();
+        document.querySelector('.switch.power').click();
+        done();
+      });
+      watch.observe(route, { attributeFilter: ['data-phase'] });
+      el.click();
+    }));
     await settle(page, 'held');
     expect(await scene(page)).toMatchObject({ sheet: false, tick: true, flag: true });
   });
@@ -3199,6 +3214,7 @@ test.describe('places', () => {
   });
 
   test('stamps are drawn as they come near the screen, all of them with reduced motion, and at the same size', async ({ page }) => {
+    test.slow(); // it scrolls past every stamp
     await open(page);
     const slots = page.locator('.stamp-slot[data-stamp]');
     const total = await slots.count();
@@ -3211,8 +3227,11 @@ test.describe('places', () => {
     await expect(page.locator('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]')).toHaveCount(0);
     const opened = await page.locator('#places-sections').evaluate((el) => el.offsetHeight);
     for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 400) {
-      await page.evaluate((top) => scrollTo(0, top), y);
-      await page.waitForTimeout(30);
+      // Two frames at each stop, so the page has seen what's near even on a slow machine
+      await page.evaluate(async (top) => {
+        scrollTo({ top, behavior: 'instant' });
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      }, y);
     }
     await expect.poll(drawn).toBe(total);
     // An empty slot held the height its stamp took, so nothing moved when they were drawn
