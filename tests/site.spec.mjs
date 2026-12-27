@@ -3227,8 +3227,11 @@ test.describe('places', () => {
     await expect(page.locator('.fold-foot:not([hidden]) .fold-btn[aria-expanded="false"]')).toHaveCount(0);
     const opened = await page.locator('#places-sections').evaluate((el) => el.offsetHeight);
     for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 400) {
-      await page.evaluate((top) => scrollTo(0, top), y);
-      await page.waitForTimeout(30);
+      // Two frames at each stop, so the page has seen what's near even on a slow machine
+      await page.evaluate(async (top) => {
+        scrollTo({ top, behavior: 'instant' });
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+      }, y);
     }
     await expect.poll(drawn).toBe(total);
     // An empty slot held the height its stamp took, so nothing moved when they were drawn
