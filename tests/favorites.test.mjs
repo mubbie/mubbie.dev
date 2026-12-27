@@ -64,7 +64,7 @@ test('plan: months run in order without gaps, each with a topic, books and an es
     const [y, mo] = m.month.split('-').map(Number);
     next = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
     assert.ok(m.topic && m.books.length && Array.isArray(m.papers) && Array.isArray(m.spares), m.month);
-    // Essays go out on a Sunday, except pointers the day after Christmas; short posts mostly do (GTA 6 gets a Wednesday). Short posts in date order
+    // Essays go out on a Sunday, except pointers on Monday, December 28; short posts mostly do (file systems get a Tuesday, GTA 6 a Wednesday). Short posts in date order
     const days = m.posts.map((p) => p.day);
     assert.deepEqual(days, [...days].sort((a, b) => a - b), m.month);
     for (const p of [m.essay, ...m.posts]) {
