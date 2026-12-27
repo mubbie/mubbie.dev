@@ -1105,6 +1105,107 @@ test('skyline: friends come along on race days, on bikes or on foot', async ({ p
   }
 });
 
+test('pixels: a sheet puts down exactly the pixels the canvas would', async ({ page }, testInfo) => {
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: POSTS }));
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { pens, sheet, sheets } = await import('/js/pixels.js');
+    // Sheets are on only where they're faster, but they're checked in every browser
+    const usual = sheets.on;
+    sheets.on = true;
+    let n = 7;
+    const rand = () => (n = (n * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(rand() * a.length)];
+    const hex = (k) => '#' + Array.from({ length: k }, () => Math.floor(rand() * 256).toString(16).padStart(2, '0')).join('');
+    // Mostly plain colours, which go through the sheet; the rest go straight to the canvas, 'oops' included,
+    // which the canvas ignores and so leaves the colour before it in place
+    const colour = () => pick([hex(3), hex(3), hex(3), hex(3).toUpperCase(), hex(4), hex(3) + 'ff', '#0a1326', 'red', 'oops']);
+    // Where the browser has no OffscreenCanvas there's no sheet, and the squares go straight to the canvas
+    const supported = typeof OffscreenCanvas !== 'undefined';
+    const W = 64, H = 48, out = { rounds: 0, wrong: [], supported }, pairs = [];
+    const canvas = () => Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d');
+    for (let round = 0; round < 60; round++) {
+      const a = canvas(), b = canvas(), dx = (round % 5) - 2, dy = (round % 3) - 1, whole = round % 3 === 0, ground = hex(3);
+      for (const g of [a, b]) {
+        if (round % 2) { g.fillStyle = ground; g.fillRect(0, 0, W, H); }
+        g.translate(dx, dy);
+      }
+      // A third of the time the sheet covers the whole canvas; otherwise a corner, so squares spill past it
+      // and the corner sometimes starts between pixels, as the canvas rounds it
+      const s = whole ? sheet(b, -dx, -dy, W, H, true) : round % 4 === 1 ? sheet(b, 10.4, 5.6, 30, 22) : sheet(b, 10, 6, 30, 22);
+      if (!s && supported) out.wrong.push(`round ${round}: no sheet`);
+      const pa = pens(a), pb = pens(b, s);
+      for (let i = 0; i < 160; i++) {
+        const x = rand() * (W + 24) - 12, y = rand() * (H + 24) - 12, c = colour(), kind = rand();
+        if (kind < 0.55) { const w = rand() * 30 - 8, h = rand() * 14 - 4; pa.box(x, y, w, h, c); pb.box(x, y, w, h, c); }
+        else if (kind < 0.75) { pa.dot(x, y, c); pb.dot(x, y, c); }
+        else if (kind < 0.88) { const u = rand() * W, v = rand() * H; pa.line(x, y, u, v, c); pb.line(x, y, u, v, c); }
+        else if (kind < 0.96) { const r = Math.floor(rand() * 7); pa.disc(x, y, r, c); pb.disc(x, y, r, c); }
+        else { const k = rand(), c = hex(3); pa.glow(x, y, 9, c, k); pb.glow(x, y, 9, c, k); }
+      }
+      s?.done();
+      pairs.push([round, a, b]);
+    }
+    // Read back only once every round is drawn: Safari copies one canvas onto another late, so a sheet
+    // that reused what it drew from would show up here as the wrong picture
+    for (const [round, a, b] of pairs) {
+      const pxA = a.getImageData(0, 0, W, H).data, pxB = b.getImageData(0, 0, W, H).data;
+      let first = -1;
+      for (let i = 0; i < pxA.length; i++) if (pxA[i] !== pxB[i]) { first = i; break; }
+      if (first >= 0) out.wrong.push(`round ${round}: pixel ${first >> 2} is ${[...pxB.slice(first & ~3, (first & ~3) + 4)]}, not ${[...pxA.slice(first & ~3, (first & ~3) + 4)]}`);
+      if (typeof a.fillStyle === 'string' && a.fillStyle !== b.fillStyle) out.wrong.push(`round ${round}: fill colour ${b.fillStyle}, not ${a.fillStyle}`);
+      out.rounds++;
+    }
+    // It stays shut where a solid square wouldn't come out solid, or not on whole pixels
+    const g = canvas(), shut = [];
+    g.globalAlpha = 0.5; shut.push(sheet(g, 0, 0, W, H));
+    g.globalAlpha = 1; g.globalCompositeOperation = 'multiply'; shut.push(sheet(g, 0, 0, W, H));
+    g.globalCompositeOperation = 'source-over'; g.setTransform(2, 0, 0, 2, 0, 0); shut.push(sheet(g, 0, 0, W, H));
+    g.setTransform(1, 0, 0, 1, 0.5, 0); shut.push(sheet(g, 0, 0, W, H));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = '#000'; g.shadowBlur = 2; shut.push(sheet(g, 0, 0, W, H));
+    g.shadowBlur = 0; g.shadowOffsetX = 1; shut.push(sheet(g, 0, 0, W, H));
+    g.shadowOffsetX = 0;
+    if ('filter' in g) { g.filter = 'opacity(50%)'; shut.push(sheet(g, 0, 0, W, H)); g.filter = 'none'; }
+    out.shut = shut.every((s) => s === null);
+    // A sheet that works puts down its two squares and nothing between them
+    const works = (w, h) => {
+      const c = canvas(), s = sheet(c, 0, 0, w, h);
+      if (!s) return false;
+      const p = pens(c, s);
+      p.box(1, 1, 1, 1, '#336699'); p.box(5, 5, 1, 1, '#336699'); s.done();
+      const at = (x, y) => [...c.getImageData(x, y, 1, 1).data].join();
+      return at(1, 1) === '51,102,153,255' && at(5, 5) === '51,102,153,255' && at(3, 3) === '0,0,0,0';
+    };
+    if (supported) {
+      // A browser missing a part gets no sheet, and once the part is back the sheet works again
+      const { getContext } = OffscreenCanvas.prototype, transfer = Object.getOwnPropertyDescriptor(OffscreenCanvas.prototype, 'transferToImageBitmap');
+      OffscreenCanvas.prototype.getContext = () => null;
+      out.noContext = sheet(canvas(), 0, 0, 13, 11);
+      OffscreenCanvas.prototype.getContext = getContext;
+      delete OffscreenCanvas.prototype.transferToImageBitmap;
+      out.noTransfer = sheet(canvas(), 0, 0, 13, 11);
+      Object.defineProperty(OffscreenCanvas.prototype, 'transferToImageBitmap', transfer);
+      out.worksAgain = works(13, 11);
+      // A sheet left open, say by a painter that threw, doesn't spoil the next one the same size
+      sheet(canvas(), 0, 0, 17, 9).box(0, 0, 17, 9, '#ff0000');
+      out.afterOpen = works(17, 9) && works(17, 9);
+    }
+    sheets.on = usual;
+    out.usual = usual;
+    return out;
+  });
+  expect(result.wrong).toEqual([]);
+  expect(result.rounds).toBe(60);
+  expect(result.shut).toBe(true);
+  // On their own, sheets open in Chromium only
+  expect(result.usual).toBe(['chromium', 'android'].includes(testInfo.project.name));
+  if (result.supported) {
+    expect(result.noContext).toBeNull();
+    expect(result.noTransfer).toBeNull();
+    expect(result.worksAgain).toBe(true);
+    expect(result.afterOpen).toBe(true);
+  }
+});
+
 test('skyline: once in a while an orca comes up to breathe', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   // A lucky visit

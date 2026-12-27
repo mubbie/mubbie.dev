@@ -354,13 +354,17 @@ function treeList(L, R, narrow) {
   }
   return out.filter(([x, t]) => x + t * 0.3 > L && x - t * 0.3 < R);
 }
-function paintTree([x, height, color], snow, P) {
+// A tree's shape never changes with the light; only its snow does. So the shape is painted once, and in
+// snow a copy of it takes the snow again whenever the light moves. Snow goes where no later row of the tree
+// reaches, so shape first and snow on top makes the same picture as painting both row by row
+function formTree([x, height, color]) {
   const half = Math.ceil(height * 0.27) + 4,
     c = make(half * 2 + 2, height + 3),
     { box } = pens(c.getContext('2d')),
     r = seeded(9900 + Math.abs(x)),
     X = half,
-    Y = 2;
+    Y = 2,
+    snow = [];
   box(X, Y, 2, height, color);
   for (let j = 3; j < height - 5; j++) {
     const w = Math.floor(j * 0.22 * (0.52 + r() * 0.68)), a = Math.floor(w * r() * 0.56);
@@ -368,14 +372,21 @@ function paintTree([x, height, color], snow, P) {
     if (j % 4 === 0) {
       box(X - w - 1, Y + j + 1, 3, 1, color);
       box(X + w - a, Y + j + 1, 3, 1, color);
-      if (snow && (Math.abs(x) + j * 5) % 7 < 4) {
+      if ((Math.abs(x) + j * 5) % 7 < 4) {
         const o = Math.abs(x * 13 + j * 19) % 3;
-        box(X - w + o, Y + j - 1, 1 + Math.floor(w * 0.42), 1, (j + Math.abs(x)) % 3 ? P.glass[2] : P.snowcap);
-        if (w > 4) box(X + w - a - 1, Y + j, 2, 1, P.peak[2]);
+        snow.push([X - w + o, Y + j - 1, 1 + Math.floor(w * 0.42), 1, (j + Math.abs(x)) % 3 ? 'glass' : 'cap']);
+        if (w > 4) snow.push([X + w - a - 1, Y + j, 2, 1, 'peak']);
       }
     }
   }
-  return { c, x: x - half, y: 117 - height, seed: h(Math.abs(x) * 7), tall: height };
+  return { bare: c, snow, white: null, x: x - half, y: 117 - height, seed: h(Math.abs(x) * 7), tall: height };
+}
+function snowOn(t, P) {
+  const c = (t.white ||= make(t.bare.width, t.bare.height)), g = c.getContext('2d'), { box } = pens(g);
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(t.bare, 0, 0);
+  for (const [x, y, w, h, k] of t.snow) box(x, y, w, h, k === 'glass' ? P.glass[2] : k === 'cap' ? P.snowcap : P.peak[2]);
+  return c;
 }
 
 function paintPath(c, L, s, P, lampsAt) {
@@ -645,7 +656,7 @@ function orca(g, whale, t, P, wind) {
 // ── Everything together ──
 export function createBay(canvas) {
   const g = canvas.getContext('2d');
-  let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], layers = null, treeKey = '';
+  let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], forms = null, layers = null, treeKey = '';
   let cloudX = [0, 0],
     fogX = [0, 0],
     ferryX = 0,
@@ -667,6 +678,7 @@ export function createBay(canvas) {
     narrow = W < 330;
     key = '';
     treeKey = '';
+    forms = null;
     canvas.width = W;
     canvas.height = 128;
     const loop = Math.max(W + 40, 560);
@@ -708,7 +720,8 @@ export function createBay(canvas) {
     const snowy = s.snow > 0.5, tk = snowy ? key : 'bare' + W;
     if (tk !== treeKey) {
       treeKey = tk;
-      trees = treeList(L, R, narrow).map((t) => paintTree(t, snowy, P));
+      forms ||= treeList(L, R, narrow).map(formTree);
+      trees = forms.map((t) => ({ ...t, c: snowy ? snowOn(t, P) : t.bare }));
     }
   }
   // dt is how many ticks (15 a second) went by; 0 holds everything still
