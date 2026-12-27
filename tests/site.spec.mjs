@@ -1276,6 +1276,7 @@ test('skyline: a tap moves nothing on the page, and Escape, the line above or 20
   const back = page.locator('.panorama .live');
   await view.scrollIntoViewIfNeeded();
   const top = () => view.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+  const before = await top();
   await (isMobile(testInfo) ? view.tap() : view.click());
   await expect(canvas).toHaveAttribute('data-phase', 'sunset');
   await expect(back).toHaveText('Sunset 16:24 · Back to Seattle time ↺');
