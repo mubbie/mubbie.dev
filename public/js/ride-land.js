@@ -4,7 +4,7 @@
 // away goes by slower. Day one looks west and south, over the lakes, the Skagit and the islands. Day two
 // looks east and north, to Mount Baker and the mountains above Vancouver. Where the view turns, trees go by.
 // The pictures are painted in short tiles, at a few moments of light, just before they come into view.
-import { alpha, clamp, cloudOn, h, INK, LAMP, mix, PEARL, pens, seeded, smooth, weights } from './pixels.js';
+import { alpha, clamp, cloudOn, h, INK, LAMP, mix, PEARL, pens, seeded, sheet, smooth, weights } from './pixels.js';
 
 export const TOTAL = 184, BELL = 105, BORDER = 151;
 // How far along the road each mile sits, in pixels. The best stretches get more of them
@@ -390,15 +390,18 @@ export function world(palettes, keys, painters = PAINT) {
     let c = cache.get(id);
     if (c) { cache.delete(id); cache.set(id, c); return c; }
     c = Object.assign(document.createElement('canvas'), { width: TILE, height: 128 });
-    const g = c.getContext('2d'), L = n * TILE, R = L + TILE, P = palettes(keys[key]), p = pens(g);
+    const g = c.getContext('2d'), L = n * TILE, R = L + TILE, P = palettes(keys[key]);
     g.translate(-L, 0);
+    const s = sheet(g, L, 0, TILE, 128, true), p = pens(g, s);
     const b = { ...p, off: (x, w) => x + w < L || x - w > R, box: (x, y, w, t, col) => { if (x + w >= L && x <= R) p.box(x, y, w, t, col); }, dot: (x, y, col) => { if (x >= L - 1 && x <= R) p.box(x, y, 1, 1, col); } };
     const T = tinter(keys[key], P);
-    if (name === 'cloud') {
-      const w = TILE * 4;
-      [[20, 40, 60, 9], [96, 27, 74, 7], [190, 46, 52, 7], [262, 33, 88, 12], [380, 42, 66, 8], [470, 25, 60, 6], [545, 44, 84, 11], [650, 34, 46, 6], [730, 45, 70, 9], [830, 28, 64, 7], [915, 40, 80, 11]].forEach(([x, y, a, t], i) => { for (const o of [0, -w, w]) if (!b.off(x + o + a / 2, a / 2 + 16)) cloudOn(g, p.box, P, 0, P.day, x + o, y, a, t, 640 + i * 53); });
-    } else if (VIEWS[name]) VIEWS[name](b, L, R, T);
-    else painters[name](b, L, R, day, T, P);
+    try {
+      if (name === 'cloud') {
+        const w = TILE * 4;
+        [[20, 40, 60, 9], [96, 27, 74, 7], [190, 46, 52, 7], [262, 33, 88, 12], [380, 42, 66, 8], [470, 25, 60, 6], [545, 44, 84, 11], [650, 34, 46, 6], [730, 45, 70, 9], [830, 28, 64, 7], [915, 40, 80, 11]].forEach(([x, y, a, t], i) => { for (const o of [0, -w, w]) if (!b.off(x + o + a / 2, a / 2 + 16)) cloudOn(g, p.box, P, 0, P.day, x + o, y, a, t, 640 + i * 53); });
+      } else if (VIEWS[name]) VIEWS[name](b, L, R, T);
+      else painters[name](b, L, R, day, T, P);
+    } finally { s?.done(); }
     cache.set(id, c);
     if (cache.size > 120) cache.delete(cache.keys().next().value);
     return c;

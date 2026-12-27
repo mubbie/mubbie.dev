@@ -29,9 +29,113 @@ export const mix = (a, b, k) => {
 export const alpha = (c, a) => c + Math.round(clamp(a) * 255).toString(16).padStart(2, '0');
 export const INK = '#0a1326', LAMP = '#ffdc88', PEARL = '#fff5d2';
 
+// ── Sheets: solid squares kept in memory, then put on the canvas all at once ──
+// A drawing made of thousands of one-pixel squares costs a canvas call for each. A sheet keeps the
+// solid ones (#rrggbb) in a buffer instead, and anything else (see-through colours, gradients) flushes
+// it first and goes straight to the canvas, so everything lands in the same order with the same pixels.
+// It only opens on a canvas with nothing that would change a solid square: full opacity, normal
+// blending, no scaling and whole-pixel shifts. Nothing may change those while it's open.
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const solids = new Map();
+const solid = (c) => {
+  if (typeof c !== 'string') return 0;
+  let v = solids.get(c);
+  if (v === undefined) {
+    v = 0;
+    if (c.length === 7 && /^#[0-9a-f]{6}$/i.test(c)) {
+      const [r, g, b] = rgb(c);
+      v = (LITTLE ? 0xff000000 | (b << 16) | (g << 8) | r : (r << 24) | (g << 16) | (b << 8) | 0xff) >>> 0;
+    }
+    if (solids.size > 4000) solids.clear();
+    solids.set(c, v);
+  }
+  return v;
+};
+// The buffer reaches the canvas as a bitmap, a snapshot that can't change afterwards. Safari draws one
+// canvas onto another later than asked, so a canvas used again would show what it holds by then
+const spare = new Map();
+const scratch = (w, h) => {
+  const id = `${w}x${h}`;
+  let s = spare.get(id);
+  if (!s) {
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d');
+    if (!g) return null;
+    spare.set(id, s = { c, g, px: new Uint32Array(w * h), busy: false });
+  }
+  if (s.busy) { const px = new Uint32Array(w * h); return { ...s, px, own: true }; }
+  s.busy = true;
+  return s;
+};
+// Only Chromium (Chrome, Edge, Samsung Internet and the like) draws faster with a sheet. Safari, and so every
+// iPhone browser, takes about a third of a millisecond to put any buffer on a canvas, which made the ride almost
+// three times slower there; Firefox came out about even. Only Chromium has navigator.userAgentData
+export const sheets = { on: typeof navigator !== 'undefined' && 'userAgentData' in navigator };
+// Covers x0..x0+w, y0..y0+h on the canvas. A square that falls outside goes straight to the canvas,
+// unless clip is set, which says the sheet covers the whole canvas, so the rest would be cut off anyway.
+// It gives null, and the squares go straight to the canvas, when the browser lacks a part it needs or the
+// canvas would change what a square looks like: see-through, blended, scaled, shadowed or filtered. A clip
+// path can't be seen from here, so a canvas with one gets no sheet, and a canvas has one sheet at a time
+export function sheet(g, x0, y0, w, h, clip = false) {
+  if (!sheets.on || typeof OffscreenCanvas === 'undefined' || typeof ImageData === 'undefined' || !OffscreenCanvas.prototype.transferToImageBitmap || !g.getTransform) return null;
+  if (g.globalAlpha !== 1 || g.globalCompositeOperation !== 'source-over' || g.shadowBlur || g.shadowOffsetX || g.shadowOffsetY || (g.filter && g.filter !== 'none')) return null;
+  const m = g.getTransform();
+  if (m.a !== 1 || m.b !== 0 || m.c !== 0 || m.d !== 1 || m.e !== Math.round(m.e) || m.f !== Math.round(m.f)) return null;
+  x0 = Math.round(x0); y0 = Math.round(y0);
+  const s = scratch(w, h);
+  if (!s) return null;
+  const px = s.px, img = new ImageData(new Uint8ClampedArray(px.buffer), w, h);
+  let l = w, t = h, r = 0, b = 0, last = null, open = true;
+  function flush() {
+    if (r <= l) return;
+    s.g.putImageData(img, 0, 0, l, t, r - l, b - t);
+    const bm = s.c.transferToImageBitmap();
+    try { g.drawImage(bm, l, t, r - l, b - t, x0 + l, y0 + t, r - l, b - t); } finally { bm.close(); }
+    for (let j = t; j < b; j++) px.fill(0, j * w + l, j * w + r);
+    l = w; t = h; r = 0; b = 0;
+  }
+  // The canvas keeps its old colour when given one it can't read, so it first takes the sheet's last one
+  function direct(x, y, ww, hh, c) {
+    flush();
+    if (last !== null) g.fillStyle = last;
+    g.fillStyle = c;
+    g.fillRect(Math.round(x), Math.round(y), Math.round(ww), Math.round(hh));
+    last = null;
+  }
+  function box(x, y, ww, hh, c) {
+    const v = open && solid(c);
+    let X = Math.round(x) - x0, Y = Math.round(y) - y0, W = Math.round(ww), H = Math.round(hh);
+    if (!v || !Number.isFinite(X + Y + W + H)) return direct(x, y, ww, hh, c);
+    if (W < 0) { X += W; W = -W; }
+    if (H < 0) { Y += H; H = -H; }
+    last = c;
+    if (!W || !H) return;
+    let e = X + W, f = Y + H;
+    if (X < 0 || Y < 0 || e > w || f > h) {
+      if (!clip) return direct(x, y, ww, hh, c);
+      X = Math.max(0, X); Y = Math.max(0, Y); e = Math.min(w, e); f = Math.min(h, f);
+      if (e <= X || f <= Y) return;
+    }
+    for (let j = Y; j < f; j++) px.fill(v, j * w + X, j * w + e);
+    if (X < l) l = X;
+    if (Y < t) t = Y;
+    if (e > r) r = e;
+    if (f > b) b = f;
+  }
+  // Puts what's left on the canvas, and leaves its fill colour where the last square left it
+  function done() {
+    if (!open) return;
+    flush();
+    open = false;
+    if (last !== null) g.fillStyle = last;
+    if (!s.own) s.busy = false;
+  }
+  return { box, done };
+}
+
 // ── Pens, clouds and the moon ──
-export function pens(g) {
-  const box = (x, y, w, h, c) => {
+// With a sheet, squares go through it
+export function pens(g, s) {
+  const box = s ? s.box : (x, y, w, h, c) => {
     g.fillStyle = c;
     g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
@@ -226,7 +330,7 @@ export const FRIENDS = [
   },
 ];
 export function rider(g, x, turn, s, P, glowK, kit = ME, number = false) {
-  const { box, dot, line, glow } = pens(g), snowy = s.snow > 0.5, lit = 0.12 * P.day;
+  const buf = sheet(g, x - 16, 86, 36, 36), { box, dot, line, glow } = pens(g, buf), snowy = s.snow > 0.5, lit = 0.12 * P.day;
   const [shade, skin, warm] = kit.skin.map((c, i) => mix(c, P.sky[4], [0.03, 0.05, 0.07][i] + lit * 0.4));
   box(x - 15, 119, 32, 1, snowy ? mix(P.snowcap, INK, 0.45) : '#050e1b');
   const spin = turn / 6;
@@ -305,4 +409,5 @@ export function rider(g, x, turn, s, P, glowK, kit = ME, number = false) {
     glow(x - 7, 103, 5, '#ff4936', 0.5 * P.lamps * glowK);
     glow(x + 12, 104, 7, PEARL, 0.42 * P.lamps);
   }
+  buf?.done();
 }

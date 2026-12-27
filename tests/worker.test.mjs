@@ -270,17 +270,23 @@ test('posts: unexpected Substack shape → 502', async () => {
   assert.equal(res.status, 502);
 });
 
-test('posts: hung Substack is aborted after ~5s', { timeout: 10_000 }, async () => {
+test('posts: hung Substack is aborted after 5s', { timeout: 5_000 }, async (t) => {
+  // On a fake clock: the test checks the 5s timeout without waiting 5 real seconds
+  t.mock.timers.enable({ apis: ['AbortSignal.timeout'] });
   upstream = (url, init) => new Promise((_, reject) => {
     init.signal.addEventListener('abort', () => reject(init.signal.reason));
   });
-  const keepAlive = setInterval(() => {}, 1000); // Node unrefs AbortSignal.timeout timers
-  const t0 = Date.now();
-  const { res } = await call('/api/posts', { POSTS_CACHE: makeKV(), ASSETS });
-  clearInterval(keepAlive);
-  const ms = Date.now() - t0;
+  const t0 = performance.now();
+  const answer = call('/api/posts', { POSTS_CACHE: makeKV(), ASSETS });
+  // Let the handler reach the upstream fetch, then move the clock
+  while (!upstreamCalls.length) await new Promise((r) => setImmediate(r));
+  t.mock.timers.tick(4999);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(upstreamCalls[0].init.signal.aborted, false, 'still waiting just before 5s');
+  t.mock.timers.tick(1);
+  const { res } = await answer;
   assert.equal(res.status, 502);
-  assert.ok(ms >= 4500 && ms < 8000, `aborted after ${ms}ms`);
+  assert.ok(performance.now() - t0 < 2000, 'the fake clock, not a real 5s wait, ended the request');
 });
 
 test('posts: works without a KV binding', async () => {
