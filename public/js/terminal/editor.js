@@ -63,6 +63,8 @@ function addKey(frame, label, onPress) {
   return button;
 }
 
+const APPLE = /Mac|iP(hone|ad|od)/.test(navigator.platform);
+
 // ─── Textarea motions ───
 
 function lineBounds(text, pos) {
@@ -192,10 +194,14 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     input.setAttribute('aria-label', promptText);
     input.setAttribute('autocapitalize', 'off');
     input.spellcheck = false;
-    echo.append(label, input);
+    // Tab lists what fits after the input, which keeps the focus
+    const hints = el('span', 'editor-mini-hints');
+    hints.setAttribute('role', 'status');
+    echo.append(label, input, hints);
     minibuffer = input;
     input.focus();
     input.addEventListener('blur', () => { if (minibuffer === input) closeMini(false); });
+    input.addEventListener('input', () => { hints.textContent = ''; });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -210,7 +216,7 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
         e.preventDefault();
         const hits = complete.filter((c) => c.startsWith(input.value));
         if (hits.length === 1) input.value = hits[0];
-        else if (hits.length > 1) message(`Possible completions: ${hits.join('  ')}`, { sticky: true });
+        hints.textContent = hits.length > 1 ? `Possible completions: ${hits.join('  ')}` : '';
       }
       e.stopPropagation();
     });
@@ -271,6 +277,13 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     if (minibuffer) return; // the minibuffer handles its own keys
     const ctrl = e.ctrlKey && !e.metaKey;
     const key = (e.key || '').toLowerCase();
+    // A chord takes two presses. Holding C-c down must never send a note
+    if (e.repeat && (prefix || (ctrl && (key === 'c' || key === 'x')))) {
+      e.preventDefault();
+      return;
+    }
+    // Away from a Mac, Ctrl+C and Ctrl+X on selected text are the browser's copy and cut
+    if (!prefix && !APPLE && ctrl && (key === 'c' || key === 'x') && buffer.selectionStart !== buffer.selectionEnd) return;
     const meta = e.altKey || prefix === 'M';
 
     // Prefix sequences: C-x …, C-c …

@@ -33,7 +33,7 @@ export const OPENABLES = [
   { name: 'x', href: 'https://x.com/imubbiee' },
   { name: 'twitter', href: 'https://x.com/imubbiee' },
   { name: 'instagram', href: 'https://www.instagram.com/mubbiee' },
-  { name: 'threads', href: 'https://www.threads.net/@mubbiee' },
+  { name: 'threads', href: 'https://www.threads.com/@mubbiee' },
   { name: 'strava', href: 'https://strava.app.link/ySjT1gEwn2b' },
   { name: 'hangouters', href: 'https://chat.whatsapp.com/JDZW4Em5UyJEd7RS4leUNd' },
   { name: 'resume', href: '/resume' },

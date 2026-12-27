@@ -239,7 +239,7 @@ function front({ g, b, W, P, m, day, road, life }) {
 
 export function mountRide(host) {
   const uid = `ride-${Math.random().toString(36).slice(2, 8)}`, land = world(palettes, KEYS);
-  let still, btn, canvas, g, el, W = 0, phone = false, ms = 0, life = 4000, again = 0, playing = false, started = false, near = false, visible = false, frame = 0, last = 0, readied = 0;
+  let still, btn, canvas, g, el, W = 0, phone = false, ms = 0, life = 4000, again = 0, playing = false, started = false, near = false, visible = false, ample = false, frame = 0, last = 0, readied = 0;
 
   // Whole screen pixels only, so every square is the same size. Phones get slightly smaller ones
   function layout() {
@@ -295,18 +295,20 @@ export function mountRide(host) {
     btn = $('.ride-btn'); canvas = $('canvas'); el = { day: $('.ride-day'), place: $('.ride-place'), miles: $('.r-miles'), line: $('.ride-line') };
     if (!still) btn.addEventListener('click', press);
     label(); layout();
-    if (visible && !still && 'IntersectionObserver' in window) { started = playing = true; label(); go(); }
+    if (ample && !still && 'IntersectionObserver' in window) { started = playing = true; label(); go(); }
   }
   mount();
   reduced.addEventListener('change', mount);
   document.addEventListener('visibilitychange', go);
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); near = true; draw(); } }, { rootMargin: '800px 0px' }).observe(host);
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !started && !still) { started = playing = true; label(); }
+    // It starts by itself with a third of it showing. After that it runs while any of it shows
+    new IntersectionObserver((entries) => {
+      const e = entries.at(-1);
+      visible = e.isIntersecting; ample = e.intersectionRatio >= 0.35;
+      if (ample && !started && !still) { started = playing = true; label(); }
       go();
-    }, { threshold: 0.35 }).observe(host);
+    }, { threshold: [0, 0.35] }).observe(host);
   } else {
     near = visible = true;
     draw();

@@ -422,8 +422,8 @@ a.cover:nth-child(even):focus-visible .art {
   position: absolute;
   right: 0.6875rem;
   bottom: 0.3125rem;
-  width: 11rem;
-  height: 1.875rem;
+  width: min(11rem, calc(100% - 1.375rem));
+  height: auto;
 }
 @container (min-width: 32rem) {
   .sp-cover {
@@ -752,12 +752,19 @@ a.cover:nth-child(even):focus-visible .art {
   .head :is(h2, h3) {
     min-width: 0;
     overflow-wrap: anywhere;
+    hyphens: auto;
   }
   .songs {
     grid-template: "say" auto "dancers" auto "player" auto / minmax(0, 1fr);
   }
   .songs .me {
     width: min(9rem, 80%);
+  }
+  .sp-name {
+    top: 5.875rem;
+    right: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .sp-badge {
     display: none;

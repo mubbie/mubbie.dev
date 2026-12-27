@@ -105,7 +105,7 @@ function trail(y, events) {
     return `C${(a + x) / 2} ${b} ${(a + x) / 2} ${z} ${x} ${z}`;
   }).join(' ');
   const pins = events.map((e, i) => {
-    const label = `${e.name}, ${dateLabel(e)}`;
+    const label = [e.name, dateLabel(e), e.goal && 'goal', statusOf(e)].filter(Boolean).join(', ');
     const cls = ['pin', e.goal && 'goal', e.completed && 'done', e.completed === false && 'miss'].filter(Boolean).join(' ');
     return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}" data-stop="${i + 1}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
   }).join('');
@@ -233,7 +233,11 @@ export function initRaces() {
     const yearButton = e.target.closest('.racebar [data-year]');
     if (yearButton) return chooseYear(Number(yearButton.dataset.year));
     const pin = e.target.closest('.pin[data-event]');
-    if (pin) return chooseEvent(Number(pin.dataset.event));
+    if (pin) {
+      // Safari doesn't focus a clicked button, and the arrow keys work from the focused pin
+      pin.focus({ preventScroll: true });
+      return chooseEvent(Number(pin.dataset.event));
+    }
     // A tap that lands on the trail beside the scrubber picks the closest stop
     const rail = e.target.closest('.trail');
     if (rail && !e.target.matches('.scrubber')) return chooseEvent(nearestPin(rail, e.clientX));

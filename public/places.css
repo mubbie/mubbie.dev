@@ -1683,6 +1683,7 @@ html:has(.places) {
 /* Windows high contrast: the system picks the colors. The stamps and the postcard keep theirs */
 @media (forced-colors: active) {
   .stamp-slot,
+  .tele-stamp,
   .pc-stamp {
     forced-color-adjust: none;
   }

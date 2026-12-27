@@ -87,6 +87,8 @@ export function mountRoadMap(el, place) {
   car.addEventListener('click', () => {
     parked = false;
     if (running) stop();
+    // Without motion the car goes back to the start, or straight to the end
+    else if (reducedMotion.matches && mile >= total) drive(0, false);
     else drive(total, true);
   });
   svg.addEventListener('click', (e) => {
@@ -161,10 +163,10 @@ export function mountRoadMap(el, place) {
     const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
     car.style.transform = `translate(${(pt.x / 16).toFixed(3)}rem, ${(pt.y / 16).toFixed(3)}rem) rotate(${angle.toFixed(1)}deg)`;
     paths.forEach((p, n) => { p.style.strokeDashoffset = n < j ? 0 : n === j ? lengths[n] - len : lengths[n]; });
-    car.setAttribute('aria-label', running ? 'Pause the drive' : m >= total ? 'Drive it again' : m > 0 ? 'Keep driving' : 'Drive it');
+    car.setAttribute('aria-label', running ? 'Pause the drive' : m >= total ? (reducedMotion.matches ? `Back to ${stops[0].name}` : 'Drive it again') : m > 0 ? 'Keep driving' : 'Drive it');
     car.classList.toggle('is-driving', running);
     const next = stops[i + 1];
-    ahead.textContent = next ? `${fmt(next.mile - m)} mi to ${next.name}` : 'End of the road';
+    ahead.textContent = next ? `${next.mile - m < 0.5 ? '<1' : fmt(next.mile - m)} mi to ${next.name}` : 'End of the road';
     if (active === i) return;
     active = i;
     svg.querySelectorAll('.stop-pin').forEach((p, n) => p.classList.toggle('passed', n <= i));

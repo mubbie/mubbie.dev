@@ -3,6 +3,7 @@
 const KERNELS = ['🍿', '🍿', '🍿', '🌽', '🍿', '🍿'];
 
 export function popPopcorn(originEl) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const rect = originEl
     ? originEl.getBoundingClientRect()
     : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };

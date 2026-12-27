@@ -16,6 +16,7 @@ const POSTS_MAX_LIMIT = 20;
 const POSTS_DEFAULT_LIMIT = 4; // the writing list's needs
 const UPSTREAM_TIMEOUT_MS = 5000;
 const PUBLIC_CACHE = 'public, max-age=600';
+const STALE_CACHE = 'no-cache'; // an old list is asked for again next time, when the new one is in
 
 // Upstream failures carry a short code for headers and logs; raw error text stays in logs.
 export class UpstreamError extends Error {
@@ -38,9 +39,11 @@ export async function fetchUpstream(url, userAgent, cacheTtl) {
   return res.json();
 }
 
+// Only posts the page can show, so a broken answer never replaces a good saved list
 const validPost = (post) =>
-  typeof post?.title === 'string' && typeof post.canonical_url === 'string' &&
-  typeof post.post_date === 'string' && typeof post.slug === 'string';
+  typeof post?.title === 'string' && post.title.trim() !== '' &&
+  typeof post.canonical_url === 'string' && /^https?:\/\//.test(post.canonical_url) && URL.canParse(post.canonical_url) &&
+  typeof post.post_date === 'string' && !Number.isNaN(Date.parse(post.post_date)) && typeof post.slug === 'string';
 
 // A saved list is usable if it has at least one post and every post is whole
 const validPosts = (list) => Array.isArray(list) && list.length > 0 && list.every(validPost);
@@ -58,14 +61,23 @@ async function fetchPosts() {
   return posts.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount }));
 }
 
+// Two refreshes can overlap, and the one that asked first can hear back last. A list is dated
+// by when it was asked for, and an older one never replaces a newer one.
+async function savePosts(kv, posts, askedAt) {
+  const saved = await kv.getWithMetadata(POSTS_CACHE_KEY, 'json').catch(() => null);
+  if (validPosts(saved?.value) && saved.metadata?.fetchedAt >= askedAt) return;
+  await kv.put(POSTS_CACHE_KEY, JSON.stringify(posts), {
+    expirationTtl: POSTS_CACHE_TTL_SECONDS + STALE_GRACE_SECONDS,
+    metadata: { fetchedAt: askedAt },
+  });
+}
+
 // Saves the new list. With ctx the save finishes after the answer is sent.
 async function refreshPosts(kv, ctx) {
+  const askedAt = Date.now();
   const posts = await fetchPosts();
   if (kv) {
-    const save = kv.put(POSTS_CACHE_KEY, JSON.stringify(posts), {
-      expirationTtl: POSTS_CACHE_TTL_SECONDS + STALE_GRACE_SECONDS,
-      metadata: { fetchedAt: Date.now() },
-    });
+    const save = savePosts(kv, posts, askedAt);
     if (ctx) ctx.waitUntil(save);
     else await save;
   }
@@ -95,7 +107,7 @@ export async function handlePosts(request, env, ctx) {
         // visitor never waits on Substack when a saved list exists
         if (!force) {
           ctx.waitUntil(refreshPosts(kv).catch((err) => console.error('posts refresh failed:', err)));
-          return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'STALE-REFRESH' });
+          return json(value.slice(0, limit), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE-REFRESH' });
         }
         stale = value;
       }
@@ -110,7 +122,7 @@ export async function handlePosts(request, env, ctx) {
   } catch (err) {
     console.error('posts upstream failed:', err);
     if (stale) {
-      return json(stale.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'STALE', 'X-Upstream-Error': errorCode(err) });
+      return json(stale.slice(0, limit), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE', 'X-Upstream-Error': errorCode(err) });
     }
     // The client falls back to its "could not load posts" message
     return json({ error: 'upstream-unavailable' }, 502, { 'X-Cache': 'MISS' });

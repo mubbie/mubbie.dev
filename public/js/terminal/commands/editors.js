@@ -15,7 +15,7 @@ export function editorCommands({ out, sh, focusInput }) {
       const target = arg.trim();
       // emacs guestbook: the Emacs way to sign it
       if (/^guestbook$/i.test(target)) {
-        signGuestbook({ onDone: out.guard(({ ok, text }) => out.addLine(null, null, text, !ok)), onExit: focusInput });
+        signGuestbook({ ready: out.guard, onDone: out.guard(({ ok, text }) => out.addLine(null, null, text, !ok)), onExit: focusInput });
         return;
       }
       if (!target) {

@@ -21,6 +21,21 @@ const short = (iso) => at(iso).toLocaleDateString('en-US', { month: 'short', day
 const when = (r) => r.tba ? `${at(r.date).toLocaleDateString('en-US', { month: 'short' })} TBA`
   : short(r.date) + (!(r.endDate > r.date) ? '' : at(r.endDate).getMonth() === at(r.date).getMonth() ? `-${at(r.endDate).getDate()}` : `-${short(r.endDate)}`);
 
+// A tab left open overnight catches up: checked each minute, and when you come back to it
+const newDay = [];
+const onNewDay = (fn) => newDay.push(fn);
+{
+  const dates = () => `${seattleToday()} ${new Date().toDateString()}`;
+  let day = dates();
+  const check = () => {
+    if (document.hidden || dates() === day) return;
+    day = dates();
+    newDay.forEach((fn) => fn());
+  };
+  setInterval(check, 60000);
+  document.addEventListener('visibilitychange', check);
+}
+
 // ─── The race bib ───
 function showRace(race, buttons) {
   const days = Math.round((at(race.date) - at(seattleToday())) / DAY);
@@ -40,23 +55,37 @@ function showRace(race, buttons) {
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.date === race.date));
 }
 
-fetchJSON('/data/races-2027.json').then((races) => {
+// After the last race of the season, the row and its tab go away
+function endSeason() {
+  $('race').hidden = true;
+  document.querySelector('.jump a[href="#race"]').hidden = true;
+  remark();
+}
+
+let races = null;
+let ahead = [];
+let picked = null;
+// Fills the bib with what's left of the season as of today
+function fillRaces() {
   const today = seattleToday();
   const left = races.filter((r) => (r.endDate || r.date) >= today);
-  const ahead = left.slice(0, 3);
+  ahead = left.slice(0, 3);
   $('race-count').textContent = `${left.length} race${left.length === 1 ? '' : 's'}`;
-  // After the last race of the season, the row and its tab go away
-  if (!ahead.length) {
-    $('race').hidden = true;
-    document.querySelector('.jump a[href="#race"]').hidden = true;
-    remark();
-    return;
-  }
-  $('race-strip').innerHTML = ahead.map((r) =>
+  if (!ahead.length) return endSeason();
+  const strip = $('race-strip');
+  const focused = strip.contains(document.activeElement);
+  strip.innerHTML = ahead.map((r) =>
     `<button type="button" data-date="${esc(r.date)}"><time>${esc(when(r))}</time> ${esc(r.name)}</button>`).join('');
-  if (ahead.length < 3) $('race-strip').style.gridTemplateColumns = `repeat(${ahead.length}, minmax(0, 1fr))`;
-  const buttons = [...$('race-strip').children];
-  let picked = ahead[0];
+  strip.style.gridTemplateColumns = ahead.length < 3 ? `repeat(${ahead.length}, minmax(0, 1fr))` : '';
+  picked = ahead.find((r) => r === picked) ?? ahead[0];
+  if (focused) strip.children[ahead.indexOf(picked)].focus({ preventScroll: true });
+  return undefined;
+}
+
+fetchJSON('/data/races-2027.json').then((data) => {
+  races = data;
+  fillRaces();
+  if (!ahead.length) return;
   // The bib keeps the height of its tallest race, so picking one never moves the buttons.
   // A shorter race leaves the spare room around the road drawing
   const live = $('race-live');
@@ -67,15 +96,19 @@ fetchJSON('/data/races-2027.json').then((races) => {
     const slack = Math.max(0, tallest - live.getBoundingClientRect().height);
     bib.style.setProperty('--slack', `${(slack / 2).toFixed(1)}px`);
   };
-  const pick = (race) => { picked = race; showRace(race, buttons); settle(); };
-  buttons.forEach((b, i) => b.addEventListener('click', () => pick(ahead[i])));
+  const show = (race) => showRace(race, [...$('race-strip').children]);
+  const pick = (race) => { picked = race; show(race); settle(); };
+  $('race-strip').addEventListener('click', (e) => {
+    const i = [...$('race-strip').children].indexOf(e.target.closest('button'));
+    if (i >= 0) pick(ahead[i]);
+  });
   const hold = () => {
-    if (live.offsetWidth === width) return;
+    if (live.offsetWidth === width || !ahead.length) return;
     width = live.offsetWidth;
     const loud = live.getAttribute('aria-live');
     live.removeAttribute('aria-live');
     tallest = 0;
-    for (const r of ahead) { showRace(r, buttons); tallest = Math.max(tallest, live.getBoundingClientRect().height); }
+    for (const r of ahead) { show(r); tallest = Math.max(tallest, live.getBoundingClientRect().height); }
     pick(picked);
     if (loud) live.setAttribute('aria-live', loud);
   };
@@ -85,10 +118,15 @@ fetchJSON('/data/races-2027.json').then((races) => {
   // Announce picks from here on, not the first fill
   live.setAttribute('aria-live', 'polite');
   live.setAttribute('aria-atomic', 'true');
-}).catch(() => { /* the written-in race stays */ });
+  onNewDay(() => { fillRaces(); width = 0; hold(); });
+}).catch(() => {
+  // The written-in race stays until it's been, without a strip to pick from
+  $('race-strip').hidden = true;
+  if (seattleToday() > $('race').dataset.next) endSeason();
+});
 
 // ─── The week runs Monday to Friday of the coming week ───
-{
+function fillWeek() {
   const d = new Date();
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
   // The front calendar page by the title shows the same Monday
@@ -99,6 +137,8 @@ fetchJSON('/data/races-2027.json').then((races) => {
     return `<b>${day.toLocaleDateString('en-US', { weekday: 'short' })}<small>${day.getDate()}</small></b>`;
   }).join('');
 }
+fillWeek();
+onNewDay(fillWeek);
 
 // ─── Every scene plays the same way ───
 // It starts once about half of it is on screen. Scrolled away mid-play, it waits where it is and
@@ -120,7 +160,15 @@ const scene = (el, s) => {
   scenes.set(el, s);
   io.observe(el);
 };
+// Someone who asks for less motion while the page is open gets every scene finished and still
+const settled = [];
 if (animate) {
+  reducedMotion.addEventListener('change', () => {
+    if (!reducedMotion.matches || !settled.length) return;
+    io.disconnect();
+    document.documentElement.classList.remove('animate');
+    settled.splice(0).forEach((finish) => finish());
+  });
   document.documentElement.classList.add('animate');
   for (const el of document.querySelectorAll('.scene .art:not(#run-map, #pitch)')) {
     scene(el, {
@@ -173,7 +221,7 @@ if (animate) {
     const clamp = (u) => Math.max(0, Math.min(1, u));
     const bell = (x, w) => Math.exp(-((x / w) ** 2));
     // Without motion, or without a way to tell it's on screen, the run shows already done
-    const still = !animate;
+    let still = !animate;
     let T = still ? END : 0;
     let mode = 'idle';
     let hop = null;
@@ -302,10 +350,21 @@ if (animate) {
     stops[0].addEventListener('click', () => hopTo(T > turn + GAP ? END : 0));
     stops[1].addEventListener('click', () => hopTo(turn + GAP));
     stops.forEach((el) => { el.disabled = false; });
-    if (still) {
+    const rest = () => {
       runner.disabled = true;
       runner.setAttribute('aria-hidden', 'true');
-    } else runner.addEventListener('click', () => (mode === 'run' ? pause() : run()));
+    };
+    if (still) rest();
+    else runner.addEventListener('click', () => (mode === 'run' ? pause() : run()));
+    settled.push(() => {
+      still = true;
+      T = END;
+      mode = 'idle';
+      following = parked = false;
+      card.classList.add('home');
+      rest();
+      wake();
+    });
     runner.hidden = false;
     new ResizeObserver(() => { if (mode === 'idle') aim(paint(), 0); }).observe(map);
     map.addEventListener('focusin', (e) => {
@@ -439,6 +498,13 @@ if (animate) {
           else if (t === END) { t = 0; paint(); }
         },
       });
+      settled.push(() => {
+        pause();
+        t = END;
+        paint();
+        card.classList.remove('playing');
+        replay.hidden = true;
+      });
     }
   }
 }
@@ -491,6 +557,7 @@ if (animate) {
       }
     });
     document.addEventListener('rec:stop', stop);
+    settled.push(stop);
   }
 }
 
@@ -499,16 +566,27 @@ const term = document.querySelector('.term');
 const pre = $('term-lines');
 if (term && document.documentElement.classList.contains('animate')) {
   const lines = pre.textContent.split('\n').map((text) => ({ cmd: text.startsWith('$ '), text: text.replace(/^\$ /, '') }));
+  const written = pre.innerHTML;
   // Hold the finished height so nothing below moves while it types
   pre.style.minHeight = `${pre.offsetHeight}px`;
   pre.innerHTML = '<span class="ps">$</span> <span class="caret"></span>';
-  // Each step waits while the terminal is off screen
-  const later = (fn, ms) => setTimeout(function go() { if (term.classList.contains('away')) setTimeout(go, 200); else fn(); }, ms);
+  // A step that comes due while the terminal is off screen waits for it to come back
+  let timer = 0;
+  let due = null;
+  const away = () => term.classList.contains('away');
+  const later = (fn, ms) => { timer = setTimeout(() => { if (away()) due = fn; else fn(); }, ms); };
+  const back = new MutationObserver(() => {
+    if (!due || away()) return;
+    const fn = due;
+    due = null;
+    fn();
+  });
+  back.observe(term, { attributes: true, attributeFilter: ['class'] });
   const start = () => {
     let html = '';
     let li = 0;
     const next = () => {
-      if (li >= lines.length) { pre.style.minHeight = ''; return; }
+      if (li >= lines.length) { pre.style.minHeight = ''; back.disconnect(); return; }
       const { cmd, text } = lines[li++];
       if (!cmd) {
         html += `<span class="out">${esc(text)}</span>\n`;
@@ -527,11 +605,19 @@ if (term && document.documentElement.classList.contains('animate')) {
     };
     next();
   };
-  new MutationObserver((_, mo) => {
+  const first = new MutationObserver(() => {
     if (!term.classList.contains('played')) return;
-    mo.disconnect();
+    first.disconnect();
     start();
-  }).observe(term, { attributes: true, attributeFilter: ['class'] });
+  });
+  first.observe(term, { attributes: true, attributeFilter: ['class'] });
+  settled.push(() => {
+    clearTimeout(timer);
+    first.disconnect();
+    back.disconnect();
+    pre.innerHTML = written;
+    pre.style.minHeight = '';
+  });
 }
 
 // ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───

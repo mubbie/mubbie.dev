@@ -80,6 +80,16 @@ function layout() {
 
 function toggle(section, fromKeyboard) {
   const opening = !section.classList.contains('open');
+  section.querySelector('.oops')?.remove();
+  // The rest of the covers may still be on their way. If they don't come, fold it back and say so
+  if (opening && section.dataset.shown) {
+    fill().catch(() => {
+      if (!section.classList.contains('open') || section.querySelector('.oops')) return;
+      section.classList.remove('open');
+      layout();
+      section.querySelector('.row').insertAdjacentHTML('afterend', '<p class="oops" role="status">Could not load the rest right now. Try again in a bit.</p>');
+    });
+  }
   const at = foldAt(section);
   section.classList.toggle('open', opening);
   layout();
@@ -166,11 +176,18 @@ function fillShelves(data) {
   layout();
 }
 
+// One request however many ask. A failed one is asked again the next time a shelf opens
+let filling = null;
+function fill() {
+  filling ??= loadData().then(fillShelves).catch((err) => { filling = null; throw err; });
+  return filling;
+}
+
 initHeader();
 if (q('#shelves').hasAttribute('data-built')) {
   render();
   if (q('#shelves [data-shown]')) {
-    const later = () => loadData().then(fillShelves).catch(() => {});
+    const later = () => fill().catch(() => {});
     if (document.readyState === 'complete') later();
     else addEventListener('load', later, { once: true });
   }

@@ -3,10 +3,8 @@ import { q } from './util.js';
 
 const STALE_MS = 15 * 60 * 1000;
 
-// Seattle's weather and the year, under the guestbook. The time comes from sky.js.
+// Seattle's weather, under the guestbook. The time and the year come from sky.js.
 export function initFooter() {
-  const year = q('#credit .year');
-  if (year) year.textContent = new Date().getFullYear();
   const weather = q('#credit .weather');
   if (!weather) return;
   let code = null;

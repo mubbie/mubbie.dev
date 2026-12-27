@@ -1776,3 +1776,56 @@ test('guestbook: reads are tried once more when the store was reset mid-call; wr
   }
   assert.equal(calls.add, 1, 'a note is never sent twice');
 });
+
+test('posts: two refreshes that overlap never leave the older list saved', async () => {
+  const KV = makeKV(), env = { POSTS_CACHE: KV, ASSETS };
+  upstream = async () => Response.json([{ ...POST, title: 'SAVED' }]);
+  await call('/api/posts', env);
+  KV.store.get('posts-v3').metadata.fetchedAt = Date.now() - 31 * 60 * 1000;
+  // The first to ask hears back last, with what was true when it asked
+  const answers = [];
+  upstream = () => new Promise((resolve) => { answers.push((title) => resolve(Response.json([{ ...POST, title }]))); });
+  const first = call('/api/posts?limit=1', env);
+  while (answers.length < 1) await new Promise((r) => setTimeout(r, 2));
+  const second = call('/api/posts?limit=5', env);
+  while (answers.length < 2) await new Promise((r) => setTimeout(r, 2));
+  answers[1]('NEWER');
+  await new Promise((r) => setTimeout(r, 5));
+  answers[0]('OLDER');
+  const [a] = await Promise.all([first, second]);
+  assert.equal(a.res.headers.get('Cache-Control'), 'no-cache', 'browsers ask again after an old list');
+  const { res, body } = await call('/api/posts', env);
+  assert.equal(res.headers.get('X-Cache'), 'HIT-KV');
+  assert.equal(body[0].title, 'NEWER');
+});
+
+test('posts: a list with nothing the page can show never replaces saved posts', async () => {
+  const KV = makeKV(), env = { POSTS_CACHE: KV, ASSETS };
+  upstream = async () => Response.json([POST]);
+  await call('/api/posts', env);
+  for (const bad of [{ title: '  ' }, { canonical_url: '' }, { canonical_url: 'javascript:alert(1)' }, { post_date: 'soon' }]) {
+    KV.store.get('posts-v3').metadata.fetchedAt = 0;
+    upstream = async () => Response.json([{ ...POST, slug: 'bad', ...bad }]);
+    await call('/api/posts', env);
+    assert.equal(JSON.parse(KV.store.get('posts-v3').value)[0].slug, POST.slug, JSON.stringify(bad));
+  }
+});
+
+test('guestbook: with its cache failing, notes still show and a review still counts', async () => {
+  upstream = turnstileOk;
+  const env = { POSTS_CACHE: makeKV(), ASSETS, ...GB_OPEN, ADMIN_TOKEN: 'sesame' };
+  const down = async () => { throw new Error('cache down'); };
+  globalThis.caches = { default: { match: down, put: down, delete: down } };
+  try {
+    await post(env, NOTE);
+    const admin = (body) => call('/api/guestbook/admin', env, { 'Content-Type': 'application/json', Authorization: 'Bearer sesame' },
+      body ? { method: 'POST', body: JSON.stringify(body) } : {});
+    const id = (await admin()).body.pending[0].id;
+    assert.equal((await admin({ action: 'approve', id })).res.status, 200);
+    const { res, body } = await call('/api/guestbook', env);
+    assert.equal(res.status, 200);
+    assert.equal(body.length, 1);
+  } finally {
+    delete globalThis.caches;
+  }
+});

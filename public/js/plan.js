@@ -156,7 +156,7 @@ function initPlan(data) {
     monthly.hidden = overview;
     all.hidden = !overview;
     view.setAttribute('aria-expanded', String(overview));
-    view.innerHTML = overview ? `${back} Back to ${m.name}` : `${calendar} Full plan`;
+    view.innerHTML = overview ? `${back} Back to ${m.name}${months.some((o) => o.name === m.name && o !== m) ? ` ${m.year}` : ''}` : `${calendar} Full plan`;
     q('#stats').innerHTML = totals(overview ? months : year);
     if (overview) {
       const first = months[0], last = months.at(-1);
@@ -229,7 +229,12 @@ function initPlan(data) {
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
   }, { passive: true });
 
-  small.addEventListener('change', () => { drawTrail(year); pressStop(active); });
+  small.addEventListener('change', () => {
+    const month = document.activeElement?.closest('.stop')?.dataset.month;
+    drawTrail(year);
+    pressStop(active);
+    if (month) q(`.stop[data-month="${month}"]`)?.focus({ preventScroll: true });
+  });
   new ResizeObserver(() => pressStop(active)).observe(route);
   window.addEventListener('hashchange', readHash);
   readHash();

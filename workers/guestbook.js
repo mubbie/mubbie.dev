@@ -547,6 +547,7 @@ const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt
 // cache time (4 hours) written into it, so every answer gets its header set again here.
 const publishedKey = (request) => new Request(new URL('/api/guestbook', request.url));
 const BROWSER_CACHE = 'no-cache';
+const cacheFailed = (err) => { console.error('guestbook cache failed:', err); };
 
 function forBrowsers(res) {
   const out = new Response(res.body, res);
@@ -556,17 +557,18 @@ function forBrowsers(res) {
 
 async function publishedNotes(request, env, ctx) {
   const cache = globalThis.caches?.default;
-  const hit = cache && await cache.match(publishedKey(request));
+  // The cache only saves a trip. When it fails, the notes come from the store
+  const hit = await cache?.match(publishedKey(request)).catch(cacheFailed);
   if (hit) return forBrowsers(hit);
   const notes = await read(env, 'published', MAX_PUBLISHED);
   const res = json(notes.map(publicNote), 200, { 'Cache-Control': `public, max-age=0, s-maxage=${PUBLIC_LIST_MAX_AGE}` });
-  if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()));
+  if (cache) ctx.waitUntil(cache.put(publishedKey(request), res.clone()).catch(cacheFailed));
   return forBrowsers(res);
 }
 
 // After a review action, so the change shows here right away (elsewhere within a minute)
 async function forgetPublished(request) {
-  await globalThis.caches?.default?.delete(publishedKey(request));
+  await globalThis.caches?.default?.delete(publishedKey(request)).catch(cacheFailed);
 }
 
 // ─── Admin auth ───
