@@ -1298,6 +1298,10 @@
   inset: 0;
   border-radius: inherit;
 }
+/* Without scripts, a sketch of a week */
+.week noscript {
+  display: contents;
+}
 .week .days,
 .week .grid {
   position: relative;

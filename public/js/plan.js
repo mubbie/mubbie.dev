@@ -288,6 +288,7 @@ function initPlan(data) {
     setPublished(posts);
     if (!months.some(m => [m.essay, ...m.posts].some(published))) return;
     const focus = document.activeElement?.closest('.stop')?.dataset.month;
+    const link = document.activeElement?.closest('#content a')?.href;
     const open = q('#content .ideas')?.open;
     const row = document.activeElement?.closest('.yearrow')?.dataset.month;
     const ideas = q('#yearview .ideas')?.open;
@@ -298,6 +299,7 @@ function initPlan(data) {
     if (ideas && q('#yearview .ideas')) q('#yearview .ideas').open = true;
     if (focus) q(`.stop[data-month="${focus}"]`)?.focus({ preventScroll: true });
     if (row) q(`.yearrow[data-month="${row}"]`)?.focus({ preventScroll: true });
+    if (link) qa('#content a').find(a => a.href === link)?.focus({ preventScroll: true });
   }).catch((err) => console.warn('posts:', err));
 }
 

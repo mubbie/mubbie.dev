@@ -1950,3 +1950,10 @@ test('guestbook: HEAD reads like GET', async () => {
   const { res } = await call('/api/guestbook', { POSTS_CACHE: makeKV(), ASSETS }, {}, { method: 'HEAD' });
   assert.equal(res.status, 200);
 });
+
+test('curl card: a title can’t turn the text around or run on', async () => {
+  upstream = async () => Response.json([{ ...POST, title: `Back\u202ewards ${'long '.repeat(60)}` }]);
+  const text = await (await visit('curl/8')).text();
+  assert.doesNotMatch(text, /[\u202a-\u202e\u2066-\u2069]/);
+  assert.ok(Math.max(...text.split('\n').map((l) => l.length)) < 160);
+});

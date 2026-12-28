@@ -115,7 +115,8 @@ function trail(y, events) {
     return `C${(a + x) / 2} ${b} ${(a + x) / 2} ${z} ${x} ${z}`;
   }).join(' ');
   // Solid as far as the last race that's behind me, dashed for what's ahead
-  const behind = events.findLastIndex((e) => typeof e.completed === 'boolean');
+  const now = today();
+  const behind = events.findLastIndex((e) => typeof e.completed === 'boolean' || (!e.tba && (e.endDate || e.date) < now));
   const path = (d, dash) => (d ? `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"${dash ? ' stroke-dasharray="4 5"' : ''} vector-effect="non-scaling-stroke"/>` : '');
   const line = path(behind > 0 && curve(0, behind)) + path(behind < n - 1 && curve(Math.max(0, behind), n - 1), true);
   const pins = events.map((e, i) => {

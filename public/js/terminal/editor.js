@@ -452,7 +452,8 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     buffer,
     // Notes that arrive after the editor opened
     showNotes(late) {
-      if (closed || shelf || !late?.length) return;
+      // Someone who's already writing keeps their page as it is
+      if (closed || shelf || !late?.length || buffer.value !== state.original) return;
       // They take room from the buffer, so the lines being filled in stay in view, unless someone
       // has scrolled up to read
       const { scrollTop, clientHeight, scrollHeight } = buffer;

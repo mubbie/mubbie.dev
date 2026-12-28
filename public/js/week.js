@@ -9,6 +9,7 @@ import { externalLinks } from './util.js';
 
 const CAL = 'https://cal.com/mubbie/30min';
 const DAYS = [0, 1, 2, 3, 4];
+const WAIT_MS = 4000;
 const two = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -49,8 +50,12 @@ let asked = 0;
 export async function showDays(card) {
   if (!card) return;
   const mine = ++asked;
-  // Which days these are depends on the answer, so the card keeps their room until it's here
-  const answer = await fetchJSON('/api/slots').catch(() => null);
+  // Which days these are depends on the answer, so the card keeps their room until it's here, or
+  // until it's taken too long
+  const answer = await Promise.race([
+    fetchJSON('/api/slots').catch(() => null),
+    new Promise((done) => { setTimeout(done, WAIT_MS, null); }),
+  ]);
   if (mine !== asked) return;
   const week = openDays(answer?.slots);
   card.dataset.week = week ? 'open' : 'sketch';
@@ -60,8 +65,11 @@ export async function showDays(card) {
     const name = at.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     return `<a class="slot" href="${CAL}?month=${day.slice(0, 7)}&amp;date=${day}" style="grid-area:${row(at)} / ${i + 1} / span 2" aria-label="you + me, ${name}">you<br>+ me</a>`;
   }).join('');
-  // More than two weeks off, the note says which month the numbers are in
-  const far = week.days[0].at > plus(new Date(), 14);
-  const words = far ? `see you in ${week.days[0].at.toLocaleDateString('en-US', { month: 'long' })}` : week.days.length > 1 ? 'your pick' : 'see you then';
+  // Past the coming week and into another month, or more than two weeks off, the note says which
+  // month the numbers are in
+  const { at: first } = week.days[0];
+  const now = new Date();
+  const far = first > plus(now, 14) || (first > plus(now, 7) && first.getMonth() !== now.getMonth());
+  const words = far ? `see you in ${first.toLocaleDateString('en-US', { month: 'long' })}` : week.days.length > 1 ? 'your pick' : 'see you then';
   draw(card, week.start, slots, words);
 }

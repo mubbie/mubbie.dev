@@ -5057,6 +5057,26 @@ test('guestbook: notes that come in late leave the lines you fill in on screen',
   expect(left).toBeLessThan(2);
 });
 
+test('guestbook: notes that come in late leave someone who’s writing alone', async ({ page }) => {
+  await mockGuestbook(page, {});
+  let answer;
+  await page.route('**/api/guestbook', async (r) => {
+    await new Promise((done) => { answer = done; });
+    await r.fulfill({ json: [{ name: 'Ada', message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' }] });
+  });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const buffer = page.locator('.editor-buffer');
+  await expect(buffer).toBeFocused();
+  await page.keyboard.type('Grace');
+  const got = page.waitForResponse('**/api/guestbook');
+  answer();
+  await got;
+  await page.waitForTimeout(200);
+  await expect(page.locator('.editor-notes')).toHaveCount(0);
+  await expect(buffer).toHaveValue(/Name: Grace/);
+});
+
 test('guestbook: the bot check waits for send, asks on its own line, and then the note goes', async ({ page }) => {
   const sent = [];
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'Hi', createdAt: '2026-12-01T12:00:00Z' }], onPost: (note) => sent.push(note) });
@@ -5104,6 +5124,24 @@ test('plan: what’s published gets a check and a link, and the month its dot', 
   const color = (l) => l.evaluate((el) => getComputedStyle(el).color);
   expect(await color(page.locator('.shorts'))).toBe(await color(essay.locator('.group')));
   expect(await color(page.locator('.shorts'))).not.toBe(await color(essay.locator('.read')));
+});
+
+test('plan: a link being read keeps the focus when the checks come in', async ({ page }) => {
+  const { months } = await (await page.request.get('/data/plan.json')).json();
+  const month = months.find((m) => m.month >= '2027-01' && m.books?.some((b) => b.url));
+  let answer;
+  await page.route('**/api/posts?all=1', async (r) => {
+    await new Promise((done) => { answer = done; });
+    await r.fulfill({ json: [{ title: month.essay.title, canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750 }] });
+  });
+  await page.goto(`/plan#${month.month}`);
+  const link = page.locator('#content a').first();
+  const href = await link.getAttribute('href');
+  await link.focus();
+  await expect.poll(() => Boolean(answer)).toBe(true);
+  answer();
+  await expect(page.locator('.check').first()).toBeAttached();
+  expect(await page.evaluate(() => document.activeElement.getAttribute('href'))).toBe(href);
 });
 
 test('plan: the month being read has a ring, and only a published essay fills its dot', async ({ page }) => {
@@ -5169,6 +5207,18 @@ test('connect: the calendar shows five days with the open ones in the middle', a
   await expect(page.getByRole('link', { name: 'Pick a time' })).toHaveAttribute('href', 'https://cal.com/mubbie/30min');
   await expect(page.getByRole('link', { name: 'Or email hi@mubbie.dev' })).toBeVisible();
   await context.close();
+});
+
+test('connect: the calendar never waits on Cal.com for long, and says which month it’s in', async ({ page }) => {
+  await page.route('**/api/slots', () => {}); // never answers
+  await page.goto('/connect');
+  await expect(page.locator('#week')).toHaveAttribute('data-week', 'sketch', { timeout: 7000 });
+  await expect(page.locator('#week .days b')).toHaveCount(5);
+  await page.clock.setFixedTime(new Date('2026-12-28T20:00:00Z'));
+  await page.unroute('**/api/slots');
+  await page.route('**/api/slots', (r) => r.fulfill({ json: { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z'] } }));
+  await page.goto('/connect');
+  await expect(page.locator('#week .pen')).toHaveText(/see you in January$/);
 });
 
 test('connect: skip a lift on leg day and you hear about it', async ({ page }) => {
@@ -5322,6 +5372,29 @@ test('404: a slow connection doesn’t hold up an answer, and tabbing past loads
   await expect(page.locator('#terminal-input')).toBeFocused();
 });
 
+test('404: what’s typed stays on the line while the terminal loads, and a failure is said once', async ({ page }) => {
+  let go;
+  const wait = new Promise((done) => { go = done; });
+  const code = /\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/;
+  await page.route(code, async (r) => { await wait; await r.continue(); });
+  await page.goto('/no/such-place');
+  await page.locator('#terminal').click();
+  await page.keyboard.type('whoami');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-typed')).toHaveText('whoami');
+  go();
+  await expect(page.locator('#terminal-history')).toContainText('whoami');
+  await expect(page.locator('#terminal-typed')).toHaveText('');
+  await page.unroute(code);
+  await page.route(code, (r) => r.abort());
+  await page.goto('/no/such-place');
+  for (let i = 0; i < 3; i++) {
+    await page.locator('#terminal').click();
+    await page.waitForTimeout(150);
+  }
+  await expect(page.locator('#terminal-history').getByText(/refresh/i)).toHaveCount(1);
+});
+
 test('stamps: each keeps its own place’s time, and turns over at sunset without landing again', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-16T00:40:00Z') }); // 16:40 in Seattle, sunset is 16:47
   await page.goto('/places');
@@ -5339,4 +5412,12 @@ test('stamps: each keeps its own place’s time, and turns over at sunset withou
   await expect(page.locator('.stamp-slot[data-stamp="london"] .ps-kit')).toHaveClass(/is-night/);
   await page.locator('.stamp-slot[data-stamp="hawaii"]').scrollIntoViewIfNeeded();
   await expect(page.locator('.stamp-slot[data-stamp="hawaii"] .ps-kit:not(.is-night)')).toHaveCount(1);
+});
+
+test('races: the line is solid as far as the last race that’s been and gone, marked done or not', async ({ page }) => {
+  await page.route('**/data/races-2027.json', (r) => r.fulfill({ json: ['2027-02-01', '2027-03-01', '2027-06-01', '2027-08-01'].map((date, i) => ({ date, name: `Race ${i}`, distance: `${10 + i} mi` })) }));
+  await page.clock.setFixedTime(new Date('2027-03-20T20:00:00Z'));
+  await load(page);
+  const lines = page.locator('#trail-2027 svg path');
+  expect(await lines.evaluateAll((all) => all.map((l) => [l.hasAttribute('stroke-dasharray'), l.getAttribute('d').split('C').length - 1]))).toEqual([[false, 1], [true, 2]]);
 });

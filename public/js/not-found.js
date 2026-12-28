@@ -55,8 +55,10 @@ function load() {
     return s;
   })().catch((err) => {
     session = null;
+    if (log.lastElementChild?.dataset.failed) throw err; // said so already
     const line = document.createElement('div');
     line.className = 'terminal-history-line';
+    line.dataset.failed = 'true';
     line.innerHTML = '<span class="terminal-error">The terminal didn’t load. Refresh the page to try again.</span>';
     log.append(line);
     throw err;
@@ -77,7 +79,7 @@ if (box && input && log) {
     input.focus({ preventScroll: true });
   });
 
-  // Until the code arrives, show what's typed and hold each Enter for it
+  // Until the code arrives, show what's typed and hold each Enter for it. The line stays there while it waits
   const held = [];
   input.addEventListener('input', () => {
     if (ready) return;
@@ -91,15 +93,18 @@ if (box && input && log) {
     e.stopImmediatePropagation();
     const line = input.value;
     input.value = '';
-    typed.textContent = '';
     if (!line.trim()) return;
     held.push(line);
     if (held.length > 1) return;
     try {
       const s = await load();
+      typed.textContent = input.value;
       while (held.length) s.run(held.shift());
       showInput();
-    } catch { held.length = 0; }
+    } catch {
+      held.length = 0;
+      typed.textContent = input.value;
+    }
   });
 
   // The box grows as answers come in, so keep the line being typed on screen

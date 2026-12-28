@@ -17,8 +17,8 @@ const SEASONS = ['/data/races-2027.json', '/data/races.json']; // the same files
 const WAIT_MS = 1500;
 
 const green = (s) => `\x1b[32m${s}\x1b[0m`;
-// Nothing from a data source gets to move the cursor or change colors
-const plain = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+// Nothing from a data source gets to move the cursor, change colors, turn the text around or run on
+const plain = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, 120);
 const inTime = (promise) => Promise.race([
   Promise.resolve(promise).catch(() => null),
   new Promise((done) => { setTimeout(done, WAIT_MS, null); }),
