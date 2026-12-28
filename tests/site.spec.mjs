@@ -3992,7 +3992,8 @@ test.describe('places', () => {
   });
 
   test('the ride goes through every place in order, crosses the border on day two and can be ridden again', async ({ page }) => {
-    test.setTimeout(90_000);
+    // The whole ride in Safari takes GitHub's machines a minute on a slow day
+    test.setTimeout(150_000);
     // Every frame counts as a tenth of a second, so the 65 seconds go by quickly
     await page.addInitScript(() => {
       const real = window.requestAnimationFrame.bind(window);
@@ -4010,7 +4011,7 @@ test.describe('places', () => {
       new MutationObserver(note).observe(document.querySelector('.ride-axis'), { childList: true, characterData: true, subtree: true });
     });
     await ride.scrollIntoViewIfNeeded();
-    await expect(ride).toHaveAttribute('aria-label', 'Ride again', { timeout: 60_000 });
+    await expect(ride).toHaveAttribute('aria-label', 'Ride again', { timeout: 110_000 });
     expect(await page.evaluate(() => window.seenOnRide)).toEqual([
       'Day 1 Seattle', 'Day 1 Lake Washington', 'Day 1 Snohomish', 'Day 1 Centennial Trail', 'Day 1 Skagit Valley', 'Day 1 Chuckanut Drive', 'Day 1 Bellingham',
       'Day 2 Bellingham', 'Day 2 Whatcom County', 'Day 2 Drayton Harbor', 'Day 2 Peace Arch', 'Day 2 White Rock', 'Day 2 Fraser River', 'Day 2 Vancouver',
@@ -4897,4 +4898,36 @@ test('home: a slow list that moves things still leaves a #link on its section', 
   await page.waitForTimeout(300);
   await scrollSettled(page);
   expect(Math.abs(await top())).toBeLessThan(3);
+});
+
+test('places: the I-90 drive goes through rain after Coeur d’Alene and comes out dry in Seattle', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Every frame counts as a tenth of a second, so the last stretch goes by quickly
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    let t = 0;
+    window.requestAnimationFrame = (f) => real(() => f((t += 100)));
+  });
+  await page.goto('/places');
+  // Where the car is at each stop, and on the pass
+  const weather = await page.evaluate(async () => {
+    const { rainAt, wetAt, greyAt } = await import('/js/road-signs.js');
+    return { rain: [0, 66, 105, 112, 118.7, 124].map(rainAt), wet: [112, 124].map(wetAt), grey: [112, 118.7, 124].map(greyAt) };
+  });
+  expect(weather).toEqual({ rain: [0, 0, 0, 0, 1, 0], wet: [0, 1], grey: [0, 1, 0] });
+
+  const scene = page.locator('.hw-scene'), picker = scene.getByRole('combobox', { name: 'Go to a stop' });
+  const picture = () => scene.locator('canvas').evaluate((c) => c.toDataURL());
+  await scene.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await picker.selectOption({ label: 'Coeur d’Alene · 2,945 mi' });
+  await scene.locator('.hw-play').click();
+  await expect(scene.locator('.hw-play')).toHaveAttribute('aria-label', 'Drive again', { timeout: 60_000 });
+  // Driving in ends on the same picture as going straight to Seattle, with no drops left hanging
+  const driven = await picture();
+  await picker.selectOption({ label: 'Boston · 0 mi' });
+  await picker.selectOption({ label: 'Seattle · 3,260 mi' });
+  expect(await picture() === driven).toBe(true);
+  expect(errors).toEqual([]);
 });

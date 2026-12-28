@@ -2,6 +2,7 @@
 // and five nights, about 110 seconds. The wagon stays put and the country goes past it; ride-land.js
 // lends the trees, hills and tiles. It waits for a tap, and the list of stops jumps straight to one.
 // With reduced motion it is a still picture of the chosen stop.
+// The last day it rains over the Cascades, and clears into the sunset on a wet road.
 import { reducedMotion, textScale, ICONS } from './util.js';
 import { ME, clamp, smooth, pens, palette, drawMoon, h, mix, INK, LAMP, PEARL, alpha } from './pixels.js';
 import { world, tinter, fir, leafy, massif, hills, block, barn, house } from './ride-land.js';
@@ -600,7 +601,7 @@ function living(g,W,X,t,s,P,T,sun,again) {
     }
     dot(x,86-a,P.lamps>.3?'#ff6555':INK);
   }
-  if(P.night<.35)for(const v of [0,8,24,44,57,66,80,93,112,124]){
+  if(P.night<.35&&P.seen>.75)for(const v of [0,8,24,44,57,66,80,93,112,124]){
     const x=sx(v)+(v===124?-12:-71)+Math.round(10*Math.sin(s*.4)),y=12+Math.round(h(v*3)*15);
     for(let i=0;i<(v%3?3:5);i++){
       const z=x+i*6, k=y+Math.abs(i-2)*3, up=Math.sin(s*3+i*3)>.4?1:-1;
@@ -644,10 +645,85 @@ function living(g,W,X,t,s,P,T,sun,again) {
     box(x+4,42,1,3,INK);box(x+10,42,1,3,INK);box(x+1,44,13,1,white);
   }
 }
+// ── Rain over the Cascades, then a wet road into Seattle. t is where the car is, s the film's clock ──
+export const rainAt=t=>smooth((t-114.6)/2.2)*(1-smooth((t-121.2)/2.3));
+export const wetAt=t=>smooth((t-115)/2.6);
+export const greyAt=t=>smooth((t-113.4)/2.6)*(1-smooth((t-120.6)/2.6));
+// A low deck of cloud slides down over the sky and drifts east
+function deck({box},W,s,k,P){
+  const tones=[mix(P.sky[3],'#a9b3c6',.45),mix(P.sky[2],'#6d7890',.55),mix(P.sky[1],'#3a4358',.5)];
+  [[3,25,8,.9],[17,20,8,1.5],[41,12,7,2.3]].forEach(([seed,base,amp,speed],i)=>{
+    const tone=alpha(tones[i],Math.min(1,k*1.3)*.93);
+    let from=0, was=0;
+    for(let x=0;x<=W;x++){
+      const a=x-s*speed*2.2, low=base+amp*(.5*Math.sin(a/23+seed)+.32*Math.sin(a/9+seed*2))+3*h(Math.floor(a/3)+seed);
+      const y=x<W?Math.max(0,Math.round(low*(.25+.75*k)-(1-k)*30)):-1;
+      if(y===was)continue;
+      if(was>0)box(from,0,x-from,was,tone);
+      from=x;was=y;
+    }
+  });
+}
+// Damp air over the land, fading out toward the top of the sky
+function haze(g,W,floor,c,k){
+  const fade=g.createLinearGradient(0,0,0,48);
+  fade.addColorStop(0,alpha(c,0));fade.addColorStop(1,alpha(c,k));
+  pens(g).box(0,0,W,floor,fade);
+}
+// The road mirrors what stands above it, broken up row by row. The picture is copied once first:
+// Safari is slow to draw a canvas onto itself
+let copy;
+function mirror(g,W,s,k){
+  copy||=document.createElement('canvas').getContext('2d',{alpha:false});
+  if(copy.canvas.width!==W||copy.canvas.height!==62){copy.canvas.width=W;copy.canvas.height=62;}
+  copy.drawImage(g.canvas,0,48,W,62,0,0,W,62);
+  g.save();
+  for(let y=111;y<125;y++){
+    const d=y-110;
+    g.globalAlpha=k*(.62-d*.018);
+    g.drawImage(copy.canvas,0,61-Math.round(d*4.1),W,1,Math.round((h(y*3+Math.floor(s*5))-.5)*(1+d*.32)),y,W,1);
+  }
+  g.restore();
+}
+// Rain slants back past the moving car. The near drops are longer, faster and fall in front of it
+function rainfall(g,W,s,k,P,near){
+  const {box}=pens(g), bright=clamp(P.day+.35*P.w.sunset), span=W+110;
+  const [many,speed,slant,long,floor,strong,first]=near?[.17,150,.62,8,126,.62,900]:[.42,105,.5,5,112,.36,0];
+  g.globalAlpha=strong*(.7+.3*bright);
+  for(let i=first;i<first+W*many*k;i++){
+    const start=h(i+1000)*150, y=(start+s*speed*(.9+h(i)*.25))%150-12;
+    const x=(h(i+2000)*span+y*slant+Math.floor((start+s*speed)/150)*37)%span-60;
+    for(let j=0;j<long&&y+j<floor;j++)box(x+j*slant,y+j,1,1,bright>.4?'#eef6ff':'#b4cdec');
+  }
+  g.globalAlpha=1;
+}
+// Rings on the road, spray off the tyres, and drops bouncing on the roof
+function splashes(g,W,s,k,car){
+  const {box}=pens(g), drop='#dcebfa';
+  for(let i=0;i<W*.13*k;i++){
+    const at=s*3.4+h(i+5)*7, f=at%1, n=(i*37+Math.floor(at)*53)%1999, x=h(n)*W, y=112+Math.floor(h(n+211)*13), wide=1+Math.floor(f*3);
+    g.globalAlpha=.6*(1-f);
+    box(x-wide,y,1,1,drop);box(x+wide,y,1,1,drop);
+    if(f<.35)box(x,y-1,1,1,PEARL);
+  }
+  for(const wheel of [13,54])for(let i=0;i<9;i++){
+    const f=(s*2.6+h(i*7+wheel))%1;
+    g.globalAlpha=.5*k*(1-f);
+    box(car-28+wheel+f*15,117-Math.sin(f*Math.PI)*(2+h(i)*4),f<.4?2:1,1,drop);
+  }
+  for(let i=0;i<10;i++){
+    const at=s*4+h(i*3), f=at%1;
+    g.globalAlpha=.7*k*(1-f);
+    box(car-8+h(i+Math.floor(at)*13)*33,94-f*3,1,1,drop);
+  }
+  g.globalAlpha=1;
+}
 const layers=[['cloud',2],['horizon',F],['country',M],['verge',N]];
 function paint(g,W,land,s,again) {
-  const {t,p,rest}=moment(s), P=light(p), T=tinter(p,P);
-  const {box,dot,disc,glow}=pens(g), cx=Math.round(W/2);
+  const {t,p,rest}=moment(s), clear=light(p), T=tinter(p,clear), rain=rainAt(t), wetness=wetAt(t), grey=greyAt(t);
+  // The land keeps its own light. Only the sky and what moves are repainted for the weather
+  const P=grey?{...palette({p,cover:.035+.8*grey,snow:0,fog:.12*rain,rain}),lamps:Math.max(clear.lamps,.85*rain)}:clear;
+  const {box,dot,line,disc,glow}=pens(g), cx=Math.round(W/2);
   const key=clamp(keys.findLastIndex(k=>p>=k),0,keys.length-2), f=(p-keys[key])/(keys[key+1]-keys[key]);
   for(let y=0;y<90;y++){
     const v=Math.min(4.999,y/17), n=Math.floor(v);
@@ -670,13 +746,21 @@ function paint(g,W,land,s,again) {
     const u=clamp(phase/2);
     sun={x:Math.round(W*(.84-.68*u)),y:Math.round(55-93*Math.sin(Math.PI*phase/2))};
     const {x,y}=sun;
-    glow(x,y,80,P.glow,.74);glow(x,y,25,P.sun,.48);disc(x,y,11,P.sun);
+    const k=clamp(1-grey*1.1);
+    glow(x,y,80,P.glow,.74*k);glow(x,y,25,P.sun,.48*k);
+    if(k>.02){g.globalAlpha=k;disc(x,y,11,P.sun);g.globalAlpha=1;}
   }
   for(const [layer,rate] of layers){
     const x=cx+Math.round(t*rate+(layer==='cloud'?s*.54-72:0));
     land.lay(g,W,layer,0,key,x);
     if(f>0){g.globalAlpha=f;land.lay(g,W,layer,0,key+1,x);g.globalAlpha=1;}
-    if(layer==='country')living(g,W,x,t,s,P,T,sun,again);
+    if(grey){
+      if(layer==='cloud')deck({box},W,s,grey,P);
+      if(layer==='horizon')haze(g,W,92,P.sky[3],.27*grey);
+      if(layer==='country'){haze(g,W,110,mix(P.sky[2],'#54627c',.4),.19*grey);rainfall(g,W,s,rain,P,false);}
+      if(layer==='verge')haze(g,W,109,mix(P.sky[1],'#3b475e',.5),.16*grey);
+    }
+    if(layer==='country')living(g,W,x,t,s,P,T,grey>.5?null:sun,again);
   }
   // The waterfront lamps catch the roof rails, even after the headlights go out.
   for(const v of [0,24,35,105,124])for(const side of [-1,1]){
@@ -695,13 +779,34 @@ function paint(g,W,land,s,again) {
     box(i,121,20,1,T('#f9f6e2'));
     for(let j=0;j<5;j++)dot(i+h(j)*43,113+h(j+3)*12,T('#646576'));
   }
+  if(wetness){
+    box(0,112,W,13,alpha('#1d2436',(.2+.13*grey)*wetness));
+    mirror(g,W,s,wetness*(1.08-.28*grey));
+  }
   // Reflected street light on the shoulder.
   if(P.lamps>.12) for(const v of [0,24,35,105,124])for(const side of [-1,1]){
     const x=cx+Math.round((t-v)*N)+side*(v===124?76:69);
     if(x< -30||x>W+30)continue;
     g.save();g.translate(x,115);g.scale(1,.3);glow(0,0,28,LAMP,P.lamps*.27);g.restore();
   }
-  wagon(g,Math.round(W*(.58+.014*Math.sin(t*.52))),T,P,d,rest);
+  const car=Math.round(W*(.58+.014*Math.sin(t*.52)));
+  // The tail light and the headlights run down into the wet
+  if(wetness){
+    for(let i=0;i<8;i++){
+      const j=h(i*5+Math.floor(s*7));
+      g.globalAlpha=wetness*(.8-i*.085);
+      box(car+29-j*4,118+i,4+j*6,1,i<3?'#e2452f':'#9c2f2a');
+      box(car-39+j*4-i,118+i,5+j*6,1,i<4?'#ffe3ae':'#c79a68');
+    }
+    g.globalAlpha=1;
+  }
+  wagon(g,car,T,P,d,rest);
+  if(rain>.15){
+    const a=-.35-1.05*(.5+.5*Math.sin(s*4.6)), x=car-15, y=105;
+    line(x,y,x+8*Math.cos(a),y+8*Math.sin(a),INK);
+    line(x+1,y,x+1+8*Math.cos(a),y+8*Math.sin(a),'#c9d6e6');
+  }
+  if(rain){splashes(g,W,s,rain,car);rainfall(g,W,s,rain,P,true);}
 }
 
 let serial=0;
