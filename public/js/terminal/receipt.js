@@ -174,7 +174,7 @@ export function printReceipt(out, trimmed) {
   if (!out.live) { out.addNode(null, text); return; }
   const paper = paperFrom(lines);
   const slot = document.createElement('div');
-  slot.className = 'receipt';
+  slot.className = 'receipt-slip';
   const feed = document.createElement('div');
   feed.className = 'receipt-feed';
   feed.append(paper);

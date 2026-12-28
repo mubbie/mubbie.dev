@@ -16,8 +16,8 @@ export function initFooter() {
     const f = Number(w?.f ?? NaN);
     const c = Number(w?.c ?? NaN);
     weather.hidden = !Number.isFinite(f) || !Number.isFinite(c);
-    setWeatherNow(weather.hidden ? null : w);
     if (weather.hidden) {
+      setWeatherNow(null);
       asked = 0; // No answer (a laptop often wakes before its Wi-Fi), so ask again next time you're back
       return;
     }
@@ -25,6 +25,8 @@ export function initFooter() {
     code = w.code;
     weather.textContent = `${w.emoji} ${degrees}`;
     weather.title = w.desc;
+    // Last, since it can change the light too, and that rewrites the emoji below
+    setWeatherNow(w);
   }
   refresh();
   setInterval(refresh, STALE_MS);
@@ -33,7 +35,8 @@ export function initFooter() {
   // At dusk the sun in the emoji goes too
   document.addEventListener('light:changed', async () => {
     if (weather.hidden || code === null) return;
-    const emoji = await emojiFor(code);
-    if (!weather.hidden) weather.textContent = `${emoji} ${degrees}`;
+    const was = code;
+    const emoji = await emojiFor(was);
+    if (!weather.hidden && code === was) weather.textContent = `${emoji} ${degrees}`;
   });
 }

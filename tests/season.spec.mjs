@@ -122,7 +122,7 @@ async function type(page, line) {
   await input.fill(line);
   await input.press('Enter');
 }
-const printed = (page) => expect(page.locator('.receipt:not([data-printing]) .receipt-paper').last()).toBeVisible();
+const printed = (page) => expect(page.locator('.receipt-slip:not([data-printing]) .receipt-paper').last()).toBeVisible();
 
 test('receipt: the pages, the essay and the time, counted in this tab only', async ({ page, context }) => {
   const sent = [];
@@ -190,7 +190,7 @@ for (const colorScheme of ['light', 'dark']) {
     await open(page);
     await type(page, 'receipt');
     await printed(page);
-    const { violations } = await new AxeBuilder({ page }).include('.receipt').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
+    const { violations } = await new AxeBuilder({ page }).include('.receipt-slip').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0].html.slice(0, 120)}`)).toEqual([]);
   });
 }
@@ -209,11 +209,11 @@ test('receipt: it pipes as text, and Ctrl+C prints the rest at once', async ({ p
   await open(page);
   await type(page, 'receipt | grep Total');
   await expect(page.locator('#terminal-history')).toContainText(/Total \.+ \$0\.00/);
-  await expect(page.locator('.receipt')).toHaveCount(0);
+  await expect(page.locator('.receipt-slip')).toHaveCount(0);
   await type(page, 'receipt');
-  await expect(page.locator('.receipt[data-printing]')).toHaveCount(1);
+  await expect(page.locator('.receipt-slip[data-printing]')).toHaveCount(1);
   await page.keyboard.press('Control+c');
-  await expect(page.locator('.receipt[data-printing]')).toHaveCount(0, { timeout: 300 });
+  await expect(page.locator('.receipt-slip[data-printing]')).toHaveCount(0, { timeout: 300 });
   const [feed, paper] = await page.evaluate(() => ['.receipt-feed', '.receipt-paper'].map((s) => document.querySelector(s).offsetHeight));
   expect(feed).toBeGreaterThanOrEqual(paper);
 });
@@ -231,3 +231,13 @@ for (const width of [320, 360, 390]) {
     expect(fit).toEqual({ sideways: 0, spill: 0, page: width });
   });
 }
+
+test('receipt: its paper leaves the chat’s “read by” line alone', async ({ page }) => {
+  await open(page);
+  await page.locator('.chat').scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Who read this' }).click({ timeout: 15_000 });
+  const line = page.locator('.chat .receipt');
+  await expect(line).toBeVisible();
+  const look = await line.evaluate((el) => ({ margin: getComputedStyle(el).margin, slot: getComputedStyle(el, '::before').content }));
+  expect(look).toEqual({ margin: '0px', slot: 'none' });
+});

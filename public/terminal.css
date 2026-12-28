@@ -417,7 +417,7 @@ body.editor-open {
 }
 
 /* `receipt`: the visit on paper, out of a slot. The paper stays white in the dark, as paper does */
-.receipt {
+.receipt-slip {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 17.25rem);
@@ -427,7 +427,7 @@ body.editor-open {
   font: 400 0.8125rem/1.55 var(--mono);
   letter-spacing: 0;
 }
-.receipt::before {
+.receipt-slip::before {
   content: "";
   position: absolute;
   z-index: 1;
@@ -454,11 +454,11 @@ body.editor-open {
   -webkit-mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / 10px 100%;
   mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / 10px 100%;
 }
-.receipt[data-printing] .receipt-feed {
+.receipt-slip[data-printing] .receipt-feed {
   box-sizing: content-box;
   transition: height 0.07s linear;
 }
-.receipt[data-printing] .receipt-paper {
+.receipt-slip[data-printing] .receipt-paper {
   transition: transform 0.07s linear;
 }
 .receipt-center {
@@ -525,7 +525,7 @@ body.editor-open {
   color: var(--accent);
   border-color: currentColor;
 }
-.receipt[data-printing] .receipt-save {
+.receipt-slip[data-printing] .receipt-save {
   visibility: hidden;
 }
 @media (pointer: coarse) {
@@ -538,7 +538,7 @@ body.editor-open {
   height: 1.125rem;
 }
 @media (min-width: 22.5em) {
-  .receipt {
+  .receipt-slip {
     grid-template-columns: 17.25rem max-content;
     column-gap: 0.625rem;
     align-items: start;
@@ -564,11 +564,11 @@ body.editor-open {
   }
 }
 @media (max-width: 23.375em) {
-  .receipt {
+  .receipt-slip {
     grid-template-columns: minmax(0, 15.75rem);
     font-size: 0.75rem;
   }
-  .receipt::before {
+  .receipt-slip::before {
     width: min(16.625rem, 100% + 0.875rem);
   }
   .receipt-paper {
@@ -576,12 +576,12 @@ body.editor-open {
   }
 }
 @media (min-width: 22.5em) and (max-width: 23.375em) {
-  .receipt {
+  .receipt-slip {
     grid-template-columns: 15.75rem max-content;
   }
 }
 @media (min-width: 44.375em) {
-  .receipt {
+  .receipt-slip {
     column-gap: 1.75rem;
   }
 }
