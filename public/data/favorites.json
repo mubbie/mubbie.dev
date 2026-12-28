@@ -545,7 +545,14 @@
       {"title":"Snatch","by":"2000","wiki":"Snatch (film)","url":"https://letterboxd.com/film/snatch/","img":"/img/favorites/next-movies-snatch.webp"},
       {"title":"Lock, Stock and Two Smoking Barrels","by":"1998","wiki":"Lock, Stock and Two Smoking Barrels","url":"https://letterboxd.com/film/lock-stock-and-two-smoking-barrels/","img":"/img/favorites/next-movies-lock-stock-and-two-smoking-barrels.webp"},
       {"title":"Once Upon a Time... in Hollywood","by":"2019","wiki":"Once Upon a Time in Hollywood","url":"https://letterboxd.com/film/once-upon-a-time-in-hollywood/","img":"/img/favorites/next-movies-once-upon-a-time-in-hollywood.webp"},
-      {"title":"Heart of the Beast","by":"2026","wiki":"Heart of the Beast","url":"https://letterboxd.com/film/heart-of-the-beast-2026/","img":"/img/favorites/next-movies-heart-of-the-beast.webp"}
+      {"title":"Heart of the Beast","by":"2026","wiki":"Heart of the Beast","url":"https://letterboxd.com/film/heart-of-the-beast-2026/","img":"/img/favorites/next-movies-heart-of-the-beast.webp"},
+      {"title":"The Prestige","by":"2006","wiki":"The Prestige (film)","url":"https://letterboxd.com/film/the-prestige/","img":"/img/favorites/next-movies-the-prestige.webp"},
+      {"title":"Obsession","by":"2025","wiki":"Obsession (2025 film)","url":"https://letterboxd.com/film/obsession-2025-2/","img":"/img/favorites/next-movies-obsession.webp"},
+      {"title":"The Take","by":"2027","wiki":"The Take (2027 film)","url":"https://letterboxd.com/film/the-take-2027/","img":"/img/favorites/next-movies-the-take.webp"},
+      {"title":"What Happens at Night","wiki":"What Happens at Night","url":"https://letterboxd.com/film/what-happens-at-night-1/","img":"/img/favorites/next-movies-what-happens-at-night.webp"},
+      {"title":"The Brigands of Rattlecreek","url":"https://letterboxd.com/film/the-brigands-of-rattlecreek/"},
+      {"title":"De Noche","wiki":"De Noche (film)","url":"https://letterboxd.com/film/de-noche-1/","img":"/img/favorites/next-movies-de-noche.webp"},
+      {"title":"The Sopranos","by":"1999","wiki":"The Sopranos","url":"https://www.imdb.com/title/tt0141842/","img":"/img/favorites/next-movies-the-sopranos.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
