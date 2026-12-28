@@ -5,7 +5,7 @@ const INSPIRED = [
   [['Vitoria Lima', 'https://www.vitorialima.com/'], 'for the dock'],
   [['Dani Bauer', 'https://www.danizer.es/'], 'for the season on my photo'],
   [['Hal Lee', 'https://hallee.me/'], 'for the receipt, and the hop on the waterfront'],
-  [['Andrew Nedimyer', 'https://www.nedimyer.xyz/'], 'for the pictures over my intro, the copy button by my email, and mubbie.md'],
+  [['Andrew Nedimyer', 'https://www.nedimyer.xyz/'], 'for the pictures over my intro, the copy button by my email, mubbie.md, and chat reactions that move'],
   [['Thiago Costa', 'https://tcosta.com/'], 'for signing my photo'],
   [['Jermaine Antwi', 'https://antwi.dev/'], 'for the hellos from home'],
   [['Lando Norris', 'https://landonorris.com/'], 'for the fan of photos on /connect'],

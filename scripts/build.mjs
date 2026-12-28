@@ -34,6 +34,7 @@ const ENTRIES = {
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',
   guestbook: 'js/guestbook.js',
+  'chat-moves': 'js/chat-moves.js',
 };
 
 const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);

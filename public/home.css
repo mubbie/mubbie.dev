@@ -1010,8 +1010,9 @@ body:has(dialog[open]) {
 }
 .home #connect {
   padding-bottom: 0;
-  overflow: hidden;
-  isolation: isolate;
+  /* Not at the top, where the chat's emoji open over the section above */
+  overflow-x: clip;
+  z-index: 2;
 }
 .home .greetings .longer {
   font-size: 0.86em;
@@ -2389,6 +2390,7 @@ body:has(dialog[open]) {
 }
 .picker.every {
   right: 0;
+  left: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
   justify-items: center;
@@ -2450,6 +2452,141 @@ body:has(dialog[open]) {
 }
 .paper-sky [data-color="4"] {
   background: #ec4899;
+}
+/* Reactions that do something to the message (js/chat-moves.js) */
+.chat .w {
+  display: inline-block;
+}
+.chat .stage {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.chat .stage > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1;
+}
+.chat .walker {
+  font-size: 1.25rem;
+  transform-origin: 50% 90%;
+}
+.chat .cloud {
+  font-size: 1.625rem;
+}
+.chat .drop {
+  width: 1.5px;
+  height: 7px;
+  border-radius: 1px;
+  background: #5b9bd5;
+  opacity: 0;
+}
+.chat .drop.run {
+  width: 3px;
+  height: 4px;
+  border-radius: 50%;
+}
+.chat .puff {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  opacity: 0;
+}
+.chat .kernel {
+  width: 11px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 28% 40%, #fffdf6 0 2.7px, transparent 3.2px),
+    radial-gradient(circle at 60% 26%, #fffaf0 0 2.4px, transparent 2.9px),
+    radial-gradient(circle at 74% 56%, #fff6dd 0 2.7px, transparent 3.2px),
+    radial-gradient(circle at 48% 58%, #fff3d2 0 2.6px, transparent 3.1px),
+    radial-gradient(ellipse at 46% 88%, #d99a3a 0 1.7px, transparent 2.2px);
+  filter: drop-shadow(0 0 0.6px rgb(90 60 0 / 0.75));
+  opacity: 0;
+}
+.chat .zzz {
+  font-weight: 600;
+  color: var(--muted);
+  opacity: 0;
+}
+.chat .stamp {
+  font-size: 1.875rem;
+  transform-origin: 50% 90%;
+}
+.chat .tiny-heart {
+  width: 11px;
+}
+.chat :is(.tiny-heart, .flame, .party-hat) svg {
+  display: block;
+  width: 100%;
+}
+.chat .tear {
+  width: 4px;
+  height: 6px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%;
+  background: #5aa9e6;
+}
+.chat .pls {
+  font: 700 1.125rem/1 Caveat, cursive;
+  color: var(--ink);
+  text-shadow: 0 0 3px var(--bg), 0 0 5px var(--bg);
+}
+.chat .flame {
+  width: 14px;
+  transform-origin: 50% 96%;
+}
+.chat .mug {
+  font-size: 1.375rem;
+  transform-origin: 30% 80%;
+}
+.chat .sip {
+  width: 2.5px;
+  height: 9px;
+  border-radius: 2px;
+  background: #7a4a26;
+  transform-origin: 50% 0;
+}
+.chat .pin {
+  font-size: 1.375rem;
+  transform-origin: 50% 100%;
+}
+.chat .saucer {
+  font-size: 1.35rem;
+  opacity: 0;
+}
+.chat .beam {
+  background: linear-gradient(180deg, rgb(22 163 74 / 0.34), rgb(74 222 128 / 0.16) 65%, rgb(74 222 128 / 0.02));
+  opacity: 0;
+}
+[data-theme="dark"] .chat .beam {
+  background: linear-gradient(180deg, rgb(74 222 128 / 0.42), rgb(74 222 128 / 0.18) 65%, rgb(74 222 128 / 0.02));
+}
+.chat .card-back {
+  width: 17px;
+  height: 23px;
+  border-radius: 3px;
+  border: 1.5px solid #fff;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(45deg, #c62f3b 0 2px, #e2606a 2px 4px);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.35), 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.chat .party-hat {
+  width: 12px;
+  transform-origin: 50% 95%;
+}
+.chat .spirit {
+  color: var(--ink);
+  white-space: nowrap;
+  text-shadow: 0 0 3px var(--bg), 0 0 5px var(--bg);
+}
+.chat .fine-print {
+  color: #bb3727;
+  font: 700 1.125rem/1 Caveat, cursive;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .chat .smile,

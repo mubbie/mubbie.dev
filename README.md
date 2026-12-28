@@ -45,6 +45,8 @@ public/                 the site (static, no build step)
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/hangout.js         the Seattle Hangouters invite and its group chat
+  js/chat.js            reactions on that chat, and what Always Late says back
+  js/chat-moves.js      what each reaction does to its message (loaded when the emoji first open)
   js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and season
   js/waterfront.js      draws it
   js/climate.js         turns the weather report into what it shows: rain, cloud, wind, puddles, lying snow
