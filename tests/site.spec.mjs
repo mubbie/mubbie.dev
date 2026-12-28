@@ -96,7 +96,7 @@ test('homepage renders every section with no script errors', async ({ page }) =>
   await expect(page.locator('#helloText')).toHaveText('What’s poppin’');
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch p')).toHaveText([
-    'Engineer at Microsoft Security.',
+    'Engineer at Microsoft Security*.',
     'After hours, I write, train and help build Lena.',
     'Hiring? Here’s my résumé.',
   ]);
@@ -1391,7 +1391,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(49);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(50);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');

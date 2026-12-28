@@ -103,6 +103,7 @@ export const COMMAND_DEFS = [
   { name: 'clear',    aliases: ['c', 'cls'],            usage: 'clear',              help: 'clear the screen' },
   { name: 'claude',                                     usage: 'claude',             help: 'who helped build this' },
   { name: 'credits',                                    usage: 'credits',            help: 'ideas and maps I borrowed' },
+  { name: 'disclaimer',                                 usage: 'disclaimer',         help: 'whose opinions these are' },
   { name: 'history',                                    usage: 'history',            help: 'recent commands' },
   { name: 'neofetch',                                   usage: 'neofetch',           help: 'system info' },
   { name: 'ping',                                       usage: 'ping',               help: 'pong' },
@@ -174,6 +175,7 @@ export const MAN_PAGES = {
   clear:    'Clear the screen. Your saved commands stay, and history -c deletes them.\n\n  Aliases: c, cls\n  Shortcut: Ctrl+L',
   claude:   'The AI that helped build this site.',
   credits:  'Where the dock idea and the road maps come from.',
+  disclaimer: 'Whose opinions these are.',
   history:  'Show recent commands. History is kept across visits in this browser.\n\n  history        list recent commands\n  history -c     delete saved commands\n\n  Expansion:\n    !!             rerun the last command (try sudo !!)\n    !n             rerun command number n\n    !prefix        rerun the latest command starting with prefix\n\n  Keys: up/down walk history, Ctrl+R searches it.',
   neofetch: 'Print system info as a tree.',
   ping:     'Send a ping. Receive a pong.',
@@ -221,7 +223,7 @@ export const MAN_PAGES = {
 // help lists the commands in three groups, in this order
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
-  ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'git', 'make', 'credits', 'claude']],
+  ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'git', 'make', 'credits', 'disclaimer', 'claude']],
   ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));

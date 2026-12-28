@@ -3361,3 +3361,347 @@ h2:hover .hlink,
     transition: opacity 0.2s;
   }
 }
+
+/* ─── A small picture pops up over a word in the intro, under a mouse or the Tab key ─── */
+.peek {
+  position: relative;
+}
+.word-pic {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .word-pic {
+    position: absolute;
+    z-index: 4;
+    bottom: calc(100% + 0.125rem);
+    left: 50%;
+    display: block;
+    opacity: 0;
+    translate: -50% 0.625rem;
+    rotate: 0deg;
+    scale: 0.6;
+    transform-origin: 50% 100%;
+    transition: translate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), rotate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.12s;
+    pointer-events: none;
+  }
+  .peek:is(:hover, :focus-visible) > .word-pic {
+    opacity: 1;
+    translate: -50% 0;
+    rotate: var(--tilt, -6deg);
+    scale: 1;
+  }
+}
+/* Clear of the ring the Tab key draws around the word */
+.peek:focus-visible > .word-pic {
+  bottom: calc(100% + 0.375rem);
+}
+.word-pic > * {
+  position: relative;
+  forced-color-adjust: none;
+}
+/* The drawings carry their own light: a draft being marked up, a race kit and a resume in its folder */
+.word-pic > svg {
+  display: none;
+  overflow: visible;
+  forced-color-adjust: none;
+  filter: drop-shadow(0 1px 1px rgb(32 25 13 / 0.18)) drop-shadow(0 4px 5px rgb(32 25 13 / 0.2));
+  transition: display 0.12s allow-discrete;
+}
+.peek:is(:hover, :focus-visible) > .word-pic > svg {
+  display: block;
+}
+/* A short wait, so nothing flashes up when the pointer is only passing. The Tab key gets it at once. */
+.peek:hover:not(:focus-visible) > .word-pic,
+.peek:hover:not(:focus-visible) > .word-pic > svg {
+  transition-delay: 0.1s;
+}
+.word-pic :is(.art-write, .art-train) {
+  width: 3.75rem;
+  height: 4rem;
+}
+.word-pic .art-resume {
+  width: 3.875rem;
+  height: 4rem;
+}
+:is(.w-strike, .w-name) {
+  stroke-dasharray: 1.01 2;
+}
+.t-kit {
+  transform-origin: 29px 3px;
+}
+/* Each one moves once, every time it opens, and carries on while it fades if you leave early. The pen
+   strikes a line and signs an M, the shirt swings on its hanger, the page slides up. The pen and its ink
+   share one clock, and the pen walks the letter itself, so the nib is always on the line. */
+@media (prefers-reduced-motion: no-preference) {
+  .w-strike {
+    animation: pen-strike 0.8s 0.06s linear backwards;
+  }
+  .w-name {
+    animation: pen-sign 0.8s 0.06s linear backwards;
+  }
+  .w-pen {
+    animation: pen-move 0.8s 0.06s linear backwards;
+  }
+  .t-kit {
+    animation: kit-swing 0.65s 0.12s ease-in-out backwards;
+  }
+  .r-sheet {
+    animation: sheet-rise 0.5s 0.08s cubic-bezier(0.38, 0.04, 0.2, 1) backwards;
+  }
+}
+@keyframes pen-strike {
+  from {
+    stroke-dashoffset: 1.03;
+    animation-timing-function: ease-in-out;
+  }
+  24%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pen-sign {
+  from,
+  43.9% {
+    stroke-dashoffset: 1.03;
+  }
+  44% {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes pen-move {
+  from {
+    transform: translate(-19px, -20.3px);
+    animation-timing-function: ease-in-out;
+  }
+  24% {
+    transform: translate(8.1px, -23.3px);
+    animation-timing-function: ease-in;
+  }
+  34% {
+    transform: translate(-5px, -13px);
+    animation-timing-function: ease-out;
+  }
+  44% {
+    transform: translate(-17.7px, 3px);
+  }
+  46.8% {
+    transform: translate(-16.79px, 1.12px);
+  }
+  49.6% {
+    transform: translate(-15.83px, -0.74px);
+  }
+  52.4% {
+    transform: translate(-14.8px, -2.56px);
+  }
+  55.2% {
+    transform: translate(-13.69px, -4.33px);
+  }
+  58% {
+    transform: translate(-12.49px, -6.04px);
+  }
+  60.8% {
+    transform: translate(-12.18px, -4.53px);
+  }
+  63.6% {
+    transform: translate(-12.03px, -2.45px);
+  }
+  66.4% {
+    transform: translate(-11.88px, -0.36px);
+  }
+  69.2% {
+    transform: translate(-11.73px, 1.72px);
+  }
+  72% {
+    transform: translate(-10.73px, 0.91px);
+  }
+  74.8% {
+    transform: translate(-9.41px, -0.71px);
+  }
+  77.6% {
+    transform: translate(-8.02px, -2.27px);
+  }
+  80.4% {
+    transform: translate(-6.53px, -3.74px);
+  }
+  83.2% {
+    transform: translate(-4.95px, -5.1px);
+  }
+  86% {
+    transform: translate(-4.78px, -3.53px);
+  }
+  88.8% {
+    transform: translate(-4.81px, -1.44px);
+  }
+  91.6% {
+    transform: translate(-4.65px, 0.65px);
+  }
+  94.4% {
+    transform: translate(-3.5px, 2.17px);
+  }
+  97.2% {
+    transform: translate(-1.63px, 1.31px);
+  }
+}
+@keyframes kit-swing {
+  35% {
+    transform: rotate(3deg);
+  }
+  70% {
+    transform: rotate(-1.4deg);
+  }
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(16px);
+  }
+  75% {
+    transform: translateY(-1px);
+  }
+}
+.word-pic > :is(.lena, .microsoft) {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: #fbf8f1;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
+}
+.word-pic > :is(.lena, .microsoft) svg {
+  width: 1.3125rem;
+  height: 1.3125rem;
+}
+.word-pic > .microsoft {
+  background: #fff;
+}
+/* The star after Microsoft runs `disclaimer` in the terminal */
+.star {
+  position: relative;
+  margin: 0 0 0 0.0625em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.star:hover {
+  color: var(--hot);
+}
+.star:focus-visible {
+  border-radius: 3px;
+  outline-offset: -1px;
+}
+.star::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.875rem -0.625rem -0.125rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-pic {
+    translate: -50% 0;
+    rotate: var(--tilt, -6deg);
+    scale: 1;
+    transition: opacity 0.12s;
+  }
+}
+
+/* ─── The button that copies my email address ─── */
+.mail {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.copy-mail {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 -0.375rem 0 0.375rem;
+  border-radius: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-mail[hidden] {
+  display: none;
+}
+/* The two tap areas meet, and neither covers the other */
+.copy-mail::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.5rem -0.625rem -0.25rem;
+}
+.copy-mail:focus-visible {
+  outline-offset: 0;
+}
+#connect .mail > a::after {
+  right: 0;
+}
+.copy-mail:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.copy-mail svg {
+  grid-area: 1 / 1;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  transition: opacity 0.15s, scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.copy-mail .ok {
+  color: var(--accent);
+  opacity: 0;
+  scale: 0.4;
+}
+.copy-mail.done .ok {
+  opacity: 1;
+  scale: 1;
+}
+.copy-mail.done .sheets {
+  opacity: 0;
+  scale: 0.6;
+}
+.mail-note {
+  position: absolute;
+  bottom: calc(100% - 0.5rem);
+  left: 50%;
+  translate: -50%;
+  font: 500 0.75rem var(--mono);
+  color: var(--accent);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mail-note.on {
+  opacity: 1;
+}
+@media (max-width: 47.5em) {
+  .mail-note {
+    bottom: calc(100% - 0.875rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-mail svg {
+    transition: none;
+  }
+}
+
+/* The site as plain text: a quiet link beside the year */
+#credit .plain {
+  position: relative;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.25em;
+}
+#credit .plain::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.375rem;
+}
+#credit .plain:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
