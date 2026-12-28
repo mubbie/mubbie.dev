@@ -341,7 +341,7 @@ textarea {
   height: var(--dock-icon);
   position: relative;
   display: block;
-  transition: width 0.18s ease, height 0.18s ease;
+  transition: width 0.18s ease, height 0.18s ease, var(--press);
   -webkit-tap-highlight-color: transparent;
 }
 /* The app you're on gets a tiny dot under it, like the Mac dock */
@@ -1615,7 +1615,7 @@ body:has(dialog[open]) {
   }
   /* Six apps share one line. The dock stops where the icons stop growing (52px), so its ends stay as tight as its top */
   #tools .dock {
-    margin: 1.25rem auto 0.75rem;
+    margin: 1.25rem 0 0.75rem;
     height: auto;
     display: flex;
     width: 100%;
@@ -1976,9 +1976,15 @@ body:has(dialog[open]) {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18);
 }
 
-/* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock ─── */
+/* ─── Tools: the heading, the dock and the favorites link sit centered, like a real dock.
+   On phones they line up with the headings above and below ─── */
 #tools {
   text-align: center;
+}
+@media (max-width: 44.375em) {
+  #tools {
+    text-align: left;
+  }
 }
 #tools .dock {
   margin-top: 2rem;
@@ -2493,7 +2499,7 @@ body:has(dialog[open]) {
   border-radius: 1.75rem;
   font-size: 1.0625rem;
   font-weight: 500;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, var(--press);
 }
 .join i {
   display: inline-block;

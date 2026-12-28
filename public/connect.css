@@ -389,7 +389,7 @@
 }
 .strip time {
   white-space: nowrap;
-  font: 400 0.6875rem/1 var(--mono);
+  font: 400 0.75rem/1 var(--mono);
   color: var(--muted);
 }
 .strip button[aria-pressed="true"] {
@@ -503,7 +503,7 @@
   align-items: center;
   min-height: 2.75rem;
   padding: 0 0.25rem;
-  font: 500 0.6875rem var(--mono);
+  font: 500 0.75rem var(--mono);
   color: var(--muted);
   text-shadow: 0 0 3px var(--surface), 0 0 2px var(--surface);
   min-width: 2.75rem;
@@ -641,7 +641,7 @@
   border-top: 1px solid var(--line);
 }
 .stats dt {
-  font: 400 0.6875rem/1 var(--mono);
+  font: 400 0.75rem/1 var(--mono);
   color: var(--muted);
 }
 .stats dd {
@@ -1115,7 +1115,7 @@
   border-radius: 0.375rem;
   background: rgb(0 0 0 / 0.55);
   color: #fff;
-  font: 500 0.6875rem/1.4 var(--mono);
+  font: 500 0.75rem/1.4 var(--mono);
   pointer-events: none;
 }
 .pitch .score b {
@@ -1564,7 +1564,7 @@ span.slot {
   border-radius: 1.75rem;
   font-size: 1.0625rem;
   font-weight: 500;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, var(--press);
 }
 .join i {
   display: inline-block;
@@ -1676,7 +1676,7 @@ span.slot {
   }
   /* Very large text still has to fit a fifth of the card */
   .week .days b {
-    font-size: min(0.6875rem, 4vw);
+    font-size: min(0.75rem, 4vw);
   }
   .week .days small {
     font-size: min(1.25rem, 8vw);

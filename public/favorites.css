@@ -185,7 +185,7 @@
   overflow: hidden;
   background: var(--surface);
   box-shadow: 0 10px 22px -14px rgb(0 0 0 / 0.55);
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), var(--press);
 }
 [data-theme="dark"] .art {
   box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.9);
@@ -216,6 +216,10 @@
 .wide .art {
   aspect-ratio: 16 / 9;
   border-radius: 0.5rem;
+}
+/* The cover's own color, kept quiet, until the picture is in */
+.art[style] {
+  background: color-mix(in srgb, var(--tone) 55%, var(--bg));
 }
 .art img {
   width: 100%;

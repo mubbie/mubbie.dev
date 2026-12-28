@@ -491,7 +491,8 @@
   text-align: left;
   transition:
     background-color 0.15s,
-    color 0.15s;
+    color 0.15s,
+    var(--press);
 }
 @media (hover: hover) {
   .ask:hover {

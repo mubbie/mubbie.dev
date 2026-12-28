@@ -5486,3 +5486,42 @@ test('races: the line is solid as far as the last race that’s been and gone, m
   const lines = page.locator('#trail-2027 svg path');
   expect(await lines.evaluateAll((all) => all.map((l) => [l.hasAttribute('stroke-dasharray'), l.getAttribute('d').split('C').length - 1]))).toEqual([[false, 1], [true, 2]]);
 });
+
+test('favorites: a cover shows its own color until its picture is in, and see-through ones stay plain', async ({ page }) => {
+  await page.route('**/img/favorites/*.webp', (r) => r.abort());
+  await page.goto('/favorites');
+  const first = page.locator('.cover .art:has(img)').first();
+  await expect(first).toHaveAttribute('style', /^--tone:#[0-9a-f]{6}$/);
+  const color = (el) => el.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const app = page.locator('.s-apps .cover', { hasText: 'Runna' }).locator('.art');
+  await expect(app).not.toHaveAttribute('style', /./);
+  expect(await color(first)).not.toBe(await color(app));
+});
+
+test('buttons press in while they are held, but not with less motion', async ({ page }) => {
+  await page.goto('/connect');
+  const pill = page.locator('.join').first();
+  const hold = async () => {
+    await pill.scrollIntoViewIfNeeded();
+    const box = await pill.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  const letGo = async () => { await page.mouse.move(1, 1); await page.mouse.up(); };
+  await hold();
+  await expect(pill).toHaveCSS('scale', '0.97');
+  await letGo();
+  await expect(pill).toHaveCSS('scale', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await hold();
+  await page.waitForTimeout(250);
+  await expect(pill).toHaveCSS('scale', 'none');
+  await letGo();
+});
+
+test('tools: the heading lines up with the others on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const left = (sel) => page.locator(sel).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left); });
+  expect(await left('#tools h2')).toBe(await left('#bucketlist h2'));
+});

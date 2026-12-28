@@ -96,6 +96,19 @@ body {
   outline: 2px solid var(--accent);
   outline-offset: 0.1875rem;
 }
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+/* One page fades into the next, where the browser can. The rest go straight there, as before */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+  }
+}
 .cursor {
   display: inline-block;
   width: 2px;

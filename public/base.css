@@ -78,6 +78,7 @@
   --border: var(--line);
   --text: var(--ink);
   --text-dim: var(--muted);
+  --press: scale 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   --mono: "IBM Plex Mono", monospace;
   --sans: "IBM Plex Sans", system-ui, sans-serif;
   --news: "Source Serif 4", Georgia, serif;
@@ -168,6 +169,48 @@ b {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 0.1875rem;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+/* One page fades into the next, where the browser can. The rest go straight there, as before */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.18s;
+  }
+}
+/* Things you press shrink a little under your finger. A rule with its own transition adds var(--press) to it */
+.join,
+.shelfLink,
+.guest,
+.share,
+.dock-item,
+.strip button,
+.tool-btn,
+.telemetry,
+.action,
+.ask,
+.sp,
+.book {
+  -webkit-tap-highlight-color: transparent;
+  transition: var(--press);
+}
+.cover {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.join, .shelfLink, .guest, .share, .dock-item, .strip button, .tool-btn, .telemetry, .action, .ask):active,
+  a.cover:active .art {
+    scale: 0.97;
+  }
+  /* Wide ones move less, so their ends don't jump */
+  :is(.sp, .book):active {
+    scale: 0.985;
+  }
 }
 a,
 button,
