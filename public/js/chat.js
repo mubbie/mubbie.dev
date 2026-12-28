@@ -1,19 +1,20 @@
 // ─── The game night chat, once its four messages have landed: put a reaction on any of them,
 //     and Always Late answers. Nothing is stored or sent, so a refresh starts it over ───
 
-import { q, qa, icon, reducedMotion, textScale } from './util.js';
+import { q, qa, icon, motion, reducedMotion, textScale } from './util.js';
 
-const FIRST = [['👍', 'thumbs up'], ['❤️', 'heart'], ['😂', 'laughing'], ['😮', 'surprised'], ['😢', 'sad'],
+const FIRST = [['👍🏾', 'thumbs up'], ['❤️', 'heart'], ['😂', 'laughing'], ['😮', 'surprised'], ['😢', 'sad'],
   ['🙏🏾', 'please'], ['🎉', 'party']];
 const REST = [['🔥', 'fire'], ['💀', 'dead'], ['👀', 'eyes'], ['⏰', 'alarm clock'], ['🙄', 'eye roll'], ['🐢', 'turtle'],
   ['🍕', 'pizza'], ['🎲', 'dice'], ['🍿', 'popcorn'], ['😴', 'asleep'], ['☕', 'coffee'], ['🌧️', 'rain'],
-  ['🕺🏾', 'dancing'], ['🚗', 'car']];
+  ['🕺🏾', 'dancing'], ['🚗', 'car'], ['🏃🏾', 'running'], ['🔑', 'key'], ['📍', 'pin'], ['🛸', 'flying saucer'],
+  ['🔍', 'magnifying glass'], ['🃏', 'playing card']];
 const NAMES = new Map([...FIRST, ...REST]);
 // Where the first row doesn't fit, these wait behind the + (which shows every emoji)
-const FIRST_TO_GO = ['😢', '😮', '🙏🏾', '👍', '❤️', '🎉'];
+const FIRST_TO_GO = ['😢', '😮', '🙏🏾', '👍🏾', '❤️', '🎉'];
 
 export const ANSWERS = {
-  '👍': ['great, see you at 8', '*9'],
+  '👍🏾': ['great, see you at 8', '*9'],
   '❤️': ['love you too', 'still 9pm'],
   '😂': ['hey i made 8:45 last time'],
   '😮': ['ok fine. 8:55'],
@@ -34,6 +35,12 @@ export const ANSWERS = {
   '🌧️': ['it’s raining', 'so 9:30'],
   '🕺🏾': ['ok for that i’ll be on time'],
   '🚗': ['can you pick me up'],
+  '🏃🏾': ['omw', '(putting shoes on)'],
+  '🔑': ['can’t find my keys', 'they were in my hand'],
+  '📍': ['still says home? weird'],
+  '🛸': ['beam me past i-5'],
+  '🔍': ['who showed you the fine print'],
+  '🃏': ['you picked 10pm'],
 };
 // The same emoji again, or another one taken back, gets one more line each and then nothing
 const TAKEN_BACK = [['wow ok'], ['make up your mind']];
@@ -140,6 +147,32 @@ export function initReactions(chat) {
     } else settle();
   }
 
+  // ─── What a reaction does to its message ───
+  // Fetched when the emoji first open, and never for someone who wants things still
+  let moves = null;
+  let loading = null;
+  const still = () => reducedMotion.matches || motion.held;
+  function loadMoves() {
+    if (moves || still()) return Promise.resolve();
+    loading ??= import('./chat-moves.js')
+      .then((m) => { moves = m.createMoves(chat, thread, { show: uncover, paper: confetti }); })
+      .catch(() => { loading = null; });
+    return loading;
+  }
+  async function move(li, emoji) {
+    await loadMoves();
+    // They may have picked another by now
+    if (reactions.get(li).mine === emoji) moves?.play(li, emoji);
+  }
+  // Out from under the fade at the top
+  function uncover(li) {
+    const under = thread.getBoundingClientRect().top + 38 - placeOf(li).top;
+    if (under <= 0 || !thread.scrollTop) return;
+    atEnd = false;
+    thread.scrollTop -= under;
+    settle();
+  }
+
   // ─── Reactions ───
   function drawReactions(li, pop) {
     const { counts, mine, add } = reactions.get(li);
@@ -180,7 +213,8 @@ export function initReactions(chat) {
     drawReactions(li, true);
     keepUp();
     say(removed ? `Took back ${NAMES.get(emoji)}` : `You reacted with ${NAMES.get(emoji)}`);
-    if (emoji === '🎉' && !removed) confetti(q('.react', li));
+    if (removed) moves?.stop();
+    else move(li, emoji);
     answer(li, removed ? null : emoji);
   }
 
@@ -205,6 +239,8 @@ export function initReactions(chat) {
     talking = true;
     while (waiting.length && answers < MAX_ANSWERS) {
       await wait(450);
+      // Not while the message is still busy with it
+      while (moves?.left()) await wait(moves.left());
       const next = waiting.shift();
       if (!next) break;
       const { emoji } = next;
@@ -260,6 +296,7 @@ export function initReactions(chat) {
     el.setAttribute('role', 'toolbar');
     el.setAttribute('aria-label', 'React with');
     picker = { el, li, from };
+    loadMoves();
     from.setAttribute('aria-expanded', 'true');
     thread.after(el);
     const fits = Math.floor((chat.clientWidth - 3.25 * rem()) / (2.75 * rem()));
@@ -354,8 +391,9 @@ export function initReactions(chat) {
   });
 
   // ─── A handful of paper for 🎉, kept inside the chat ───
-  function confetti(from) {
-    if (reducedMotion.matches || !from) return;
+  function confetti(li) {
+    const from = q('.react', li);
+    if (still() || !from) return;
     const sky = document.createElement('div');
     sky.className = 'paper-sky';
     sky.setAttribute('aria-hidden', 'true');

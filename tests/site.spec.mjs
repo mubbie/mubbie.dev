@@ -659,7 +659,7 @@ test.describe('the group chat takes reactions', () => {
     const before = await height();
     await expect(page.locator('.chat .add')).toBeVisible({ timeout: 12_000 });
     expect(await height()).toBe(before);
-    await react(page, '👍');
+    await react(page, '👍🏾');
     await expect(said(page)).toHaveText(['great, see you at 8', '*9'], { timeout: 12_000 });
     expect(await height()).toBe(before);
   });
@@ -680,7 +680,7 @@ test.describe('the group chat takes reactions', () => {
     // Every emoji is behind the +, whole and on screen
     await page.locator('.chat li').nth(1).locator('.tap').click();
     await page.locator('.picker .plus').click();
-    await expect(page.locator('.picker button')).toHaveCount(21);
+    await expect(page.locator('.picker button')).toHaveCount(27);
     expect(await page.locator('.picker').evaluate((el) => {
       const box = el.getBoundingClientRect();
       return box.top >= 0 && box.bottom <= innerHeight
@@ -701,7 +701,7 @@ test.describe('the group chat takes reactions', () => {
   test('Always Late answers six times, never the same line twice, then the phone dies', async ({ page }) => {
     test.setTimeout(60_000);
     await ready(page);
-    const steps = [['😂', 1], ['👍', 3], ['👍', 4], ['🎉', 5], ['🌧️', 7], ['❤️', 9]];
+    const steps = [['😂', 1], ['👍🏾', 3], ['👍🏾', 4], ['🎉', 5], ['🌧️', 7], ['❤️', 9]];
     for (const [emoji, lines] of steps) {
       await react(page, emoji);
       await expect(said(page)).toHaveCount(lines, { timeout: 12_000 });
@@ -725,7 +725,7 @@ test.describe('the group chat takes reactions', () => {
       const box = () => thread.evaluate((el) => ({ top: el.scrollTop, end: el.scrollHeight - el.clientHeight - el.scrollTop }));
       // Four messages fit, so a swipe over them moves the page and not the chat
       expect(await thread.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
-      await react(page, '👍');
+      await react(page, '👍🏾');
       await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
       // At the newest message, with nothing faded below it
       await expect(thread).not.toHaveClass(/more-below/);
@@ -767,7 +767,7 @@ test.describe('the group chat takes reactions', () => {
 
   test('scrolling away from an open emoji bar closes it, and gives the focus back', async ({ page }) => {
     await ready(page);
-    await react(page, '👍');
+    await react(page, '👍🏾');
     await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
     const first = page.locator('.chat li').first().locator('.tap');
     await page.locator('.thread').evaluate((el) => { el.scrollTop = 0; });
@@ -788,6 +788,104 @@ test.describe('the group chat takes reactions', () => {
     await expect(page.locator('.receipt')).toHaveText('already running late at 19:05');
     await checks.click();
     await expect(page.locator('.receipt')).toHaveCount(0);
+  });
+
+  test('every emoji can be tapped, even where they open over the section above', async ({ page }) => {
+    await ready(page);
+    for (const n of [0, 3]) {
+      await page.locator('.chat li').nth(n).locator('.tap').click();
+      await page.locator('.picker .plus').click();
+      expect(await page.locator('.picker button').evaluateAll((all) => all.filter((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return !el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      }).map((el) => el.textContent))).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  // ─── What a reaction does to its message ───
+  const settled = async (page) => {
+    await load(page);
+    await page.locator('.chat').scrollIntoViewIfNeeded();
+    await expect(page.locator('.chat .add')).toBeVisible({ timeout: 12_000 });
+  };
+  const stage = (page) => page.locator('.chat .stage');
+  const wordsHome = (page) => page.locator('.chat li').evaluateAll((all) => all.every((li) => {
+    const parts = [li, ...li.querySelectorAll('.w, time, b, .react')];
+    return parts.every((el) => getComputedStyle(el).transform === 'none' && getComputedStyle(el).opacity === '1');
+  }));
+
+  test('every emoji does something to its message, and leaves it as it was', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await settled(page);
+    const first = page.locator('.chat li').first();
+    await first.locator('.tap').click();
+    await page.locator('.picker .plus').click();
+    const all = await page.locator('.picker button').allTextContents();
+    expect(all).toHaveLength(27);
+    await page.keyboard.press('Escape');
+    for (const emoji of all) {
+      // Always a new one, so the last one is cut short every time
+      await first.locator('.tap').evaluate((el) => el.click());
+      await page.locator('.picker .plus').evaluate((el) => el.click());
+      await page.locator('.picker button', { hasText: emoji }).evaluate((el) => el.click());
+      await expect(stage(page), emoji).toHaveCount(1);
+      expect(await page.locator('.chat').evaluate((chat) => {
+        const inStage = (a) => a.effect.target.closest('.stage, .w, time, li');
+        return chat.getAnimations({ subtree: true }).filter(inStage).length;
+      }), emoji).toBeGreaterThan(0);
+    }
+    await expect(stage(page)).toHaveCount(0, { timeout: 12_000 });
+    await expect.poll(() => wordsHome(page)).toBe(true);
+    expect(await first.evaluate((li) => li.querySelector('.w').parentElement.textContent)).toBe('game night at mine friday');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('Always Late lets a reaction finish before answering, and taking it back stops it', async ({ page }) => {
+    await settled(page);
+    const first = page.locator('.chat li').first();
+    await react(page, '😢', first.locator('.tap'));
+    await expect(stage(page)).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    await expect(page.locator('.chat .typing')).toHaveCount(0);
+    await expect(said(page)).toHaveCount(2, { timeout: 12_000 });
+    await expect(stage(page)).toHaveCount(0);
+    await react(page, '😴', first.locator('.tap'));
+    await expect(stage(page)).toHaveCount(1);
+    await first.locator('.react').click();
+    await expect(stage(page)).toHaveCount(0);
+    await expect.poll(() => wordsHome(page)).toBe(true);
+  });
+
+  test('nothing moves with reduced motion, or while the invite is paused', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => asked.push(r.url()));
+    await ready(page);
+    await react(page, '🎉', page.locator('.chat li').first().locator('.tap'));
+    await expect(said(page)).toHaveCount(1, { timeout: 12_000 });
+    await expect(stage(page)).toHaveCount(0);
+    await expect(page.locator('.paper-sky')).toHaveCount(0);
+    // It isn't even fetched
+    expect(asked.filter((url) => url.includes('chat-moves'))).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await settled(page);
+    const first = page.locator('.chat li').first();
+    await react(page, '😴', first.locator('.tap'));
+    await expect(stage(page)).toHaveCount(1);
+    expect(asked.some((url) => url.includes('chat-moves'))).toBe(true);
+    await page.getByRole('button', { name: 'Pause the motion here' }).click();
+    await expect(stage(page)).toHaveCount(0);
+    // Their answer brings the chat down, which would close the emoji
+    await expect(said(page).first()).toBeVisible({ timeout: 12_000 });
+    await expect(page.locator('.chat .typing')).toHaveCount(0);
+    await react(page, '🐢', first.locator('.tap'));
+    await expect(first.locator('.react')).toHaveText('🐢');
+    await page.waitForTimeout(400);
+    await expect(stage(page)).toHaveCount(0);
   });
 });
 
