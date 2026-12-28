@@ -4319,6 +4319,25 @@ test('connect: the race card draws each race’s own hills, with the countdown a
   await expect.poll(across).toBeGreaterThan(0.97);
 });
 
+test('connect: picking a race rides in from the start again, unless less motion is wanted', async ({ page }) => {
+  await page.goto('/connect');
+  const dot = page.locator('#road .rider');
+  const rides = () => dot.evaluate((el) => el.getAnimations().length);
+  const picks = page.locator('#race-strip button');
+  await picks.first().scrollIntoViewIfNeeded();
+  await expect(page.locator('.bib')).toHaveClass(/played/);
+  await expect.poll(rides, { timeout: 8000 }).toBe(0);
+  await picks.nth(1).click();
+  expect(await rides()).toBe(1);
+  // A second pick part way starts over, and it still stops at its place
+  await picks.nth(2).click();
+  expect(await rides()).toBe(1);
+  await expect.poll(rides, { timeout: 8000 }).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await picks.first().click();
+  expect(await rides()).toBe(0);
+});
+
 test('connect: if the race list won’t load, the next race still has its hills', async ({ page }) => {
   await page.route('**/data/races-2027.json', (route) => route.abort());
   await page.goto('/connect');

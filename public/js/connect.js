@@ -138,7 +138,13 @@ fetchJSON('/data/races-2027.json').then((data) => {
   };
   $('race-strip').addEventListener('click', (e) => {
     const i = [...$('race-strip').children].indexOf(e.target.closest('button'));
-    if (i >= 0) pick(ahead[i]);
+    if (i < 0) return;
+    pick(ahead[i]);
+    // Ride in from the start again, over the new hills
+    const moving = $('road').querySelectorAll('.rider, .behind');
+    for (const el of moving) el.style.animation = 'none';
+    $('road').getBoundingClientRect();
+    for (const el of moving) el.style.animation = '';
   });
   const hold = () => {
     if (live.offsetWidth === width || !ahead.length) return;
