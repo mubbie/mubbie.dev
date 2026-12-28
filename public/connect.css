@@ -742,9 +742,9 @@
 }
 .log .pen {
   right: 1.5rem;
-  bottom: 0.3125rem;
+  bottom: 0.4375rem;
   color: var(--hot);
-  font-size: 1.4375rem;
+  font-size: min(1.4375rem, 6vw);
   transform: rotate(-2.5deg);
   pointer-events: none;
 }
