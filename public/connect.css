@@ -1259,6 +1259,7 @@
   font: 400 1.0625rem/1.6 var(--news);
 }
 .paper s {
+  white-space: nowrap;
   text-decoration-color: #b9460b;
   text-decoration-thickness: 2px;
 }
@@ -1691,7 +1692,7 @@ span.slot {
   /* Each git line fits on one line down to a 375px phone */
   .term pre {
     padding-inline: 0.875rem;
-    font-size: 0.71875rem;
+    font-size: 0.75rem;
   }
   .snaps {
     justify-content: center;

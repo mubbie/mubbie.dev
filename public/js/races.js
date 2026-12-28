@@ -4,6 +4,7 @@ import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, ext
 import { fetchJSON } from './dom.js';
 import { relabelHeadingLink } from './heading-links.js';
 import { outing } from './moments.js';
+import { onNewDay } from './while-open.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
 export const SEASONS = {
@@ -104,10 +105,15 @@ export function defaultYear(seasons, now = today()) {
   return pickYear;
 }
 
-function trail(y, events) {
+function stopsOf(events) {
   const n = events.length;
   const heights = hills(events);
-  const coords = events.map((_, i) => [n > 1 ? 4 + (i * 92) / (n - 1) : 50, heights[i]]);
+  return events.map((_, i) => [n > 1 ? 4 + (i * 92) / (n - 1) : 50, heights[i]]);
+}
+
+function trailLine(events) {
+  const n = events.length;
+  const coords = stopsOf(events);
   const curve = (from, to) => coords.slice(from, to + 1).map(([x, z], k) => {
     const i = from + k;
     if (!k) return `M${x} ${z}`;
@@ -118,13 +124,18 @@ function trail(y, events) {
   const now = today();
   const behind = events.findLastIndex((e) => typeof e.completed === 'boolean' || (!e.tba && (e.endDate || e.date) < now));
   const path = (d, dash) => (d ? `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"${dash ? ' stroke-dasharray="4 5"' : ''} vector-effect="non-scaling-stroke"/>` : '');
-  const line = path(behind > 0 && curve(0, behind)) + path(behind < n - 1 && curve(Math.max(0, behind), n - 1), true);
+  return path(behind > 0 && curve(0, behind)) + path(behind < n - 1 && curve(Math.max(0, behind), n - 1), true);
+}
+
+function trail(y, events) {
+  const n = events.length;
+  const coords = stopsOf(events);
   const pins = events.map((e, i) => {
     const label = [e.name, dateLabel(e), e.goal && 'goal', statusOf(e)].filter(Boolean).join(', ');
     const cls = ['pin', e.goal && 'goal', e.completed && 'done', e.completed === false && 'miss'].filter(Boolean).join(' ');
     return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}" data-stop="${i + 1}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
   }).join('');
-  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${line}</svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"></div>`;
+  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${trailLine(events)}</svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"></div>`;
 }
 
 function calendar(y, events) {
@@ -291,6 +302,7 @@ export function initRaces() {
       externalLinks(details);
       const seasons = Object.fromEntries(loaded.map((y) => [y, data[y]]));
       built = true;
+      onNewDay(() => loaded.forEach((y) => { q(`#trail-${y} svg`).innerHTML = trailLine(data[y]); }));
       chooseYear(pendingYear && data[pendingYear]?.length ? pendingYear : defaultYear(seasons));
     });
 }

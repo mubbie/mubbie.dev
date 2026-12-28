@@ -207,6 +207,13 @@ b {
   a.cover:active .art {
     scale: 0.97;
   }
+  /* The edge pulls in while it's held, so this keeps the whole button under the finger */
+  :is(.join, .shelfLink, .guest, .share, .dock-item, .strip button, .tool-btn, .telemetry, .action, .ask, .sp, .book):active::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -2%;
+  }
   /* Wide ones move less, so their ends don't jump */
   :is(.sp, .book):active {
     scale: 0.985;

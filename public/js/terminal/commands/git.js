@@ -5,9 +5,10 @@ const LOG = typeof __GIT_LOG__ === 'undefined' ? [] : __GIT_LOG__;
 const REPO = 'https://github.com/mubbie/mubbie.dev';
 const SHOWN = 10;
 
-// "git log -3", "git log -n 3", "git log --oneline -n3": how many to show, or null for a flag it doesn't know
+// "git log -3", "git log -n 3", "git log --oneline -n3": how many to show, nothing when it
+// doesn't say, or null for a flag it doesn't know
 function howMany(words) {
-  let n = 0;
+  let n;
   for (let i = 0; i < words.length; i++) {
     const m = /^-(?:n)?(\d+)$/.exec(words[i]) ?? /^--max-count=(\d+)$/.exec(words[i]);
     if (m) n = Number(m[1]);
@@ -32,7 +33,7 @@ export function gitCommands({ out }) {
           out.addLine('$', trimmed, 'git log: try git log or git log -3', true);
           return;
         }
-        const rows = LOG.slice(0, n || (out.live ? SHOWN : LOG.length));
+        const rows = LOG.slice(0, n ?? (out.live ? SHOWN : LOG.length));
         const shown = out.addLine('$', trimmed, rows.length ? rows.map((row) => row.join(' ')).join('\n') : null);
         // Hashes in green, as git does in yellow
         shown?.replaceChildren(...rows.flatMap(([hash, subject], i) => {

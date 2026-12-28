@@ -7,7 +7,8 @@ import { legDay, redPen } from './paper.js';
 import { initPrints } from './prints.js';
 import { mountRecords } from './records.js';
 import { esc, externalLinks, reducedMotion, safeUrl, scrollLinks } from './util.js';
-import { showDays } from './week.js';
+import { showDays, weekPassed } from './week.js';
+import { onNewDay, whileOpen } from './while-open.js';
 
 initHeader();
 externalLinks();
@@ -24,21 +25,6 @@ const short = (iso) => at(iso).toLocaleDateString('en-US', { month: 'short', day
 // Dates read like the race list on home, "Jun TBA" while unset and "May 21-23" for a weekend
 const when = (r) => r.tba ? `${at(r.date).toLocaleDateString('en-US', { month: 'short' })} TBA`
   : short(r.date) + (!(r.endDate > r.date) ? '' : at(r.endDate).getMonth() === at(r.date).getMonth() ? `-${at(r.endDate).getDate()}` : `-${short(r.endDate)}`);
-
-// A tab left open overnight catches up: checked each minute, and when you come back to it
-const newDay = [];
-const onNewDay = (fn) => newDay.push(fn);
-{
-  const dates = () => `${seattleToday()} ${new Date().toDateString()}`;
-  let day = dates();
-  const check = () => {
-    if (document.hidden || dates() === day) return;
-    day = dates();
-    newDay.forEach((fn) => fn());
-  };
-  setInterval(check, 60000);
-  document.addEventListener('visibilitychange', check);
-}
 
 // ─── The race bib ───
 function showRace(race, buttons) {
@@ -180,6 +166,8 @@ function fillWeek() {
 }
 fillWeek();
 onNewDay(fillWeek);
+// Once the first time it shows has started, that day may not be open anymore
+whileOpen(() => { if (weekPassed()) showDays($('week')); });
 initPrints();
 legDay(document.querySelector('.log'));
 redPen($('draft'));

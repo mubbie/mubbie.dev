@@ -1,6 +1,6 @@
 // ─── /api/slots: the days open to book on Cal.com, for the week on /connect ───
 //
-//   { slots: ["2027-01-09T00:00:00.000Z", ...] }   the first open time of each open day
+//   { slots: ["2027-01-09T00:00:00.000Z", ...] }   every open time, in order
 //
 // Cal.com's public API needs no key. Cloudflare's cache holds its answer for five minutes, and the
 // last good one is kept in KV, so if Cal.com is down the week still shows for up to a day.
@@ -11,6 +11,7 @@ import { fetchUpstream, UpstreamError } from './posts.js';
 const SLOTS = 'https://api.cal.com/v2/slots?eventTypeSlug=30min&username=mubbie&timeZone=America/Los_Angeles';
 const API_VERSION = '2024-09-04';
 const DAYS_AHEAD = 60;
+const MOST = 1000;
 const CACHE_SECONDS = 300;
 const KEY = 'slots-v1';
 const KEEP_SECONDS = 24 * 60 * 60;
@@ -20,15 +21,19 @@ const SAVE_AGAIN_MS = 60 * 60 * 1000; // an unchanged answer is saved again only
 const day = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
 const time = (v) => (typeof v === 'string' && v.length < 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 
-// The first time of each day, in order, or null when Cal.com sends something else
-export function firstSlots(body) {
+// Every open time, in order. A day in Seattle can be two days somewhere else, so the page picks the
+// days, not this. null when Cal.com sends something else, so it never replaces a good answer
+export function openSlots(body) {
   const days = body?.data;
   if (body?.status !== 'success' || !days || typeof days !== 'object' || Array.isArray(days)) return null;
-  const firsts = Object.values(days).flatMap((list) => {
-    const times = (Array.isArray(list) ? list : []).map((s) => time(s?.start)).filter(Boolean).sort();
-    return times.slice(0, 1);
-  });
-  return firsts.sort().slice(0, DAYS_AHEAD);
+  const open = new Set();
+  for (const list of Object.values(days)) {
+    if (!Array.isArray(list)) return null;
+    const times = list.map((s) => time(s?.start)).filter(Boolean);
+    if (list.length && !times.length) return null;
+    times.forEach((t) => open.add(t));
+  }
+  return [...open].sort().slice(0, MOST);
 }
 
 export async function handleSlots(env, ctx) {
@@ -37,7 +42,7 @@ export async function handleSlots(env, ctx) {
   const saved = await kv?.getWithMetadata(KEY, 'json').catch(() => null);
   try {
     const url = `${SLOTS}&start=${day(now)}&end=${day(now + DAYS_AHEAD * 86400000)}`;
-    const slots = firstSlots(await fetchUpstream(url, 'mubbie.dev booking week', CACHE_SECONDS, { 'cal-api-version': API_VERSION }));
+    const slots = openSlots(await fetchUpstream(url, 'mubbie.dev booking week', CACHE_SECONDS, { 'cal-api-version': API_VERSION }));
     if (!slots) throw new UpstreamError('bad-shape');
     const same = JSON.stringify(saved?.value) === JSON.stringify(slots);
     if (kv && !(same && now - (saved.metadata?.savedAt ?? 0) < SAVE_AGAIN_MS)) {

@@ -654,7 +654,7 @@ h1 em {
 }
 @media (max-width: 22.8125em) {
   .features {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     gap: 0 0.1875rem;
   }
   .features span + span:before {
@@ -733,7 +733,7 @@ h1 em {
 }
 #yearview .month small {
   display: block;
-  font: 500 0.6875rem/1.45 var(--mono);
+  font: 500 0.75rem/1.45 var(--mono);
   color: var(--muted);
 }
 @media (max-width: 38.125em) {

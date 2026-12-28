@@ -100,6 +100,7 @@ body.editor-open {
 
 .editor-buffer {
   flex: 1;
+  min-height: 0;
   width: 100%;
   margin: 0;
   padding: 1rem 1.25rem;
@@ -120,6 +121,7 @@ body.editor-open {
 
 /* The Emacs mode line: inverted, like the real thing */
 .editor-mode-line {
+  flex: none;
   padding: 2px 0.75rem;
   background: var(--text);
   color: var(--bg);
@@ -344,8 +346,11 @@ body.editor-open {
   color: var(--accent);
   overflow-wrap: anywhere;
 }
-.editor-notes + .editor-mode-line {
-  flex: none;
+/* A phone on its side: enough room left for both lines you fill in */
+@media (max-height: 26rem) {
+  .editor-notes {
+    max-height: 30%;
+  }
 }
 .editor-short .editor-notes,
 .editor-short .editor-notes + .editor-mode-line {
