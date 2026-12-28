@@ -1643,12 +1643,19 @@ span.slot {
   .week {
     padding-inline: 0.75rem;
   }
+  /* Very large text still has to fit a fifth of the card */
   .week .days b {
-    font-size: 0.6875rem;
+    font-size: min(0.6875rem, 4vw);
+  }
+  .week .days small {
+    font-size: min(1.25rem, 8vw);
   }
   .week .slot {
     margin: 2px;
-    font-size: 0.75rem;
+    font-size: min(0.75rem, 4vw);
+  }
+  .week .pen {
+    font-size: min(1.5rem, 8.5vw);
   }
   /* Each git line fits on one line down to a 375px phone */
   .term pre {
