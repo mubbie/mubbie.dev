@@ -66,10 +66,12 @@
         <div id="race-live">
           <p class="count"><b id="race-days"></b> <span id="race-days-word"></span></p>
           <a class="name" id="race-name" href="https://cascade.org/chilly-hilly">Chilly Hilly</a>
-          <p class="meta" id="race-meta">Feb 28 · Bainbridge Island · 33 mi</p>
+          <p class="meta" id="race-meta">Feb 28 · Bainbridge Island
+33 mi · 2,181 ft up</p>
           <p class="note" id="race-note" hidden></p>
         </div>
-        <svg class="road" viewBox="0 0 320 70" aria-hidden="true"><path id="road-path" d="M6 54 C 46 54, 52 18, 96 20 S 150 58, 196 48 S 250 12, 314 16"/><circle class="rider" r="5"/><circle class="start" cx="6" cy="54" r="4"/><path class="flag" d="M314 16V2l10 4-10 4"/></svg>
+        <!-- The race’s real hills, from js/courses.js -->
+        <svg class="road" id="road" aria-hidden="true"><defs><linearGradient id="road-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs><path class="ground"/><path class="ahead"/><path class="behind" pathLength="100"/><circle class="start" r="4"/><path class="flag"/><circle class="rider" r="5"/></svg>
         <div class="strip" id="race-strip" role="group" aria-label="Pick a 2027 race"></div>
       </div>
       <div class="go"><a class="join" href="https://strava.app.link/ySjT1gEwn2b"><span>Follow me on Strava<i></i></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="also" href="/#allEvents">See all the races</a><div class="snaps"><button type="button" aria-expanded="false" disabled data-big="/img/connect/big/race-ride.webp"><img src="/img/connect/race-ride.webp" alt="Two riders in helmets taking a selfie beside their bikes on a wet road" width="360" height="450" loading="lazy" decoding="async"></button><button type="button" aria-expanded="false" disabled data-big="/img/connect/big/race-finish.webp"><img src="/img/connect/race-finish.webp" alt="Two runners with medals, arms out, in the middle of a city street" width="360" height="450" loading="lazy" decoding="async"></button></div></div>
