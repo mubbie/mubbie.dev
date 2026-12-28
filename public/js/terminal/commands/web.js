@@ -56,6 +56,11 @@ export function webCommands({ out, focusInput }) {
       out.addLinks(['the race hills on /connect come from courses on ', { text: 'Ride with GPS', href: 'https://ridewithgps.com/' }, ', and from the Shamrock Run’s own map']);
     },
 
+    // The star after Microsoft Security in the intro runs this. scripts/about.mjs reads the line too.
+    disclaimer(trimmed) {
+      out.addLine('$', trimmed, 'The things and opinions here are mine, not Microsoft’s.');
+    },
+
     repo(trimmed) {
       out.addLine('$', trimmed, null);
       if (openUrl(out, 'https://github.com/mubbie/mubbie.dev', 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');

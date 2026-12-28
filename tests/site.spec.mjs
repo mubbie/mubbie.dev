@@ -1391,7 +1391,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(49);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(50);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');

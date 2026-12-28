@@ -2,7 +2,7 @@
 // and the plain text page linked at the bottom.
 import { test, expect } from '@playwright/test';
 
-const WORDS = ['write', 'train', 'Lena', 'Microsoft Security'];
+const WORDS = ['write', 'train', 'my résumé', 'Lena', 'Microsoft Security'];
 const mouse = (page) => page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches);
 const word = (page, name) => page.locator('a.peek', { hasText: name });
 
@@ -15,7 +15,7 @@ test('a word shows its picture under a mouse, and a phone shows none', async ({ 
   const hover = await mouse(page);
   for (const name of WORDS) {
     const link = word(page, name);
-    const pop = link.locator('.pop');
+    const pop = link.locator('.word-pic');
     if (!hover) {
       await expect(pop, name).toBeHidden();
       continue;
@@ -37,12 +37,11 @@ test('the pictures add nothing to the words, for copying or a screen reader', as
   await expect(word(page, 'Microsoft Security')).toHaveAttribute('href', 'https://www.microsoft.com/en/security');
 });
 
-test('the star after Microsoft leads to the note at the bottom', async ({ page }) => {
-  const note = page.locator('#mine');
-  await expect(note).toHaveText('* The things and opinions on this site are mine, not Microsoft’s.');
+test('the star after Microsoft says whose opinions these are, in the terminal', async ({ page }) => {
   await page.locator('.star').click();
-  await expect(page).toHaveURL(/#mine$/);
-  await expect(note).toBeInViewport({ ratio: 1 });
+  const said = page.locator('#terminal-history').getByText('The things and opinions here are mine, not Microsoft’s.');
+  await expect(said).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('#terminal-history')).toContainText('disclaimer');
 });
 
 test('the button copies my email address and says so', async ({ page }) => {

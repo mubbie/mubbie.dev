@@ -153,8 +153,9 @@ async function buildAbout(posts) {
   const [currently, races, races2027, bucketlist, plan, places, uses, favorites] = await Promise.all(
     ['currently', 'races', 'races-2027', 'bucketlist', 'plan', 'places', 'uses', 'favorites'].map(data));
   const [, playlist] = /PLAYLIST = '(\w+)'/.exec(await readFile(join(SRC, 'js/favorites-html.js'), 'utf8')) ?? [];
+  const [, mine] = /disclaimer\(trimmed\) \{\s*out\.addLine\('\$', trimmed, '([^']+)'/.exec(await readFile(join(SRC, 'js/terminal/commands/web.js'), 'utf8')) ?? [];
   await writeFile(join(OUT, 'data/mubbie.txt'), aboutText({
-    pages: { home, connect, lena }, posts, playlist,
+    pages: { home, connect, lena }, posts, playlist, mine,
     data: { currently, races, races2027, bucketlist, plan, places, uses, favorites },
   }));
 }

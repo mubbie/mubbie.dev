@@ -14,7 +14,7 @@ const [currently, races, races2027, bucketlist, plan, places, uses, favorites] =
 const all = { currently, races, races2027, bucketlist, plan, places, uses, favorites };
 
 const post = (n) => ({ title: `Essay ${n}`, slug: `essay-${n}`, canonical_url: `https://notebook.mubbie.dev/p/essay-${n}`, post_date: '2026-12-01T18:00:00Z', wordcount: 1000 });
-const make = (over = {}) => aboutText({ pages: { home, connect, lena }, data: all, posts: [post(1), post(2)], playlist: 'abc123', ...over });
+const make = (over = {}) => aboutText({ pages: { home, connect, lena }, data: all, posts: [post(1), post(2)], playlist: 'abc123', mine: 'The opinions are mine.', ...over });
 const text = make();
 const section = (title) => text.split(`\n## ${title}\n`)[1].split('\n## ')[0];
 
@@ -45,7 +45,8 @@ test('the text reads clean', () => {
 });
 
 test('the note about Microsoft is in the text, without its star', () => {
-  assert.match(text, /The things and opinions on this site are mine, not Microsoft’s\./);
+  assert.match(text, /same data as the site\. The opinions are mine\./);
+  assert.throws(() => make({ mine: undefined }), /found no disclaimer/);
   assert.match(text, /\/en\/security\)\.\n/);
 });
 

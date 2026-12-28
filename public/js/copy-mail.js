@@ -17,10 +17,13 @@ export function initCopyMail(root = document) {
     }
     button.classList.toggle('done', copied);
     note.textContent = copied ? 'copied' : 'selected';
+    note.classList.add('on');
     clearTimeout(timer);
     timer = setTimeout(() => {
       button.classList.remove('done');
-      note.textContent = '';
+      note.classList.remove('on');
+      // The words go once they have faded
+      timer = setTimeout(() => { note.textContent = ''; }, 250);
     }, 1800);
   });
   button.hidden = false;

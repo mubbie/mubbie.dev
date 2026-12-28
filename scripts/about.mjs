@@ -96,27 +96,27 @@ function place(p) {
 // One way to link up: its words, the small facts on its card, and where its buttons go
 function wayToLinkUp(html, id) {
   const copy = part(html, '<div class="copy">', '</div>', `words for ${id}`);
-  const facts = all(html, /<dt[^>]*>([\s\S]*?)<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/g).map(([, dt, dd], i) => `${i ? strip(dt).toLowerCase() : strip(dt)} ${strip(dd)}`);
-  const lifts = all(html, /<p[^>]*>([^<]*)<em[^>]*>[\s\S]*?<\/em><\/p>\s*<span[^>]*>([^<]*)<\/span>/g).map(([, name, sets]) => `${strip(name)} ${strip(sets)}`);
+  const facts = Object.fromEntries(all(html, /<dt[^>]*>([\s\S]*?)<\/dt><dd[^>]*>([\s\S]*?)<\/dd>/g).map(([, dt, dd]) => [strip(dt).toLowerCase(), strip(dd)]));
+  const lifts = all(html, /<p[^>]*>([^<]*)<em[^>]*>[\s\S]*?<\/em><\/p>\s*<span[^>]*>([^<]*)<\/span>/g).map(([, name, sets]) => `${strip(name).replace(/^(Squat|Walking)/, (w) => w.toLowerCase())} ${strip(sets)}`);
   const go = all(part(html, '<div class="go">', '</article>', `buttons for ${id}`), /<a\b[^>]*?href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)
     .map(([, href, label]) => mdLink(upper(strip(label).replace(/^Or /, '')), INVITE.test(href) ? `${SITE}/connect#${id}` : absolute(decode(href))));
   return [
     `### ${strip(one(copy, /<h3>([\s\S]*?)<\/h3>/, `name for ${id}`))}`,
     ...all(copy, /<p>([\s\S]*?)<\/p>/g).map(([, p]) => prose(p)),
-    facts.length ? `${facts.join(', ')}.` : '',
-    lifts.length ? `A leg day is ${lifts.join(', ')}.` : '',
+    // The run's card only repeats its own words, so just the clinic needs a line
+    facts.first ? `${upper(facts.first)} first, then ${facts.then}. It’s ${facts.cost}.` : '',
+    lifts.length ? `A leg day is ${lifts.slice(0, -1).join(', ')} and ${lifts.at(-1)}.` : '',
     bullets(need(go, `links for ${id}`)),
   ].filter(Boolean).join('\n\n');
 }
 
 const WAYS = ['race', 'run', 'lift', 'soccer', 'dance', 'build', 'write', 'talk'];
 
-export function aboutText({ pages, data, posts, playlist }) {
+export function aboutText({ pages, data, posts, playlist, mine }) {
   const { home, connect, lena } = pages;
 
-  const intro = one(home.replace(/<a class="star"[\s\S]*?<\/a>/, ''), /(Engineer at[\s\S]*?Hiring\?[\s\S]*?)<\/p>/, 'intro').split(/<\/p>|<span>/)
+  const intro = one(home.replace(/<button class="star"[\s\S]*?<\/button>/, ''), /(Engineer at[\s\S]*?Hiring\?[\s\S]*?)<\/p>/, 'intro').split(/<\/p>|<span>/)
     .map((line) => prose(line)).filter(Boolean);
-  const mine = strip(one(home, /<p id="mine">\* ([\s\S]*?)<\/p>/, 'note about Microsoft'));
   const contacts = need(all(home, /<a class="connect-link" href="([^"]+)"[^>]*>([^<]+)<\/a>/g), 'contact links')
     .map(([, href, label]) => (href.startsWith('mailto:') ? `Email: ${label}` : `${label}: ${decode(href)}`));
 
@@ -150,8 +150,7 @@ export function aboutText({ pages, data, posts, playlist }) {
 
   const groups = data.places.groups.map((g) => {
     const names = data.places.places.filter((p) => p.group === g.id);
-    // Places I've been carry no notes, so they fit on one line
-    return `### ${g.title}\n${g.id === 'been' ? names.map((p) => p.name).join(', ') : bullets(names.map(place))}`;
+    return `### ${g.title}\n${bullets(names.map(place))}`;
   });
 
   const sections = [
@@ -183,7 +182,7 @@ export function aboutText({ pages, data, posts, playlist }) {
   return `${[
     '# Mubbie Idoko',
     intro.join('\n'),
-    `This is ${SITE} in plain text, made from the same data as the site. ${mine}`,
+    `This is ${SITE} in plain text, made from the same data as the site. ${need(mine, 'disclaimer')}`,
     `On this page: ${sections.map(([title]) => title.slice(3)).join(', ')}.`,
     ...sections.map(([title, body]) => `${title}\n\n${body}`),
   ].join('\n\n')}\n`;
