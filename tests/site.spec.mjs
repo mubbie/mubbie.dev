@@ -674,7 +674,8 @@ test.describe('the group chat takes reactions', () => {
     await expect(pill).toHaveText('😂 4');
     await react(page, '❤️');
     await expect(pill).toHaveText('😂❤️ 5');
-    await react(page, '🍕');
+    // From the message itself, since Always Late may have answered by now and taken the + with them
+    await react(page, '🍕', page.locator('.chat li').nth(3).locator('.tap'));
     await expect(pill).toHaveText('😂🍕 5');
     // Every emoji is behind the +, whole and on screen
     await page.locator('.chat li').nth(1).locator('.tap').click();
@@ -5617,7 +5618,8 @@ test('races: past midnight the line behind me grows, and the race being looked a
   const lines = page.locator('#trail-2027 svg path');
   await expect(lines).toHaveCount(1); // all dashed, with only the first behind
   await page.locator('#trail-2027 .pin').nth(2).focus();
-  await page.clock.runFor(15 * 60 * 1000);
+  // A jump, since playing it through would draw the season on the photo thousands of times
+  await page.clock.fastForward(15 * 60 * 1000);
   await expect(lines).toHaveCount(2);
   if (!isMobile(testInfo)) await expect(page.locator('#trail-2027 .pin').nth(2)).toBeFocused();
 });
