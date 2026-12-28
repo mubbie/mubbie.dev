@@ -12,7 +12,7 @@
 // wrangler.jsonc sends /, /api/* and /admin/* here before the asset handler, and anything it has no file for after.
 
 import { json, text } from './http.js';
-import { handleCard, wantsCard } from './card.js';
+import { handleCard, wantsCard, VARY } from './card.js';
 import { handlePosts, handleXkcd } from './posts.js';
 import { handleGuestbook, handleAdminPage } from './guestbook.js';
 import { handleSlots } from './slots.js';
@@ -50,6 +50,11 @@ async function route(request, env, ctx) {
   // a missing picture would carry /img/*'s year of caching (public/_headers), and one asked for
   // while a deploy is still rolling out would stay broken in that browser.
   const res = await env.ASSETS.fetch(request);
+  if (pathname === '/') {
+    const page = new Response(res.body, res);
+    page.headers.append('Vary', VARY);
+    return page;
+  }
   return res.status === 404 && ['GET', 'HEAD'].includes(request.method) ? notFound(request, env) : res;
 }
 

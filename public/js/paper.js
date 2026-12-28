@@ -17,10 +17,19 @@ export function legDay(card) {
   say(card, '');
   boxes.forEach((box) => {
     box.disabled = false;
-    box.addEventListener('click', () => {
+    const row = box.closest('li');
+    box.addEventListener('click', (e) => {
+      // Tapped while it still looks empty, on its way to being ticked: tick it now
+      if (e.detail > 0 && document.documentElement.classList.contains('animate')) {
+        card.classList.add('played');
+        const coming = row.classList.contains('again') ? [] : row.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+        if (coming.some((a) => a.effect.target === row.querySelector('i'))) {
+          coming.forEach((a) => a.finish());
+          return;
+        }
+      }
       const on = box.getAttribute('aria-checked') !== 'true';
       box.setAttribute('aria-checked', on);
-      const row = box.closest('li');
       row.classList.toggle('off', !on);
       row.classList.toggle('again', on);
       say(card, boxes.every((b) => b.getAttribute('aria-checked') === 'true') ? 'good luck with the stairs' : 'nice try. no skipping leg day');

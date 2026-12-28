@@ -3328,7 +3328,8 @@ h2:hover .hlink,
   border-radius: 2px;
   box-shadow: 0 1px 2px #0003, 0 10px 24px #0004;
   opacity: 0;
-  transform: translateX(3rem) rotate(9deg) scale(0.92);
+  /* A short way on a phone: any further and it's past the screen's edge, and the page gets wider */
+  transform: translateX(0.75rem) rotate(9deg) scale(0.92);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
 }
 .snapshot.out {
@@ -3349,6 +3350,9 @@ h2:hover .hlink,
     right: auto;
     left: 12.4rem;
     width: 10.5rem;
+  }
+  .snapshot:not(.out) {
+    transform: translateX(3rem) rotate(9deg) scale(0.92);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -217,7 +217,6 @@ h1 em {
   color: var(--accent);
 }
 .stop[aria-pressed="true"]:before {
-  background: var(--accent);
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 /* Monthly reading and writing */
@@ -774,7 +773,7 @@ a:focus-visible .last-word svg {
   .stop[aria-pressed="true"]:before {
     forced-color-adjust: none;
     border-color: Highlight;
-    background: Highlight;
+    background: Canvas;
   }
 }
 
@@ -854,4 +853,11 @@ a:focus-visible .last-word svg {
 }
 .stop.out:before {
   background: var(--accent);
+}
+@media (forced-colors: active) {
+  .stop.stop.out:before {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
 }

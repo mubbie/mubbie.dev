@@ -1927,3 +1927,25 @@ test('curl card: it reads the same seasons as the race section', async () => {
   const lists = (s) => [...s.matchAll(/\/data\/races[\w-]*\.json/g)].map((m) => m[0]).sort();
   assert.deepEqual([...new Set(lists(card))], [...new Set(lists(page))]);
 });
+
+test('front page: any cache in between knows the answer depends on who asks, and a HEAD does no work', async () => {
+  upstream = async () => { throw new Error('should not be asked'); };
+  assert.match((await visit('Mozilla/5.0', { accept: 'text/html' })).headers.get('Vary'), /User-Agent, Accept/);
+  const res = await worker.fetch(new Request('https://mubbie.dev/', { method: 'HEAD', headers: { 'User-Agent': 'curl/8' } }), cardEnv(), { waitUntil() {} });
+  assert.match(res.headers.get('Content-Type'), /^text\/plain/);
+  assert.equal(await res.text(), '');
+  assert.equal(upstreamCalls.length, 0);
+});
+
+test('slots: the days asked for are Seattle’s, so an evening there still counts as today', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-09T02:00:00Z') });
+  upstream = async () => Response.json({ status: 'success', data: {} });
+  await askSlots({ ASSETS, POSTS_CACHE: makeKV() });
+  const { searchParams } = new URL(upstreamCalls[0].url);
+  assert.equal(searchParams.get('start'), '2027-01-08');
+});
+
+test('guestbook: HEAD reads like GET', async () => {
+  const { res } = await call('/api/guestbook', { POSTS_CACHE: makeKV(), ASSETS }, {}, { method: 'HEAD' });
+  assert.equal(res.status, 200);
+});

@@ -11,6 +11,9 @@ const TOOLS = /^(curl|wget|httpie|xh)\//i;
 const SEASONS = ['/data/races-2027.json', '/data/races.json']; // the same files as public/js/races.js
 const WAIT_MS = 1500;
 
+// What decides between the card and the page, for any cache in between
+export const VARY = 'User-Agent, Accept';
+
 export const wantsCard = (request) =>
   ['GET', 'HEAD'].includes(request.method) &&
   TOOLS.test(request.headers.get('User-Agent') ?? '') &&
@@ -56,7 +59,10 @@ async function seattle() {
   return w ? `${w.f}°F, ${w.desc.toLowerCase()}` : null;
 }
 
+const HEADERS = { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Vary: VARY };
+
 export async function handleCard(request, env, ctx) {
+  if (request.method === 'HEAD') return new Response(null, { headers: HEADERS });
   const [race, post, weather] = await Promise.all([nextRace(request, env), lastPost(request, env, ctx), seattle()].map(inTime));
   const rows = (list) => list.filter(([, value]) => value).map(([label, value]) => green(label.padEnd(12)) + plain(value));
   const body = [
@@ -71,7 +77,5 @@ export async function handleCard(request, env, ctx) {
     '',
     '',
   ].join('\n').replace(/\n{3,}(?=.)/g, '\n\n');
-  return new Response(body, {
-    headers: { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'User-Agent, Accept' },
-  });
+  return new Response(body, { headers: HEADERS });
 }

@@ -44,7 +44,8 @@ function putBack({ focus = false } = {}) {
     if (gone) return;
     gone = true;
     print.remove();
-    button.classList.remove('lifted');
+    // Unless it's been lifted again already
+    if (up?.button !== button) button.classList.remove('lifted');
   };
   if (reducedMotion.matches) done();
   else {

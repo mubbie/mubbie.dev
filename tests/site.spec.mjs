@@ -4960,6 +4960,24 @@ test('bucket list: a photo slides out from "twice", and goes back every way you�
   await expect(snap).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('bucket list: the photo never makes the page wider than the screen', async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await load(page);
+    await page.locator('#bucketlist .snap').first().scrollIntoViewIfNeeded();
+    // From before it slides to after
+    await page.evaluate(() => {
+      window.widest = 0;
+      const look = () => { window.widest = Math.max(window.widest, document.documentElement.scrollWidth); requestAnimationFrame(look); };
+      look();
+    });
+    await page.locator('#bucketlist .snap').first().click();
+    await expect(page.locator('.snapshot')).toHaveClass(/out/);
+    await page.waitForTimeout(450);
+    expect(await page.evaluate(() => window.widest)).toBe(width);
+  }
+});
+
 test('lately: a label steps back in time and round to now, and the title is a link all along', async ({ page }) => {
   await load(page);
   const row = page.locator('#lately .currently-item[data-was]').first();
@@ -5015,6 +5033,30 @@ test('guestbook: notes sit in a window of their own above the page you write on'
   }
 });
 
+test('guestbook: a note with parts missing never stops anyone from signing', async ({ page }) => {
+  await mockGuestbook(page, { notes: [null, 'hm', { name: 'No words' }, { message: 'No name', createdAt: 'soon' }, { name: 'Ada', message: 'Hi', createdAt: '2026-12-01T12:00:00Z' }] });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const shelf = page.getByRole('region', { name: 'Notes people left' });
+  await expect(shelf.locator('article')).toHaveCount(2);
+  await expect(shelf).toContainText('Ada, dec 1, 2026');
+  await expect(shelf).not.toContainText(/undefined|invalid/i);
+});
+
+test('guestbook: notes that come in late leave the lines you fill in on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 540 });
+  await mockGuestbook(page, {});
+  await page.route('**/api/guestbook', async (r) => {
+    await new Promise((done) => { setTimeout(done, 1200); });
+    await r.fulfill({ json: Array.from({ length: 9 }, (_, i) => ({ name: `Ada ${i}`, message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' })) }).catch(() => {});
+  });
+  await load(page);
+  await run(page, 'guestbook sign');
+  await expect(page.locator('.editor-notes article')).toHaveCount(9);
+  const left = await page.locator('.editor-buffer').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  expect(left).toBeLessThan(2);
+});
+
 test('guestbook: the bot check waits for send, asks on its own line, and then the note goes', async ({ page }) => {
   const sent = [];
   await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'Hi', createdAt: '2026-12-01T12:00:00Z' }], onPost: (note) => sent.push(note) });
@@ -5062,6 +5104,21 @@ test('plan: what’s published gets a check and a link, and the month its dot', 
   const color = (l) => l.evaluate((el) => getComputedStyle(el).color);
   expect(await color(page.locator('.shorts'))).toBe(await color(essay.locator('.group')));
   expect(await color(page.locator('.shorts'))).not.toBe(await color(essay.locator('.read')));
+});
+
+test('plan: the month being read has a ring, and only a published essay fills its dot', async ({ page }) => {
+  const { months } = await (await page.request.get('/data/plan.json')).json();
+  const [first, second] = months.filter((m) => m.essay && m.month >= '2027-01');
+  await page.clock.setFixedTime(new Date(`${months.at(-1).month}-15T20:00:00Z`));
+  await page.route('**/api/posts?all=1', (r) => r.fulfill({ json: [{ title: first.essay.title, canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750, post_date: `${first.month}-02T16:00:00Z` }] }));
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(`/plan#${second.month}`);
+  const dot = (l) => l.evaluate((el) => { const s = getComputedStyle(el, '::before'); return { fill: s.backgroundColor, ring: s.boxShadow }; });
+  await expect(page.locator('.stop.out')).toHaveCount(1);
+  const [out, late] = [await dot(page.locator('.stop.out')), await dot(page.locator('.stop[aria-pressed="true"]'))];
+  expect(late.fill).not.toBe(out.fill);
+  expect(late.ring).not.toBe('none');
+  expect(out.ring).toBe('none');
 });
 
 test('plan: the trail is solid up to this month and dashed after, and an outage changes nothing', async ({ page }) => {
@@ -5127,6 +5184,19 @@ test('connect: skip a lift on leg day and you hear about it', async ({ page }) =
   await expect(page.locator('.log .pen')).toHaveText('good luck with the stairs');
 });
 
+test('connect: a box tapped before it’s ticked itself gets ticked, not skipped', async ({ page }) => {
+  await page.goto('/connect');
+  const last = page.locator('.log [role="checkbox"]').last();
+  await expect(last).toBeEnabled();
+  await page.locator('.log').scrollIntoViewIfNeeded();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.log .pen')).toHaveText('');
+  expect(await last.locator('i').evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true);
+  await last.click();
+  await expect(last).toHaveAttribute('aria-checked', 'false');
+});
+
 test('connect: the crossed-out words come out of the draft at a tap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/connect');
@@ -5170,6 +5240,20 @@ test('connect: a photo lifts off the page and goes back every way you’d try', 
   await expect(print).toHaveCount(1);
   await page.evaluate(() => window.scrollBy(0, 300));
   await expect(print).toHaveCount(0);
+});
+
+test('connect: a photo picked up again on its way back leaves nothing behind it', async ({ page }) => {
+  await page.goto('/connect');
+  const first = page.locator('.snaps button').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.print')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  await expect(page.locator('.print')).toHaveCount(1);
+  await expect(first).toHaveClass(/lifted/);
 });
 
 test('connect: the coffee cup is in front on Fridays in Seattle, the beret every other day', async ({ page }) => {
@@ -5216,6 +5300,26 @@ test('404: if the terminal can’t load it says so, and the way home still works
   await expect(page.locator('#terminal-history')).toContainText(/refresh/i);
   await page.getByRole('link', { name: 'cd ~' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test('404: a slow connection doesn’t hold up an answer, and tabbing past loads nothing', async ({ page, browserName }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await page.route('**/api/posts*', () => {}); // never answers
+  await page.goto('/no/such-place');
+  await page.locator('#terminal-input').focus();
+  await page.waitForTimeout(400);
+  expect(asked).not.toContain('/');
+  await page.keyboard.type('echo still here');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-history')).toContainText('still here', { timeout: 4000 });
+  // A click on the rain hands the keyboard back
+  if (isMobile(testInfo) || browserName === 'webkit') return;
+  await page.keyboard.type('matrix');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#matrix-canvas')).toHaveClass(/on/);
+  await page.locator('#matrix-canvas').click();
+  await expect(page.locator('#terminal-input')).toBeFocused();
 });
 
 test('stamps: each keeps its own place’s time, and turns over at sunset without landing again', async ({ page }) => {

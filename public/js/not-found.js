@@ -40,9 +40,11 @@ async function bringHome() {
 
 function load() {
   session ??= (async () => {
+    // On a slow connection the terminal doesn't wait for those lists. They fill in when they land
+    const home = bringHome().catch((err) => console.warn('home sections:', err));
     const [{ initTerminal }] = await Promise.all([
       import('./terminal/index.js'),
-      bringHome().catch((err) => console.warn('home sections:', err)),
+      Promise.race([home, new Promise((done) => { setTimeout(done, 1500); })]),
     ]);
     document.body.append(Object.assign(document.createElement('canvas'), { id: 'matrix-canvas', ariaHidden: 'true' }));
     log.setAttribute('role', 'log');
@@ -66,16 +68,22 @@ const showInput = () => q('.terminal-input-line', box).scrollIntoView({ block: '
 
 if (box && input && log) {
   input.disabled = false;
-  input.addEventListener('focus', () => load().catch((err) => console.error('terminal failed to load:', err)));
+  // Tabbing past it to the link below loads nothing
+  const start = () => { if (!ready) load().catch((err) => console.error('terminal failed to load:', err)); };
   // A tap anywhere in the box starts typing, unless it's to select text or follow a link
   box.addEventListener('click', (e) => {
+    start();
     if (e.target.closest('a, button') || String(getSelection())) return;
     input.focus({ preventScroll: true });
   });
 
   // Until the code arrives, show what's typed and hold each Enter for it
   const held = [];
-  input.addEventListener('input', () => { if (!ready) typed.textContent = input.value; });
+  input.addEventListener('input', () => {
+    if (ready) return;
+    typed.textContent = input.value;
+    start();
+  });
   input.addEventListener('keydown', async (e) => {
     if (e.key === 'Enter' && !e.isComposing) box.classList.add('answered');
     if (ready || e.key !== 'Enter' || e.isComposing) return;

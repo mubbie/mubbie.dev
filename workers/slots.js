@@ -16,7 +16,8 @@ const KEY = 'slots-v1';
 const KEEP_SECONDS = 24 * 60 * 60;
 const SAVE_AGAIN_MS = 60 * 60 * 1000; // an unchanged answer is saved again only this often
 
-const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+// Seattle's date: past 16:00 there, it's already tomorrow in UTC, and tonight's times would be missed
+const day = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
 const time = (v) => (typeof v === 'string' && v.length < 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 
 // The first time of each day, in order, or null when Cal.com sends something else

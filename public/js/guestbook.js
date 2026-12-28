@@ -28,15 +28,18 @@ export async function fetchNotes() {
   const res = await fetch('/api/guestbook');
   if (!res.ok) throw new Error(res.status);
   const notes = await res.json();
-  return Array.isArray(notes) ? notes : [];
+  return Array.isArray(notes) ? notes.filter((n) => typeof n?.message === 'string' && n.message.trim()) : [];
 }
 
 export function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toLowerCase();
+  const day = new Date(iso);
+  return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toLowerCase();
 }
 
+export const byline = (n) => [n.name, formatDate(n.createdAt)].filter(Boolean).join(', ');
+
 // A note as the editor shows it
-const shown = (n) => ({ text: String(n.message ?? ''), by: `${n.name}, ${formatDate(n.createdAt)}` });
+const shown = (n) => ({ text: n.message, by: byline(n) });
 
 let turnstilePromise = null;
 function loadTurnstile() {
@@ -82,17 +85,22 @@ function parseNote(text) {
 // ready(fn) gives back an fn that does nothing once the terminal that asked has closed.
 export async function signGuestbook({ onDone = () => {}, onExit = () => {}, ready = (fn) => fn } = {}) {
   let here = false;
-  const check = ready(() => { here = true; });
+  const yes = ready(() => { here = true; });
+  const stillHere = () => {
+    here = false;
+    yes();
+    return here;
+  };
   // What others wrote goes in a window of its own above. It never holds up the page: notes
   // that take longer than a moment come in once they're here, and none is fine too
-  const notes = fetchNotes().then((all) => all.map(shown), () => []);
+  const notes = fetchNotes().then((all) => all.map(shown)).catch(() => []);
   const config = await getConfig();
   const early = await Promise.race([notes, new Promise((resolve) => { setTimeout(resolve, 700); })]);
-  check();
-  if (!here) return;
+  if (!stillHere()) return;
   if (!config.open) {
     // Closed for signing, open for reading
     const written = early ?? await notes;
+    if (!stillHere()) return;
     if (written.length && openEmacs({ name: 'guestbook.txt', text: ';; The guestbook opens for new notes soon.\n', mode: 'Text', readOnly: true, notes: written, onExit })) return;
     onDone({ ok: false, text: 'the guestbook opens soon. come back in a bit.' });
     return;

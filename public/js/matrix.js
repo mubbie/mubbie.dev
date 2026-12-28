@@ -118,9 +118,10 @@ export function stopMatrix() {
 
   // A click on the rain leaves focus nowhere: put it back in the open terminal
   const shade = document.getElementById('shade');
-  if (shade && !shade.hidden && (!document.activeElement || document.activeElement === document.body)) {
+  if (!shade?.hidden && (!document.activeElement || document.activeElement === document.body)) {
     const input = document.getElementById('terminal-input');
-    if (matchMedia('(pointer: coarse)').matches) shade.querySelector('.termTop button')?.focus({ preventScroll: true });
+    // On a phone that would bring the keyboard up. The 404 page's terminal has no shade around it
+    if (matchMedia('(pointer: coarse)').matches) shade?.querySelector('.termTop button')?.focus({ preventScroll: true });
     else input?.focus({ preventScroll: true });
   }
 }
