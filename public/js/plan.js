@@ -2,6 +2,7 @@
 import { q, qa, esc, safeUrl, calendarDate, shortDate, icon, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
+import { onNewDay } from './while-open.js';
 
 const calendar = icon('M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1');
 const read = icon('M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15');
@@ -282,13 +283,19 @@ function initPlan(data) {
   readHash();
   q('#plan-status').hidden = true;
 
-  // The checks come in on their own time, and the plan is fine without them. What's being
-  // read, focused or unfolded stays that way when they land.
-  fetchJSON('/api/posts?all=1').then((posts) => {
-    setPublished(posts);
-    if (!months.some(m => [m.essay, ...m.posts].some(published))) return;
+  // "Reading now" and the solid part of the trail follow the month
+  let drawn = thisMonth();
+  onNewDay(() => {
+    if (thisMonth() === drawn) return;
+    drawn = thisMonth();
+    refresh();
+  });
+
+  // Draws it all again. What's being read, focused or unfolded stays that way
+  function refresh() {
     const focus = document.activeElement?.closest('.stop')?.dataset.month;
     const link = document.activeElement?.closest('#content a')?.href;
+    const summary = ['#content', '#yearview'].map(id => `${id} .ideas summary`).find(s => document.activeElement?.matches(s));
     const open = q('#content .ideas')?.open;
     const row = document.activeElement?.closest('.yearrow')?.dataset.month;
     const ideas = q('#yearview .ideas')?.open;
@@ -300,6 +307,13 @@ function initPlan(data) {
     if (focus) q(`.stop[data-month="${focus}"]`)?.focus({ preventScroll: true });
     if (row) q(`.yearrow[data-month="${row}"]`)?.focus({ preventScroll: true });
     if (link) qa('#content a').find(a => a.href === link)?.focus({ preventScroll: true });
+    if (summary) q(summary)?.focus({ preventScroll: true });
+  }
+
+  // The checks come in on their own time, and the plan is fine without them
+  fetchJSON('/api/posts?all=1').then((posts) => {
+    setPublished(posts);
+    if (months.some(m => [m.essay, ...m.posts].some(published))) refresh();
   }).catch((err) => console.warn('posts:', err));
 }
 

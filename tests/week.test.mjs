@@ -40,3 +40,16 @@ test('booking: the next open days show, however far off, and the week after that
 test('booking: nothing open, or an answer that makes no sense, is no week at all', () => {
   for (const slots of [[], null, undefined, 'nope', { slots: [] }, ['soon', null, {}], [at('01-01')]]) assert.equal(openDays(slots, now), null);
 });
+
+test('week: two times on one Seattle day can be two days for someone else, and both show', () => {
+  const zone = process.env.TZ;
+  process.env.TZ = 'Asia/Tokyo';
+  try {
+    // 06:00 and 08:00 on Friday in Seattle: 23:00 on Friday and 01:00 on Saturday in Tokyo
+    const week = openDays(['2027-01-08T14:00:00Z', '2027-01-08T16:00:00Z'], new Date('2027-01-04T20:00:00Z'));
+    assert.deepEqual(week.days.map(({ at }) => at.getDate()), [8, 9]);
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});

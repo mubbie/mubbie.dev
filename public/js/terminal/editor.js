@@ -91,13 +91,14 @@ function addNotes(frame, notes) {
     bar.textContent = `-UUU:%%--F1  notes  ${at}  (${size})`;
   };
   list.addEventListener('scroll', place, { passive: true });
-  // A phone's keyboard leaves no room for both, so the notes step aside until it's gone
+  // A phone's keyboard leaves no room for both, so the notes step aside until it's gone. Upright,
+  // that's under 480px. On its side, a phone is that short to begin with
   const view = window.visualViewport;
   const fit = () => {
     if (view) {
       frame.overlay.style.height = `${view.height}px`;
       frame.overlay.style.top = `${view.offsetTop}px`;
-      frame.overlay.classList.toggle('editor-short', view.height < 480);
+      frame.overlay.classList.toggle('editor-short', view.height < (view.width < 500 ? 480 : 220));
     }
     place();
   };
@@ -334,6 +335,9 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     }
     // Away from a Mac, Ctrl+C and Ctrl+X on selected text are the browser's copy and cut
     if (!prefix && !APPLE && ctrl && (key === 'c' || key === 'x') && buffer.selectionStart !== buffer.selectionEnd) return;
+    // The notes are only for reading, so there the keys never touch or send what's in the buffer
+    const reading = Boolean(shelf) && document.activeElement === shelf.window;
+    if (reading && prefix === 'C-c') prefix = null;
     const meta = e.altKey || prefix === 'M';
 
     // Prefix sequences: C-x …, C-c …
@@ -343,9 +347,9 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
       if (ctrl && key === 'c') exit('quit');
       else if (ctrl && key === 's') {
         if (state.readOnly) message(`Buffer is read-only: #<buffer ${state.name}>`);
-        else if (buffer.value === state.original) message('(No changes need to be saved)');
+        else if (reading || buffer.value === state.original) message('(No changes need to be saved)');
         else message(`Cannot save ${state.name}: this filesystem is read-only. (C-x C-c to leave)`);
-      } else if (key === 'o' && shelf) (document.activeElement === shelf.window ? buffer : shelf.window).focus();
+      } else if (key === 'o' && shelf) (reading ? buffer : shelf.window).focus();
       else if (!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) message(`C-x ${ctrl ? 'C-' : ''}${key} is undefined`);
       else prefix = 'C-x';
       return;
@@ -371,6 +375,15 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
       e.preventDefault();
       prefix = 'M';
       message('ESC-', { sticky: true });
+      return;
+    }
+
+    if (reading && !(ctrl && (key === 'x' || key === 'g'))) {
+      // C-n and C-p scroll. The rest, copying included, is the browser's
+      if (ctrl && (key === 'n' || key === 'p')) {
+        e.preventDefault();
+        shelf.window.scrollBy(0, key === 'n' ? 24 : -24);
+      }
       return;
     }
 

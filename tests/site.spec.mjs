@@ -5486,3 +5486,161 @@ test('races: the line is solid as far as the last race that’s been and gone, m
   const lines = page.locator('#trail-2027 svg path');
   expect(await lines.evaluateAll((all) => all.map((l) => [l.hasAttribute('stroke-dasharray'), l.getAttribute('d').split('C').length - 1]))).toEqual([[false, 1], [true, 2]]);
 });
+
+test('favorites: a cover shows its own color until its picture is in, and see-through ones stay plain', async ({ page }) => {
+  await page.route('**/img/favorites/*.webp', (r) => r.abort());
+  await page.goto('/favorites');
+  const first = page.locator('.cover .art:has(img)').first();
+  await expect(first).toHaveAttribute('style', /^--tone:#[0-9a-f]{6}$/);
+  const color = (el) => el.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const app = page.locator('.s-apps .cover', { hasText: 'Runna' }).locator('.art');
+  await expect(app).not.toHaveAttribute('style', /./);
+  expect(await color(first)).not.toBe(await color(app));
+});
+
+test('buttons press in while they are held, but not with less motion', async ({ page }) => {
+  await page.goto('/connect');
+  const pill = page.locator('.join').first();
+  const hold = async () => {
+    await pill.scrollIntoViewIfNeeded();
+    const box = await pill.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  const letGo = async () => { await page.mouse.up(); await page.mouse.move(1, 1); };
+  await pill.evaluate((el) => el.addEventListener('click', (e) => { e.preventDefault(); el.dataset.clicks = Number(el.dataset.clicks ?? 0) + 1; }));
+  await hold();
+  await expect(pill).toHaveCSS('scale', '0.97');
+  await letGo();
+  await expect(pill).toHaveCSS('scale', 'none');
+  // The edge pulls in, but a click that starts there still counts
+  await pill.evaluate((el) => { el.dataset.clicks = 0; });
+  const box = await pill.boundingBox();
+  for (const x of [box.x + 1, box.x + box.width - 1]) {
+    await page.mouse.move(x, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(pill).toHaveCSS('scale', '0.97');
+    await page.mouse.up();
+    await expect(pill).toHaveCSS('scale', 'none');
+  }
+  await expect(pill).toHaveAttribute('data-clicks', '2');
+  await page.mouse.move(1, 1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await hold();
+  await page.waitForTimeout(250);
+  await expect(pill).toHaveCSS('scale', 'none');
+  await letGo();
+});
+
+test('guestbook: keys pressed while reading the notes never touch or send what you wrote', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'keys');
+  const sent = [];
+  await mockGuestbook(page, { notes: Array.from({ length: 40 }, (_, i) => ({ name: `Ada ${i}`, message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' })), onPost: (note) => sent.push(note) });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const buffer = page.locator('.editor-buffer');
+  const words = 'Name: Grace\nMessage:\nHello there';
+  await buffer.fill(words);
+  await buffer.evaluate((el) => el.setSelectionRange(3, 3));
+  const shelf = page.getByRole('region', { name: 'Notes people left' });
+  await shelf.focus();
+  for (const key of ['c', 'c', 'k', 'd', 'c', 'c']) await page.keyboard.press(`Control+${key}`);
+  await expect(buffer).toHaveValue(words);
+  await expect(page.locator('.editor-echo')).not.toContainText(/C-c-|sending|human|check/i);
+  expect(sent).toEqual([]);
+  await page.keyboard.press('Control+n');
+  await expect.poll(() => shelf.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  // C-x o is still the way back
+  await page.keyboard.press('Control+x');
+  await page.keyboard.press('o');
+  await expect(buffer).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(buffer).not.toHaveValue(words);
+});
+
+test('guestbook: a phone on its side still shows the notes, and a keyboard still moves them away', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 340 });
+  await mockGuestbook(page, { notes: Array.from({ length: 9 }, (_, i) => ({ name: `Ada ${i}`, message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' })) });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const shelf = page.getByRole('region', { name: 'Notes people left' });
+  await expect(shelf).toBeVisible();
+  expect((await page.locator('.editor-buffer').boundingBox()).height).toBeGreaterThan(60);
+  for (const bar of await page.locator('.editor-mode-line').all()) expect((await bar.boundingBox()).height).toBeGreaterThan(20);
+  await page.setViewportSize({ width: 740, height: 170 });
+  await expect(shelf).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 420 });
+  await expect(shelf).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 760 });
+  await expect(shelf).toBeVisible();
+});
+
+test('connect: a booking time that’s started makes way for the next one', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-08T23:50:00Z') });
+  let slots = ['2027-01-09T00:00:00.000Z', '2027-01-10T21:00:00.000Z'];
+  await page.route('**/api/slots', (r) => r.fulfill({ json: { slots } }));
+  await page.goto('/connect');
+  await expect(page.locator('#week a.slot')).toHaveCount(2);
+  slots = slots.slice(1);
+  await page.clock.setSystemTime(new Date('2027-01-09T00:02:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#week a.slot')).toHaveCount(1);
+  await expect(page.locator('#week a.slot')).toHaveAttribute('href', /date=2027-01-1[01]$/);
+});
+
+test('connect: Tab puts an open photo back, so it never covers what’s next', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'keys');
+  await page.goto('/connect');
+  const photo = page.locator('.snaps button').first();
+  await expect(photo).toBeEnabled();
+  await photo.focus();
+  await page.keyboard.press('Enter');
+  await expect(photo).toHaveAttribute('aria-expanded', 'true');
+  await photo.press('Tab');
+  await expect(photo).toHaveAttribute('aria-expanded', 'false');
+  await expect(photo).not.toBeFocused();
+});
+
+test('races: past midnight the line behind me grows, and the race being looked at stays', async ({ page }, testInfo) => {
+  await page.route('**/data/races-2027.json', (r) => r.fulfill({ json: ['01-10', '02-10', '03-10'].map((d, i) => ({ name: `Race ${i}`, date: `2027-${d}`, distance: '10 mi', location: 'Seattle' })) }));
+  await page.clock.install({ time: new Date('2027-02-11T07:50:00Z') }); // 23:50 on Feb 10 in Seattle
+  await page.goto('/');
+  const lines = page.locator('#trail-2027 svg path');
+  await expect(lines).toHaveCount(1); // all dashed, with only the first behind
+  await page.locator('#trail-2027 .pin').nth(2).focus();
+  await page.clock.runFor(15 * 60 * 1000);
+  await expect(lines).toHaveCount(2);
+  if (!isMobile(testInfo)) await expect(page.locator('#trail-2027 .pin').nth(2)).toBeFocused();
+});
+
+test('plan: a new month moves the solid line, and the ideas being read keep the focus', async ({ page }) => {
+  const { months } = await (await page.request.get('/data/plan.json')).json();
+  const month = months.find((m) => m.month >= '2027-02' && m.spares.length);
+  const [y, m] = month.month.split('-').map(Number);
+  await page.clock.install({ time: new Date(Date.UTC(y, m, 1, 5)) }); // its last evening in Seattle
+  let answer;
+  await page.route('**/api/posts?all=1', async (r) => {
+    await new Promise((done) => { answer = done; });
+    await r.fulfill({ json: [{ title: month.essay.title, canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750 }] });
+  });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(`/plan#${month.month}`);
+  const ideas = page.locator('#content .ideas summary');
+  await ideas.focus();
+  await expect.poll(() => Boolean(answer)).toBe(true);
+  answer();
+  await expect(page.locator('#content .check').first()).toBeAttached();
+  await expect(ideas).toBeFocused();
+  await expect(page.locator('.colhead').first()).toHaveText('Reading now');
+  const solid = () => page.locator('#legs path').first().getAttribute('d');
+  const before = await solid();
+  await page.clock.runFor(4 * 60 * 60 * 1000);
+  await expect(page.locator('.colhead').first()).toHaveText('Reading');
+  expect((await solid()).length).toBeGreaterThan(before.length);
+  await expect(ideas).toBeFocused();
+});
+
+test('git log: none means none', async ({ page }) => {
+  await load(page);
+  for (const line of ['git log -0', 'git log -n 0']) expect(await run(page, line)).not.toMatch(/^[0-9a-f]{7,} /m);
+});

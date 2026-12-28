@@ -75,10 +75,34 @@ export async function commits() {
   }
 }
 
+// Each cover's average color, so its place on the shelf shows that while the picture loads.
+// A picture with see-through parts gets none, since the color would show behind it. Without
+// sharp, or for a picture it can't read, the shelf stays the plain gray.
+async function tones(data) {
+  const sharp = await import('sharp').then((m) => m.default, () => null);
+  if (!sharp) { console.warn('build: no sharp, so covers load without their colors'); return data; }
+  const items = [...(data.favorites ?? []), ...(data.list ?? [])].flatMap((s) => s.items ?? []);
+  const queue = items.filter((it) => it.img);
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let it = queue.pop(); it; it = queue.pop()) {
+      try {
+        const picture = sharp(join(SRC, it.img));
+        if (!(await picture.stats()).isOpaque) continue;
+        const [r, g, b] = await picture.resize(1, 1, { fit: 'fill' }).toColourspace('srgb').removeAlpha().raw().toBuffer();
+        it.tone = `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+      } catch (err) {
+        console.warn(`build: no color for ${it.img} (${err.message})`);
+      }
+    }
+  }));
+  return data;
+}
+
 // The favorites shelves, from the same code the browser uses
 async function buildFavorites() {
   const html = await import(pathToFileURL(join(SRC, 'js/favorites-html.js')));
-  const data = JSON.parse(await readFile(join(SRC, 'data/favorites.json'), 'utf8'));
+  const data = await tones(JSON.parse(await readFile(join(SRC, 'data/favorites.json'), 'utf8')));
+  await writeFile(join(OUT, 'data/favorites.json'), JSON.stringify(data));
   const page = join(OUT, 'favorites.html');
   let out = await readFile(page, 'utf8');
   for (const [label, before, after] of [

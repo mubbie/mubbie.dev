@@ -1839,12 +1839,12 @@ const askSlots = async (env) => {
   return res;
 };
 
-test('slots: the first time of each open day, in order, and nothing else of Cal.com’s', async () => {
+test('slots: every open time, in order, and nothing else of Cal.com’s', async () => {
   let asked;
   upstream = async (url, init) => { asked = { url, init }; return Response.json({ status: 'success', data: calDays }); };
   const res = await askSlots({ ASSETS, POSTS_CACHE: makeKV() });
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z'] });
+  assert.deepEqual(await res.json(), { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z', '2027-01-10T21:30:00.000Z'] });
   assert.match(String(asked.url), /^https:\/\/api\.cal\.com\/v2\/slots\?/);
   assert.equal(new Headers(asked.init.headers).get('cal-api-version'), '2024-09-04');
   assert.equal(new Headers(asked.init.headers).get('authorization'), null);
@@ -1861,15 +1861,29 @@ test('slots: with Cal.com down the last good answer stands in, and without one i
   const env = { ASSETS, POSTS_CACHE: makeKV() };
   upstream = async () => Response.json({ status: 'success', data: calDays });
   await askSlots(env);
-  for (const broken of [async () => new Response('down', { status: 503 }), async () => { throw new Error('no network'); }, async () => Response.json({ status: 'error' }), async () => Response.json({ status: 'success', data: [1] }), async () => new Response('<html>')]) {
+  for (const broken of [async () => new Response('down', { status: 503 }), async () => { throw new Error('no network'); }, async () => Response.json({ status: 'error' }), async () => Response.json({ status: 'success', data: [1] }), async () => Response.json({ status: 'success', data: { '2027-01-08': 'soon' } }), async () => Response.json({ status: 'success', data: { '2027-01-08': [{ at: 'soon' }] } }), async () => new Response('<html>')]) {
     upstream = broken;
     const res = await askSlots(env);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('X-Cache'), 'STALE');
-    assert.equal((await res.json()).slots.length, 2);
+    assert.equal((await res.json()).slots.length, 3);
     assert.equal((await askSlots({ ASSETS, POSTS_CACHE: makeKV() })).status, 502);
   }
   assert.equal(env.POSTS_CACHE.store.get('slots-v1').ttl, 86400, 'kept for a day');
+});
+
+test('posts: a list that never gets to its end is an outage, not the whole list', async () => {
+  for (const next of [() => 'same', (n) => `page-${n}`]) {
+    let n = 0;
+    upstream = async () => { n += 1; return Response.json({ posts: [{ ...POST, slug: `post-${n}` }], nextCursor: next(n) }); };
+    const kv = makeKV();
+    const waits = [];
+    const res = await worker.fetch(new Request('https://mubbie.dev/api/posts?all=1'), { ASSETS, POSTS_CACHE: kv }, { waitUntil: (p) => waits.push(p) });
+    await Promise.all(waits);
+    assert.ok(res.status >= 500, `gave ${res.status}`);
+    assert.equal(kv.store.has('posts-all-v1'), false, 'nothing half done is saved');
+    assert.ok(n <= 12);
+  }
 });
 
 test('slots: read only', async () => {

@@ -15,6 +15,8 @@ export const SHORT = { tv: 'TV', documentaries: 'Docs', games: 'Games', videos: 
 // My On Repeat on Spotify. Spotify keeps the songs up to date
 export const PLAYLIST = '37i9dQZF1EpkYE3fczIg2Z';
 const localImg = (src) => (/^\/img\/favorites\/[\w.-]+\.webp$/.test(src ?? '') ? src : '');
+// The build adds each cover's color (scripts/build.mjs)
+const tone = (color) => (/^#[0-9a-f]{6}$/.test(color ?? '') ? ` style="--tone:${color}"` : '');
 
 // The build puts each shelf's first covers in the page, enough for a full first row at any
 // width (12 and the card on phones, at most 8 across on wide screens). The rest come after.
@@ -29,7 +31,7 @@ function cover(item, eager, first) {
   const art = list
     ? `<span class="art list" aria-hidden="true"><span class="n">${esc(list.n)}</span><span class="of">${esc(list.of)}</span><span class="from">${esc(list.from)} list<i class="arrow"></i></span></span>`
     : img
-      ? `<span class="art"><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async"></span>`
+      ? `<span class="art"${tone(item.tone)}><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async"></span>`
       : `<span class="art none${item.title.length > 40 ? ' long' : ''}" aria-hidden="true">${esc(item.title)}</span>`;
   // A title card already shows the title, so the one below it is for screen readers only
   const text = `<span class="t${img || list ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;

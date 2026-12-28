@@ -50,6 +50,8 @@ export function toggleTheme() {
 }
 
 export function initTheme() {
+  // Safari on iPhone shows :active only when the page listens for touches
+  document.addEventListener('touchstart', () => {}, { passive: true });
   const explicit = getThemePreference();
   if (explicit === 'dark' || explicit === 'light') {
     applyTheme(explicit);

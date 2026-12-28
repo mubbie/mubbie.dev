@@ -81,11 +81,15 @@ async function fetchAll() {
   for (let i = 0; i < ARCHIVE_MAX_PAGES; i++) {
     const { posts, next } = await fetchPage(ARCHIVE + (cursor && `&cursor=${encodeURIComponent(cursor)}`));
     posts.forEach((p) => found.set(p.slug, p));
-    if (!next || next === cursor) break;
+    if (!next) {
+      if (!found.size) throw new UpstreamError('no-posts');
+      return [...found.values()];
+    }
+    if (next === cursor) break;
     cursor = next;
   }
-  if (!found.size) throw new UpstreamError('no-posts');
-  return [...found.values()];
+  // It never got to the end, and part of the list can't stand in for all of it
+  throw new UpstreamError('unfinished');
 }
 
 // The two saved lists. Every post is kept for a month if Substack is down, since a check

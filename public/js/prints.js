@@ -102,7 +102,10 @@ export function initPrints() {
     if (button && button !== was) lift(button);
   }, true);
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !up) return;
+    if (!up) return;
+    // Tab moves on, and the photo would cover what it moves to
+    if (e.key === 'Tab') putBack();
+    if (e.key !== 'Escape') return;
     e.preventDefault();
     putBack({ focus: true });
   }, true);

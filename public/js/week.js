@@ -1,7 +1,7 @@
 // ─── The days in "Book a call": five of them, with the next ones open on Cal.com in the middle ───
 //
-// /api/slots sends the first open time of each day. Days here are the visitor's own, the same as
-// Cal.com shows them, so the box is on the day the call would fall for them. With no answer, or
+// /api/slots sends every open time. Days here are the visitor's own, the same as Cal.com shows
+// them, so the box is on the day the call would fall for them. With no answer, or
 // nothing open, the card is a sketch of the coming week that links to Cal.com, as it always was.
 
 import { fetchJSON } from './dom.js';
@@ -38,18 +38,26 @@ function draw(card, start, slots, words) {
     const day = plus(start, n);
     return `<b>${day.toLocaleDateString('en-US', { weekday: 'short' })}<small>${day.getDate()}</small></b>`;
   }).join('');
-  card.querySelector('.grid').innerHTML = `${slots}<span class="pen" aria-hidden="true">${words}</span>`;
+  const grid = card.querySelector('.grid');
+  const held = grid.contains(document.activeElement);
+  grid.innerHTML = `${slots}<span class="pen" aria-hidden="true">${words}</span>`;
   externalLinks(card);
+  if (held) grid.querySelector('a')?.focus({ preventScroll: true });
 }
 
 function sketch(card) {
   draw(card, nextMonday(new Date()), '<span class="slot" aria-hidden="true" style="grid-area:2 / 3 / span 2">you<br>+ me</span>', 'your pick');
 }
 
+// When the first time on the card starts
+let until = null;
+export const weekPassed = (now = new Date()) => until !== null && until <= now;
+
 let asked = 0;
 export async function showDays(card) {
   if (!card) return;
   const mine = ++asked;
+  until = null;
   // Which days these are depends on the answer, so the card keeps their room until it's here, or
   // until it's taken too long
   const answer = await Promise.race([
@@ -58,6 +66,7 @@ export async function showDays(card) {
   ]);
   if (mine !== asked) return;
   const week = openDays(answer?.slots);
+  until = week?.days[0].at ?? null;
   card.dataset.week = week ? 'open' : 'sketch';
   if (!week) return sketch(card);
   const slots = week.days.map(({ i, at }) => {

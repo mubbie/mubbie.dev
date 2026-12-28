@@ -341,7 +341,7 @@ textarea {
   height: var(--dock-icon);
   position: relative;
   display: block;
-  transition: width 0.18s ease, height 0.18s ease;
+  transition: width 0.18s ease, height 0.18s ease, var(--press);
   -webkit-tap-highlight-color: transparent;
 }
 /* The app you're on gets a tiny dot under it, like the Mac dock */
@@ -2493,7 +2493,7 @@ body:has(dialog[open]) {
   border-radius: 1.75rem;
   font-size: 1.0625rem;
   font-weight: 500;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, var(--press);
 }
 .join i {
   display: inline-block;
