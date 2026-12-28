@@ -379,6 +379,23 @@ test('weather: only the fields the site shows, with wttr.in cached for 15 minute
   assert.deepEqual(upstreamCalls[0].init.cf, { cacheTtl: 900, cacheEverything: true });
 });
 
+test('weather: the finer points come along when wttr.in has them, and an odd one is left out', async (t) => {
+  // 20:30 in Seattle
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-16T04:30:00Z') });
+  const spell = (time, precipMM, weatherCode, WindGustMiles) => ({ time, precipMM, weatherCode, WindGustMiles });
+  const now = { ...WTTR_NOW.current_condition[0], cloudcover: '75', precipMM: '0.4', visibilityMiles: '6' };
+  const hourly = [spell('0', '0.0', '113', '4'), spell('900', '2.1', '338', '9'), spell('1500', '1.3', '296', '12'), spell('1800', '0.7', '296', '22'), spell('2100', '5.0', '308', '40')];
+  upstream = async () => Response.json({ current_condition: [now], weather: [{ date: '2027-01-15', hourly }, { date: '2027-01-16', hourly: [spell('0', '9', '308', '50')] }] });
+  const { body } = await call('/api/weather', { ASSETS });
+  // Only spells that are over count as earlier; the gust is the one for this evening
+  assert.deepEqual(body, { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70, cloud: 75, mm: 0.4, miles: 6, gustMph: 22,
+    earlier: [{ hours: 8.5, mm: 2.1, code: 338 }, { hours: 2.5, mm: 1.3, code: 296 }] });
+  for (const weather of [null, [], [null], [{ date: '2027-01-15' }], [{ date: '2027-01-15', hourly: [null, {}, spell('soon', '<b>', 'x', '')] }]]) {
+    upstream = async () => Response.json({ current_condition: [{ ...now, cloudcover: 'all of it', precipMM: '<b>' }], weather });
+    assert.deepEqual((await call('/api/weather', { ASSETS })).body, { code: 113, desc: 'Sunny', f: 55, c: 13, windDir: 'NW', windMph: 5, humidity: 70, miles: 6 });
+  }
+});
+
 test('weather: a missing or odd field, or a wttr.in error, is a 502 nobody caches', async () => {
   const odd = [{}, { current_condition: [] }, { current_condition: [{ ...WTTR_NOW.current_condition[0], temp_F: '<b>' }] },
     { current_condition: [{ ...WTTR_NOW.current_condition[0], weatherDesc: [{ value: 'x'.repeat(500) }] }] }];

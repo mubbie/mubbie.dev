@@ -117,7 +117,7 @@ export function meCommands({ out }) {
             return;
           }
           const item = pick(shelf.items);
-          out.addLine(null, null, `One of my favorite ${SHELF_NAMES[shelf.kind] ?? shelf.key}`);
+          out.addLine(null, null, shelf.kind === 'site' ? 'An interesting website' : `One of my favorite ${SHELF_NAMES[shelf.kind] ?? shelf.key}`);
           out.addOk(byline(item, shelf.kind));
           out.addLinks([{ text: 'the rest are on /favorites', href: `/favorites#${shelf.key}` }]);
         }))

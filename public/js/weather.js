@@ -68,6 +68,10 @@ const THUNDER = [200, 386, 389];
 const SKIES = { snow: SNOW, light: LIGHT_RAIN, rain: RAIN, thunder: THUNDER, fog: [143, 248, 260], cloudy: [119, 122], partly: [116] };
 export const skyFor = (code) => Object.keys(SKIES).find((sky) => SKIES[sky].includes(code)) ?? 'clear';
 
+// Which way the wind comes from, in degrees
+const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const degrees = (dir) => (POINTS.includes(dir) ? POINTS.indexOf(dir) * 22.5 : undefined);
+
 // The weather the footer is showing, or null. The waterfront follows it.
 let current = null;
 export const weatherNow = () => current;
@@ -92,5 +96,10 @@ export function fetchWeather(timeoutMs = 5000) {
       wind: `${w.windDir} ${w.windMph}mph`,
       windMph: Number(w.windMph) || 0,
       humidity: `${w.humidity}%`,
+      // The finer points, for the waterfront (climate.js)
+      reading: {
+        cloud: w.cloud, mm: w.mm, miles: w.miles, mph: Number(w.windMph) || 0, gustMph: w.gustMph, from: degrees(w.windDir), f: w.f,
+        earlier: w.earlier?.map(({ hours, mm, code }) => ({ hours, mm, snow: skyFor(code) === 'snow' })),
+      },
     }));
 }
