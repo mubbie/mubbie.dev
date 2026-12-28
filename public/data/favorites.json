@@ -542,7 +542,9 @@
       {"title":"Selma","by":"2014","wiki":"Selma (film)","url":"https://letterboxd.com/film/selma/","img":"/img/favorites/next-movies-selma.webp"},
       {"title":"Spirited Away","by":"2001","wiki":"Spirited Away","url":"https://letterboxd.com/film/spirited-away/","img":"/img/favorites/next-movies-spirited-away.webp"},
       {"title":"Snatch","by":"2000","wiki":"Snatch (film)","url":"https://letterboxd.com/film/snatch/","img":"/img/favorites/next-movies-snatch.webp"},
-      {"title":"Lock, Stock and Two Smoking Barrels","by":"1998","wiki":"Lock, Stock and Two Smoking Barrels","url":"https://letterboxd.com/film/lock-stock-and-two-smoking-barrels/","img":"/img/favorites/next-movies-lock-stock-and-two-smoking-barrels.webp"}
+      {"title":"Lock, Stock and Two Smoking Barrels","by":"1998","wiki":"Lock, Stock and Two Smoking Barrels","url":"https://letterboxd.com/film/lock-stock-and-two-smoking-barrels/","img":"/img/favorites/next-movies-lock-stock-and-two-smoking-barrels.webp"},
+      {"title":"Once Upon a Time... in Hollywood","by":"2019","wiki":"Once Upon a Time in Hollywood","url":"https://letterboxd.com/film/once-upon-a-time-in-hollywood/","img":"/img/favorites/next-movies-once-upon-a-time-in-hollywood.webp"},
+      {"title":"Heart of the Beast","by":"2026","wiki":"Heart of the Beast","url":"https://letterboxd.com/film/heart-of-the-beast-2026/","img":"/img/favorites/next-movies-heart-of-the-beast.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
