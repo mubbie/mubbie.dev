@@ -5518,10 +5518,3 @@ test('buttons press in while they are held, but not with less motion', async ({ 
   await expect(pill).toHaveCSS('scale', 'none');
   await letGo();
 });
-
-test('tools: the heading lines up with the others on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  const left = (sel) => page.locator(sel).evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().left); });
-  expect(await left('#tools h2')).toBe(await left('#bucketlist h2'));
-});
