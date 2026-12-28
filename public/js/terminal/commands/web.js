@@ -2,6 +2,7 @@
 
 import { OPENABLES } from '../commands.js';
 import { rejectFlags, openUrl } from '../args.js';
+import { printCredits } from '../credits.js';
 import { fetchJSON } from '../../dom.js';
 import { fetchWeather } from '../../weather.js';
 import { openedEssay } from '../../visit.js';
@@ -52,11 +53,7 @@ export function webCommands({ out, focusInput }) {
     },
 
     credits(trimmed) {
-      out.addLine('$', trimmed, null);
-      out.addLinks(['the dock is inspired by ', { text: 'Vitoria Lima', href: 'https://www.vitorialima.com/' }]);
-      out.addLinks(['road maps on /places are © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ' and Natural Earth, routed with OSRM']);
-      out.addLinks(['the Sunday run map on /connect is © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ', with the route from my own Strava runs']);
-      out.addLinks(['the race hills on /connect come from courses on ', { text: 'Ride with GPS', href: 'https://ridewithgps.com/' }, ', and from the Shamrock Run’s own map']);
+      printCredits(out, trimmed);
     },
 
     // The star after Microsoft Security in the intro runs this. scripts/about.mjs reads the line too.

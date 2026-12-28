@@ -1,4 +1,4 @@
-// The season on the photo, and the terminal's receipt
+// The season on the photo, and the terminal's receipt and credits
 import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -240,4 +240,17 @@ test('receipt: its paper leaves the chat’s “read by” line alone', async ({
   await expect(line).toBeVisible();
   const look = await line.evaluate((el) => ({ margin: getComputedStyle(el).margin, slot: getComputedStyle(el, '::before').content }));
   expect(look).toEqual({ margin: '0px', slot: 'none' });
+});
+
+test('credits: everyone who inspired the site has a link, once', async ({ page }) => {
+  await open(page);
+  await type(page, 'credits');
+  const links = await page.locator('#terminal-history a[target="_blank"]').evaluateAll((all) => all.map((a) => [a.href, a.firstChild.textContent]));
+  const people = links.filter(([href]) => !/openstreetmap|ridewithgps/.test(href));
+  expect(people).toHaveLength(37);
+  expect(new Set(people.map(([href]) => href)).size).toBe(37);
+  for (const host of ['vitorialima.com', 'danizer.es', 'hallee.me', 'nedimyer.xyz', 'tcosta.com', 'antwi.dev', 'landonorris.com', 'fortuneking.dev', 'portfolios.here']) {
+    expect(people.some(([href]) => href.includes(host)), host).toBe(true);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });

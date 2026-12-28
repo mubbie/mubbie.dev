@@ -135,7 +135,8 @@ export function landOnHash(loads) {
   let quiet = 0;
   const wait = () => {
     clearTimeout(quiet);
-    quiet = setTimeout(() => { rest ??= { y: scrollY, at: at() }; }, 150);
+    // At the very top, a slow page just hasn't jumped to the target yet
+    quiet = setTimeout(() => { if (scrollY > 0) rest ??= { y: scrollY, at: at() }; }, 150);
   };
   wait();
   addEventListener('scroll', wait, { passive: true });

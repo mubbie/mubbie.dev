@@ -60,6 +60,7 @@ public/                 the site (static, no build step)
     router.js           where output goes (screen or the next pipe stage)
     commands/           the commands, by theme (files, search, builtins, web, editors, fun)
     commands.js         command list, help, man pages
+    credits.js          who inspired the site, and whose maps it uses
     receipt.js          the receipt: your visit, itemized, and the picture to keep
   js/guestbook.js       signing the guestbook (opened from the terminal)
   admin/guestbook.html  the review page (served only through the Worker, after auth)
