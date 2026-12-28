@@ -1093,10 +1093,15 @@
 .field .ball circle {
   fill: #fff;
   stroke: #1a1a1a;
-  stroke-width: 1.1;
+  stroke-width: 0.7;
 }
 .field .ball path {
   fill: #1a1a1a;
+}
+.field .ball .seams {
+  fill: none;
+  stroke: #1a1a1a;
+  stroke-width: 0.45;
 }
 /* js/connect.js plays it: a dribble, two passes, a curled shot, and everyone runs to the scorer */
 .pitch .stage {

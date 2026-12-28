@@ -472,7 +472,7 @@ if (animate) {
       if (t < 3.3) return [...line([182, 64], [262, 105], out((t - 2.5) / 0.8)), 0];
       if (t < 3.5) return feet('p3', 5, 0);
       if (t < 3.95) { const u = out((t - 3.5) / 0.45); return [...curve([267, 104], [300, 116], [327, 99], u), Math.sin(Math.PI * u) * 6]; }
-      return [...line([327, 99], [330, 98], clamp((t - 3.95) / 0.3)), 0];
+      return [...line([327, 99], [329, 98], clamp((t - 3.95) / 0.3)), 0];
     };
     const TRAILS = [[0.85, 1.3], [2.5, 3.3], [3.5, 3.95]];
     const people = [...card.querySelectorAll('[data-k]')];
@@ -497,11 +497,12 @@ if (animate) {
         if (k in KICKS) el.setAttribute('r', (6.5 + (kick > 0 && kick < 0.3 ? 1.6 * Math.sin(Math.PI * kick / 0.3) : 0)).toFixed(2));
       }
       const [x, y, lift] = ballAt(t);
-      if (last) spin += Math.hypot(x - last[0], y - last[1]) * 26;
+      // Slow enough to see the patches turn
+      if (last) spin += Math.hypot(x - last[0], y - last[1]) * 6;
       last = [x, y];
       ball.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - lift).toFixed(1)}) rotate(${(spin % 360).toFixed(0)})`);
       shadow.setAttribute('cx', (x + 1).toFixed(1));
-      shadow.setAttribute('cy', (y + 3).toFixed(1));
+      shadow.setAttribute('cy', (y + 4).toFixed(1));
       // A pass draws its line behind the ball, then the line fades once the ball gets there
       trails.forEach((el, i) => {
         const [from, to] = TRAILS[i];
