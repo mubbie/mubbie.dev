@@ -2280,8 +2280,11 @@ test('terminal: man page exists for every command', async ({ page }) => {
 test('terminal: random, flip, uptime, date', async ({ page }) => {
   await load(page);
   const fortunes = await (await page.request.get('/data/fortunes.json')).json();
-  const out = await run(page, 'random');
-  expect(fortunes.some((f) => out.includes(f))).toBe(true);
+  // Until the file of lines has loaded, it picks from a few built-in ones
+  await expect.poll(async () => {
+    const out = await run(page, 'random');
+    return fortunes.some((f) => out.includes(f));
+  }).toBe(true);
   expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
