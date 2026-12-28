@@ -28,7 +28,8 @@ function fill(id, html) {
   return section;
 }
 
-export function renderWriting(posts) {
+// stale: the server sent an old list while it asks for a new one
+export function renderWriting(posts, stale = false) {
   const html = writingRows(posts);
   const section = document.getElementById('notebook');
   const built = section && [...section.querySelectorAll('.writing-item')];
@@ -37,7 +38,11 @@ export function renderWriting(posts) {
     const fresh = document.createElement('div');
     fresh.innerHTML = html;
     const key = (rows) => rows.map((a) => `${a.getAttribute('href')} ${a.textContent}`).join('\n');
-    if (key([...fresh.querySelectorAll('.writing-item')]) === key(built)) return;
+    const rows = [...fresh.querySelectorAll('.writing-item')];
+    if (key(rows) === key(built)) return;
+    // An old list never takes away a newer post the build put in
+    const newest = (list) => list.map((a) => a.querySelector('time')?.dateTime ?? '').sort().at(-1);
+    if (stale && newest(rows) < newest(built)) return;
     built.forEach((a) => a.remove());
   }
   fill('notebook', html);
@@ -96,7 +101,8 @@ export function initSections() {
       if (id === 'tools') setupDock(q('#tools .dock'));
       return Promise.resolve();
     }
-    return fetchJSON(url).then(render).catch((err) => {
+    let stale = false;
+    return fetchJSON(url, (res) => { stale = /^STALE/.test(res.headers.get('X-Cache') ?? ''); }).then((data) => render(data, stale)).catch((err) => {
       console.warn(`${id}:`, err);
       // A built list stays as it is when the refresh fails
       if (!built(id)) fail(id, message);
@@ -123,7 +129,26 @@ export function landOnHash(loads) {
   let moved = false;
   const stop = () => { moved = true; };
   for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown', 'hashchange']) addEventListener(type, stop, { once: true, passive: true });
+  // Dragging the scrollbar sends none of those, so note where the page first comes to rest too
+  const at = () => target.getBoundingClientRect().top + scrollY;
+  let rest = null;
+  let quiet = 0;
+  const wait = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { rest ??= { y: scrollY, at: at() }; }, 150);
+  };
+  wait();
+  addEventListener('scroll', wait, { passive: true });
   Promise.allSettled(loads).then(() => requestAnimationFrame(() => {
-    if (!moved) target.scrollIntoView({ block: 'start' });
+    removeEventListener('scroll', wait);
+    clearTimeout(quiet);
+    if (moved) return;
+    if (rest) {
+      // Still there, or on the target, or carried along by the browser when something above grew
+      const land = rest.at - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+      const pushed = at() - rest.at;
+      if (![rest.y, rest.y + pushed, land, land + pushed].some((y) => Math.abs(scrollY - y) <= 2)) return;
+    }
+    target.scrollIntoView({ block: 'start' });
   }));
 }

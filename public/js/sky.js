@@ -253,9 +253,9 @@ export function updateSky() {
   }
   midnight = newYear(now);
   sky.race = raceToday();
-  // The year turns while the page is open
+  // The year is Seattle's, like the clock beside it, and turns while the page is open
   const year = q('#credit .year');
-  if (midnight && year) year.textContent = now.getFullYear();
+  if (year) year.textContent = now.toLocaleDateString('en-US', { timeZone: PACIFIC, year: 'numeric' });
   const canvas = q('#skyline');
   if (!canvas?.getContext) return;
   const real = lightAt(now);

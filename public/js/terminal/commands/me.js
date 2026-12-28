@@ -2,7 +2,7 @@
 
 import { PROJECTS } from '../commands.js';
 import { fetchJSON } from '../../dom.js';
-import { shortDate } from '../../util.js';
+import { postDate } from '../../util.js';
 import { SEASONS, dateLabel } from '../../races.js';
 
 // These fetch the site's own data, so like web.js's they can't feed a pipe
@@ -68,7 +68,7 @@ export function meCommands({ out }) {
           const link = post.canonical_url || `https://notebook.mubbie.dev/p/${encodeURIComponent(post.slug)}`;
           const minutes = Math.max(1, Math.round((post.wordcount || 0) / WORDS_PER_MINUTE));
           out.addOk(post.title);
-          out.addLine(null, null, [shortDate(post.post_date), `about ${minutes} min read`].filter(Boolean).join(' · '));
+          out.addLine(null, null, [postDate(post.post_date), `about ${minutes} min read`].filter(Boolean).join(' · '));
           out.addLinks([{ text: bare(link), href: link }]);
         }))
         .catch(out.guard(() => out.addLine(null, null, 'could not fetch the latest post. try open notebook', true)));

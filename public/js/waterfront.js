@@ -339,7 +339,7 @@ const FIR = '#15213a';
 // deno-fmt-ignore
 const PINES = [[1, 84], [19, 67], [34, 89], [56, 55], [68, 71], [88, 47], [101, 57], [116, 34], [400, 39], [417, 55], [438, 43], [457, 66], [470, 83], [482, 60], [503, 72], [518, 91]];
 // Where the trees stand: [x, height, colour]. A phone gets its own at the edges
-function treeList(L, R, narrow) {
+export function treeList(L, R, narrow) {
   const out = [];
   for (let x = 9 * Math.floor(L / 9) - 9; x < R + 10; x += 9) {
     if (x < 119 || x > 402) out.push([x, Math.floor(28 + 15 * (1 + Math.sin(x * 1.5))), FIR]);
@@ -357,7 +357,7 @@ function treeList(L, R, narrow) {
 // A tree's shape never changes with the light; only its snow does. So the shape is painted once, and in
 // snow a copy of it takes the snow again whenever the light moves. Snow goes where no later row of the tree
 // reaches, so shape first and snow on top makes the same picture as painting both row by row
-function formTree([x, height, color]) {
+export function formTree([x, height, color]) {
   const half = Math.ceil(height * 0.27) + 4,
     c = make(half * 2 + 2, height + 3),
     { box } = pens(c.getContext('2d')),
@@ -381,7 +381,7 @@ function formTree([x, height, color]) {
   }
   return { bare: c, snow, white: null, x: x - half, y: 117 - height, seed: h(Math.abs(x) * 7), tall: height };
 }
-function snowOn(t, P) {
+export function snowOn(t, P) {
   const c = (t.white ||= make(t.bare.width, t.bare.height)), g = c.getContext('2d'), { box } = pens(g);
   g.clearRect(0, 0, c.width, c.height);
   g.drawImage(t.bare, 0, 0);
@@ -821,7 +821,8 @@ export function createBay(canvas) {
           untilShell = (6 + 6 * Math.random()) / s.party;
         }
       }
-      if (s.still && !s.party) shells = [];
+      // Once the show is over the last ones burn out, but never against a brighter sky
+      if (!s.party && (s.still || w.night < 0.4)) shells = [];
       shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
       const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
       for (const f of shells) skyLight(g, f, haze);

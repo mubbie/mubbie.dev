@@ -76,8 +76,13 @@ function parseNote(text) {
 }
 
 // Open the editor to write a note. onDone(text) is called with a one-line result for the terminal.
-export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {}) {
+// ready(fn) gives back an fn that does nothing once the terminal that asked has closed.
+export async function signGuestbook({ onDone = () => {}, onExit = () => {}, ready = (fn) => fn } = {}) {
+  let here = false;
+  const check = ready(() => { here = true; });
   const config = await getConfig();
+  check();
+  if (!here) return;
   if (!config.open) {
     onDone({ ok: false, text: 'the guestbook opens soon. come back in a bit.' });
     return;
@@ -97,6 +102,11 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
   const setToken = (t) => {
     token = t;
     if (t) { tokenWaiters.forEach((resolve) => resolve(t)); tokenWaiters = []; }
+  };
+  // A used token can't be reused, so get a new one
+  const freshToken = () => {
+    setToken(null);
+    if (window.turnstile && widgetId !== null && !editorClosed) window.turnstile.reset(widgetId);
   };
   const waitForToken = (ms) => (token ? Promise.resolve(token) : new Promise((resolve) => {
     tokenWaiters.push(resolve);
@@ -144,12 +154,12 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {} } = {
           onDone({ ok: true, text: 'note sent. it’ll show up once I’ve read it.' });
         } else {
           message(data.message || 'Something went wrong. Try again?');
-          // a used token can't be reused; get a fresh one
-          setToken(null);
-          if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+          freshToken();
         }
       } catch {
         message('Couldn’t reach the server. Try again?');
+        // The note may have got there and only the answer been lost
+        freshToken();
       } finally {
         sending = sent;
       }

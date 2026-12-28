@@ -387,7 +387,7 @@
   "list": [
     { "key": "books", "label": "To read", "kind": "book", "items": [
       {"title":"The 100 Best Books of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2024/books/best-books-21st-century.html","list":{"n":"100","of":"best books of the century","from":"NYT"}},
-      {"title":"Designing Data-Intensive Applications","by":"Martin Kleppmann","img":"/img/favorites/next-books-designing-data-intensive-applications.webp","url":"https://www.goodreads.com/book/show/23463279"},
+      {"title":"Designing Data-Intensive Applications","by":"Martin Kleppmann and Chris Riccomini","img":"/img/favorites/next-books-designing-data-intensive-applications.webp","url":"https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html"},
       {"title":"System Design Interview","by":"Alex Xu","img":"/img/favorites/next-books-system-design-interview.webp","url":"https://www.goodreads.com/book/show/54109255"},
       {"title":"AI Engineering","by":"Chip Huyen","img":"/img/favorites/next-books-ai-engineering.webp","url":"https://www.goodreads.com/book/show/216848047"},
       {"title":"Build a Large Language Model (From Scratch)","by":"Sebastian Raschka","img":"/img/favorites/next-books-build-a-large-language-model-from-scratch.webp","url":"https://www.goodreads.com/search?q=Build%20a%20Large%20Language%20Model%20(From%20Scratch)%20Sebastian%20Raschka"},

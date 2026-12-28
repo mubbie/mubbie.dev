@@ -7,7 +7,7 @@
 import { externalLinks } from './util.js';
 
 export const mountRecords = (function () {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const NOTES = ['♪', '♫', '♩', '♬'];
 
   // Art for each sleeve and record label. A place without its own art gets plain rings.
@@ -57,10 +57,12 @@ export const mountRecords = (function () {
     const sleeve = slot.querySelector('.rec-sleeve');
     const notes = slot.querySelector('.rec-notes');
     let timer = 0;
+    // Without motion a note never drifts off, so clear any already in the air
+    calm.addEventListener('change', () => notes.replaceChildren());
 
     function burst() {
       // Nothing floats where the notes are hidden, like in the dance card
-      if (calm || document.hidden || !notes.getClientRects().length) return;
+      if (calm.matches || document.hidden || !notes.getClientRects().length) return;
       const n = document.createElement('i');
       n.textContent = NOTES[(Math.random() * NOTES.length) | 0];
       n.style.setProperty('--x', `${Math.round(Math.random() * 70 - 20)}px`);

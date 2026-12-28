@@ -104,7 +104,7 @@ export function webCommands({ out, focusInput }) {
       const sub = arg.trim().toLowerCase();
       if (sub === 'sign') {
         out.addLine('$', trimmed, null);
-        signGuestbook({ onDone: out.guard(({ ok, text }) => out.addLine(null, null, text, !ok)), onExit: focusInput });
+        signGuestbook({ ready: out.guard, onDone: out.guard(({ ok, text }) => out.addLine(null, null, text, !ok)), onExit: focusInput });
         return;
       }
       if (sub) {

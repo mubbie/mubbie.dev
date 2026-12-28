@@ -41,8 +41,8 @@ function moment(s) {
 const F=12, M=32, N=67, ROAD=86;
 const mx=t=>-Math.round(t*M);
 const fx=t=>-Math.round(t*F);
-const keys = [0,.32,.66,1,1.42,1.74,2,2.34,2.7,3,3.38,3.72,4,4.1];
-const light=p=>palette({p,cover:.035,snow:0,fog:0,rain:0});
+export const keys = [0,.32,.66,1,1.42,1.74,2,2.34,2.7,3,3.38,3.72,4,4.1];
+export const light=p=>palette({p,cover:.035,snow:0,fog:0,rain:0});
 const water = [[-10,4.9],[11.3,16.9],[18.4,29.3],[29.9,40.3],[41.3,46.85],[58.7,60.5],[102.4,107.1],[107.4,115.9],[116.6,117.9],[118.7,120],[120.1,135]];
 const bank=y=>Math.round((y-83)*1.18+Math.sin(y*.48)*7+h(y)*5);
 const wet = (x,y=83) => water.some(([a,z]) => x>mx(z)+bank(y) && x<mx(a)-bank(y));
@@ -150,9 +150,12 @@ function city(b,c,n,T,P) {
 }
 
 // Landmarks live at fixed positions on the middle strip. The shores retreat toward the horizon.
-function country(b,L,R,_,T,P) {
+// Nothing in a tree reaches further than this from its trunk. A tile starts this far out on both sides, so
+// a tree on the edge between two of them is drawn in both
+const REACH=40;
+export function country(b,L,R,_,T,P) {
   const {box,dot,line}=b;
-  for(let x=L;x<R;x++){
+  for(let x=L-REACH;x<R+REACH;x++){
     const t=-x/M, plain=range(t,47,69,2)+range(t,77,93,2)+range(t,114,118,1);
     const tree=range(t,2,12)+range(t,16,21)+range(t,26,31)+range(t,39,48)+range(t,69,78)+range(t,90,124);
     const top=Math.round(84-(3+8*tree)*rollHills(x,3)-tree*h(x)*3);
@@ -382,9 +385,9 @@ function carved(dot,cx,cy,rx,ry,tones,{turn=0,moustache=0,glasses=0,beard=0,line
   }
 }
 
-function verge(b,L,R,_,T,P){
+export function verge(b,L,R,_,T,P){
   const {dot,box,line}=b;
-  for(let x=L;x<R;x++) {
+  for(let x=L-REACH;x<R+REACH;x++) {
     const t=-x/N, forest=range(t,2,12)+range(t,16,21)+range(t,39,47)+range(t,69,77)+range(t,90,115)+range(t,118,122);
     const grass= t>47&&t<94 || t>114&&t<118;
     const depth=hero(t), shore=wet(mx(t),95);
@@ -833,7 +836,7 @@ export function mountRoadSigns(trip,place){
   }).observe(el);
   if('IntersectionObserver' in window){
     new IntersectionObserver(([e])=>{near=e.isIntersecting;if(near)update();},{rootMargin:'400px 0px'}).observe(canvas);
-    new IntersectionObserver(([e])=>{visible=e.intersectionRatio>=.35;go();},{threshold:[0,.35]}).observe(canvas);
+    new IntersectionObserver(([e])=>{visible=e.isIntersecting;go();}).observe(canvas);
   }else visible=near=true;
   layout();mode();
 }

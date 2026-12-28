@@ -58,7 +58,7 @@ function nextIdea() {
   // Backspace the old idea, then type the new one
   let n = 0;
   typing = setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || held) return;
     n++;
     word.textContent = n < from.length ? from.slice(0, -n) : to.slice(0, n - from.length + 1);
     if (word.textContent === to) clearInterval(typing);

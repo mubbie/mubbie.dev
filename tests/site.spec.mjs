@@ -1206,6 +1206,57 @@ test('pixels: a sheet puts down exactly the pixels the canvas would', async ({ p
   }
 });
 
+test('waterfront: snow lands on a tree as it would if each row were painted in turn', async ({ page }) => {
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [] }));
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const [{ formTree, snowOn, treeList }, { pens, seeded }] = await Promise.all([import('/js/waterfront.js'), import('/js/pixels.js')]);
+    // The plain way to paint a snowy tree: every row in turn, its snow along with it
+    const rowByRow = ([x, height, color], P) => {
+      const half = Math.ceil(height * 0.27) + 4, c = Object.assign(document.createElement('canvas'), { width: half * 2 + 2, height: height + 3 });
+      const { box } = pens(c.getContext('2d')), r = seeded(9900 + Math.abs(x)), X = half, Y = 2;
+      box(X, Y, 2, height, color);
+      for (let j = 3; j < height - 5; j++) {
+        const w = Math.floor(j * 0.22 * (0.52 + r() * 0.68)), a = Math.floor(w * r() * 0.56);
+        box(X - w, Y + j, 2 * w + 2 - a, 1, color);
+        if (j % 4) continue;
+        box(X - w - 1, Y + j + 1, 3, 1, color);
+        box(X + w - a, Y + j + 1, 3, 1, color);
+        if (P && (Math.abs(x) + j * 5) % 7 < 4) {
+          box(X - w + Math.abs(x * 13 + j * 19) % 3, Y + j - 1, 1 + Math.floor(w * 0.42), 1, (j + Math.abs(x)) % 3 ? P.glass[2] : P.snowcap);
+          if (w > 4) box(X + w - a - 1, Y + j, 2, 1, P.peak[2]);
+        }
+      }
+      return c;
+    };
+    const lights = [['#cfe4f7', '#ffffff', '#9fb8d6'], ['#41557f', '#8294b8', '#2c3b5e']].map(([glass, snowcap, peak]) => ({ glass: [0, 0, glass], snowcap, peak: [0, 0, peak] }));
+    const px = (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const same = (a, b) => {
+      const one = px(a), two = px(b);
+      return a.width === b.width && a.height === b.height && one.every((v, i) => v === two[i]);
+    };
+    const wrong = [];
+    let trees = 0, snowy = 0;
+    // A phone, a laptop and a very wide screen
+    for (const W of [300, 640, 1400]) {
+      const L = 260 - W / 2;
+      for (const tree of treeList(L, L + W, W < 330)) {
+        const t = formTree(tree), at = `${tree.join()} at ${W}`;
+        if (!same(t.bare, rowByRow(tree))) wrong.push(`bare ${at}`);
+        // The light moves and comes back, on the canvas the tree keeps: nothing of the old light may stay
+        for (const [i, P] of [...lights, lights[0]].entries()) if (!same(snowOn(t, P), rowByRow(tree, P))) wrong.push(`snow ${i} ${at}`);
+        if (!same(t.bare, rowByRow(tree))) wrong.push(`bare after snow ${at}`);
+        trees++;
+        if (t.snow.length) snowy++;
+      }
+    }
+    return { wrong, trees, snowy };
+  });
+  expect(result.wrong).toEqual([]);
+  expect(result.trees).toBeGreaterThan(100);
+  expect(result.snowy).toBeGreaterThan(result.trees * 0.8);
+});
+
 test('skyline: once in a while an orca comes up to breathe', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   // A lucky visit
@@ -3455,12 +3506,12 @@ test.describe('places', () => {
     const stops = pch.locator('.atlas .target');
     const car = pch.locator('.road-car');
     await expect(stops.last()).toHaveAttribute('aria-pressed', 'true');
-    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
+    await expect(car).toHaveAttribute('aria-label', 'Back to Seattle');
     await stops.nth(2).click();
     await expect(car).toHaveAttribute('aria-label', 'Keep driving');
     await expect(pch.locator('.atlas .focus strong')).toHaveText('Portland');
     await stops.last().click();
-    await expect(car).toHaveAttribute('aria-label', 'Drive it again');
+    await expect(car).toHaveAttribute('aria-label', 'Back to Seattle');
   });
 
   test('tapping the car mid-drive parks it on the road, and tapping again carries on from there', async ({ page }) => {
@@ -4389,4 +4440,461 @@ test('places: the compass says a road trip’s driving distance', async ({ page 
   await page.goto('/places');
   const trip = page.locator('.compass-node[data-node-id="boston-seattle"]');
   await expect(trip).toHaveAttribute('aria-label', 'Boston to Seattle, about 3,260 miles by road, east of Seattle');
+});
+
+// ─── What the December 2026 review found ───
+
+test('guestbook: a held or doubled copy shortcut never sends a note; two presses do', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'hardware keyboard');
+  // As on Windows, where Ctrl+C is copy
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'Win32' }));
+  const sent = [];
+  await mockGuestbook(page, { onPost: (b) => sent.push(b) });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const buffer = page.locator('.editor-buffer');
+  await expect(buffer).toBeFocused();
+  await buffer.fill('Name: Ada\nMessage:\nHello there');
+  await page.waitForTimeout(150);
+  // Copying selected text twice is just copying
+  await buffer.evaluate((el) => el.setSelectionRange(0, 4));
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+c');
+  await expect(page.locator('.editor-echo')).not.toHaveText(/C-c-/);
+  expect(sent).toEqual([]);
+  // C held down arms the chord once and stops there
+  await buffer.evaluate((el) => el.setSelectionRange(4, 4));
+  await page.keyboard.down('Control');
+  for (let i = 0; i < 5; i++) await page.keyboard.down('c');
+  await page.keyboard.up('c');
+  await page.waitForTimeout(200);
+  expect(sent).toEqual([]);
+  await page.keyboard.press('c');
+  await page.keyboard.up('Control');
+  await expect.poll(() => sent.length).toBe(1);
+});
+
+test('guestbook: closed before its answer comes, the editor stays away', async ({ page }) => {
+  let answer;
+  await mockGuestbook(page);
+  await page.route('**/api/guestbook/config', async (r) => {
+    await new Promise((resolve) => { answer = resolve; });
+    await r.fulfill({ json: { open: true, siteKey: 'test-site-key' } });
+  });
+  await load(page);
+  for (const cmd of ['guestbook sign', 'emacs guestbook']) {
+    answer = null;
+    await run(page, cmd);
+    await expect.poll(() => Boolean(answer)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#shade')).toBeHidden();
+    answer();
+    await page.waitForTimeout(300);
+    await expect(page.locator('.editor-overlay')).toHaveCount(0);
+    // Asked once per page, so the second way in starts over
+    await page.reload();
+    await expect(page.locator('.writing-item').first()).toBeVisible();
+  }
+});
+
+test('guestbook: after a lost answer the next try has a new bot check', async ({ page }) => {
+  await mockGuestbook(page);
+  const tokens = [];
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
+    contentType: 'text/javascript',
+    body: 'let n = 0, give; window.turnstile = { render(el, o) { give = () => setTimeout(() => o.callback("token-" + ++n), 50); give(); return 1; }, reset() { give(); }, remove() {} };',
+  }));
+  await page.route('**/api/guestbook', (r) => {
+    tokens.push(r.request().postDataJSON().token);
+    return tokens.length === 1 ? r.abort() : r.fulfill({ json: { ok: true, message: 'Thanks.' } });
+  });
+  await load(page);
+  await run(page, 'guestbook sign');
+  await page.locator('.editor-buffer').fill('Name: Ada\nMessage:\nHello there');
+  const send = page.locator('.editor-overlay').getByRole('button', { name: /send/i });
+  await send.click();
+  await expect(page.locator('.editor-echo')).toContainText('Couldn’t reach the server');
+  await expect(page.locator('.editor-buffer')).toHaveValue(/Hello there/);
+  await send.click();
+  await expect.poll(() => tokens).toEqual(['token-1', 'token-2']);
+});
+
+test('emacs: Tab in M-x lists what fits and keeps the prompt', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'hardware keyboard');
+  await load(page);
+  await run(page, 'emacs');
+  await page.locator('.editor-buffer').press('Alt+x');
+  const input = page.locator('.editor-mini-input');
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.editor-echo')).toContainText('Possible completions: doctor');
+  await expect(input).toBeFocused();
+  await page.keyboard.type('doc');
+  await expect(page.locator('.editor-echo')).not.toContainText('Possible completions');
+  await page.keyboard.press('Tab');
+  await expect(input).toHaveValue('doctor');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.editor-mode-line')).toContainText('*doctor*');
+});
+
+test('footer: the year is Seattle’s, wherever you are', async ({ browser }) => {
+  for (const [timezoneId, at, year] of [
+    ['Pacific/Honolulu', '2027-01-01T08:01:00Z', '2027'], ['Pacific/Honolulu', '2027-01-01T09:00:00Z', '2027'],
+    ['Asia/Tokyo', '2026-12-31T20:00:00Z', '2026'],
+  ]) {
+    const context = await browser.newContext({ timezoneId });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date(at));
+    await page.goto('/');
+    await expect(page.locator('#credit .year')).toHaveText(year);
+    await context.close();
+  }
+});
+
+test('waterfront: no fireworks by day, even for ones still in the air when the tab was left', async ({ page }) => {
+  await page.goto('/');
+  const same = await page.evaluate(async () => {
+    const { createBay } = await import('/js/waterfront.js');
+    const canvas = document.createElement('canvas'), bay = createBay(canvas);
+    bay.size(480);
+    const s = { p: 3, moon: 0, moonUp: -2, dark: true, party: 1, race: '', still: false, cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
+    const picture = () => canvas.getContext('2d').getImageData(0, 0, 480, 60).data.join();
+    for (let i = 0; i < 40; i++) bay.draw(s, i, 1);
+    // Back in the morning, with the show long over
+    Object.assign(s, { p: 1, party: 0 });
+    bay.draw(s, 40, 0);
+    const after = picture();
+    // Standing still clears any that are left, so if there were none, drawing again changes nothing
+    s.still = true;
+    bay.draw(s, 40, 0);
+    return after === picture();
+  });
+  expect(same).toBe(true);
+});
+
+test('invite: pausing stops the typing mid-word, and it picks up where it was', async ({ page }) => {
+  await load(page);
+  const word = page.locator('#activity');
+  await word.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  // Catch it part way through a change
+  await page.evaluate(() => new Promise((done) => {
+    const el = document.querySelector('#activity'), from = el.textContent;
+    new MutationObserver((_, mo) => {
+      if (from.length - el.textContent.length < 3) return;
+      mo.disconnect();
+      document.querySelector('.invite .hold').click();
+      done();
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  }));
+  const paused = await word.textContent();
+  await page.waitForTimeout(700);
+  await expect(word).toHaveText(paused);
+  await page.locator('.invite .hold').click();
+  await page.mouse.move(0, 0);
+  await expect(word).not.toHaveText(paused);
+});
+
+test('plan: turning the phone keeps the keyboard on its month', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/plan#2027-03');
+  const march = page.locator('.stop[data-month="2027-03"]');
+  await march.focus();
+  await page.setViewportSize({ width: 400, height: 800 });
+  await expect(page.locator('.leg')).toHaveCount(2);
+  await expect(march).toBeFocused();
+  await expect(march).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('connect: asking for less motion part way finishes every scene', async ({ page }) => {
+  await page.goto('/connect');
+  await page.locator('#run-map').scrollIntoViewIfNeeded();
+  await expect(page.locator('#run-map .map')).toHaveClass(/is-running/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('#run-now')).toHaveText('back at REI');
+  await expect(page.locator('#run-map .map')).not.toHaveClass(/is-running/);
+  const view = page.locator('#run-map .view');
+  const at = await view.getAttribute('style');
+  await page.locator('#pitch').scrollIntoViewIfNeeded();
+  await expect(page.locator('#score')).toHaveText('1');
+  await expect(page.locator('#pitch .replay')).toBeHidden();
+  await page.locator('.term').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await expect(page.locator('#term-lines .caret')).toHaveCount(await page.evaluate(async () => {
+    const html = await (await fetch('/connect')).text();
+    return new DOMParser().parseFromString(html, 'text/html').querySelectorAll('#term-lines .caret').length;
+  }));
+  await page.locator('#run-map').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  expect(await view.getAttribute('style')).toBe(at);
+});
+
+test('connect: the terminal waits off screen without checking over and over, then carries on', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__timers = 0;
+    const real = window.setTimeout;
+    window.setTimeout = (fn, ms, ...rest) => { window.__timers++; return real(fn, ms, ...rest); };
+  });
+  await page.goto('/connect');
+  const term = page.locator('.term');
+  await term.scrollIntoViewIfNeeded();
+  await expect(term).toHaveClass(/played/);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(term).toHaveClass(/away/);
+  await page.waitForTimeout(700);
+  const [before, typed] = await page.evaluate(() => [window.__timers, document.querySelector('#term-lines').textContent]);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => window.__timers) - before).toBeLessThan(3);
+  await expect(page.locator('#term-lines')).toHaveText(typed);
+  await term.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('#term-lines').textContent().then((t) => t.length)).toBeGreaterThan(typed.length);
+});
+
+test('connect: without the race list there’s no empty picker, and a race that’s been isn’t offered', async ({ page }) => {
+  await page.route('**/data/races-2027.json', (r) => r.abort());
+  await page.clock.setFixedTime(new Date('2027-02-28T20:00:00Z'));
+  await page.goto('/connect');
+  await expect(page.locator('#race-strip')).toBeHidden();
+  await expect(page.locator('#race-name')).toHaveText('Chilly Hilly');
+  await page.clock.setFixedTime(new Date('2027-10-04T20:00:00Z'));
+  await page.reload();
+  await expect(page.locator('#race')).toBeHidden();
+  await expect(page.locator('.jump a[href="#race"]')).toBeHidden();
+});
+
+test('connect: left open past midnight, the race row moves on to the next race', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-01T07:58:00Z') });
+  await page.goto('/connect');
+  await expect(page.locator('#race-days-word')).toHaveText('race day');
+  await expect(page.locator('#race-count')).toHaveText('13 races');
+  await page.clock.runFor(3 * 60_000);
+  await expect(page.locator('#race-count')).toHaveText('12 races');
+  await expect(page.locator('#race-name')).toHaveText('Shamrock Half Marathon');
+  await expect(page.locator('#race-strip button').first()).toContainText('Shamrock');
+  await page.locator('#race-strip button').nth(1).click();
+  await expect(page.locator('#race-name')).toHaveText('McClinchy Camano Classic');
+});
+
+test('places: the I-90 drive plays with only the top of it showing', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/places');
+  const scene = page.locator('.hw-scene');
+  await scene.scrollIntoViewIfNeeded();
+  await expect(scene.locator('.hw-play')).toHaveAttribute('aria-label', 'Drive it');
+  // About a quarter of the picture, and all of the controls under it
+  await page.evaluate(() => { const r = document.querySelector('.hw-scene canvas').getBoundingClientRect(); scrollBy({ top: r.bottom - r.height * 0.24, behavior: 'instant' }); });
+  await page.waitForTimeout(200);
+  await scene.locator('.hw-play').evaluate((b) => b.click());
+  const pos = () => scene.locator('.hw-track').evaluate((t) => parseFloat(t.style.getPropertyValue('--pos')));
+  await expect.poll(pos).toBeGreaterThan(0);
+  // Out of sight it waits
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  const at = await pos();
+  await page.waitForTimeout(400);
+  expect(await pos()).toBe(at);
+});
+
+test('places: trees on the drive go on past the edge of a tile', async ({ page }) => {
+  await page.goto('/places');
+  const cut = await page.evaluate(async () => {
+    const { verge, country, light, keys } = await import('/js/road-signs.js');
+    const { world } = await import('/js/ride-land.js');
+    const out = {};
+    for (const [name, paint] of Object.entries({ verge, country })) {
+      out[name] = 0;
+      const tiles = world(light, keys, { [name]: paint });
+      const canvas = () => Object.assign(document.createElement('canvas'), { width: 256, height: 128 }).getContext('2d');
+      // Every seam in the forests: the 256 pixels around it, from tiles split there and from tiles split elsewhere
+      for (let n = -20; n < 0; n++) {
+        const a = canvas(), b = canvas();
+        tiles.lay(a, 256, name, 0, 1, 128 - n * 256);
+        // The same stretch as one tile, painted through the same code half a tile along
+        const whole = world(light, keys, { [name]: (box, L, R, ...rest) => { const half = 128; paint({ ...box, box: (x, ...r) => box.box(x + half, ...r), dot: (x, ...r) => box.dot(x + half, ...r), line: (x, y, u, ...r) => box.line(x + half, y, u + half, ...r), disc: (x, ...r) => box.disc(x + half, ...r), glow: (x, ...r) => box.glow(x + half, ...r), off: (x, w) => box.off(x + half, w) }, L - half, R - half, ...rest); } });
+        whole.lay(b, 256, name, 0, 1, -n * 256);
+        const p = a.getImageData(0, 0, 256, 128).data, q = b.getImageData(0, 0, 256, 128).data;
+        for (let i = 3; i < p.length; i += 4) if (p[i] !== q[i]) out[name]++;
+      }
+    }
+    return out;
+  });
+  expect(cut).toEqual({ verge: 0, country: 0 });
+});
+
+test('places: without motion, the end of the coast goes back to the start', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/places');
+  const car = page.locator('.road-car');
+  await car.scrollIntoViewIfNeeded();
+  const here = page.locator('.readout strong').first();
+  await expect(here).toHaveText('San Diego');
+  await expect(car).toHaveAttribute('aria-label', 'Back to Seattle');
+  await car.click();
+  await expect(here).toHaveText('Seattle');
+  await expect(car).toHaveAttribute('aria-label', 'Drive it');
+  await car.click();
+  await expect(here).toHaveText('San Diego');
+});
+
+test('favorites: a shelf whose covers failed to load says so, and opens on the next try', async ({ page }) => {
+  let down = true;
+  await page.route('**/data/favorites.json', (r) => (down ? r.abort() : r.continue()));
+  await page.goto('/favorites');
+  const shelf = page.locator('.shelf[data-shown]').first();
+  const id = await shelf.getAttribute('id');
+  const books = page.locator(`#${id}`);
+  const n = Number(await books.getAttribute('data-n'));
+  await books.locator('.all').click();
+  await expect(books.getByRole('status')).toHaveText('Could not load the rest right now. Try again in a bit.');
+  await expect(books.locator('.all')).toHaveText(`All ${n}`);
+  await expect(books.locator('.all')).toHaveAttribute('aria-expanded', 'false');
+  down = false;
+  await books.locator('.all').click();
+  await expect(books.locator('.all')).toHaveText('Fewer');
+  await expect(books.locator('.cover')).toHaveCount(n);
+  await expect(books.getByRole('status')).toHaveCount(0);
+});
+
+test('writing: an old list never takes away a newer post, and a newer one still shows', async ({ page }) => {
+  const posts = (day, title) => [{ title, slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: `${day}T20:00:00Z`, wordcount: 500 }];
+  let answer = { json: posts('2020-02-21', 'An old one'), headers: { 'X-Cache': 'STALE-REFRESH' } };
+  await page.route('**/api/posts?limit=5', (r) => r.fulfill(answer));
+  await page.goto('/');
+  const built = await page.evaluate(async () => new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelectorAll('.writing-item').length);
+  test.skip(!built, 'built without a network');
+  await page.waitForTimeout(500);
+  await expect(page.locator('.writing-item')).toHaveCount(built);
+  answer = { json: posts('2030-02-21', 'A new one'), headers: { 'X-Cache': 'STALE-REFRESH' } };
+  await page.reload();
+  await expect(page.locator('.writing-item h3')).toHaveText('A new one');
+});
+
+test('very large text on a phone: the plan and the poster pickers still fit', async ({ page, browserName }, testInfo) => {
+  test.skip(browserName !== 'chromium' || isMobile(testInfo), 'only desktop Chrome can set the text size from here');
+  const cdp = await page.context().newCDPSession(page);
+  for (const [width, text] of [[390, 32], [320, 32], [320, 16]]) {
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: text, fixed: text } });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/plan#2027-01');
+    await page.reload();
+    await expect(page.locator('#month')).toHaveText('January');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // The arrows don't sit on the month's name
+    const clear = await page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById('month'));
+      const a = range.getBoundingClientRect();
+      const b = document.querySelector('.pager').getBoundingClientRect();
+      return a.right <= b.left || a.bottom <= b.top;
+    });
+    expect(clear, `month and arrows at ${width}px, text ${text}px`).toBe(true);
+    await page.goto('/');
+    await page.locator('.share').click();
+    await expect(page.locator('#poster')).toBeVisible();
+    const cut = await page.locator('#poster select').evaluateAll((all) => all.filter((s) => {
+      const css = getComputedStyle(s);
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.font = css.font;
+      return pen.measureText(s.selectedOptions[0].textContent).width > s.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    }).map((s) => s.id));
+    expect(cut, `pickers at ${width}px, text ${text}px`).toEqual([]);
+  }
+});
+
+test('popcorn: nothing pops when motion is off, so nothing is left behind', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await load(page);
+  await run(page, 'popcorn', { wait: 300 });
+  await expect(page.locator('#terminal-history')).toContainText("what's poppin'");
+  await expect(page.locator('.popcorn-kernel')).toHaveCount(0);
+});
+
+test('records: turning motion off mid-song stops the notes and clears the ones in the air', async ({ page }) => {
+  await page.route(/spotify/, (r) => r.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('/places');
+  const notes = page.locator('.rec-notes');
+  await expect(notes.first()).toBeAttached();
+  await notes.first().evaluate((el) => el.append(document.createElement('i')));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.rec-notes i')).toHaveCount(0);
+});
+
+test('places: the compass stamp keeps its colors in high contrast', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chrome can turn it on from here');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await page.goto('/places');
+  await expect(page.locator('#tele-stamp')).toHaveCSS('forced-color-adjust', 'none');
+});
+
+test('races: a pin says how the race went, and takes the focus when clicked', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'phones pick a race with the slider over the pins');
+  await load(page);
+  await page.locator('#races [data-year="2027"]').click();
+  await page.locator('.pin[data-event="0"]:visible').click();
+  await expect(page.locator('.pin[data-event="0"]:visible')).toBeFocused();
+  await expect(page.locator('.pin.goal:visible')).toHaveAttribute('aria-label', /^RSVP, .*, goal, 184 mi/);
+});
+
+test('plan: the way back from the full plan says which December', async ({ page }) => {
+  for (const [hash, back] of [['2026-12', 'Back to December 2026'], ['2027-08', 'Back to August']]) {
+    await page.goto(`/plan#${hash}`);
+    await page.reload();
+    await expect(page.locator('#month')).toBeVisible();
+    await page.locator('.view').click();
+    await expect(page.locator('.view')).toHaveText(back);
+  }
+});
+
+test('home: a slow list never pulls you back once you’ve scrolled away from a #link', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  const post = [{ title: 'A new one', slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: '2030-02-21T20:00:00Z', wordcount: 500 }];
+  await page.route('**/api/posts?limit=5', async (r) => { await gate; await r.fulfill({ json: post }); });
+  await page.goto('/#bucketlist');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await scrollSettled(page);
+  // Dragging the scrollbar sends no click, key or wheel
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(100);
+  release();
+  await expect(page.locator('.writing-item h3').first()).toHaveText('A new one');
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('search engines get a list of every page, and the 404 stays out', async ({ page }) => {
+  const robots = await page.request.get('/robots.txt');
+  expect(robots.headers()['content-type']).toContain('text/plain');
+  expect(await robots.text()).toContain('Sitemap: https://mubbie.dev/sitemap.xml');
+  const map = await (await page.request.get('/sitemap.xml')).text();
+  const urls = [...map.matchAll(/<loc>https:\/\/mubbie\.dev(.*?)<\/loc>/g)].map((m) => m[1]);
+  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places']);
+  for (const url of urls) {
+    const res = await page.request.get(url, { maxRedirects: 0 });
+    expect(res.status(), url).toBe(200);
+    expect(await res.text(), url).toContain(`<link rel="canonical" href="https://mubbie.dev${url === '/' ? '' : url}">`);
+  }
+  expect(await (await page.request.get('/nope')).text()).toContain('<meta name="robots" content="noindex">');
+});
+
+test('home: a screen reader hears the gx heading as gx', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'gx', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: 'gx docs' })).toHaveCount(1);
+});
+
+test('home: a slow list that moves things still leaves a #link on its section', async ({ page }) => {
+  let release;
+  const gate = new Promise((done) => { release = done; });
+  const post = [{ title: 'A new one', slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: '2030-02-21T20:00:00Z', wordcount: 500 }];
+  await page.route('**/api/posts?limit=5', async (r) => { await gate; await r.fulfill({ json: post }); });
+  await page.goto('/#lately');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  await scrollSettled(page);
+  const top = () => page.locator('#lately').evaluate((el) => el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop));
+  release();
+  await expect(page.locator('.writing-item h3').first()).toHaveText('A new one');
+  await page.waitForTimeout(300);
+  await scrollSettled(page);
+  expect(Math.abs(await top())).toBeLessThan(3);
 });
