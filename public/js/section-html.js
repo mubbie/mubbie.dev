@@ -29,7 +29,12 @@ export function latelyRows(items) {
     .filter((x) => isText(x.label) && isText(x.value))
     .map((x) => {
       const url = safeUrl(x.url);
-      return `<div class="now currently-item"><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
+      // What it was before, newest first. Tapping the label steps back through it (lately.js)
+      const was = list(x.was).filter((w) => isText(w.value) && isText(w.when))
+        .map((w) => ({ value: w.value, url: safeUrl(w.url) ?? '', when: w.when }));
+      const small = `<small class="currently-label">${esc(x.label)}</small>`;
+      const label = was.length ? `<button class="back" type="button">${small}<em></em></button>` : small;
+      return `<div class="now currently-item"${was.length ? ` data-was="${esc(JSON.stringify(was))}"` : ''}>${label}<a class="currently-value"${was.length ? ' aria-live="polite"' : ''}${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
     });
   if (!rows.length) throw new Error('nothing lately');
   return rows.join('');
@@ -37,7 +42,10 @@ export function latelyRows(items) {
 
 function tick(x) {
   const text = x.done ? `<s>${esc(x.item)}</s>` : esc(x.item);
-  const note = isText(x.note) ? `<small class="bucket-note">${esc(x.note)}</small>` : '';
+  const words = isText(x.note) ? `<small class="bucket-note">${esc(x.note)}</small>` : '';
+  // A note with a photo behind it is a button (snap.js)
+  const photo = words && /^\/img\/[\w/-]+\.webp$/.test(x.photo) ? x.photo : '';
+  const note = photo ? `<button class="snap" type="button" aria-expanded="false" data-photo="${esc(photo)}" data-alt="${esc(x.alt)}">${words}</button>` : words;
   return `<div class="tick bucket-item${x.done ? ' done' : ''}"><span aria-hidden="true">${x.done ? '✓' : '○'}</span><div><i class="sr-only">${x.done ? 'Done:' : 'Not yet:'} </i><span class="bucket-text">${text}</span>${note}</div></div>`;
 }
 

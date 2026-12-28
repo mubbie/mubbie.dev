@@ -1,6 +1,7 @@
 // ─── Same-origin proxies for APIs that send no CORS headers ───
 //
 //   GET /api/posts?limit=N   latest Substack posts (KV-cached, stale on upstream error)
+//   GET /api/posts?all=1     every post, so /plan can tick off what's out, however old
 //   GET /api/xkcd[?num=N]    an xkcd comic, for the terminal's `curl xkcd`
 //
 // Forcing a posts refresh: GET /api/posts?refresh=1 with `Authorization: Bearer <REFRESH_TOKEN>`.
@@ -9,6 +10,8 @@
 import { json, bearerMatches } from './http.js';
 
 const SUBSTACK_BASE = 'https://notebook.mubbie.dev/api/v1/posts';
+const ARCHIVE = 'https://notebook.mubbie.dev/api/v1/archive?sort=new&limit=25'; // lighter: no post bodies
+const ARCHIVE_MAX_PAGES = 12;
 const POSTS_CACHE_KEY = 'posts-v3';
 const POSTS_CACHE_TTL_SECONDS = 30 * 60;
 const STALE_GRACE_SECONDS = 24 * 60 * 60; // serve stale this long if Substack is down
@@ -29,9 +32,9 @@ const errorCode = (err) => (err instanceof UpstreamError ? err.code : 'network')
 
 // cacheTtl (seconds) also keeps the upstream answer in Cloudflare's cache, so repeat
 // requests don't reach the upstream at all
-export async function fetchUpstream(url, userAgent, cacheTtl) {
+export async function fetchUpstream(url, userAgent, cacheTtl, headers = {}) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': userAgent, Accept: 'application/json' },
+    headers: { 'User-Agent': userAgent, Accept: 'application/json', ...headers },
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     ...(cacheTtl ? { cf: { cacheTtl, cacheEverything: true } } : {}),
   });
@@ -48,36 +51,65 @@ const validPost = (post) =>
 // A saved list is usable if it has at least one post and every post is whole
 const validPosts = (list) => Array.isArray(list) && list.length > 0 && list.every(validPost);
 
-async function fetchPosts() {
-  const body = await fetchUpstream(`${SUBSTACK_BASE}?limit=${POSTS_MAX_LIMIT}`, 'mubbie.dev writing list');
+// One page of posts, trimmed, and the cursor of the page after it
+async function fetchPage(url) {
+  const body = await fetchUpstream(url, 'mubbie.dev writing list');
   // Substack used to return a bare array; since Nov 2026 it wraps it as { posts: [...] }
   const list = Array.isArray(body) ? body : body?.posts;
   if (!Array.isArray(list)) throw new UpstreamError('bad-shape');
   // One broken post is skipped rather than failing the whole list. An empty answer
   // never replaces good saved posts.
   const posts = list.filter(validPost);
-  if (!posts.length) throw new UpstreamError('no-posts');
   // Keep only what the site uses; full posts (body_html etc.) run to ~500 KB
-  return posts.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount }));
+  return {
+    posts: posts.map(({ title, slug, canonical_url, post_date, wordcount }) => ({ title, slug, canonical_url, post_date, wordcount })),
+    next: typeof body?.nextCursor === 'string' ? body.nextCursor : '',
+  };
 }
+
+async function fetchLatest() {
+  const { posts } = await fetchPage(`${SUBSTACK_BASE}?limit=${POSTS_MAX_LIMIT}`);
+  if (!posts.length) throw new UpstreamError('no-posts');
+  return posts;
+}
+
+// Page after page until there are no more. A page that fails fails the lot, so a short list
+// never replaces a whole one.
+async function fetchAll() {
+  const found = new Map();
+  let cursor = '';
+  for (let i = 0; i < ARCHIVE_MAX_PAGES; i++) {
+    const { posts, next } = await fetchPage(ARCHIVE + (cursor && `&cursor=${encodeURIComponent(cursor)}`));
+    posts.forEach((p) => found.set(p.slug, p));
+    if (!next || next === cursor) break;
+    cursor = next;
+  }
+  if (!found.size) throw new UpstreamError('no-posts');
+  return [...found.values()];
+}
+
+// The two saved lists. Every post is kept for a month if Substack is down, since a check
+// on /plan shouldn't come and go
+const LATEST = { key: POSTS_CACHE_KEY, fetch: fetchLatest, grace: STALE_GRACE_SECONDS };
+const ALL = { key: 'posts-all-v1', fetch: fetchAll, grace: 30 * STALE_GRACE_SECONDS };
 
 // Two refreshes can overlap, and the one that asked first can hear back last. A list is dated
 // by when it was asked for, and an older one never replaces a newer one.
-async function savePosts(kv, posts, askedAt) {
-  const saved = await kv.getWithMetadata(POSTS_CACHE_KEY, 'json').catch(() => null);
+async function savePosts(kv, { key, grace }, posts, askedAt) {
+  const saved = await kv.getWithMetadata(key, 'json').catch(() => null);
   if (validPosts(saved?.value) && saved.metadata?.fetchedAt >= askedAt) return;
-  await kv.put(POSTS_CACHE_KEY, JSON.stringify(posts), {
-    expirationTtl: POSTS_CACHE_TTL_SECONDS + STALE_GRACE_SECONDS,
+  await kv.put(key, JSON.stringify(posts), {
+    expirationTtl: POSTS_CACHE_TTL_SECONDS + grace,
     metadata: { fetchedAt: askedAt },
   });
 }
 
 // Saves the new list. With ctx the save finishes after the answer is sent.
-async function refreshPosts(kv, ctx) {
+async function refreshPosts(kv, from, ctx) {
   const askedAt = Date.now();
-  const posts = await fetchPosts();
+  const posts = await from.fetch();
   if (kv) {
-    const save = savePosts(kv, posts, askedAt);
+    const save = savePosts(kv, from, posts, askedAt);
     if (ctx) ctx.waitUntil(save);
     else await save;
   }
@@ -90,14 +122,15 @@ export async function handlePosts(request, env, ctx) {
   const url = new URL(request.url);
   const force = url.searchParams.get('refresh') === '1' && bearerMatches(request, env.REFRESH_TOKEN);
   const rawLimit = parseInt(url.searchParams.get('limit'), 10);
-  const limit = Number.isFinite(rawLimit) ? Math.min(POSTS_MAX_LIMIT, Math.max(1, rawLimit)) : POSTS_DEFAULT_LIMIT;
+  const from = url.searchParams.get('all') === '1' ? ALL : LATEST;
+  const limit = from === ALL ? Infinity : Number.isFinite(rawLimit) ? Math.min(POSTS_MAX_LIMIT, Math.max(1, rawLimit)) : POSTS_DEFAULT_LIMIT;
   const kv = env.POSTS_CACHE;
 
   // Always read KV, so a forced refresh still has a stale fallback if Substack fails
   let stale = null;
   if (kv) {
     try {
-      const { value, metadata } = await kv.getWithMetadata(POSTS_CACHE_KEY, 'json');
+      const { value, metadata } = await kv.getWithMetadata(from.key, 'json');
       if (validPosts(value)) {
         const fresh = metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000;
         if (!force && fresh) {
@@ -106,7 +139,7 @@ export async function handlePosts(request, env, ctx) {
         // An older copy answers at once while Substack is asked in the background, so a
         // visitor never waits on Substack when a saved list exists
         if (!force) {
-          ctx.waitUntil(refreshPosts(kv).catch((err) => console.error('posts refresh failed:', err)));
+          ctx.waitUntil(refreshPosts(kv, from).catch((err) => console.error('posts refresh failed:', err)));
           return json(value.slice(0, limit), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE-REFRESH' });
         }
         stale = value;
@@ -117,7 +150,7 @@ export async function handlePosts(request, env, ctx) {
   }
 
   try {
-    const posts = await refreshPosts(kv, ctx);
+    const posts = await refreshPosts(kv, from, ctx);
     return json(posts.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': force ? 'BYPASS' : 'MISS' });
   } catch (err) {
     console.error('posts upstream failed:', err);

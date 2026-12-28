@@ -692,6 +692,62 @@
 .animate .log:not(.played) i::after {
   opacity: 0;
 }
+/* The whole row ticks and unticks its box */
+.log li {
+  position: relative;
+}
+.log li button {
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+.log li button:not(:disabled) {
+  cursor: pointer;
+}
+.log li button::after {
+  content: "";
+  position: absolute;
+  inset: -0.4375rem -0.5rem;
+  border-radius: 0.5rem;
+}
+.log li button:focus-visible {
+  outline: none;
+}
+.log li button:focus-visible::after {
+  outline: 3px solid var(--accent);
+}
+.log.log li.off em b {
+  background: color-mix(in srgb, var(--ink) 18%, var(--surface));
+  animation: none;
+}
+.log.log li.off i {
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--surface));
+  background: var(--bg);
+  animation: none;
+}
+.log.log li.off i::after {
+  opacity: 0;
+  animation: none;
+}
+/* Ticked again, the sets go by quicker */
+.log.log li.again em b {
+  animation-delay: calc(var(--n, 0) * 0.07s);
+}
+.log em b:nth-child(2) { --n: 1; }
+.log em b:nth-child(3) { --n: 2; }
+.log em b:nth-child(4) { --n: 3; }
+.log em b:nth-child(5) { --n: 4; }
+.log.log li.again i,
+.log.log li.again i::after {
+  animation-delay: 0s;
+}
+.log .pen {
+  right: 1.5rem;
+  bottom: 0.3125rem;
+  color: var(--hot);
+  font-size: 1.4375rem;
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+}
 @keyframes set {
   from {
     background: color-mix(in srgb, var(--ink) 18%, var(--surface));
@@ -866,33 +922,77 @@
   line-height: 1.05;
 }
 
-/* ─── Real photos under the pill, as tilted prints ─── */
+/* ─── Real photos under the pill, as tilted prints. A tap lifts one off the page (js/prints.js) ─── */
 .snaps {
   display: flex;
   margin: 1.125rem 0 0 0.375rem;
 }
-.snaps img {
+.snaps button {
+  flex: none;
   width: 6.5rem;
-  height: auto;
+  border-radius: 2px;
+  cursor: pointer;
+  transform: rotate(-4deg);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.snaps button:disabled {
+  cursor: auto;
+}
+.snaps button + button {
+  margin-left: -1.375rem;
+  transform: rotate(5deg) translateY(0.375rem);
+}
+.snaps button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.snaps .lifted {
+  opacity: 0;
+}
+.snaps img,
+.print {
+  display: block;
   padding: 0.3125rem 0.3125rem 1rem;
   border-radius: 2px;
   background: #fff;
   box-shadow:
     0 12px 22px -14px rgb(0 0 0 / 0.6),
     0 0 0 1px rgb(0 0 0 / 0.06);
-  transform: rotate(-4deg);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.snaps img + img {
-  margin-left: -1.375rem;
-  transform: rotate(5deg) translateY(0.375rem);
+.snaps img {
+  width: 100%;
+  height: auto;
+}
+.print {
+  position: absolute;
+  z-index: 40;
+  padding: 1rem 1rem 3.25rem;
+  cursor: pointer;
+  transform: rotate(-2deg);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.38s ease;
+}
+.print.up {
+  box-shadow:
+    0 30px 60px -18px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.print img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 @media (hover: hover) {
-  .scene:hover .snaps img {
+  .scene:hover .snaps button {
     transform: rotate(-7deg) translateX(-0.375rem);
   }
-  .scene:hover .snaps img + img {
+  .scene:hover .snaps button + button {
     transform: rotate(8deg) translate(0.625rem, 0.25rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .print {
+    transition: none;
   }
 }
 
@@ -1131,6 +1231,21 @@
   text-decoration-color: #b9460b;
   text-decoration-thickness: 2px;
 }
+.paper s[role] {
+  padding-block: 0.375rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.paper s.cut {
+  display: none;
+}
+.paper p:focus {
+  outline: none;
+}
+.paper .pen.done {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
 .paper .line {
   display: block;
   height: 0.5625rem;
@@ -1169,19 +1284,29 @@
   clip-path: inset(-0.5rem 100% -0.5rem -0.625rem);
 }
 
-/* ─── A week, with one slot drawn in for you ─── */
+/* ─── Five days, with a box on each one that's open to book (js/week.js) ─── */
 .week {
   position: relative;
-  display: block;
   padding: 1.125rem 1.25rem 1.375rem;
   border: 1px solid var(--line);
   border-radius: 1.125rem;
   background: var(--surface);
 }
+/* Anywhere else on the card opens the calendar too */
+.week .all {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
 .week .days,
 .week .grid {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  pointer-events: none;
+}
+.week .days {
+  min-height: 2.375rem;
 }
 .week .days b {
   display: flex;
@@ -1196,7 +1321,6 @@
   color: var(--ink);
 }
 .week .grid {
-  position: relative;
   grid-template-rows: repeat(4, 2.125rem);
   margin-top: 0.75rem;
   border-top: 1px solid var(--line);
@@ -1206,21 +1330,23 @@
     repeating-linear-gradient(to right, transparent 0 calc(20% - 1px), var(--line) calc(20% - 1px) 20%);
 }
 .week .slot {
-  grid-column: 3;
-  grid-row: 2 / span 2;
+  grid-area: 2 / 3 / span 2;
   display: grid;
   place-items: center;
   margin: 0.1875rem;
   border: 2px dashed var(--accent);
   border-radius: 0.625rem;
-  font: 500 0.8125rem/1.2 var(--mono);
+  font: 500 0.8125rem/1.4 var(--mono);
   color: var(--accent);
-  padding: 0 0.25rem;
   text-align: center;
-  text-wrap: balance;
+  white-space: nowrap;
+  pointer-events: auto;
   transition: background 0.2s ease, color 0.2s ease;
 }
-/* The slot settles in when the week comes into view */
+span.slot {
+  pointer-events: none;
+}
+/* The boxes settle in when the week comes into view */
 .animate .week:not(.played) .slot {
   opacity: 0;
   transform: scale(0.96);
@@ -1228,17 +1354,22 @@
 .animate .week.played .slot {
   transition: opacity 0.3s ease 0.15s, transform 0.3s ease 0.15s, background 0.2s ease, color 0.2s ease;
 }
-.week:hover .slot,
+.week a.slot:is(:hover, :focus-visible),
+.week:hover span.slot,
 .chatrow:has(.join:is(:hover, :focus-visible)) .slot {
   border-style: solid;
   background: var(--accent);
   color: var(--bg);
 }
+.week a.slot:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
 .week .pen {
+  top: 0.1875rem;
   left: 50%;
-  bottom: 0.875rem;
-  transform: translateX(-50%) rotate(-6deg);
   color: var(--hot);
+  transform: translateX(-50%) rotate(-3deg);
 }
 
 /* ─── Keep up: a fan of photos. data-at says where each one sits, 0 in the middle. A tap or a swipe
@@ -1505,9 +1636,15 @@
   .timeLink {
     margin: 0.25rem 0 0.375rem;
   }
+  .week {
+    padding-inline: 0.75rem;
+  }
+  .week .days b {
+    font-size: 0.6875rem;
+  }
   .week .slot {
     margin: 2px;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
   }
   /* Each git line fits on one line down to a 375px phone */
   .term pre {
@@ -1518,7 +1655,7 @@
     justify-content: center;
     margin: 0.875rem 0 0;
   }
-  .snaps img {
+  .snaps button {
     width: 5.75rem;
   }
   .join {
@@ -1589,7 +1726,7 @@
 }
 /* Very large text on a phone: everything stacks, so nothing runs together or off the side */
 @media (max-width: 19.9em) {
-  .snaps img {
+  .snaps button {
     width: min(6.5rem, 45%);
   }
   .card .head,

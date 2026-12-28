@@ -35,6 +35,9 @@ export function formatDate(iso) {
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toLowerCase();
 }
 
+// A note as the editor shows it
+const shown = (n) => ({ text: String(n.message ?? ''), by: `${n.name}, ${formatDate(n.createdAt)}` });
+
 let turnstilePromise = null;
 function loadTurnstile() {
   turnstilePromise ??= new Promise((resolve, reject) => {
@@ -80,38 +83,73 @@ function parseNote(text) {
 export async function signGuestbook({ onDone = () => {}, onExit = () => {}, ready = (fn) => fn } = {}) {
   let here = false;
   const check = ready(() => { here = true; });
+  // What others wrote goes in a window of its own above. It never holds up the page: notes
+  // that take longer than a moment come in once they're here, and none is fine too
+  const notes = fetchNotes().then((all) => all.map(shown), () => []);
   const config = await getConfig();
+  const early = await Promise.race([notes, new Promise((resolve) => { setTimeout(resolve, 700); })]);
   check();
   if (!here) return;
   if (!config.open) {
+    // Closed for signing, open for reading
+    const written = early ?? await notes;
+    if (written.length && openEmacs({ name: 'guestbook.txt', text: ';; The guestbook opens for new notes soon.\n', mode: 'Text', readOnly: true, notes: written, onExit })) return;
     onDone({ ok: false, text: 'the guestbook opens soon. come back in a bit.' });
     return;
   }
 
-  // Turnstile renders into the editor's button row; most people never see a challenge
+  // The bot check runs when a note is sent, so nothing comes up while someone is writing. Most people
+  // never see it. When it needs a click, it gets a line of its own under the question, and the note
+  // goes by itself once it's answered.
   const widget = document.createElement('div');
   widget.className = 'editor-turnstile';
-  let token = null;
   let widgetId = null;
+  let used = false;
   let sending = false;
   let sent = false;
   let closeTimer = null;
   let editorClosed = false;
-  // Sending before the bot check finishes waits for it instead of failing
-  let tokenWaiters = [];
-  const setToken = (t) => {
-    token = t;
-    if (t) { tokenWaiters.forEach((resolve) => resolve(t)); tokenWaiters = []; }
+  let settle = () => {}; // ends the check that's running: a token, or nothing when it failed
+
+  const asking = (on) => {
+    widget.parentElement?.classList.toggle('editor-asking', on);
+    if (on) {
+      editor.message('Are you human? Tick the box to send.', { sticky: true });
+      editor.buffer.blur(); // puts a phone's keyboard away
+    }
   };
-  // A used token can't be reused, so get a new one
-  const freshToken = () => {
-    setToken(null);
-    if (window.turnstile && widgetId !== null && !editorClosed) window.turnstile.reset(widgetId);
+
+  const mount = async () => {
+    const turnstile = await loadTurnstile();
+    if (editorClosed || widgetId !== null) return; // closed while the script was loading, or already there
+    widgetId = turnstile.render(widget, {
+      sitekey: config.siteKey,
+      appearance: 'interaction-only',
+      execution: 'execute',
+      size: 'flexible',
+      theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+      callback: (token) => settle(token),
+      'before-interactive-callback': () => { settle.wait?.(); asking(true); },
+      'after-interactive-callback': () => asking(false),
+      'error-callback': () => { settle(null); },
+      'timeout-callback': () => settle(null),
+    });
   };
-  const waitForToken = (ms) => (token ? Promise.resolve(token) : new Promise((resolve) => {
-    tokenWaiters.push(resolve);
-    setTimeout(() => resolve(token), ms);
-  }));
+
+  // A token for one note. Someone ticking the box can take as long as they like
+  const getToken = async () => {
+    await mount();
+    if (editorClosed) return null;
+    const token = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), 12000);
+      settle = Object.assign((t) => { clearTimeout(timer); resolve(t); }, { wait: () => clearTimeout(timer) });
+      if (used) window.turnstile.reset(widgetId); // a token works once
+      used = true;
+      window.turnstile.execute(widgetId);
+    });
+    asking(false);
+    return token;
+  };
 
   const editor = openEmacs({
     name: 'guestbook.txt',
@@ -120,6 +158,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {}, read
     submitLabel: 'send',
     caret: NAME_CARET,
     widget,
+    notes: early,
     onSubmit: async ({ text, message, exit }) => {
       if (sending) return;
       const note = parseNote(text);
@@ -129,14 +168,16 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {}, read
       const chars = [...note.message].length;
       if (chars > 500) { message(`That’s ${chars} characters. Keep it under 500.`); return; }
       sending = true;
+      message('Checking you’re human…', { sticky: true });
+      // What's sent is what was there when they sent it
+      editor.buffer.readOnly = true;
+      const token = await getToken().catch(() => null);
+      if (editorClosed) return;
+      editor.buffer.readOnly = false;
       if (!token) {
-        message('Checking you’re human…', { sticky: true });
-        await waitForToken(8000);
-        if (!token) {
-          sending = false;
-          message('The bot check didn’t finish. Try again in a moment?');
-          return;
-        }
+        sending = false;
+        message('The bot check didn’t finish. Try again in a moment?');
+        return;
       }
       message('Sending…', { sticky: true });
       try {
@@ -154,12 +195,9 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {}, read
           onDone({ ok: true, text: 'note sent. it’ll show up once I’ve read it.' });
         } else {
           message(data.message || 'Something went wrong. Try again?');
-          freshToken();
         }
       } catch {
         message('Couldn’t reach the server. Try again?');
-        // The note may have got there and only the answer been lost
-        freshToken();
       } finally {
         sending = sent;
       }
@@ -167,6 +205,7 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {}, read
     onExit: () => {
       editorClosed = true;
       clearTimeout(closeTimer);
+      settle(null);
       // the bot check's widget (and its refresh timers) goes with the editor
       try {
         if (widgetId !== null) window.turnstile?.remove(widgetId);
@@ -179,18 +218,8 @@ export async function signGuestbook({ onDone = () => {}, onExit = () => {}, read
     return;
   }
 
-  try {
-    const turnstile = await loadTurnstile();
-    if (editorClosed) return; // closed while the script was loading
-    widgetId = turnstile.render(widget, {
-      sitekey: config.siteKey,
-      appearance: 'interaction-only',
-      theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
-      callback: (t) => setToken(t),
-      'expired-callback': () => setToken(null),
-      'error-callback': () => setToken(null),
-    });
-  } catch {
-    editor.message('Couldn’t load the bot check. Refresh and try again?', { sticky: true });
-  }
+  if (!early) notes.then((late) => editor.showNotes(late));
+
+  // Ready before the note is, so sending doesn't wait for it to load
+  mount().catch(() => { if (!editorClosed) editor.message('Couldn’t load the bot check. Sending will try it again.', { sticky: true }); });
 }

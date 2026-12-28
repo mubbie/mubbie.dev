@@ -1,14 +1,14 @@
 [
   {
     "date": "2026-03-01",
-    "name": "Hot Chocolate 15K",
+    "name": "Hot Chocolate 15K", "miles": 9.3,
     "location": "Seattle",
     "url": "https://www.hotchocolate15k.com/seattle",
     "completed": true
   },
   {
     "date": "2026-03-15",
-    "name": "Shamrock Half Marathon",
+    "name": "Shamrock Half Marathon", "miles": 13.1,
     "location": "Portland",
     "url": "https://www.shamrockrun.com",
     "completed": true,
@@ -16,21 +16,21 @@
   },
   {
     "date": "2026-04-18",
-    "name": "Cherry Blossom Half Marathon",
+    "name": "Cherry Blossom Half Marathon", "miles": 13.1,
     "location": "Seattle",
     "url": "https://www.seattlecherryblossomrun.com",
     "completed": true
   },
   {
     "date": "2026-05-03",
-    "name": "Kirkland Half Marathon",
+    "name": "Kirkland Half Marathon", "miles": 13.1,
     "location": "Kirkland",
     "url": "https://www.orcarunning.com/race/kirkland-half/",
     "completed": true
   },
   {
     "date": "2026-06-06",
-    "name": "The Big Run by Brooks",
+    "name": "The Big Run by Brooks", "miles": 3.1,
     "location": "Seattle",
     "url": "https://runsignup.com/Race/WA/Seattle/TBRSeattle",
     "completed": true,
@@ -38,42 +38,42 @@
   },
   {
     "date": "2026-06-20",
-    "name": "Snoqualmie Valley Half Marathon",
+    "name": "Snoqualmie Valley Half Marathon", "miles": 13.1,
     "location": "Carnation",
     "url": "https://www.orcarunning.com/snoqualmie-valley-half/",
     "completed": true
   },
   {
     "date": "2026-06-27",
-    "name": "Seattle Marathon Summer Half",
+    "name": "Seattle Marathon Summer Half", "miles": 13.1,
     "location": "Seattle",
     "url": "https://raceroster.com/events/2026/107529/2026-seattle-marathon-summer-5k10khalf-marathon-and-kids-fun-run",
     "completed": true
   },
   {
     "date": "2026-07-24",
-    "name": "Microsoft Redmond 5K",
+    "name": "Microsoft Redmond 5K", "miles": 3.1,
     "location": "Redmond",
     "url": "https://raceroster.com/events/2026/116454/2026-microsoft-redmond-5k",
     "completed": true
   },
   {
     "date": "2026-08-01",
-    "name": "Bubble Run 5K",
+    "name": "Bubble Run 5K", "miles": 3.1,
     "location": "Puyallup",
     "url": "https://bubblerun.com/locations/seattle-2/",
     "completed": true
   },
   {
     "date": "2026-08-02",
-    "name": "Craft Classic Half Marathon",
+    "name": "Craft Classic Half Marathon", "miles": 13.1,
     "location": "Redmond",
     "url": "https://www.orcarunning.com/craft-classic/",
     "completed": true
   },
   {
     "date": "2026-08-30",
-    "name": "Iron Horse Half Marathon",
+    "name": "Iron Horse Half Marathon", "miles": 13.1,
     "location": "North Bend",
     "url": "https://runsignup.com/Race/WA/NorthBend/IronHorseHalfMarathon",
     "completed": true,
@@ -81,21 +81,21 @@
   },
   {
     "date": "2026-09-20",
-    "name": "Orca Half Marathon",
+    "name": "Orca Half Marathon", "miles": 13.1,
     "location": "Seattle",
     "url": "https://www.orcarunning.com/race/orca-half/",
     "completed": true
   },
   {
     "date": "2026-10-10",
-    "name": "Night Nation Run 5K",
+    "name": "Night Nation Run 5K", "miles": 3.1,
     "location": "Seattle",
     "url": "https://nightnationrun.com/events/seattle/",
     "completed": true
   },
   {
     "date": "2026-10-17",
-    "name": "Lake Washington Half Marathon",
+    "name": "Lake Washington Half Marathon", "miles": 13.1,
     "location": "Kirkland",
     "url": "https://runsignup.com/Race/WA/Kirkland/LakeWashingtonHalf",
     "completed": false,
@@ -103,7 +103,7 @@
   },
   {
     "date": "2026-11-29",
-    "name": "Seattle Full Marathon",
+    "name": "Seattle Full Marathon", "miles": 26.2,
     "location": "Seattle",
     "url": "https://www.seattlemarathon.org/marathon-and-half-marathon",
     "completed": true,
@@ -112,7 +112,7 @@
   },
   {
     "date": "2026-12-05",
-    "name": "The Electric Cookie 5K",
+    "name": "The Electric Cookie 5K", "miles": 3.1,
     "location": "Seattle",
     "url": "https://runsignup.com/Race/WA/Redmond/TheElectricCookieRun",
     "completed": true

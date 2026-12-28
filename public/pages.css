@@ -114,9 +114,11 @@ body {
 }
 .four-oh-four {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-block: 1.5rem;
   text-align: center;
 }
 .terminal-block {

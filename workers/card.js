@@ -1,0 +1,77 @@
+// ─── `curl mubbie.dev`: a small card in plain text, for a terminal ───
+//
+// Only for tools that name themselves (curl, wget, HTTPie, xh) and didn't ask for HTML. Browsers,
+// search engines and link previews all get the page. A line whose data doesn't come in time is left out.
+
+import { API_HEADERS } from './http.js';
+import { handlePosts } from './posts.js';
+import { handleWeather } from './weather.js';
+
+const TOOLS = /^(curl|wget|httpie|xh)\//i;
+const SEASONS = ['/data/races-2027.json', '/data/races.json']; // the same files as public/js/races.js
+const WAIT_MS = 1500;
+
+export const wantsCard = (request) =>
+  ['GET', 'HEAD'].includes(request.method) &&
+  TOOLS.test(request.headers.get('User-Agent') ?? '') &&
+  !/\btext\/html\b/i.test(request.headers.get('Accept') ?? '');
+
+const green = (s) => `\x1b[32m${s}\x1b[0m`;
+// Nothing from a data source gets to move the cursor or change colors
+const plain = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+const inTime = (promise) => Promise.race([
+  Promise.resolve(promise).catch(() => null),
+  new Promise((done) => { setTimeout(done, WAIT_MS, null); }),
+]);
+
+const read = async (res) => (res.ok ? res.json() : null);
+
+// "Feb 28", "May 21-23" or "Jun TBA"
+function when(race) {
+  const [from, to] = [race.date, race.endDate].map((d) => (d ? new Date(`${d}T12:00:00Z`) : null));
+  const month = (d) => d.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short' });
+  if (race.tba) return `${month(from)} TBA`;
+  const last = !to || to <= from ? '' : month(to) === month(from) ? `-${to.getUTCDate()}` : `-${month(to)} ${to.getUTCDate()}`;
+  return `${month(from)} ${from.getUTCDate()}${last}`;
+}
+
+async function nextRace(request, env) {
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
+  const seasons = await Promise.all(SEASONS.map((file) => env.ASSETS.fetch(new Request(new URL(file, request.url))).then(read).catch(() => null)));
+  const race = seasons.filter(Array.isArray).flat()
+    .filter((r) => typeof r?.name === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.date) && r.completed === undefined && (r.endDate || r.date) >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  return race ? [race.name, when(race), race.distance].filter(Boolean).join(', ') : null;
+}
+
+async function lastPost(request, env, ctx) {
+  const [post] = await read(await handlePosts(new Request(new URL('/api/posts?limit=1', request.url)), env, ctx)) ?? [];
+  if (!post) return null;
+  const minutes = Math.round(Number(post.wordcount) / 250);
+  return minutes > 0 ? `${post.title}, ${minutes} min` : post.title;
+}
+
+async function seattle() {
+  const w = await read(await handleWeather());
+  return w ? `${w.f}°F, ${w.desc.toLowerCase()}` : null;
+}
+
+export async function handleCard(request, env, ctx) {
+  const [race, post, weather] = await Promise.all([nextRace(request, env), lastPost(request, env, ctx), seattle()].map(inTime));
+  const rows = (list) => list.filter(([, value]) => value).map(([label, value]) => green(label.padEnd(12)) + plain(value));
+  const body = [
+    '',
+    green('Mubbie Idoko'),
+    'Engineer at Microsoft Security.',
+    'After hours, I write, train and help build Lena.',
+    '',
+    ...rows([['next race', race], ['last post', post], ['seattle', weather]]),
+    '',
+    ...rows([['notebook', 'notebook.mubbie.dev'], ['github', 'github.com/mubbie'], ['say hi', 'hi@mubbie.dev']]),
+    '',
+    '',
+  ].join('\n').replace(/\n{3,}(?=.)/g, '\n\n');
+  return new Response(body, {
+    headers: { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'User-Agent, Accept' },
+  });
+}

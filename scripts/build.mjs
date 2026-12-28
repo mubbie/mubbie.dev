@@ -11,6 +11,8 @@
 import { build } from 'esbuild';
 import { cp, rm, readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join, basename, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -27,6 +29,7 @@ const ENTRIES = {
   plan: 'js/plan.js',
   lena: 'js/lena.js',
   connect: 'js/connect.js',
+  'not-found': 'js/not-found.js',
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',
   guestbook: 'js/guestbook.js',
@@ -48,6 +51,27 @@ async function latestPosts() {
   } catch (err) {
     console.warn(`build: posts not built in (${err.message})`);
     return null;
+  }
+}
+
+// The newest commits, for `git log` in the terminal: hash and subject, never an email.
+// A deploy may only have the last commit, so it gets the rest first. If that fails, the list is
+// what there is, and the terminal links to GitHub either way.
+const COMMITS = 60;
+const git = async (...args) => (await promisify(execFile)('git', args, { cwd: root, timeout: 15000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })).stdout.trim();
+export async function commits() {
+  try {
+    if (await git('rev-parse', '--is-shallow-repository') === 'true') {
+      await git('fetch', '--quiet', `--depth=${COMMITS}`, 'https://github.com/mubbie/mubbie.dev.git', await git('rev-parse', 'HEAD')).catch(() => {});
+    }
+    const log = await git('log', `-${COMMITS}`, '--no-merges', '--format=%h%x09%s');
+    return log.split('\n').filter(Boolean).map((line) => {
+      const [hash, ...subject] = line.split('\t');
+      return [hash, subject.join(' ').replace(/ \(#\d+\)$/, '').replace(/\S+@\S+\.\S+/g, '(email)')];
+    });
+  } catch (err) {
+    console.warn(`build: no commits for git log (${err.message.split('\n')[0]})`);
+    return [];
   }
 }
 
@@ -123,6 +147,7 @@ export async function buildSite({ quiet = false } = {}) {
     bundle: true,
     splitting: true,
     format: 'esm',
+    define: { __GIT_LOG__: JSON.stringify(await commits()) },
     target: 'es2022',
     minify: true,
     legalComments: 'none',

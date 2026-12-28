@@ -12,7 +12,29 @@ const forward = icon('M3 12h18m-7-7 7 7-7 7');
 const chevron = icon('M9 5l7 7-7 7');
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const small = matchMedia('(max-width: 38.125em)');
-const heights = [50, 41, 48, 51, 42, 38, 48, 54, 41, 39, 51, 45];
+
+// How full a month is: its books, papers, essay and short posts
+const planned = m => m.books.length + m.papers.length + (m.essay ? 1 : 0) + m.posts.length;
+
+// How far down the trail each month sits, in percent. The fullest month of the year is on top.
+export function heights(year) {
+  const counts = year.map(planned);
+  const least = Math.min(...counts);
+  const most = Math.max(...counts);
+  return counts.map(n => (most === least ? 45 : 62 - (44 * (n - least)) / (most - least)));
+}
+
+// ─── What's published ───
+// A title matches only as a whole. Capitals, curly quotes and extra spaces don't count.
+export const sameTitle = title => String(title ?? '').normalize('NFKC').toLowerCase()
+  .replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+
+let out = new Map();
+const published = item => (item ? out.get(sameTitle(item.title)) : undefined);
+function setPublished(posts) {
+  if (!Array.isArray(posts)) return;
+  out = new Map(posts.filter(p => p && safeUrl(p.canonical_url)).map(p => [sameTitle(p.title), p]));
+}
 
 function totals(months) {
   const books = new Set(months.flatMap(m => m.books.map(b => b.title)));
@@ -34,9 +56,9 @@ function link(item, content = esc(item.title), cls = '') {
 }
 
 // Keep the outbound arrow with the last word, even on narrow screens.
-function titled(item) {
+function titled(item, mark = '') {
   const split = item.title.lastIndexOf(' ') + 1;
-  return esc(item.title.slice(0, split)) + `<span class="last-word">${esc(item.title.slice(split))}${safeUrl(item.url) ? ICONS.arrow : ''}</span>`;
+  return esc(item.title.slice(0, split)) + `<span class="last-word">${esc(item.title.slice(split))}${mark}${safeUrl(item.url) ? ICONS.arrow : ''}</span>`;
 }
 
 function book(item) {
@@ -74,9 +96,17 @@ function writing(m) {
     const value = `${m.month}-${String(day).padStart(2, '0')}`;
     return `<time datetime="${esc(value)}">${shortDate(value)}</time>`;
   };
-  const essay = m.essay ? `<div class="essay"><div class="group">Long essay · ${date(m.essay.day)}</div>
-    <h4>${esc(m.essay.title)}</h4></div>` : '';
-  const posts = m.posts.map(p => `<li class="note">${date(p.day)}<span>${esc(p.title)}</span></li>`).join('');
+  // Once it's out, a title gets a check and links to it
+  const check = '<span class="check" role="img" aria-label="Published">✓</span>';
+  const post = (item, mark) => {
+    const live = published(item);
+    return live ? link({ url: live.canonical_url }, titled({ title: item.title, url: live.canonical_url }, mark), 'live') : esc(item.title);
+  };
+  const live = published(m.essay);
+  const minutes = Math.round(Number(live?.wordcount) / 250);
+  const essay = m.essay ? `<div class="essay"><div class="group">Long essay · ${date(m.essay.day)}${live ? ` ${check}` : ''}</div>
+    <h4>${post(m.essay)}</h4>${minutes > 0 ? `<small class="read">${minutes} min read</small>` : ''}</div>` : '';
+  const posts = m.posts.map(p => `<li class="note">${date(p.day)}<span>${post(p, ` ${check}`)}</span></li>`).join('');
   return `<section class="column"><h3 class="colhead">${pen}Writing</h3>${essay}
     ${posts ? `<h4 class="group shorts">Short post${m.posts.length === 1 ? '' : 's'}</h4><ul>${posts}</ul>` : ''}
     ${spareIdeas([['', m.spares]])}</section>`;
@@ -87,26 +117,34 @@ function fullPlan(months, extras) {
   const rows = months.map(m => `<button type="button" class="yearrow" data-month="${m.month}">
     <span class="month">${m.name.slice(0, 3)}<small>${m.year}</small></span>
     <span class="stack">${m.books.slice(0, 3).map(cover).join('')}</span>
-    <span class="titleline"><strong>${esc(m.topic)}</strong><span class="snippet">${esc(m.essay?.title)}</span>
+    <span class="titleline"><strong>${esc(m.topic)}</strong><span class="snippet">${esc(m.essay?.title)}${published(m.essay) ? '&nbsp;<span class="check" role="img" aria-label="Published">✓</span>' : ''}</span>
       <span class="bookline">${m.books.map(b => esc(b.title)).join(' · ')}</span></span>${chevron}
   </button>`).join('');
   return ideas + rows;
 }
 
-// Draw the dashed trail through the centers of the buttons, in two rows on phones.
+// Draw the trail through the centers of the buttons, in two rows on phones. It's solid up to
+// this month and dashed after. A month's dot fills in once its essay is out.
 function drawTrail(months) {
   const size = small.matches ? 6 : 12;
+  const now = thisMonth();
+  const behind = months.findLastIndex(m => m.month <= now);
   const rows = [];
   for (let i = 0; i < months.length; i += size) {
     const row = months.slice(i, i + size);
     const width = 100 * row.length;
-    const path = row.map(({ y }, j) => j
-      ? `C${j*100} ${row[j-1].y} ${j*100} ${y} ${j*100+50} ${y}` : `M50 ${y}`).join(' ');
-    const stops = row.map(m => `<button type="button" class="stop" style="--y:${m.y}%" data-month="${m.month}"
-      aria-label="${m.name}">${m.name.slice(0, 3)}</button>`).join('');
+    const curve = (from, to) => row.slice(from, to + 1).map(({ y }, k) => {
+      const j = from + k;
+      return k ? `C${j*100} ${row[j-1].y} ${j*100} ${y} ${j*100+50} ${y}` : `M${j*100+50} ${y}`;
+    }).join(' ');
+    const last = row.length - 1;
+    const split = Math.min(Math.max(behind - i, 0), last);
+    const line = (d, dash) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8"${dash ? ' stroke-dasharray="4 5"' : ''}
+        vector-effect="non-scaling-stroke"/>`;
+    const stops = row.map(m => `<button type="button" class="stop${published(m.essay) ? ' out' : ''}" style="--y:${m.y}%" data-month="${m.month}"
+      aria-label="${m.name}${published(m.essay) ? ', essay published' : ''}">${m.name.slice(0, 3)}</button>`).join('');
     rows.push(`<div class="leg"><svg aria-hidden="true" viewBox="0 0 ${width} 100" preserveAspectRatio="none">
-      <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 5"
-        vector-effect="non-scaling-stroke"/></svg>${stops}</div>`);
+      ${split > 0 ? line(curve(0, split)) : ''}${split < last ? line(curve(split, last), true) : ''}</svg>${stops}</div>`);
   }
   q('#legs').innerHTML = rows.join('');
 }
@@ -123,9 +161,13 @@ function initPlan(data) {
   const months = data.months.map(m => {
     const date = /^\d{4}-(0[1-9]|1[0-2])$/.test(m.month) && calendarDate(m.month + '-01');
     if (!date) throw new Error('Invalid plan month');
-    return { ...m, year: m.month.slice(0, 4), name: date.toLocaleString('en-US', { month: 'long' }), y: heights[date.getMonth()] };
+    return { ...m, year: m.month.slice(0, 4), name: date.toLocaleString('en-US', { month: 'long' }) };
   });
   const years = [...new Set(months.map(m => m.year))].reverse();
+  for (const y of years) {
+    const all = months.filter(m => m.year === y);
+    heights(all).forEach((h, i) => { all[i].y = h; });
+  }
   const current = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 7);
   const selected = new Map(years.map(y => [y, months.find(m => m.year === y && m.month === current) || months.find(m => m.year === y)]));
   // Open on this year; the tabs stay newest first
@@ -239,6 +281,24 @@ function initPlan(data) {
   window.addEventListener('hashchange', readHash);
   readHash();
   q('#plan-status').hidden = true;
+
+  // The checks come in on their own time, and the plan is fine without them. What's being
+  // read, focused or unfolded stays that way when they land.
+  fetchJSON('/api/posts?all=1').then((posts) => {
+    setPublished(posts);
+    if (!months.some(m => [m.essay, ...m.posts].some(published))) return;
+    const focus = document.activeElement?.closest('.stop')?.dataset.month;
+    const open = q('#content .ideas')?.open;
+    const row = document.activeElement?.closest('.yearrow')?.dataset.month;
+    const ideas = q('#yearview .ideas')?.open;
+    all.replaceChildren();
+    if (year.length) drawTrail(year);
+    render(active, overview);
+    if (open && q('#content .ideas')) q('#content .ideas').open = true;
+    if (ideas && q('#yearview .ideas')) q('#yearview .ideas').open = true;
+    if (focus) q(`.stop[data-month="${focus}"]`)?.focus({ preventScroll: true });
+    if (row) q(`.yearrow[data-month="${row}"]`)?.focus({ preventScroll: true });
+  }).catch((err) => console.warn('posts:', err));
 }
 
 initHeader();

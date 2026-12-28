@@ -1,9 +1,12 @@
-// Fills in the /connect scenes. The race bib comes from /data/races-2027.json, the week is the
-// coming Monday to Friday, and the other scenes play once when they come into view.
+// Fills in the /connect scenes. The race bib comes from /data/races-2027.json, the week shows the
+// days that are open to book, and the other scenes play once when they come into view.
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
+import { legDay, redPen } from './paper.js';
+import { initPrints } from './prints.js';
 import { mountRecords } from './records.js';
 import { esc, externalLinks, reducedMotion, safeUrl, scrollLinks } from './util.js';
+import { showDays } from './week.js';
 
 initHeader();
 externalLinks();
@@ -125,20 +128,19 @@ fetchJSON('/data/races-2027.json').then((data) => {
   if (seattleToday() > $('race').dataset.next) endSeason();
 });
 
-// ─── The week runs Monday to Friday of the coming week ───
+// ─── The calendar by the title opens on the coming Monday, and the week lower down on the days to book ───
 function fillWeek() {
   const d = new Date();
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-  // The front calendar page by the title shows the same Monday
   $('cal-day').textContent = d.toLocaleDateString('en-US', { weekday: 'short' });
   $('cal-date').textContent = d.getDate();
-  $('week-days').innerHTML = [0, 1, 2, 3, 4].map((i) => {
-    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
-    return `<b>${day.toLocaleDateString('en-US', { weekday: 'short' })}<small>${day.getDate()}</small></b>`;
-  }).join('');
+  showDays($('week'));
 }
 fillWeek();
 onNewDay(fillWeek);
+initPrints();
+legDay(document.querySelector('.log'));
+redPen($('draft'));
 
 // ─── Every scene plays the same way ───
 // It starts once about half of it is on screen. Scrolled away mid-play, it waits where it is and
@@ -179,7 +181,10 @@ if (animate) {
         const busy = el.getAnimations({ subtree: true })
           .some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
         el.classList.add('away');
-        if (!busy && !el.classList.contains('term')) el.classList.remove('played', 'rested');
+        if (!busy && !el.classList.contains('term')) {
+          el.classList.remove('played', 'rested');
+          el.dispatchEvent(new Event('startover'));
+        }
       },
     });
   }
@@ -625,7 +630,8 @@ if (term && document.documentElement.classList.contains('animate')) {
   const deck = $('deck');
   const cards = [...deck.children];
   const n = cards.length;
-  let mid = cards.findIndex((c) => c.dataset.at === '0');
+  const front = cards.findIndex((c) => c.dataset.at === '0');
+  let mid = front;
   const turn = (by) => {
     mid = (mid + by % n + n) % n;
     cards.forEach((card, i) => {
@@ -637,6 +643,18 @@ if (term && document.documentElement.classList.contains('animate')) {
       else card.removeAttribute('aria-current');
     });
   };
+  // The cup says to have a fantastic Friday, so on Fridays it's the one in front. A tab left open
+  // changes at midnight too, unless someone has already turned the fan
+  const cup = cards.findIndex((c) => c.querySelector('img[src*="/up-cup"]'));
+  let dealt = mid;
+  const deal = () => {
+    if (mid !== dealt) return;
+    const friday = new Date().toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', weekday: 'long' }) === 'Friday';
+    turn((friday && cup >= 0 ? cup : front) - mid);
+    dealt = mid;
+  };
+  deal();
+  onNewDay(deal);
   // A drag turns the fan one photo at a time as it goes
   let from = null;
   let turned = 0;

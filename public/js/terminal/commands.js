@@ -121,6 +121,7 @@ export const COMMAND_DEFS = [
   { name: 'emacs',                                      usage: 'emacs [file]',      help: 'the one true editor. M-x doctor inside' },
   { name: 'guestbook',                                  usage: 'guestbook [sign]',  help: 'read the guestbook, or sign it' },
   { name: 'make',                                       usage: 'make site',         help: 'make your own site, like this one' },
+  { name: 'git',                                        usage: 'git log',            help: 'what changed on this site lately' },
   { name: 'project',                                    usage: 'project <name>',    help: 'what one of my projects does' },
   { name: 'read',                                       usage: 'read latest',       help: 'my newest post' },
   { name: 'race',                                       usage: 'race next',         help: 'my next race' },
@@ -200,6 +201,7 @@ export const MAN_PAGES = {
   nano:     'A text editor. Opinions available on request.',
   true:     'Do nothing, successfully. Handy with && and ||.',
   make:     'Make a personal site of your own.\n\n  make site   copies a prompt for your AI agent, and shows you where to find\n              ideas and buy a domain\n\n  The prompt has your agent interview you first, then mock up a few directions\n  before it builds anything.',
+  git:      'What changed on this site, newest first.\n\n  git log            the last 10 changes\n  git log -3         only the last 3\n  git status\n\n  In a pipe it gives everything it has: git log | grep ride\n  The whole history: repo',
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
   false:    'Do nothing, unsuccessfully. Try false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
@@ -219,7 +221,7 @@ export const MAN_PAGES = {
 // help lists the commands in three groups, in this order
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
-  ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'make', 'credits', 'claude']],
+  ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'git', 'make', 'credits', 'claude']],
   ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));

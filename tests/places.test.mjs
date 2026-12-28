@@ -69,3 +69,34 @@ test('places: every song is a Spotify track, and the Bahamas and Vienna play min
 test('places: no em dashes', () => {
   assert.ok(!text.includes('—'));
 });
+
+test('stamps: night comes when the sun is down at that place, not here', async () => {
+  const { isDark } = await import('../public/js/stamp-night.js');
+  const by = (id) => places.find((p) => p.id === id);
+  const noon = new Date('2027-01-15T20:00:00Z'); // noon in Seattle
+  const dark = (id, at = noon) => isDark(by(id), at);
+  assert.deepEqual(['vancouver', 'new-york', 'japan', 'australia', 'london', 'kenya'].map((id) => dark(id)), [false, false, true, false, true, true]);
+  // Places without a point of their own go by Paris or Seattle
+  assert.equal(dark('europe'), true);
+  assert.equal(dark('theme-towns'), false);
+  assert.equal(dark('boston-seattle', new Date('2027-01-15T23:30:00Z')), false, 'dark in Boston, still light in Seattle');
+  // The sun never sets in summer this far north, and never rises in winter
+  assert.equal(isDark({ id: 'x', lat: 78, lng: 15 }, new Date('2027-06-21T00:00:00Z')), false);
+  assert.equal(isDark({ id: 'x', lat: 78, lng: 15 }, new Date('2027-12-21T11:00:00Z')), true);
+  for (const place of [undefined, {}, { id: 'x' }, { id: 'x', lat: 'n', lng: 2 }]) assert.equal(isDark(place, noon), false);
+});
+
+test('stamps: every place has a drawing for day and for night', async () => {
+  const { ART } = await import('../public/js/stamp-art.js');
+  const drawn = new Map(ART.map(([id, palette, art]) => [id, { palette, art }]));
+  assert.equal(drawn.size, ART.length, 'one each');
+  for (const { id } of places) assert.ok(drawn.has(id), `${id} has a stamp`);
+  for (const [id, { palette, art }] of drawn) {
+    assert.ok(['green', 'blue', 'orange', 'teal', 'slate'].includes(palette), id);
+    for (const part of ['day', 'night']) assert.ok(art.includes(`data-when="${part}"`), `${id} has a ${part}`);
+    assert.equal(art.match(/<g\b/g).length, art.match(/<\/g>/g).length, `${id} closes its groups`);
+    // The page’s security policy blocks inline styles, and a repeated id would point at the wrong stamp
+    assert.doesNotMatch(art, /<(script|style|image|text|use)\b|\s(id|class|style|on\w+)=|url\(/i, id);
+    assert.ok(art.length <= 3100, `${id} is ${art.length} bytes`);
+  }
+});

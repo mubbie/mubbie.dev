@@ -1,8 +1,8 @@
 [
-  { "icon": "📖", "label": "reading", "value": "A Philosophy of Software Design", "url": "https://web.stanford.edu/~ouster/cgi-bin/book.php" },
-  { "icon": "🎮", "label": "playing", "value": "007 First Light", "url": "https://ioi.dk/007firstlightgame" },
-  { "icon": "🧠", "label": "learning", "value": "AI agents", "url": "https://roadmap.sh/ai-agents" },
-  { "icon": "📺", "label": "watching", "value": "Pride and Prejudice", "url": "https://www.netflix.com/title/81737965" },
-  { "icon": "🎲", "label": "planning", "value": "Movie night at The Beacon", "url": "https://docs.google.com/spreadsheets/d/1MwikPKOEfJm_uK38u5A1C9p3ebSlM8ojCsXmvuPgqjY/edit?usp=sharing" },
+  { "icon": "📖", "label": "reading", "value": "A Philosophy of Software Design", "url": "https://web.stanford.edu/~ouster/cgi-bin/book.php", "was": [{"value": "Designing Data-Intensive Applications", "url": "https://dataintensive.net/", "when": "april"}] },
+  { "icon": "🎮", "label": "playing", "value": "007 First Light", "url": "https://ioi.dk/007firstlightgame", "was": [{"value": "Red Dead Redemption 2", "url": "https://www.rockstargames.com/reddeadredemption2", "when": "april"}] },
+  { "icon": "🧠", "label": "learning", "value": "AI agents", "url": "https://roadmap.sh/ai-agents", "was": [{"value": "Agents and orchestration", "url": "https://roadmap.sh/ai-agents", "when": "october"}, {"value": "distributed systems & how LLMs/agents work", "when": "april"}] },
+  { "icon": "📺", "label": "watching", "value": "Pride and Prejudice", "url": "https://www.netflix.com/title/81737965", "was": [{"value": "Nobody Wants This", "url": "https://www.imdb.com/title/tt26933824/", "when": "november"}, {"value": "Avatar: Seven Havens", "url": "https://www.imdb.com/title/tt35854736/", "when": "october"}, {"value": "Silo", "url": "https://www.imdb.com/title/tt14688458/", "when": "june"}, {"value": "World on Fire", "url": "https://www.imdb.com/title/tt8001092/", "when": "april"}] },
+  { "icon": "🎲", "label": "planning", "value": "Movie night at The Beacon", "url": "https://docs.google.com/spreadsheets/d/1MwikPKOEfJm_uK38u5A1C9p3ebSlM8ojCsXmvuPgqjY/edit?usp=sharing", "was": [{"value": "Thanksgiving Potluck", "when": "november"}, {"value": "Issa Game Night: Round 5", "when": "october"}] },
   { "icon": "🎧", "label": "listening", "value": "Rolling Stone’s 500 Greatest Albums of All Time", "url": "https://www.rollingstone.com/music/music-lists/best-albums-of-all-time-1062063/" }
 ]

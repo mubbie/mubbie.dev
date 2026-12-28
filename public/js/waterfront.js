@@ -465,8 +465,8 @@ function paintFog(c, P, seed, top, deep) {
   }
 }
 
-// Running races: the same people, on foot, with a number on the front
-function runner(g, x, beat, s, P, kit) {
+// On foot: the Sunday run, and running races, when everyone has a number on the front
+function runner(g, x, beat, s, P, kit, number) {
   const { box, dot, line } = pens(g), lit = 0.12 * P.day, ph = beat * Math.PI * 2;
   const [shade, skin, warm] = kit.skin.map((c, i) => mix(c, P.sky[4], [0.03, 0.05, 0.07][i] + lit * 0.4));
   const up = Math.round(0.6 + 0.8 * Math.cos(ph * 2)), y = 119 - up, hip = y - 12;
@@ -497,8 +497,10 @@ function runner(g, x, beat, s, P, kit) {
     box(x + o - 1 + (i === 0 ? 1 : 0), y - 21 + i, i === 0 ? 3 : 4, 1, kit.top[1]);
     box(x + o - 1 + (i === 0 ? 1 : 0), y - 21 + i, 1, 1, kit.top[0]);
   }
-  box(x, y - 18, 3, 3, '#ffffff');
-  box(x + 1, y - 17, 1, 1, INK);
+  if (number) {
+    box(x, y - 18, 3, 3, '#ffffff');
+    box(x + 1, y - 17, 1, 1, INK);
+  }
   box(x, y - 22, 2, 1, shade);
   box(x, y - 26, 4, 4, skin);
   dot(x + 4, y - 24, skin);
@@ -747,7 +749,7 @@ export function createBay(canvas) {
       ferryX += dt * 0.11 * ferryGo;
       if (ferryX > R + 34) ferryGo = -1;
       if (ferryX < L - 34) ferryGo = 1;
-      const crew = s.race ? 3 : 0, foot = s.race === 'run', gap = foot ? 15 : 35, pace = foot ? 0.36 : 0.5;
+      const { friends: crew, race } = s.outing, foot = s.outing.sport === 'run', gap = foot ? 15 : 35, pace = foot ? 0.36 : 0.5;
       rolled += dt * pace;
       if (rest > 0) {
         rest -= dt;
@@ -1035,7 +1037,7 @@ export function createBay(canvas) {
         for (let i = crew; i >= 0; i--) {
           const at = Math.round(ride - i * gap + (i ? 2.4 * Math.sin(t / 47 + i * 2.1) : 0)), kit = i ? FRIENDS[i - 1] : ME;
           if (at < L - 24 || at > R + 24) continue;
-          if (foot) runner(g, at, t / 15 + i * 0.37, s, w, kit);
+          if (foot) runner(g, at, t / 15 + i * 0.37, s, w, kit, race);
           else rider(g, at, rolled + i * 11, s, w, 0.55 + 0.45 * Math.sin(t / 7 + i), kit, Boolean(crew));
         }
       }

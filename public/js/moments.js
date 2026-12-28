@@ -23,6 +23,16 @@ export function showSize(minutes) {
   return 0.9;
 }
 
+// Who's out on the waterfront: { sport, friends, race }. Most days it's a ride alone. A running race
+// brings four friends and a bike race three. On any other Sunday it's a run with two, like the real
+// Sunday runs. Until the races have loaded a Sunday waits, in case it turns out to be a bike race.
+export function outing(day, seasons, loaded = true) {
+  const race = raceOn(day, seasons);
+  if (race) return { sport: race, friends: race === 'run' ? 4 : 3, race: true };
+  const sunday = new Date(`${day}T12:00:00Z`).getUTCDay() === 0;
+  return sunday && loaded ? { sport: 'run', friends: 2, race: false } : { sport: 'ride', friends: 0, race: false };
+}
+
 // Is there a race today, and is it on a bike or on foot? 'ride', 'run' or ''.
 // A race takes its season's sport unless it has its own. Missed races and dates still to confirm don't count
 export function raceOn(day, seasons) {

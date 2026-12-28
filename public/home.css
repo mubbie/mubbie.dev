@@ -266,57 +266,6 @@ textarea {
   }
 }
 
-.terminal-history-line {
-  /* a long unbroken word wraps like it would in a real terminal */
-  overflow-wrap: anywhere;
-  line-height: 1.8;
-}
-
-.terminal-history-line .terminal-prompt {
-  color: var(--accent);
-}
-
-.terminal-history-line .terminal-cmd {
-  color: var(--text);
-}
-
-.terminal-history-line .terminal-output {
-  color: var(--text-dim);
-}
-
-.terminal-history-line .terminal-error {
-  color: var(--hot);
-}
-
-.terminal-input-line {
-  position: relative;
-  display: flex;
-  align-items: center;
-  line-height: 1.8;
-}
-
-.terminal-prompt {
-  color: var(--accent);
-  white-space: pre;
-}
-
-.terminal-typed {
-  color: var(--text);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-.terminal-hidden-input {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  border: none;
-  background: none;
-}
-
 .cursor {
   display: inline-block;
   width: 2px;
@@ -325,246 +274,6 @@ textarea {
   margin-left: 1px;
   vertical-align: text-bottom;
   animation: blink 1s steps(1) 5;
-}
-.editor-turnstile:empty {
-  display: none;
-}
-
-/* ─── Editors (emacs, vim) ─── */
-body.editor-open {
-  overflow: hidden;
-}
-
-.editor-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 0.875rem;
-}
-
-.editor-buffer {
-  flex: 1;
-  width: 100%;
-  margin: 0;
-  padding: 1rem 1.25rem;
-  border: 0;
-  outline: none;
-  resize: none;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  line-height: 1.6;
-  caret-color: var(--accent);
-}
-
-.editor-buffer::placeholder {
-  color: var(--blue);
-  opacity: 1;
-}
-
-/* The Emacs mode line: inverted, like the real thing */
-.editor-mode-line {
-  padding: 2px 0.75rem;
-  background: var(--text);
-  color: var(--bg);
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.editor-vim .editor-mode-line {
-  background: none;
-  color: var(--text-dim);
-}
-
-.editor-echo {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  min-height: 1.9em;
-  padding: 2px 0.75rem;
-  color: var(--text-dim);
-  white-space: pre-wrap;
-}
-
-.editor-mini-prompt {
-  color: var(--accent);
-  white-space: pre;
-}
-
-.editor-mini-input {
-  flex: 1;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  padding: 0;
-}
-
-/* Beside the input on a wide screen, under it on a phone */
-.editor-echo:has(.editor-mini-hints) {
-  flex-wrap: wrap;
-}
-
-.editor-mini-input {
-  min-width: 12ch;
-}
-
-.editor-link {
-  color: var(--accent);
-}
-
-/* On-screen chords for phones */
-.editor-keys {
-  display: none;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border);
-}
-
-.editor-touch .editor-keys {
-  display: flex;
-}
-
-.editor-key {
-  font: inherit;
-  font-size: 0.8125rem;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-}
-#matrix-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#matrix-canvas.on {
-  opacity: 1;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-#matrix-exit-hint {
-  display: none;
-  position: fixed;
-  bottom: 2.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10001;
-  font-family: var(--mono);
-  font-size: 0.8125rem;
-  color: #22c55e;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 0.5rem 1.25rem;
-  border-radius: 6.25rem;
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-#matrix-exit-hint.on {
-  display: block;
-  animation: hintFadeIn 0.6s ease forwards;
-}
-
-@keyframes hintFadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(1rem);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-/* ─── Terminal help table ─── */
-.terminal-help-table {
-  margin: 0.25rem 0;
-}
-
-.terminal-help-row {
-  display: flex;
-  line-height: 1.8;
-}
-
-.terminal-help-cmd {
-  color: var(--accent);
-  font-size: 0.8125rem;
-  min-width: 20ch;
-  flex-shrink: 0;
-}
-
-.terminal-help-desc {
-  color: var(--text-dim);
-  font-size: 0.8125rem;
-}
-
-.terminal-help-head {
-  margin: 0.875rem 0 2px;
-  font-size: 0.75rem;
-  color: var(--text-dim);
-}
-
-.terminal-help-head:first-child {
-  margin-top: 0;
-}
-
-.terminal-help-hint {
-  margin-top: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--text-dim);
-  opacity: 1;
-}
-
-.terminal-help-hint kbd {
-  font-size: 0.6875rem;
-  padding: 1px 0.25rem;
-  border: 1px solid var(--border);
-  border-radius: 0.1875rem;
-  background: var(--surface);
-  font-family: var(--mono);
-}
-
-/* ─── Terminal ok line ─── */
-.terminal-ok {
-  color: var(--accent);
-}
-.popcorn-kernel {
-  position: fixed;
-  font-size: 1.5rem;
-  pointer-events: none;
-  z-index: 10000;
-  animation: popcorn-pop 1.2s ease-out forwards;
-}
-
-@keyframes popcorn-pop {
-  0% {
-    transform: translate(0, 0) scale(0.3) rotate(0deg);
-    opacity: 1;
-  }
-  20% {
-    transform: translate(calc(var(--dx) * 0.3), calc(var(--dy) * 0.3)) scale(1.2) rotate(90deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--dx), calc(var(--dy) + 7.5rem)) scale(0.6) rotate(360deg);
-    opacity: 0;
-  }
 }
 #page {
   padding-bottom: 0;
@@ -984,9 +693,6 @@ body:has(dialog[open]) {
   animation: none;
   height: 1.125rem;
   width: 0.5rem;
-}
-.terminal-history-line {
-  white-space: pre-wrap;
 }
 #poster {
   padding: 0.5rem 1.25rem 1rem;
@@ -1764,12 +1470,6 @@ body:has(dialog[open]) {
   overflow: hidden;
   clip-path: inset(50%);
 }
-#terminal .terminal-output {
-  overflow-wrap: anywhere;
-}
-#terminal .terminal-history-line {
-  line-height: 1.6;
-}
 #poster .exports a,
 #poster .exports button,
 #poster .posterset select {
@@ -2006,13 +1706,6 @@ body:has(dialog[open]) {
   color: var(--muted);
   font: 0.875rem var(--mono);
   padding: 1rem 0;
-}
-.terminal-image {
-  max-width: 100%;
-  max-height: 18.75rem;
-  border-radius: 0.25rem;
-  margin: 0.5em 0;
-  display: block;
 }
 .writing-item h3,
 .currently-label,
@@ -3587,5 +3280,80 @@ h2:hover .hlink,
   #page .now a[href]:after {
     forced-color-adjust: none;
     background: LinkText;
+  }
+}
+
+/* ─── Lately, stepping back in time: the label is a button, with the month under it ─── */
+.now .back {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 4.375rem;
+  min-height: 2.75rem;
+  text-align: left;
+}
+.now .back em {
+  font: 500 1.1875rem/1 Caveat, cursive;
+  color: var(--accent);
+}
+.now .back em:empty {
+  display: none;
+}
+@media (hover: hover) {
+  .now .back:hover small {
+    color: var(--ink);
+  }
+}
+
+/* ─── The photo behind a bucket list note ─── */
+.bucket-item {
+  position: relative;
+}
+.tick .snap {
+  display: inline-flex;
+  align-items: center;
+  /* Tall enough to tap without making its row any taller */
+  min-height: 2.75rem;
+  margin-block: -0.75rem;
+}
+.snapshot.snapshot {
+  position: absolute;
+  z-index: 3;
+  top: -4.4rem;
+  right: 0.4rem;
+  width: 9.5rem;
+  padding: 0.4rem;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px #0003, 0 10px 24px #0004;
+  opacity: 0;
+  transform: translateX(3rem) rotate(9deg) scale(0.92);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+}
+.snapshot.out {
+  opacity: 1;
+  transform: rotate(4deg);
+}
+.snapshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+@media (min-width: 44.4375em) {
+  .snapshot.snapshot {
+    top: -5.2rem;
+    right: auto;
+    left: 12.4rem;
+    width: 10.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snapshot.snapshot {
+    transform: rotate(4deg);
+    transition: opacity 0.2s;
   }
 }
