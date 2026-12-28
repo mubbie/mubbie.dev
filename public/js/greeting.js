@@ -10,7 +10,7 @@ const POPPIN = 'What’s poppin’';
 const LANG = {
   'How far': 'pcm', 'How you dey': 'pcm', 'Wetin dey happen': 'pcm', // Nigerian Pidgin
   'Báwo ni': 'yo', // Yoruba
-  'Abo le': 'idu', // Idoma
+  Abólè: 'idu', // Idoma
   Sannu: 'ha', // Hausa
   Kedu: 'ig', // Igbo
 };
@@ -86,8 +86,10 @@ export function initGreeting() {
   if (!root || !text || !wave) return;
   els = { root, text, wave };
   const list = greetings();
-  // Tests can pin the hello with window.__hello
-  const pick = Number.isInteger(window.__hello) ? window.__hello : Math.floor(Math.random() * list.length);
+  // One visit in five is "What’s poppin’", and the rest share the others. Tests can pin the hello
+  // with window.__hello
+  const r = Math.random();
+  const pick = Number.isInteger(window.__hello) ? window.__hello : r < 0.2 ? 0 : 1 + Math.floor(((r - 0.2) / 0.8) * (list.length - 1));
   render(list[pick % list.length]);
   if (els.text.tagName === 'BUTTON') els.text.addEventListener('click', popcorn);
   wave.addEventListener('click', cycleHand);

@@ -423,6 +423,15 @@ test('greeting: a fresh visit picks a hello at random', async ({ page }) => {
   expect(seen.size).toBeGreaterThan(1);
 });
 
+test('greeting: one visit in five is “What’s poppin’”, and the rest are shared out', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 5, 9));
+  for (const [r, hello] of [[0, 'What’s poppin’'], [0.199, 'What’s poppin’'], [0.201, 'Good morning'], [0.9999, 'Kedu']]) {
+    await page.addInitScript((n) => { Math.random = () => n; }, r);
+    await page.goto('/');
+    await expect(page.locator('#helloText')).toHaveText(hello);
+  }
+});
+
 test('greeting: the hand sits level with the words, whatever the hello', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await page.clock.setFixedTime(new Date(2027, 0, 5, 9));
@@ -463,7 +472,7 @@ test('photo: signed across the corner, clear of the face, and the drawing loads'
 });
 
 test('greeting: hellos from home are in the mix at any hour, each in its language', async ({ page }) => {
-  const home = [['How far', 'pcm'], ['How you dey', 'pcm'], ['Wetin dey happen', 'pcm'], ['Báwo ni', 'yo'], ['Abo le', 'idu'], ['Sannu', 'ha'], ['Kedu', 'ig']];
+  const home = [['How far', 'pcm'], ['How you dey', 'pcm'], ['Wetin dey happen', 'pcm'], ['Báwo ni', 'yo'], ['Abólè', 'idu'], ['Sannu', 'ha'], ['Kedu', 'ig']];
   for (const [hour, ownCount] of [[9, 5], [14, 5], [20, 4]]) {
     await page.clock.setFixedTime(new Date(2027, 0, 5, hour));
     for (const [i, [hello, lang]] of home.entries()) {
