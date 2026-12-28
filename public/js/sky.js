@@ -1,12 +1,14 @@
 // ─── The Seattle waterfront at the bottom of the page: what it shows, and when ───
 //
-// It follows Seattle: the sun and the moon (via SunCalc), and the weather and wind the footer reports.
-// A tap runs the day forward to the next sunrise, midday, sunset or night. After 20 seconds it runs on
-// to Seattle time again. waterfront.js does the drawing.
+// It follows Seattle: the sun and the moon (via SunCalc), the time of year, and the weather the footer
+// reports. A tap goes to whatever is under it. One on open sky runs the day forward to the next sunrise,
+// midday, sunset or night, and after 20 seconds it runs on to Seattle time again.
+// climate.js turns the weather into what the picture shows, and waterfront.js draws it.
 
 import SunCalc from './vendor/suncalc.js';
 import { q, motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
+import { between, live, read } from './climate.js';
 import { createBay } from './waterfront.js';
 import { newYear, showSize } from './moments.js';
 import { outingToday } from './races.js';
@@ -19,18 +21,8 @@ const MINUTE = 60000;
 export const SKY_LABELS = { sunrise: 'sunrise', day: 'midday', sunset: 'sunset', night: 'night' };
 const PHASES = Object.keys(SKY_LABELS);
 const WEATHER_LABELS = { clear: '', partly: '', cloudy: ', cloudy', fog: ', foggy', light: ', light rain', rain: ', raining', snow: ', snowing', thunder: ', thunder and rain' };
-// How each kind of weather looks. Even the greyest keeps some of the day's colour
-const WEATHER = {
-  clear: {},
-  partly: { cover: 0.2 },
-  cloudy: { cover: 0.52 },
-  fog: { cover: 0.42, fog: 1 },
-  light: { cover: 0.62, rain: 0.35 },
-  rain: { cover: 0.82, rain: 1 },
-  snow: { cover: 0.74, snow: 1 },
-  thunder: { cover: 0.95, rain: 0.85, thunder: 1 },
-};
-const CALM = { cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
+// How long new weather takes to roll in, in ticks: about seven seconds
+const ROLL = 100;
 // How high the moon stands when someone taps to night while the real one is down
 const MOON_SHOWN = 0.72;
 
@@ -81,15 +73,17 @@ const momentOf = (phase) => lightAt().t[{ sunrise: 'sunrise', day: 'solarNoon', 
 
 // ─── What the picture shows ───
 
-const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, outing: { sport: 'ride', friends: 0, race: false }, still: false, ...CALM };
+const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, outing: { sport: 'ride', friends: 0, race: false }, still: false, day: 1 };
 let bay = null;
 let fitted = false;
 let skyMode = 'auto';
 let light = null;
 let weather = null;
 let sweep = null; // the day running forward to another time
-let front = null; // new weather moving in
 let tick = 40;
+let climate = read({}); // the weather it follows,
+let before = null; // and what that took over from while it rolls in,
+let since = 0; // starting at this tick
 let untilStar = 1400;
 let midnight = null; // New Year's, while there are fireworks
 // About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
@@ -108,10 +102,15 @@ function realMoon(d = new Date()) {
   return degrees < 12 ? clamp(degrees / 6 - 2, -2, 0) : clamp((degrees - 12) / 48, 0, 1);
 }
 
+const climateNow = () => (before && tick - since < ROLL ? between(before, climate, (tick - since) / ROLL) : climate);
+// 1 with the sun on the horizon, 0 at midday and after dark
+const sunLow = (p) => (p <= 1 ? 1 - p : p <= 2 ? p - 1 : p < 2.3 ? 1 : 0);
+
 // A picture that fails must not take the page with it
 function paint(dt = 0) {
   if (!bay || !fitted) return;
   sky.still = quiet();
+  Object.assign(sky, live(climateNow(), tick, sunLow(sky.p)));
   // Only over the night sky, so not while someone looks at another time of day
   sky.party = midnight && (skyMode === 'auto' ? light : skyMode) === 'night' ? showSize((Date.now() - midnight) / MINUTE) : 0;
   try {
@@ -139,24 +138,17 @@ function turnTo(p, moonUp) {
   play();
 }
 
-function newWeather(next) {
-  const now = weatherNow();
-  // 25 mph and up is as windy as it gets
-  const to = { ...CALM, ...WEATHER[next], wind: clamp((now?.windMph ?? 0) / 25, 0.05, 1) };
-  if (Object.keys(to).every((k) => (front?.to ?? sky)[k] === to[k])) return;
-  if (quiet() || !onScreen) {
-    front = null;
-    Object.assign(sky, to);
-    paint();
-    return;
-  }
-  front = { from: Object.fromEntries(Object.keys(to).map((k) => [k, sky[k]])), to, t: 0 };
-  play();
+function newWeather() {
+  const now = weatherNow(), to = read(now?.reading ?? {}, now?.sky);
+  if (Object.keys(to).every((k) => climate[k] === to[k])) return;
+  before = quiet() || !onScreen ? null : climateNow();
+  climate = to;
+  since = tick;
 }
 
 // ─── Moving ───
 //
-// About 15 frames a second, and every frame while the day runs forward. Nothing moves off screen, in a
+// About 15 frames a second, and every frame while the day runs forward or something tapped is moving. Nothing moves off screen, in a
 // hidden tab, with reduced motion, or once the pause button by the invite is pressed.
 
 let moving = false;
@@ -175,12 +167,6 @@ function step(now) {
     sky.moonUp = sweep.moon[0] + (sweep.moon[1] - sweep.moon[0]) * eased;
     if (k === 1) sweep = null;
   }
-  if (front) {
-    front.t += ms;
-    const k = smooth(front.t / 1600);
-    for (const key in front.to) sky[key] = front.from[key] + (front.to[key] - front.from[key]) * k;
-    if (k === 1) front = null;
-  }
   const dt = ms / TICK_MS;
   tick += dt;
   // Every two to four minutes, a shooting star if the night is clear
@@ -196,7 +182,7 @@ function step(now) {
   }
   paint(dt);
   if (!bay) return;
-  if (sweep || front) frame = requestAnimationFrame(step);
+  if (sweep || bay.busy()) frame = requestAnimationFrame(step);
   else timer = setTimeout(() => { frame = requestAnimationFrame(step); }, TICK_MS - 9);
 }
 
@@ -213,8 +199,7 @@ function play() {
   clearTimeout(timer);
   // Whatever was on its way arrives
   if (sweep) Object.assign(sky, { p: wrap(sweep.to), moonUp: sweep.moon[1] });
-  if (front) Object.assign(sky, front.to);
-  sweep = front = null;
+  sweep = before = null;
   paint();
 }
 
@@ -226,7 +211,7 @@ function fit() {
   if (!bay || !room) return;
   const ratio = devicePixelRatio || 1;
   const across = Math.round(room * ratio);
-  const unit = Math.max(1, Math.min(Math.floor(across / (room < 450 ? 258 : 480)), Math.round(clamp(room / 500, 1.5, 3.2) * ratio)));
+  const unit = Math.max(1, Math.min(Math.floor(across / (room < 450 ? 240 : 480)), Math.round(clamp(room / 500, 1.5, 3.2) * ratio)));
   const seen = Math.ceil(across / (2 * unit)) * 2;
   const width = seen < 330 ? seen : Math.max(480, seen);
   if (canvas.width !== width || !fitted) {
@@ -244,6 +229,12 @@ function fit() {
 
 // ─── Keeping up with Seattle ───
 
+// 1 on New Year's Day. The trees go by it
+function dayOfYear(d) {
+  const [y, m, day] = d.toLocaleDateString('sv-SE', { timeZone: PACIFIC }).split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, day) - Date.UTC(y, 0, 0)) / 86400000);
+}
+
 export function updateSky() {
   const now = new Date();
   const clock = q('#credit time');
@@ -253,6 +244,7 @@ export function updateSky() {
   }
   midnight = newYear(now);
   sky.outing = outingToday();
+  sky.day = dayOfYear(now);
   // The year is Seattle's, like the clock beside it, and turns while the page is open
   const year = q('#credit .year');
   if (year) year.textContent = now.toLocaleDateString('en-US', { timeZone: PACIFIC, year: 'numeric' });
@@ -273,7 +265,7 @@ export function updateSky() {
   }
   sky.dark = isDark();
   weather = weatherNow()?.sky ?? 'clear';
-  newWeather(weather);
+  newWeather();
   paint();
   Object.assign(canvas.dataset, { phase, weather, mode: String(sky.dark) });
 
@@ -308,10 +300,22 @@ export function resumeSky() {
   setSky('auto');
 }
 
-// A tap shows the next time of day. Coming back round to the real one follows Seattle again
-function exploreSky() {
+// Did a tap land on something that answers it, like the rider, a tree or the ferry? A keyboard's click has no
+// place, and a screen reader's lands dead center: those always mean the time of day. So does any tap while
+// the picture is held still, when nothing could answer.
+function answered(e) {
+  if (!e.detail || !bay || !moving) return false;
+  const button = q('.viewSky').getBoundingClientRect();
+  if (Math.hypot(e.clientX - button.left - button.width / 2, e.clientY - button.top - button.height / 2) < 1) return false;
+  const canvas = q('#skyline'), r = canvas.getBoundingClientRect(), scale = canvas.width / r.width;
+  return bay.tap((e.clientX - r.left) * scale, (e.clientY - r.top) * scale);
+}
+
+// Any other tap shows the next time of day. Coming back round to the real one follows Seattle again
+function exploreSky(e) {
   // Safari doesn't focus a button you click, and Escape needs it
   q('.viewSky').focus({ preventScroll: true });
+  if (answered(e)) return waitToResume();
   const real = lightAt().phase;
   const next = following(skyMode === 'auto' ? real : skyMode);
   setSky(next === real ? 'auto' : next);

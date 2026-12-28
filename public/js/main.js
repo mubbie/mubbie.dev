@@ -17,6 +17,7 @@ import { initHeadingLinks, followRenamedHash } from './heading-links.js';
 import { initCopyMail } from './copy-mail.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
+import { startVisit } from './visit.js';
 
 function safely(name, fn) {
   try {
@@ -112,6 +113,7 @@ function onKey(e) {
 }
 
 safely('theme', initTheme);
+safely('visit', () => startVisit());
 safely('theme button', initThemeButton);
 safely('links', () => externalLinks());
 safely('key hints', showKeyHints);
@@ -123,6 +125,10 @@ safely('snaps', initSnaps);
 safely('races', () => { const p = initRaces(); loads.push(p); return p; });
 safely('old links', followRenamedHash);
 safely('landing', () => landOnHash(loads));
+// Snow, petals, a butterfly or leaves on the photo. It's decoration, so it waits for a quiet moment
+safely('photo season', () => new Promise((quiet) => { (window.requestIdleCallback ?? setTimeout)(quiet, { timeout: 2000 }); })
+  .then(() => import('./photo-season.js'))
+  .then(({ initPhotoSeason }) => initPhotoSeason(q('.hero .me'))));
 safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);

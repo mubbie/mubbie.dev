@@ -1,5 +1,6 @@
 // ─── Commands that show one piece of the site: project, read, race, favorite, places, lena ───
 
+import { openedEssay } from '../../visit.js';
 import { PROJECTS } from '../commands.js';
 import { fetchJSON } from '../../dom.js';
 import { postDate } from '../../util.js';
@@ -69,7 +70,7 @@ export function meCommands({ out }) {
           const minutes = Math.max(1, Math.round((post.wordcount || 0) / WORDS_PER_MINUTE));
           out.addOk(post.title);
           out.addLine(null, null, [postDate(post.post_date), `about ${minutes} min read`].filter(Boolean).join(' · '));
-          out.addLinks([{ text: bare(link), href: link }]);
+          out.addLinks([{ text: bare(link), href: link, opened: () => openedEssay(post.title, minutes) }]);
         }))
         .catch(out.guard(() => out.addLine(null, null, 'could not fetch the latest post. try open notebook', true)));
     },
@@ -116,7 +117,7 @@ export function meCommands({ out }) {
             return;
           }
           const item = pick(shelf.items);
-          out.addLine(null, null, `One of my favorite ${SHELF_NAMES[shelf.kind] ?? shelf.key}`);
+          out.addLine(null, null, shelf.kind === 'site' ? 'An interesting website' : `One of my favorite ${SHELF_NAMES[shelf.kind] ?? shelf.key}`);
           out.addOk(byline(item, shelf.kind));
           out.addLinks([{ text: 'the rest are on /favorites', href: `/favorites#${shelf.key}` }]);
         }))

@@ -7,6 +7,7 @@ import { startMatrix } from '../../matrix.js';
 import { popPopcorn } from '../../popcorn.js';
 import { IDEAS } from '../../hangout.js';
 import { skyCommand } from '../../sky.js';
+import { printReceipt } from '../receipt.js';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -185,6 +186,10 @@ export function funCommands({ out }) {
       out.addLine('$', trimmed, null);
       out.addOk("what's poppin'");
       if (out.live) popPopcorn(document.getElementById('terminal'));
+    },
+
+    receipt(trimmed) {
+      printReceipt(out, trimmed);
     },
 
     neofetch(trimmed) {

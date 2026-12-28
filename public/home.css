@@ -2870,8 +2870,18 @@ body:has(dialog[open]) {
   transform: rotate(-4deg);
   pointer-events: none;
 }
+/* The season settles on the print (js/photo-season.js) */
+.home .hero .me .season {
+  position: absolute;
+  z-index: 3;
+  max-width: none;
+  pointer-events: none;
+}
 /* On paper the soft shadow comes out as a grey block, and the tape loses its green */
 @media print {
+  .home .hero .me .season {
+    display: none;
+  }
   .home .hero .me {
     box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2);
     -webkit-print-color-adjust: exact;

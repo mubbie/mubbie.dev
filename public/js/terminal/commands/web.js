@@ -2,8 +2,10 @@
 
 import { OPENABLES } from '../commands.js';
 import { rejectFlags, openUrl } from '../args.js';
+import { printCredits } from '../credits.js';
 import { fetchJSON } from '../../dom.js';
 import { fetchWeather } from '../../weather.js';
+import { openedEssay } from '../../visit.js';
 import { fetchNotes, signGuestbook, byline } from '../../guestbook.js';
 
 // Their output arrives later over the network, so they can't feed a pipe.
@@ -21,7 +23,9 @@ export function webCommands({ out, focusInput }) {
         const post = Array.isArray(posts) && posts[0];
         if (!post) throw new Error('no posts');
         const link = post.canonical_url || `https://notebook.mubbie.dev/p/${encodeURIComponent(post.slug)}`;
-        if (openUrl(out, link, `"${post.title}"`)) out.addOk(`opening "${post.title}"`);
+        if (!openUrl(out, link, `"${post.title}"`)) return;
+        openedEssay(post.title, (post.wordcount || 0) / 250);
+        out.addOk(`opening "${post.title}"`);
       }))
       .catch(out.guard(() => out.addLine(null, null, 'could not fetch latest post.', true)));
   }
@@ -49,11 +53,7 @@ export function webCommands({ out, focusInput }) {
     },
 
     credits(trimmed) {
-      out.addLine('$', trimmed, null);
-      out.addLinks(['the dock is inspired by ', { text: 'Vitoria Lima', href: 'https://www.vitorialima.com/' }]);
-      out.addLinks(['road maps on /places are © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ' and Natural Earth, routed with OSRM']);
-      out.addLinks(['the Sunday run map on /connect is © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ', with the route from my own Strava runs']);
-      out.addLinks(['the race hills on /connect come from courses on ', { text: 'Ride with GPS', href: 'https://ridewithgps.com/' }, ', and from the Shamrock Run’s own map']);
+      printCredits(out, trimmed);
     },
 
     // The star after Microsoft Security in the intro runs this. scripts/about.mjs reads the line too.

@@ -6,19 +6,20 @@ import { externalLinks } from '../util.js';
 // getPrompt: the live prompt ("~/mubbie/races $"). A prompt argument of '$' means
 // "use the live prompt"; any other string is printed as-is (the prompt a line was typed at).
 export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
-  // Timers for multi-step animations (sudo, coffee, ssh…), cancelled by clear()
-  const pending = new Set();
+  // Timers for multi-step animations (sudo, coffee, ssh…), cancelled by clear(). Each keeps
+  // what to do if that happens, if anything
+  const pending = new Map();
   // Bumped by Ctrl+C and clear, so a network reply that lands afterwards is dropped
   let generation = 0;
   // The welcome line and its suggestions come back after clear
   const intro = historyEl.querySelector('.intro')?.cloneNode(true);
 
-  function later(fn, delay) {
+  function later(fn, delay, cancelled) {
     const id = setTimeout(() => {
       pending.delete(id);
       fn();
     }, delay);
-    pending.add(id);
+    pending.set(id, cancelled);
   }
   // The line of the command that's running. Its answer is read from the top, so once the
   // answer is taller than the screen, the command stays at the top instead of scrolling past.
@@ -131,6 +132,12 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     scrollToBottom();
   }
 
+  // Something drawn for one command, like the receipt
+  function addNode(node) {
+    historyEl.appendChild(node);
+    scrollToBottom();
+  }
+
   function addLink(text, href) {
     const line = document.createElement('div');
     line.className = 'terminal-history-line';
@@ -169,6 +176,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
         link.rel = 'noopener noreferrer';
       }
       link.textContent = part.text;
+      if (part.opened) link.addEventListener('click', part.opened);
       span.appendChild(link);
     }
     line.appendChild(span);
@@ -180,8 +188,9 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
   // Ctrl+C: stop running animations but keep what's on screen
   function cancelPending() {
     generation++;
-    pending.forEach(clearTimeout);
+    const stopped = [...pending];
     pending.clear();
+    for (const [id, cancelled] of stopped) { clearTimeout(id); cancelled?.(); }
   }
 
   // Clears the screen only. Saved commands stay until history -c.
@@ -193,5 +202,5 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     if (hadFocus) historyEl.focus({ preventScroll: true });
   }
 
-  return { addLine, addOk, addHelpTable, addImage, addLink, addLinks, later, cancelPending, clear, generation: () => generation };
+  return { addLine, addOk, addHelpTable, addImage, addNode, follow: scrollToBottom, addLink, addLinks, later, cancelPending, clear, generation: () => generation };
 }

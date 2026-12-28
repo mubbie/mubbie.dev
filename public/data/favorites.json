@@ -102,7 +102,10 @@
       {"title":"Enola Holmes","by":"2020","wiki":"Enola Holmes (film)","url":"https://letterboxd.com/film/enola-holmes/","img":"/img/favorites/movies-enola-holmes.webp"},
       {"title":"3 Idiots","by":"2009","wiki":"3 Idiots","url":"https://letterboxd.com/film/3-idiots/","img":"/img/favorites/movies-3-idiots.webp"},
       {"title":"King of Boys","by":"2018","wiki":"King of Boys","url":"https://letterboxd.com/film/king-of-boys/","img":"/img/favorites/movies-king-of-boys.webp"},
-      {"title":"Osuofia in London","by":"2003","wiki":"Osuofia in London","url":"https://letterboxd.com/film/osuofia-in-london/","img":"/img/favorites/movies-osuofia-in-london.webp"}
+      {"title":"Osuofia in London","by":"2003","wiki":"Osuofia in London","url":"https://letterboxd.com/film/osuofia-in-london/","img":"/img/favorites/movies-osuofia-in-london.webp"},
+      {"title":"Django Unchained","by":"2012","wiki":"Django Unchained","url":"https://letterboxd.com/film/django-unchained/","img":"/img/favorites/movies-django-unchained.webp"},
+      {"title":"The Color Purple","by":"2023","wiki":"The Color Purple (2023 film)","url":"https://letterboxd.com/film/the-color-purple-2023/","img":"/img/favorites/movies-the-color-purple.webp"},
+      {"title":"Free State of Jones","by":"2016","wiki":"Free State of Jones (film)","url":"https://letterboxd.com/film/free-state-of-jones/","img":"/img/favorites/movies-free-state-of-jones.webp"}
     ]},
     { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
       {"title":"Band of Brothers","by":"2001","note":"the best show I’ve ever seen","wiki":"Band of Brothers (miniseries)","url":"https://www.imdb.com/title/tt0185906/","img":"/img/favorites/tv-band-of-brothers.webp"},
@@ -122,7 +125,8 @@
       {"title":"Behind Her Eyes","by":"2021","url":"https://www.imdb.com/title/tt9698442/","img":"/img/favorites/tv-behind-her-eyes.webp"},
       {"title":"Pluribus","by":"2025","url":"https://www.imdb.com/title/tt22202452/","img":"/img/favorites/tv-pluribus.webp"},
       {"title":"The Studio","by":"2025","url":"https://www.imdb.com/title/tt23649128/","img":"/img/favorites/tv-the-studio.webp"},
-      {"title":"To Kill a Monkey","by":"2025","wiki":"To Kill a Monkey","url":"https://www.imdb.com/title/tt31158597/","img":"/img/favorites/tv-to-kill-a-monkey.webp"}
+      {"title":"To Kill a Monkey","by":"2025","wiki":"To Kill a Monkey","url":"https://www.imdb.com/title/tt31158597/","img":"/img/favorites/tv-to-kill-a-monkey.webp"},
+      {"title":"Roots","by":"1977","wiki":"Roots (1977 miniseries)","url":"https://www.imdb.com/title/tt0075572/","img":"/img/favorites/tv-roots.webp"}
     ]},
     { "key": "documentaries", "label": "Documentaries", "kind": "doc", "items": [
       {"title":"World War II: From the Frontlines","by":"2023","url":"https://www.imdb.com/title/tt28756878/","img":"/img/favorites/documentaries-world-war-ii-from-the-frontlines.webp"},
@@ -358,7 +362,7 @@
       {"title":"Listy","note":"what to watch, play and read","url":"https://listy.is","img":"/img/favorites/apps-listy.webp"},
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
-    { "key": "websites", "label": "Websites", "kind": "site", "items": [
+    { "key": "websites", "label": "Interesting websites", "kind": "site", "items": [
       {"title":"Seattle Permit Map","by":"what’s being built in Seattle","url":"https://seattlepermitmap.com/","img":"/img/favorites/websites-seattle-permit-map.webp"},
       {"title":"Seattle Housing Map","by":"new homes across Seattle","url":"https://seattlehousingmap.com/","img":"/img/favorites/websites-seattle-housing-map.webp"},
       {"title":"US Gov Graph","by":"the federal government, mapped","url":"https://graph.civlab.org/us","img":"/img/favorites/websites-us-gov-graph.webp"},
@@ -371,7 +375,24 @@
       {"title":"xkcd","by":"a webcomic","url":"https://xkcd.com/","img":"/img/favorites/websites-xkcd.webp"},
       {"title":"The Pudding","by":"visual essays","url":"https://pudding.cool/","img":"/img/favorites/websites-the-pudding.webp"},
       {"title":"PhET","by":"science and math simulations","url":"https://phet.colorado.edu/","img":"/img/favorites/websites-phet.webp"},
-      {"title":"NASA’s Eyes","by":"explore space in 3D","url":"https://science.nasa.gov/eyes/","img":"/img/favorites/websites-nasas-eyes.webp"}
+      {"title":"NASA’s Eyes","by":"explore space in 3D","url":"https://science.nasa.gov/eyes/","img":"/img/favorites/websites-nasas-eyes.webp"},
+      {"title":"San Francisco in Two Days","by":"a local’s route on a map","url":"https://zara.pomelo.app/sf-route/#/map","img":"/img/favorites/websites-san-francisco-in-two-days.webp"},
+      {"title":"Zara’s Tokyo List","by":"places to eat, drink and see in Tokyo","url":"https://zaraintokyo.com/"},
+      {"title":"Worldometer","by":"the world’s numbers, live","url":"https://www.worldometers.info/","img":"/img/favorites/websites-worldometer.webp"},
+      {"title":"Internet Live Stats","by":"the internet’s numbers, live","url":"https://www.internetlivestats.com/","img":"/img/favorites/websites-internet-live-stats.webp"},
+      {"title":"Atlas Obscura","by":"unusual places around the world","url":"https://www.atlasobscura.com/","img":"/img/favorites/websites-atlas-obscura.webp"},
+      {"title":"neal.fun","by":"games and interactive pages","url":"https://neal.fun/"},
+      {"title":"Information is Beautiful","by":"infographics","url":"https://informationisbeautiful.net/","img":"/img/favorites/websites-information-is-beautiful.webp"},
+      {"title":"World Bank Open Data","by":"data on every country","url":"https://data.worldbank.org/"},
+      {"title":"Project Gutenberg","by":"free ebooks","url":"https://www.gutenberg.org/","img":"/img/favorites/websites-project-gutenberg.webp"},
+      {"title":"Open Library","by":"a page for every book","url":"https://openlibrary.org/","img":"/img/favorites/websites-open-library.webp"},
+      {"title":"The Public Domain Review","by":"out-of-copyright works","url":"https://publicdomainreview.org/","img":"/img/favorites/websites-the-public-domain-review.webp"},
+      {"title":"Musicmap","by":"the history of music genres","url":"https://musicmap.info/","img":"/img/favorites/websites-musicmap.webp"},
+      {"title":"Radiooooo","by":"music by country and decade","url":"https://app.radiooooo.com/","img":"/img/favorites/websites-radiooooo.webp"},
+      {"title":"timeanddate.com","by":"clocks, calendars and time zones","url":"https://www.timeanddate.com/","img":"/img/favorites/websites-timeanddate-com.webp"},
+      {"title":"ScienceDaily","by":"research news","url":"https://sciencedaily.com/","img":"/img/favorites/websites-sciencedaily.webp"},
+      {"title":"alphaXiv","by":"research papers, with discussion","url":"https://www.alphaxiv.org/","img":"/img/favorites/websites-alphaxiv.webp"},
+      {"title":"Observable","by":"data notebooks","url":"https://observablehq.com/"}
     ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [
       {"title":"Kindle Paperwhite Signature Edition","by":"Amazon","note":"best present I’ve ever gotten","img":"/img/favorites/things-kindle-paperwhite-signature-edition.webp","url":"https://www.amazon.com/dp/B08N2ZL7PS"},
@@ -457,7 +478,19 @@
       {"title":"Mindset","by":"Carol S. Dweck","url":"https://www.goodreads.com/book/show/40745","img":"/img/favorites/next-books-mindset.webp"},
       {"title":"Atomic Habits","by":"James Clear","url":"https://www.goodreads.com/book/show/40121378","img":"/img/favorites/next-books-atomic-habits.webp"},
       {"title":"The Four Agreements","by":"Don Miguel Ruiz","url":"https://www.goodreads.com/book/show/6596","img":"/img/favorites/next-books-the-four-agreements.webp"},
-      {"title":"The Molecule of More","by":"Daniel Z. Lieberman and Michael E. Long","url":"https://www.goodreads.com/book/show/38728977","img":"/img/favorites/next-books-the-molecule-of-more.webp"}
+      {"title":"The Molecule of More","by":"Daniel Z. Lieberman and Michael E. Long","url":"https://www.goodreads.com/book/show/38728977","img":"/img/favorites/next-books-the-molecule-of-more.webp"},
+      {"title":"The Death and Life of Great American Cities","by":"Jane Jacobs","url":"https://www.goodreads.com/book/show/30833","img":"/img/favorites/next-books-the-death-and-life-of-great-american-cities.webp"},
+      {"title":"The Making of Prince of Persia","by":"Jordan Mechner","url":"https://www.goodreads.com/book/show/12917506","img":"/img/favorites/next-books-the-making-of-prince-of-persia.webp"},
+      {"title":"Yellowface","by":"R. F. Kuang","url":"https://www.goodreads.com/book/show/62047984","img":"/img/favorites/next-books-yellowface.webp"},
+      {"title":"Electrifying America","by":"David E. Nye","url":"https://www.goodreads.com/book/show/187357","img":"/img/favorites/next-books-electrifying-america.webp"},
+      {"title":"Diffusion of Innovations","by":"Everett M. Rogers","url":"https://www.goodreads.com/book/show/134781","img":"/img/favorites/next-books-diffusion-of-innovations.webp"},
+      {"title":"Player Piano","by":"Kurt Vonnegut","url":"https://www.goodreads.com/book/show/9597","img":"/img/favorites/next-books-player-piano.webp"},
+      {"title":"The Feminine Mystique","by":"Betty Friedan","url":"https://www.goodreads.com/book/show/17573685","img":"/img/favorites/next-books-the-feminine-mystique.webp"},
+      {"title":"We Are Bellingcat","by":"Eliot Higgins","url":"https://www.goodreads.com/book/show/54680228","img":"/img/favorites/next-books-we-are-bellingcat.webp"},
+      {"title":"The Book of Tea","by":"Kakuzo Okakura","url":"https://www.goodreads.com/book/show/904538","img":"/img/favorites/next-books-the-book-of-tea.webp"},
+      {"title":"The Idea Factory","by":"Jon Gertner","url":"https://www.goodreads.com/book/show/11797471","img":"/img/favorites/next-books-the-idea-factory.webp"},
+      {"title":"Build","by":"Tony Fadell","url":"https://www.goodreads.com/book/show/59696349","img":"/img/favorites/next-books-build.webp"},
+      {"title":"Aesthetic Intelligence","by":"Pauline Brown","url":"https://www.goodreads.com/book/show/44148900","img":"/img/favorites/next-books-aesthetic-intelligence.webp"}
     ]},
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
@@ -552,7 +585,61 @@
       {"title":"What Happens at Night","wiki":"What Happens at Night","url":"https://letterboxd.com/film/what-happens-at-night-1/","img":"/img/favorites/next-movies-what-happens-at-night.webp"},
       {"title":"The Brigands of Rattlecreek","url":"https://letterboxd.com/film/the-brigands-of-rattlecreek/","img":"/img/favorites/next-movies-the-brigands-of-rattlecreek.webp"},
       {"title":"De Noche","wiki":"De Noche (film)","url":"https://letterboxd.com/film/de-noche-1/","img":"/img/favorites/next-movies-de-noche.webp"},
-      {"title":"The Sopranos","by":"1999","wiki":"The Sopranos","url":"https://www.imdb.com/title/tt0141842/","img":"/img/favorites/next-movies-the-sopranos.webp"}
+      {"title":"The Sopranos","by":"1999","wiki":"The Sopranos","url":"https://www.imdb.com/title/tt0141842/","img":"/img/favorites/next-movies-the-sopranos.webp"},
+      {"title":"Inception","by":"2010","wiki":"Inception","url":"https://letterboxd.com/film/inception/","img":"/img/favorites/next-movies-inception.webp"},
+      {"title":"The Matrix","by":"1999","wiki":"The Matrix","url":"https://letterboxd.com/film/the-matrix/","img":"/img/favorites/next-movies-the-matrix.webp"},
+      {"title":"American History X","by":"1998","wiki":"American History X","url":"https://letterboxd.com/film/american-history-x/","img":"/img/favorites/next-movies-american-history-x.webp"},
+      {"title":"Saving Mr. Banks","by":"2013","wiki":"Saving Mr. Banks","url":"https://letterboxd.com/film/saving-mr-banks/","img":"/img/favorites/next-movies-saving-mr-banks.webp"},
+      {"title":"La La Land","by":"2016","wiki":"La La Land","url":"https://letterboxd.com/film/la-la-land/","img":"/img/favorites/next-movies-la-la-land.webp"},
+      {"title":"Joker","by":"2019","wiki":"Joker (2019 film)","url":"https://letterboxd.com/film/joker-2019/","img":"/img/favorites/next-movies-joker.webp"},
+      {"title":"Gran Torino","by":"2008","wiki":"Gran Torino","url":"https://letterboxd.com/film/gran-torino/","img":"/img/favorites/next-movies-gran-torino.webp"},
+      {"title":"The Big Lebowski","by":"1998","wiki":"The Big Lebowski","url":"https://letterboxd.com/film/the-big-lebowski/","img":"/img/favorites/next-movies-the-big-lebowski.webp"},
+      {"title":"Back to the Future","by":"1985","wiki":"Back to the Future","url":"https://letterboxd.com/film/back-to-the-future/","img":"/img/favorites/next-movies-back-to-the-future.webp"},
+      {"title":"Alien","by":"1979","wiki":"Alien (film)","url":"https://letterboxd.com/film/alien/","img":"/img/favorites/next-movies-alien.webp"},
+      {"title":"Lawrence of Arabia","by":"1962","wiki":"Lawrence of Arabia (film)","url":"https://letterboxd.com/film/lawrence-of-arabia/","img":"/img/favorites/next-movies-lawrence-of-arabia.webp"},
+      {"title":"The Dark Knight Rises","by":"2012","wiki":"The Dark Knight Rises","url":"https://letterboxd.com/film/the-dark-knight-rises/","img":"/img/favorites/next-movies-the-dark-knight-rises.webp"},
+      {"title":"The Lion King","by":"1994","wiki":"The Lion King","url":"https://letterboxd.com/film/the-lion-king/","img":"/img/favorites/next-movies-the-lion-king.webp"},
+      {"title":"Coco","by":"2017","wiki":"Coco (2017 film)","url":"https://letterboxd.com/film/coco-2017/","img":"/img/favorites/next-movies-coco.webp"},
+      {"title":"The Incredibles","by":"2004","wiki":"The Incredibles","url":"https://letterboxd.com/film/the-incredibles/","img":"/img/favorites/next-movies-the-incredibles.webp"},
+      {"title":"Finding Nemo","by":"2003","wiki":"Finding Nemo","url":"https://letterboxd.com/film/finding-nemo/","img":"/img/favorites/next-movies-finding-nemo.webp"},
+      {"title":"Up","by":"2009","wiki":"Up (2009 film)","url":"https://letterboxd.com/film/up/","img":"/img/favorites/next-movies-up.webp"},
+      {"title":"WALL·E","by":"2008","wiki":"WALL-E","url":"https://letterboxd.com/film/walle/","img":"/img/favorites/next-movies-wall-e.webp"},
+      {"title":"Inside Out","by":"2015","wiki":"Inside Out (2015 film)","url":"https://letterboxd.com/film/inside-out-2015/","img":"/img/favorites/next-movies-inside-out.webp"},
+      {"title":"Toy Story 3","by":"2010","wiki":"Toy Story 3","url":"https://letterboxd.com/film/toy-story-3/","img":"/img/favorites/next-movies-toy-story-3.webp"},
+      {"title":"How to Train Your Dragon","by":"2010","wiki":"How to Train Your Dragon (2010 film)","url":"https://letterboxd.com/film/how-to-train-your-dragon/","img":"/img/favorites/next-movies-how-to-train-your-dragon.webp"},
+      {"title":"Incredibles 2","by":"2018","wiki":"Incredibles 2","url":"https://letterboxd.com/film/incredibles-2/","img":"/img/favorites/next-movies-incredibles-2.webp"},
+      {"title":"The Shining","by":"1980","wiki":"The Shining (film)","url":"https://letterboxd.com/film/the-shining/","img":"/img/favorites/next-movies-the-shining.webp"},
+      {"title":"The Thing","by":"1982","wiki":"The Thing (1982 film)","url":"https://letterboxd.com/film/the-thing/","img":"/img/favorites/next-movies-the-thing.webp"},
+      {"title":"Misery","by":"1990","wiki":"Misery (film)","url":"https://letterboxd.com/film/misery/","img":"/img/favorites/next-movies-misery.webp"},
+      {"title":"The Hateful Eight","by":"2015","wiki":"The Hateful Eight","url":"https://letterboxd.com/film/the-hateful-eight/","img":"/img/favorites/next-movies-the-hateful-eight.webp"},
+      {"title":"Kill Bill: Vol. 1","by":"2003","wiki":"Kill Bill: Volume 1","url":"https://letterboxd.com/film/kill-bill-vol-1/","img":"/img/favorites/next-movies-kill-bill-vol-1.webp"},
+      {"title":"Kill Bill: Vol. 2","by":"2004","wiki":"Kill Bill: Volume 2","url":"https://letterboxd.com/film/kill-bill-vol-2/","img":"/img/favorites/next-movies-kill-bill-vol-2.webp"},
+      {"title":"Reservoir Dogs","by":"1992","wiki":"Reservoir Dogs","url":"https://letterboxd.com/film/reservoir-dogs/","img":"/img/favorites/next-movies-reservoir-dogs.webp"},
+      {"title":"Memento","by":"2000","wiki":"Memento (film)","url":"https://letterboxd.com/film/memento/","img":"/img/favorites/next-movies-memento.webp"},
+      {"title":"The Grand Budapest Hotel","by":"2014","wiki":"The Grand Budapest Hotel","url":"https://letterboxd.com/film/the-grand-budapest-hotel/","img":"/img/favorites/next-movies-the-grand-budapest-hotel.webp"},
+      {"title":"Nocturnal Animals","by":"2016","wiki":"Nocturnal Animals","url":"https://letterboxd.com/film/nocturnal-animals/","img":"/img/favorites/next-movies-nocturnal-animals.webp"},
+      {"title":"There Will Be Blood","by":"2007","wiki":"There Will Be Blood","url":"https://letterboxd.com/film/there-will-be-blood/","img":"/img/favorites/next-movies-there-will-be-blood.webp"},
+      {"title":"Drive","by":"2011","wiki":"Drive (2011 film)","url":"https://letterboxd.com/film/drive-2011/","img":"/img/favorites/next-movies-drive.webp"},
+      {"title":"The Batman","by":"2022","wiki":"The Batman (film)","url":"https://letterboxd.com/film/the-batman/","img":"/img/favorites/next-movies-the-batman.webp"},
+      {"title":"Harry Potter and the Deathly Hallows: Part 1","by":"2010","wiki":"Harry Potter and the Deathly Hallows – Part 1","url":"https://letterboxd.com/film/harry-potter-and-the-deathly-hallows-part-1/","img":"/img/favorites/next-movies-harry-potter-and-the-deathly-hallows-part-1.webp"},
+      {"title":"Harry Potter and the Deathly Hallows: Part 2","by":"2011","wiki":"Harry Potter and the Deathly Hallows – Part 2","url":"https://letterboxd.com/film/harry-potter-and-the-deathly-hallows-part-2/","img":"/img/favorites/next-movies-harry-potter-and-the-deathly-hallows-part-2.webp"},
+      {"title":"The Hurt Locker","by":"2008","wiki":"The Hurt Locker","url":"https://letterboxd.com/film/the-hurt-locker/","img":"/img/favorites/next-movies-the-hurt-locker.webp"},
+      {"title":"Zero Dark Thirty","by":"2012","wiki":"Zero Dark Thirty","url":"https://letterboxd.com/film/zero-dark-thirty/","img":"/img/favorites/next-movies-zero-dark-thirty.webp"},
+      {"title":"The Last Samurai","by":"2003","wiki":"The Last Samurai","url":"https://letterboxd.com/film/the-last-samurai/","img":"/img/favorites/next-movies-the-last-samurai.webp"},
+      {"title":"The Revenant","by":"2015","wiki":"The Revenant (2015 film)","url":"https://letterboxd.com/film/the-revenant-2015/","img":"/img/favorites/next-movies-the-revenant.webp"},
+      {"title":"Unforgiven","by":"1992","wiki":"Unforgiven","url":"https://letterboxd.com/film/unforgiven/","img":"/img/favorites/next-movies-unforgiven.webp"},
+      {"title":"The Fugitive","by":"1993","wiki":"The Fugitive (1993 film)","url":"https://letterboxd.com/film/the-fugitive-1993/","img":"/img/favorites/next-movies-the-fugitive.webp"},
+      {"title":"Taken","by":"2008","wiki":"Taken (film)","url":"https://letterboxd.com/film/taken/","img":"/img/favorites/next-movies-taken.webp"},
+      {"title":"The Equalizer","by":"2014","wiki":"The Equalizer (film)","url":"https://letterboxd.com/film/the-equalizer/","img":"/img/favorites/next-movies-the-equalizer.webp"},
+      {"title":"Oldboy","by":"2003","wiki":"Oldboy (2003 film)","url":"https://letterboxd.com/film/oldboy/","img":"/img/favorites/next-movies-oldboy.webp"},
+      {"title":"Mystic River","by":"2003","wiki":"Mystic River (film)","url":"https://letterboxd.com/film/mystic-river/","img":"/img/favorites/next-movies-mystic-river.webp"},
+      {"title":"The Grapes of Wrath","by":"1940","wiki":"The Grapes of Wrath (film)","url":"https://letterboxd.com/film/the-grapes-of-wrath/","img":"/img/favorites/next-movies-the-grapes-of-wrath.webp"},
+      {"title":"Life Is Beautiful","by":"1997","wiki":"Life Is Beautiful","url":"https://letterboxd.com/film/life-is-beautiful/","img":"/img/favorites/next-movies-life-is-beautiful.webp"},
+      {"title":"Once Upon a Time in the West","by":"1968","wiki":"Once Upon a Time in the West","url":"https://letterboxd.com/film/once-upon-a-time-in-the-west/","img":"/img/favorites/next-movies-once-upon-a-time-in-the-west.webp"},
+      {"title":"Spider-Man: Beyond the Spider-Verse","by":"2027","wiki":"Spider-Man: Beyond the Spider-Verse","url":"https://letterboxd.com/film/spider-man-beyond-the-spider-verse/","img":"/img/favorites/next-movies-spider-man-beyond-the-spider-verse.webp"},
+      {"title":"In the Grey","by":"2026","wiki":"In the Grey","url":"https://letterboxd.com/film/in-the-grey-2026/","img":"/img/favorites/next-movies-in-the-grey.webp"},
+      {"title":"The Rip","by":"2026","wiki":"The Rip (film)","url":"https://letterboxd.com/film/the-rip-2026/","img":"/img/favorites/next-movies-the-rip.webp"},
+      {"title":"Emancipation","by":"2022","wiki":"Emancipation (2022 film)","url":"https://letterboxd.com/film/emancipation-2022/","img":"/img/favorites/next-movies-emancipation.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
@@ -576,7 +663,9 @@
       {"title":"A Plague Tale: Innocence","by":"2019","url":"https://store.steampowered.com/app/752590/","img":"/img/favorites/next-games-a-plague-tale-innocence.webp"},
       {"title":"A Plague Tale: Requiem","by":"2022","url":"https://store.steampowered.com/app/1182900/","img":"/img/favorites/next-games-a-plague-tale-requiem.webp"},
       {"title":"Grand Theft Auto V","by":"2013","wiki":"Grand Theft Auto V","url":"https://www.rockstargames.com/gta-v","img":"/img/favorites/next-games-grand-theft-auto-v.webp"},
-      {"title":"Indiana Jones and the Great Circle","by":"2024","url":"https://store.steampowered.com/app/2677660/","img":"/img/favorites/next-games-indiana-jones-and-the-great-circle.webp"}
+      {"title":"Indiana Jones and the Great Circle","by":"2024","url":"https://store.steampowered.com/app/2677660/","img":"/img/favorites/next-games-indiana-jones-and-the-great-circle.webp"},
+      {"title":"Tomb Raider: Legacy of Atlantis","by":"2027","wiki":"Tomb Raider: Legacy of Atlantis","url":"https://www.tombraider.com/products/games/tomb-raider-legacy-of-atlantis","img":"/img/favorites/next-games-tomb-raider-legacy-of-atlantis.webp"},
+      {"title":"The Wolf Among Us 2","by":"2027","wiki":"The Wolf Among Us 2","url":"https://telltale.com/the-wolf-among-us-2","img":"/img/favorites/next-games-the-wolf-among-us-2.webp"}
     ]}
   ]
 }

@@ -13,7 +13,10 @@
 // phone sees. Wider screens see more shore on both sides. Every random choice has its own fixed
 // seed, so trees, windows and clouds stay the same ones as the light changes.
 
-import { ME, FRIENDS, INK, LAMP, PEARL, alpha, clamp, cloudOn, drawMoon, h, light, mix, MOODS, palette, pens, rgb, rider, seeded, smooth, wrap } from './pixels.js';
+import { createAir } from './air.js';
+import { createSea } from './sea.js';
+import { createLife } from './life.js';
+import { ME, FRIENDS, INK, LAMP, PEARL, alpha, clamp, drawMoon, h, light, mix, MOODS, palette, pens, rgb, rider, seeded, smooth, wrap } from './pixels.js';
 
 const make = (w, height = 128) => Object.assign(document.createElement('canvas'), { width: Math.max(1, w), height });
 
@@ -40,7 +43,8 @@ function moonAt(p, high) {
 const TOWERS = [[311, 61, 9, 1], [322, 52, 11, 2], [335, 46, 12, 1], [345, 35, 9, 3], [353, 39, 6, 3], [363, 49, 11, 2], [379, 59, 10, 1], [396, 64, 9, 2]];
 
 // ── What stands still, drawn once for each light ──
-function paintSky(c, L, s, P) {
+// The water gets the sky's color and glow but not the sun or moon itself: their light path says it better
+function paintSky(c, L, s, P, water = false) {
   const W = c.width, R = L + W, g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, -L, 0);
   const { box, dot, disc, glow } = pens(g), { sky } = P;
@@ -69,7 +73,7 @@ function paintSky(c, L, s, P) {
     const k = P.seen;
     glow(sun.x, Math.round(sun.y), 80, P.glow, (0.84 - 0.52 * P.day) * (0.25 + 0.75 * k) * (1 - P.night));
     glow(sun.x, Math.round(sun.y), 23, P.sun, 0.54 * k);
-    if (P.disc > 0.05) {
+    if (P.disc > 0.05 && !water) {
       g.globalAlpha = P.disc;
       disc(Math.round(sun.x), Math.round(sun.y), Math.round(sun.r), P.sun);
       g.globalAlpha = 1;
@@ -79,32 +83,12 @@ function paintSky(c, L, s, P) {
     const x = m.x, y = Math.round(m.y), full = Math.sin(Math.PI * s.moon);
     glow(x, y, 48, light.night.glow, 0.46 * P.seen * (0.35 + 0.65 * full) * P.night);
     glow(x, y, 23, light.night.sun, 0.23 * P.seen * full);
-    g.globalAlpha = P.disc * smooth(P.night * 1.6);
-    drawMoon(dot, x, y, 11, s.moon, light.night.sun, sky);
-    g.globalAlpha = 1;
-  }
-}
-
-function paintClouds(c, s, P, bank) {
-  const W = c.width, g = c.getContext('2d'), { box } = pens(g);
-  g.clearRect(0, 0, W, 128);
-  const put = (x, y, w, high, seed, a) => {
-    if (a <= 0.02) return;
-    g.globalAlpha = clamp(a);
-    for (const o of [0, -W, W]) if (x + o < W + 12 && x + o + w > -12) cloudOn(g, box, P, s.cover, P.day, x + o, y, w, high, seed);
-  };
-  const faint = 1 - P.night * 0.75;
-  if (bank === 0) {
-    [[21, 38, 61, 8], [75, 45, 67, 13], [130, 49, 26, 4], [172, 66, 27, 1], [224, 56, 20, 2], [290, 52, 44, 4], [367, 42, 91, 14], [437, 50, 73, 6]]
-      .forEach((v, i) => put(...v, 1471 + i * 97, i === 3 ? (1 - P.day) * (1 - P.night) : i % 3 === 1 ? 1 : faint));
-    for (let x = 540, i = 0; x + 70 < W; x += 106, i++) put(x, 48 - (i % 3) * 5, 80, 9, 700 + i * 31, i % 2 ? 1 : faint);
-  } else {
-    for (let x = 0, i = 0; x < W - 40; x += 83, i++) {
-      put(x, 31 + Math.round(6 * Math.sin(x)), 75, 11, 750 + x, (s.cover - 0.08) * (i % 2 ? 5 : 2.6));
-      put(x + 40, 53 + Math.round(4 * Math.sin(x)), 88, 6, 971 + x, (s.cover - 0.5) * 3.4);
+    if (!water) {
+      g.globalAlpha = P.disc * smooth(P.night * 1.6);
+      drawMoon(dot, x, y, 11, s.moon, light.night.sun, sky);
+      g.globalAlpha = 1;
     }
   }
-  g.globalAlpha = 1;
 }
 
 const FLOOR = 88;
@@ -114,7 +98,9 @@ function paintLand(c, L, s, P) {
   g.clearRect(0, 0, W, 128);
   g.setTransform(1, 0, 0, 1, -L, 0);
   const { box, dot, line, disc, glow } = pens(g), { sky } = P;
-  const [base, mid, ice, cap] = P.peak, [far, hill, shore] = P.land, [wall, side, glass, edge] = P.glass;
+  const dayOfYear = Math.round(s.day), melt = smooth((dayOfYear - 125) / 115) * smooth((328 - dayOfYear) / 65);
+  const [base, mid] = P.peak, ice = mix(P.peak[2], mid, melt * .77), cap = mix(P.peak[3], mid, melt * .77);
+  const [far, hill, shore] = P.land, [wall, side, glass, edge] = P.glass;
   const night = P.night > 0.5, day = P.day > 0.5, snow = s.snow > 0.5, snowcap = P.snowcap, lamp = LAMP, tower = P.tower;
   function ridge(points, bottom, color, rough = 0) {
     const r = seeded(293 + bottom);
@@ -185,6 +171,15 @@ function paintLand(c, L, s, P) {
   ) {
     line(x, y, a, b, c);
   }
+  // A broken summit and fingers of glacier stay white through the dry months.
+  ridge([[254, 46], [258, 42], [264, 41], [268, 43], [271, 43], [273, 45]], 44, P.peak[3]);
+  line(259, 43, 255, 47, P.peak[3]);
+  line(263, 43, 259, 48, P.peak[2]);
+  line(271, 43, 275, 47, P.peak[2]);
+  for (const [x, y, a, b] of [[257, 44, 250, 51], [264, 43, 261, 48], [267, 43, 269, 50], [272, 45, 277, 50]]) line(x, y, a, b, P.peak[3]);
+  for (const [x, y, a, b] of [[249, 55, 232, 67], [258, 53, 248, 64], [266, 51, 263, 58], [275, 55, 282, 60]]) {
+    line(x, y, a, b, mix(ice, P.peak[3], .43 * (1 - melt)));
+  }
   ridge(
     [
       [L, 67],
@@ -217,8 +212,8 @@ function paintLand(c, L, s, P) {
     shore,
     3,
   );
-  const haze = (s.cover > 0.6 ? 34 : 0) + 60 * s.fog;
-  if (haze) { for (let y = 48; y < 89; y++) box(L, y, W, 1, alpha(sky[4], (haze * Math.sin(((y - 48) * Math.PI) / 41)) / 255)); }
+  const haze = 34 * smooth((s.cover - 0.48) / 0.24) + 60 * s.fog;
+  if (haze > 1) { for (let y = 48; y < 89; y++) box(L, y, W, 1, alpha(sky[4], (haze * Math.sin(((y - 48) * Math.PI) / 41)) / 255)); }
   for (const x of [99, 120, 145, 159]) {
     const y = x === 145 ? 68 : 72;
     box(x, y, 2, 15, wall);
@@ -236,7 +231,6 @@ function paintLand(c, L, s, P) {
     box(x, y, Math.floor(w * 0.4), 88 - y, stripe);
     box(x, y, 1, 88 - y, kind === 0 ? glass : edge);
     if (kind !== 0) box(x + 1, y - 2, w - 4, 2, face);
-    if (snow) box(x + 1, y - (kind ? 3 : 1), w - 3, 1, snowcap);
     for (let j = y + 2; j < 87; j += 3) {
       for (let i = x + 2; i < x + w - 1; i += 3) {
         // Each window has its own moment to come on, so the city lights up a few at a time
@@ -289,7 +283,7 @@ function paintLand(c, L, s, P) {
   box(nx - 6, 33, 13, 9, wall);
   box(nx - 9, 34, 19, 5, wall);
   box(nx - 12, 36, 25, 1, wall);
-  box(nx - 8, 35, 17, 1, snow ? snowcap : tower);
+  box(nx - 8, 35, 17, 1, tower);
   box(nx - 6, 38, 13, 2, deck);
   for (let i = -4; i < 6; i += 3) dot(nx + i, 38, side);
   box(nx - 4, 41, 9, 1, mix(tower, '#9fdbff', P.night));
@@ -300,7 +294,7 @@ function paintLand(c, L, s, P) {
     const t = Math.floor(docks() * 5) + 3;
     if (x > 166 && x < 281) continue;
     box(x, 88 - t, 8, t, wall);
-    box(x, 87 - t, 7, 1, snow ? snowcap : glass);
+    box(x, 87 - t, 7, 1, glass);
     for (let i = 1; i < 7; i += 3) box(x + i, 90 - t, 2, 1, h(x + i) < P.lamps ? lamp : side);
   }
   disc(319, 77, 8, wall);
@@ -312,43 +306,26 @@ function paintLand(c, L, s, P) {
     if (h(i + 40) < P.lamps * 1.02 - 0.02) dot(x, 86, i % 3 ? lamp : '#ffa05e');
   }
 }
-// The water: a still base, and streaks that slide row by row over it
-function paintWater(base, streaks, P) {
-  const W = base.width,
-    b = pens(base.getContext('2d')),
-    sg = streaks.getContext('2d'),
-    k = pens(sg),
-    [shine, bay, sea, deep] = P.water,
-    wall = P.glass[0],
-    r = seeded(564);
-  sg.clearRect(0, 0, W, 32);
-  for (let d = 0; d < 32; d++) {
-    const c = d < 9 ? mix(shine, bay, d / 9) : d < 20 ? mix(bay, sea, (d - 9) / 11) : mix(sea, deep, (d - 20) / 10),
-      hi = mix(c, shine, 0.35),
-      lo = mix(c, wall, 0.32);
-    b.box(0, d, W, 1, c);
-    for (let i = 0; i < W / 13; i++) {
-      const x = Math.floor(r() * W), w = 1 + r() * (2 + d * 0.32), col = i % 3 === 0 ? hi : lo;
-      k.box(x, d, w, 1, col);
-      if (x + w > W) k.box(x - W, d, w, 1, col);
-    }
-  }
+// The still water everything else is drawn over
+function paintWater(base, P) {
+  const { box } = pens(base.getContext('2d')), [shine, bay, sea, deep] = P.water;
+  for (let d = 0; d < 32; d++) box(0, d, base.width, 1, d < 9 ? mix(shine, bay, d / 9) : d < 20 ? mix(bay, sea, (d - 9) / 11) : mix(sea, deep, (d - 20) / 10));
 }
 
 const FIR = '#15213a';
 // deno-fmt-ignore
-const PINES = [[1, 84], [19, 67], [34, 89], [56, 55], [68, 71], [88, 47], [101, 57], [116, 34], [400, 39], [417, 55], [438, 43], [457, 66], [470, 83], [482, 60], [503, 72], [518, 91]];
+const PINES = [[1, 84], [19, 67], [34, 89], [56, 55], [68, 71], [83, 46], [425, 40], [457, 66], [470, 83], [482, 60], [503, 72], [518, 91]];
 // Where the trees stand: [x, height, colour]. A phone gets its own at the edges
 export function treeList(L, R, narrow) {
   const out = [];
   for (let x = 9 * Math.floor(L / 9) - 9; x < R + 10; x += 9) {
-    if (x < 119 || x > 402) out.push([x, Math.floor(28 + 15 * (1 + Math.sin(x * 1.5))), FIR]);
+    if (x < 89 || x > 431) out.push([x, Math.floor(28 + 15 * (1 + Math.sin(x * 1.5))), FIR]);
   }
   for (let x = -25; x > L - 20; x -= 21) out.push([x, 49 + Math.floor(21 * Math.cos(x)), INK]);
   for (let x = 537; x < R + 20; x += 19) out.push([x, 57 + Math.floor(18 * Math.cos(x)), INK]);
   if (narrow) {
-    for (const [x, t] of [[L + 15, 46], [R - 17, 50]]) out.push([x, t, FIR]);
-    for (const [x, t] of [[L + 4, 86], [L + 21, 33], [R - 6, 90], [R - 24, 35]]) out.push([x, t, INK]);
+    out.push([R - 17, 50, FIR]);
+    for (const [x, t] of [[L - 7, 86], [R - 6, 90], [R - 24, 35]]) out.push([x, t, INK]);
   } else {
     for (const [x, t] of PINES) out.push([x, t, INK]);
   }
@@ -381,12 +358,216 @@ export function formTree([x, height, color]) {
   }
   return { bare: c, snow, white: null, x: x - half, y: 117 - height, seed: h(Math.abs(x) * 7), tall: height };
 }
-export function snowOn(t, P) {
+// How much of the trees the snow has reached, 0 to 1. Each branch turns white in its own time
+const snowed = (s) => Math.round(clamp((Math.max(s.lying ?? 0, s.snow) - 0.1) / 0.42) * 12) / 12;
+export function snowOn(t, P, amount = 1) {
   const c = (t.white ||= make(t.bare.width, t.bare.height)), g = c.getContext('2d'), { box } = pens(g);
   g.clearRect(0, 0, c.width, c.height);
   g.drawImage(t.bare, 0, 0);
-  for (const [x, y, w, h, k] of t.snow) box(x, y, w, h, k === 'glass' ? P.glass[2] : k === 'cap' ? P.snowcap : P.peak[2]);
+  for (const [x, y, w, high, k] of t.snow) if (h(x * 7 + y * 31 + t.x) < amount) box(x, y, w, high, k === 'glass' ? P.glass[2] : k === 'cap' ? P.snowcap : P.peak[2]);
   return c;
+}
+
+// Wood is [width, x, y, ...] from root towards tip. Columns are relative to
+// the trunk, rows absolute. Sprays [x, y, drawing] overlap from back to front.
+// Bloom and leaf give the days of first growth, full crown, first loss and bare.
+// Turn gives the start and finish of the foliage colour change.
+// deno-fmt-ignore
+const cherry = {
+  wood: [
+    [4, 0, 117, -2, 106, 0, 96, -2, 90], [3, -1, 97, 6, 87, 13, 85, 19, 79],
+    [3, -1, 91, -9, 86, -14, 78, -16, 70], [2, -12, 81, -22, 79, -26, 75],
+    [2, -5, 88, -3, 79, -6, 71, -5, 63], [2, -4, 81, 2, 76, 4, 67],
+    [2, 6, 87, 9, 79, 14, 75, 16, 67], [2, 18, 80, 24, 79, 28, 74],
+    [1, -22, 79, -27, 80, -31, 79], [1, -20, 79, -21, 72, -25, 69],
+    [1, -15, 73, -20, 68, -20, 64], [1, -16, 72, -13, 66, -13, 61],
+    [1, -9, 86, -9, 77, -11, 73], [1, -6, 71, -9, 66, -9, 60, -6, 56],
+    [1, -4, 77, -1, 72, -1, 68], [1, 4, 67, 2, 61, 3, 56],
+    [1, 4, 68, 9, 64, 10, 59], [1, 9, 80, 7, 74, 9, 70],
+    [1, 16, 67, 14, 63], [1, 14, 75, 21, 72, 23, 65],
+    [1, 21, 72, 27, 70], [1, 23, 79, 26, 82, 30, 81], [1, 24, 79, 25, 77, 25, 74],
+    [1, 25, 77, 31, 76, 32, 73], [1, 23, 68, 20, 65, 20, 62], [1, 15, 66, 18, 62, 18, 59],
+    [1, 2, 62, -2, 59, -2, 56], [1, -9, 63, -14, 58, -17, 58], [1, -16, 70, -23, 66, -25, 61],
+    [1, -26, 75, -30, 74, -33, 71], [1, -21, 72, -20, 68], [1, 9, 64, 14, 58], [1, -10, 73, -8, 77], [1, -1, 68, -1, 71], [1, -25, 69, -30, 72],
+  ],
+  sprays: [[-11, 73, 1], [-1, 68, 0], [9, 70, 2], [-25, 69, 2], [-7, 56, 0], [3, 56, 2], [10, 59, 2], [-13, 61, 1],
+    [-24, 63, 0], [15, 62, 3], [23, 65, 2], [-5, 63, 2], [4, 67, 0], [-16, 70, 3], [16, 67, 1], [27, 70, 1],
+    [-26, 75, 3], [-31, 79, 2], [30, 81, 2], [25, 74, 0], [-7, 76, 2], [11, 77, 3], [-1, 71, 2], [-30, 72, 2]],
+  bloom: [63, 84, 89, 103], leaf: [98, 122, 297, 327], turn: [274, 302], hue: '#ce6440',
+};
+// deno-fmt-ignore
+const plum = {
+  wood: [
+    [3, 0, 118, 1, 103, 5, 94, 4, 85, 6, 78], [2, 1, 102, -5, 96, -6, 90, -10, 84],
+    [2, 3, 99, 10, 95, 14, 88], [1, 5, 91, -1, 84, 0, 76], [1, -1, 85, -5, 81, -6, 76],
+    [1, 5, 82, 10, 79, 11, 74], [1, 12, 92, 11, 86, 15, 81], [1, 12, 92, 18, 90],
+    [1, -5, 96, -12, 94, -15, 91], [1, -8, 87, -13, 85], [1, 5, 80, 4, 74, 6, 70],
+  ],
+  sprays: [[-6, 90, 2], [4, 85, 2], [14, 88, 2], [-6, 76, 1], [0, 76, 2], [11, 74, 2], [6, 70, 1],
+    [-13, 85, 2], [-10, 84, 1], [6, 78, 0], [15, 81, 2], [-15, 91, 2], [18, 90, 2]],
+  bloom: [40, 60, 68, 88], leaf: [83, 112, 293, 322], turn: [261, 294], hue: '#a84c39',
+};
+// deno-fmt-ignore
+const maple = {
+  wood: [
+    [5, 0, 117, 1, 104, -1, 90, 1, 76], [4, 0, 96, -6, 85, -12, 80, -16, 70],
+    [3, 0, 88, 7, 78, 15, 73, 19, 64], [3, 1, 78, 4, 66, 2, 55, 5, 47],
+    [2, -14, 76, -22, 72, -25, 65], [2, -13, 78, -12, 69, -15, 60, -14, 51],
+    [2, 1, 76, -5, 69, -7, 60, -5, 51, -6, 45], [2, 3, 68, 10, 61, 11, 52],
+    [2, 8, 77, 10, 70, 9, 65], [2, 15, 74, 23, 73, 28, 68],
+    [1, -20, 72, -25, 76, -29, 75], [1, -22, 72, -20, 66, -20, 62],
+    [1, -14, 62, -20, 56, -21, 51], [1, -14, 52, -10, 45, -11, 41],
+    [1, -12, 69, -8, 65], [1, -6, 56, -10, 51], [1, -6, 45, -3, 40, -3, 36],
+    [1, 5, 47, 2, 43, 4, 39], [1, 4, 64, -1, 58, -2, 53], [1, 11, 52, 9, 44],
+    [1, 11, 55, 16, 51, 17, 47], [1, 18, 66, 17, 58], [1, 19, 64, 24, 60, 25, 55],
+    [1, 21, 73, 22, 68], [1, 23, 73, 26, 78, 29, 78], [1, -6, 85, -14, 85, -18, 82],
+    [1, 6, 81, 13, 82, 16, 79],
+    [1, -5, 50, -1, 46, -1, 43], [1, -11, 43, -16, 39, -19, 39], [1, -14, 51, -18, 46, -18, 43],
+    [1, -23, 71, -29, 65, -29, 60], [1, -14, 62, -8, 57], [1, -3, 40, -7, 36, -7, 33],
+    [1, 9, 45, 14, 41, 15, 38], [1, 13, 53, 14, 48], [1, 24, 60, 28, 58, 30, 54],
+    [1, 22, 69, 27, 64, 30, 64], [1, 18, 64, 14, 61], [1, 3, 58, 7, 54], [1, -6, 56, -4, 58], [1, 4, 66, 5, 69], [1, 8, 75, 12, 70], [1, 17, 51, 21, 51],
+  ],
+  sprays: [[-8, 65, 0], [-2, 53, 1], [9, 65, 0], [4, 39, 0], [9, 44, 2], [-11, 41, 1], [-5, 35, 1], [14, 41, 3], [-16, 40, 2],
+    [5, 47, 1], [17, 47, 1], [-10, 51, 0], [-21, 51, 1], [-14, 51, 1], [-20, 62, 0], [11, 52, 1],
+    [17, 58, 0], [25, 55, 1], [-14, 60, 3], [-25, 65, 1], [2, 55, 2], [22, 68, 0], [28, 68, 2],
+    [-29, 75, 2], [-22, 72, 1], [25, 76, 2], [16, 79, 3], [4, 66, 3], [-18, 82, 2], [-11, 70, 0], [12, 70, 1], [1, 46, 3], [-5, 57, 1], [-22, 57, 2], [21, 51, 3]],
+  leaf: [93, 126, 300, 329], turn: [264, 297], hue: '#e7a033',
+};
+// deno-fmt-ignore
+const vine = {
+  wood: [
+    [2, 0, 117, -1, 109, -6, 104, -8, 96, -12, 92], [2, 1, 117, 1, 108, 6, 99, 7, 88],
+    [2, 0, 113, 7, 106, 14, 105, 19, 101], [1, -6, 104, -12, 103, -17, 98],
+    [1, -9, 95, -8, 89, -11, 85], [1, -12, 92, -18, 90], [1, -2, 108, -2, 97, -5, 91, -3, 84],
+    [1, 7, 91, 3, 87, 4, 81], [1, 6, 99, 12, 93, 13, 87], [1, 12, 93, 17, 92],
+    [1, 14, 105, 15, 100, 13, 97], [1, 6, 99, 2, 96, 2, 93],
+  ],
+  sprays: [[-12, 92, 2], [-3, 84, 2], [4, 81, 3], [7, 88, 2], [-11, 85, 0], [-18, 90, 2],
+    [13, 87, 2], [-17, 98, 3], [17, 92, 2], [-5, 91, 2], [13, 97, 0], [19, 101, 2], [2, 93, 3]],
+  leaf: [86, 114, 292, 324], turn: [258, 292], hue: '#d54432',
+};
+
+// The upper, sun-facing breaks in the foliage pick up the sky. Mirror the
+// lighting on the far shore. Each spray is painted at its native pixel size.
+const sprays = [
+  [
+    '        3333', '   22  23333333', '  2222233322233', ' 1222222222222222',
+    '1122211222211233', ' 11111112211122222', '00111112111111122', '  0011100111100', '   00   000',
+  ], [
+    '      3333', '    2233333', '   22222333 33', '   112222222332', ' 1122222112222',
+    '1111122111122222', ' 11111122221122', '0012211111111', ' 0111111001111', '  001100  001', '     00',
+  ], [
+    '    22333', '  222233333', ' 111222212', '111221112222', ' 0111111112', '001110011', '  00',
+  ], [
+    '      22   33', '    22222333333', '  2222222222333', '  111221122222222',
+    '11221111112222122', '111111111211111', '  11000111111000', '   00  000  00',
+  ],
+];
+
+function paintGrove(c, path, L, s, P, lamps) {
+  const walk = path.getContext('2d'), litter = pens(walk).box;
+  const g = c.getContext('2d'), { box, line } = pens(g), day = Math.round(s.day);
+  g.setTransform(1, 0, 0, 1, -L, 0);
+  g.clearRect(L, 0, c.width, 128);
+  const drifting = [], narrow = c.width < 330;
+  const stand = narrow ? [[cherry, L + 5]] : [[plum, 27], [cherry, 94], [maple, 443], [vine, 407]];
+  const season = ([a, b, c, d]) => smooth((day - a) / (b - a)) * smooth((d - day) / (d - c));
+  const dusk = P.w.sunset + P.w.sunrise;
+  const weather = (col) => mix(mix(col, P.glass[0], s.cover * .28 + s.rain * .15), P.sky[3], .18 * s.fog);
+  const bark = weather(mix('#151929', INK, P.night)), edge = weather(mix(mix('#543e43', '#432e43', dusk), '#1c2942', P.night));
+  for (const [type, root] of stand) {
+    const dir = root < 260 ? 1 : -1, lamp = lamps[dir === 1 ? 0 : 1];
+    const seed = narrow ? 94 : root;
+    const X = (x) => root + Math.round(x * (narrow ? .51 : type === maple ? .93 : type === plum ? .87 : 1));
+    const Y = (y) => 118 - Math.round((118 - y) * (type === maple ? .91 : type === vine ? .85 : type === plum ? .91 : 1));
+    const flowering = type.bloom, bloom = flowering ? season(flowering) : 0, leaf = season(type.leaf);
+    const turn = smooth((day - type.turn[0]) / (type.turn[1] - type.turn[0]));
+    const green = mix(type === plum ? '#a3685f' : '#93b351', type === plum ? '#5a2c49' : '#2a6b50', smooth((day - 117) / 55));
+    const flowers = type === plum ? '#cf7894' : '#ffd1dc';
+    const warm = mix(P.sky[3], P.glow, .3);
+    const toned = (own) => {
+      const between = type === plum ? mix(green, type.hue, own) : own < .5 ? mix(green, mix('#b9a53c', type.hue, type === maple ? .5 : .15), own * 2) : mix(mix('#b9a53c', type.hue, type === maple ? .5 : .15), type.hue, own * 2 - 1);
+      const body = mix(between, flowers, bloom / (bloom + leaf || 1));
+      return [
+      mix(INK, body, .23 + .04 * bloom),
+      mix(INK, body, .47 + .11 * bloom),
+      mix(INK, body, .78 + .06 * bloom),
+      mix(body, '#fff6d8', .18 + .2 * bloom + .11 * turn),
+    ]
+      .map((v, i) => {
+        const k = i / 3, evening = mix(v, mix('#41204f', '#ffa070', k), .5 - .12 * k), moon = mix(v, mix('#0c1630', '#40588c', k), .84 - .1 * k);
+        return weather(mix(mix(v, evening, dusk), moon, P.night));
+      });
+    };
+    const steps = Array.from({ length: 5 }, (_, i) => toned(i / 4)), tones = steps[Math.round(turn * 4)];
+    const amber = mix(tones[3], LAMP, P.lamps * .46), amberLow = mix(tones[2], LAMP, P.lamps * .3);
+    const rimLight = mix(bark, LAMP, P.lamps * .26);
+    // Snow lies on the upper side of level and shallow boughs.
+    for (const [w, ...points] of type.wood) {
+      for (let i = 2; i < points.length; i += 2) {
+        const a = X(points[i - 2]), b = Y(points[i - 1]), x = X(points[i]), y = Y(points[i + 1]), left = Math.floor(w / 2);
+        for (let j = 0; j < w; j++) line(a + j - left, b, x + j - left, y, bark);
+        const rim = dir > 0 ? w - 1 - left : -left;
+        if (w > 1) line(a + rim, b, x + rim, y, edge);
+        if (w === 1 && Math.hypot(x - lamp, y - 77) < 16) line(a, b, x, y, rimLight);
+        if (h(a * 5 + b * 17) < snowed(s) && Math.abs(a - x) >= Math.abs(b - y)) line(a, b - 1, x, y - 1, P.snowcap);
+      }
+    }
+    const fullness = Math.max(leaf, bloom);
+    for (const [i, [u, v, k]] of type.sprays.entries()) {
+      const x = X(u), y = Y(v), rows = sprays[k], width = Math.max(...rows.map((r) => r.length));
+      const amount = clamp((fullness - .34 * h(i + seed)) / .66);
+      if (!amount) continue;
+      // Reveal a fixed drawing outwards from the twig. No re-sampling as the day changes.
+      const scale = narrow ? .65 : type === vine || type === plum ? .86 : 1;
+      const mine = steps[Math.round(4 * clamp(turn * 1.7 - h(i * 3 + seed) * .7))];
+      const shaded = i < 3 || (y > 68 && h(i + 37) < .27);
+      for (let j = 0; j < rows.length; j++) {
+        const dy = Math.round((j - (rows.length - 1) / 2) * scale);
+        for (let m = 0; m < rows[j].length; m++) {
+          if (rows[j][m] === ' ') continue;
+          const fx = m - width / 2, fy = j - (rows.length - 1) / 2;
+          if (amount < 1 && 4 * fx * fx / (width * width) + 4 * fy * fy / (rows.length * rows.length) > amount * 1.6) continue;
+          const dx = dir * Math.round(fx * scale), tone = Math.max(0, +rows[j][m] - (shaded ? 1 : 0));
+          const lit = tone > 1 && Math.hypot(x + dx - lamp, y + dy - 77) < 21;
+          box(x + dx, y + dy, 1, 1, lit ? (tone === 3 ? amber : amberLow) : mine[tone]);
+        }
+      }
+    }
+    const petals = flowering ? season([flowering[1] - 4, flowering[2] + 1, flowering[3] - 5, flowering[3] + 1]) : 0;
+    const fall = season([type.turn[1] - 12, type.leaf[2] + 4, type.leaf[3] - 8, type.leaf[3] + 1]);
+    const loss = Math.max(petals, fall) * (1 - s.snow);
+    if (!loss) continue;
+    const hue = petals ? flowers : type.hue;
+    const fleck = weather(mix(mix(hue, warm, dusk * .32), INK, .82 * P.night));
+    for (let i = 0; i < 7; i++) {
+      const x = root + Math.round((h(i + seed) - .42) * (narrow ? 43 : 74));
+      const y = i % 4 === 1 ? 107 : 121 + Math.floor(h(i + 523 + seed) * 5);
+      walk.globalAlpha = loss;
+      litter(x, y, i % 3 === 2 ? 3 : 2, 1, mix(INK, fleck, .31 + .46 * h(i + 671 + seed)));
+    }
+    walk.globalAlpha = 1;
+    for (let i = 0; i < (petals || narrow ? 3 : 2); i++) {
+      const [u, y] = type.sprays[Math.floor(h(i + seed + 62) * type.sprays.length)];
+      drifting.push({ x: X(narrow ? Math.abs(u) : u), y: Y(y), seed: seed + i * 59, color: fleck, loss, petals });
+    }
+  }
+  return drifting;
+}
+
+function drift(g, drops, t, wind) {
+  for (const { x, y, seed, color, loss, petals } of drops) {
+    const cycle = (t / (petals ? 265 : 194) + h(seed)) % 1;
+    const f = cycle / .47;
+    if (f >= 1) continue;
+    const phase = f * 11 + seed;
+    const dx = f * (8 + wind * 29) + (Math.sin(phase) - Math.sin(seed)) * 3;
+    const dy = (122 - y) * f + Math.sin(phase * 1.4) * 1.2;
+    g.globalAlpha = loss * smooth(f * 8) * smooth((1 - f) * 9);
+    g.fillStyle = color;
+    g.fillRect(Math.round(x + dx), Math.round(y + dy), petals || Math.cos(phase) > .55 ? 1 : 2, 1);
+  }
+  g.globalAlpha = 1;
 }
 
 function paintPath(c, L, s, P, lampsAt) {
@@ -394,15 +575,11 @@ function paintPath(c, L, s, P, lampsAt) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, 128);
   g.setTransform(1, 0, 0, 1, -L, 0);
-  const { box, glow } = pens(g), snow = s.snow > 0.5, cap = P.snowcap;
+  const { box } = pens(g);
   for (let x = 5 + Math.floor((L - 5) / 15) * 15; x < R; x += 15) box(x, 109, 2, 10, INK);
   box(L, 108, W, 2, INK);
   box(L, 118, W, 10, INK);
-  box(L, 119, W, 1, snow ? cap : P.glass[1]);
-  if (snow) {
-    box(L, 107, W, 1, cap);
-    box(L, 117, W, 2, cap);
-  }
+  box(L, 119, W, 1, P.glass[1]);
   for (const x of lampsAt) {
     box(x - 1, 77, 2, 41, INK);
     box(x - 2, 111, 4, 7, INK);
@@ -412,10 +589,6 @@ function paintPath(c, L, s, P, lampsAt) {
     box(x - 4, 76, 8, 4, INK);
     box(x - 3, 76, 6, 3, mix('#b5d1da', PEARL, P.lamps * 1.3));
     box(x - 2, 80, 4, 1, INK);
-    if (snow) box(x - 5, 73, 10, 1, cap);
-    const on = P.lamps * (1 + 0.35 * s.rain + 0.5 * s.fog);
-    glow(x, 77, Math.round(18 + 8 * s.fog + 4 * s.rain), '#ff9f38', 0.44 * on);
-    glow(x, 77, 8, LAMP, 0.61 * P.lamps);
     if (P.lamps > 0.5) box(x - 2, 76, 4, 2, PEARL);
   }
 }
@@ -427,7 +600,7 @@ function paintFerry(c, s, P) {
   g.setTransform(1, 0, 0, 1, 24, -84);
   const { box } = pens(g),
     day = P.day > 0.5,
-    snow = s.snow > 0.5,
+    snow = s.snow > 0.5 || s.lying > 0.35,
     win = mix(day ? P.glass[0] : LAMP, P.glass[0], P.lamps > 0.3 ? 0 : 1),
     cap = mix(P.snowcap, P.sky[3], P.night * 0.12),
     wall = P.glass[0];
@@ -445,24 +618,6 @@ function paintFerry(c, s, P) {
   box(-2, 91, 5, 3, '#215955');
   box(0, 87, 1, 5, wall);
   box(-1, 88, 3, 1, wall);
-}
-
-// Fog in long soft runs that wrap round
-function paintFog(c, P, seed, top, deep) {
-  const W = c.width, g = c.getContext('2d'), { box } = pens(g), r = seeded(seed), pale = mix(P.sky[4], P.night > 0.5 ? '#a9bbdc' : '#ffffff', 0.35);
-  g.clearRect(0, 0, W, 128);
-  for (let y = 0; y < deep; y++) {
-    const k = Math.sin((Math.PI * (y + 1)) / (deep + 1));
-    box(0, top + y, W, 1, alpha(pale, 0.42 * k));
-  }
-  for (let i = 0; i < W / 7; i++) {
-    const x = Math.floor(r() * W),
-      y = top + Math.floor(r() * deep),
-      w = 30 + Math.floor(r() * 90),
-      tall = 1 + Math.floor(r() * 3),
-      a = 0.1 + 0.16 * r();
-    for (const o of [0, -W]) for (let j = 0; j < tall; j++) box(x + o + j * 5, y - j, w - j * 10, 1, alpha(pale, a));
-  }
 }
 
 // On foot: the Sunday run, and running races, when everyone has a number on the front
@@ -659,20 +814,28 @@ function orca(g, whale, t, P, wind) {
 export function createBay(canvas) {
   const g = canvas.getContext('2d');
   let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], forms = null, layers = null, treeKey = '';
-  let cloudX = [0, 0],
-    fogX = [0, 0],
-    ferryX = 0,
+  let drops = [], paintedDay = 0;
+  const air = createAir(), sea = createSea(), life = createLife(), scene = {}, call = (what, ...a) => { for (const q of what === 'water' || what === 'behind' ? [sea, air, life] : [air, sea, life]) q[what]?.(...a); };
+  let ferryX = 0,
     ferryGo = 1,
     ride = 254,
     rolled = 0,
     rest = 0,
-    birdX = 0,
-    streakX = 0,
     shooting = null,
-    storm = null,
+    unlit = null, // the leaves as they are with the lamps out, drawn the first time one is tapped
     shells = [],
     untilShell = 0,
-    whale = null;
+    whale = null,
+    before = null;
+  // How far things have been carried so far. Added up tick by tick, so a change of wind changes how fast they
+  // go and never where they are. A still picture works it out from t alone
+  const flow = {};
+  function carry(s, t, dt) {
+    const eff = clamp(s.wind + (s.gust ?? 0) * 0.34), fresh = before === null || s.still || (!dt && t !== before);
+    const rate = { eff, way: s.dir, gale: eff * s.dir, push: s.wind * s.dir, rain: s.rain, slow: 1 / (30 - s.wind * 14), quick: 1 / (13 - s.wind * 4) };
+    for (const k in rate) flow[k] = fresh ? rate[k] * t : flow[k] + rate[k] * dt;
+    before = t;
+  }
   function size(width) {
     W = width;
     L = 260 - W / 2;
@@ -683,17 +846,14 @@ export function createBay(canvas) {
     forms = null;
     canvas.width = W;
     canvas.height = 128;
-    const loop = Math.max(W + 40, 560);
     layers = {
       sky: make(W),
-      clouds: [make(loop), make(loop - (loop % 83))],
       land: make(W),
       base: make(W, 32),
-      streaks: make(W, 32),
       mirror: make(W),
       path: make(W),
+      grove: make(W),
       ferry: make(48, 20),
-      fog: [make(loop), make(loop)],
     };
     ferryX = narrow ? Math.max(168, L + 58) : 168;
     ride = 254;
@@ -701,34 +861,51 @@ export function createBay(canvas) {
   }
   function relight(s) {
     const q = (v, n = 32) => Math.round(v * n) / n;
-    const next = [q(s.p, 48), q(s.cover), q(s.snow, 8), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16)].join();
-    if (next === key) return;
-    key = next;
-    P = palette(s);
-    paintSky(layers.sky, L, s, P);
-    layers.clouds.forEach((c, i) => paintClouds(c, s, P, i));
+    const next = [q(s.p, 48), q(s.cover), q(s.snow, 8), snowed(s), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16)].join();
+    const day = Math.round(s.day);
+    if (next === key && day === paintedDay) return;
+    paintedDay = day;
+    if (next !== key) {
+      key = next;
+      P = palette(s);
+      // Rain cloud hides the sun outright: no sliver of it below the deck
+      P.disc = smooth((0.74 - s.cover - s.rain - s.fog * 0.3) / 0.3);
+      paintSky(layers.sky, L, s, P);
+      paintWater(layers.base, P);
+      paintFerry(layers.ferry, s, P);
+      const white = snowed(s), tk = white ? key : 'bare' + W;
+      if (tk !== treeKey) {
+        treeKey = tk;
+        forms ||= treeList(L, R, narrow).map(formTree);
+        trees = forms.map((t) => ({ ...t, c: white ? snowOn(t, P, white) : t.bare }));
+      }
+    }
     paintLand(layers.land, L, s, P);
-    paintWater(layers.base, layers.streaks, P);
     const m = layers.mirror.getContext('2d');
     m.clearRect(0, 0, W, 128);
-    m.drawImage(layers.sky, 0, 0);
+    paintSky(layers.mirror, L, s, P, true);
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    // Only a low sun shows in the water, in gold
+    const sun = sunAt(s.p), low = P.w.sunrise + P.w.sunset;
+    if (sun && low > 0.02) {
+      m.setTransform(1, 0, 0, 1, -L, 0);
+      m.globalAlpha = P.disc * low;
+      pens(m).disc(Math.round(sun.x), Math.round(sun.y), Math.round(sun.r), mix(P.sun, '#ff9238', 0.62));
+      m.globalAlpha = 1;
+      m.setTransform(1, 0, 0, 1, 0, 0);
+    }
     m.drawImage(layers.land, 0, 0);
-    paintPath(layers.path, L, s, P, narrow ? [L + 31, R - 33] : [138, 382]);
-    paintFerry(layers.ferry, s, P);
-    if (s.fog > 0.02) {
-      paintFog(layers.fog[0], P, 91, 60, 30);
-      paintFog(layers.fog[1], P, 17, 84, 24);
-    }
-    const snowy = s.snow > 0.5, tk = snowy ? key : 'bare' + W;
-    if (tk !== treeKey) {
-      treeKey = tk;
-      forms ||= treeList(L, R, narrow).map(formTree);
-      trees = forms.map((t) => ({ ...t, c: snowy ? snowOn(t, P) : t.bare }));
-    }
+    const lamps = narrow ? [L + 31, R - 33] : [138, 382];
+    paintPath(layers.path, L, s, P, lamps);
+    drops = paintGrove(layers.grove, layers.path, L, s, P, lamps);
+    unlit = null;
   }
   // dt is how many ticks (15 a second) went by; 0 holds everything still
   return {
     size,
+    busy: () => life.busy?.() || air.busy?.() || sea.busy?.(),
+    // x and y in the picture's own pixels, from its top left. true if something there answered
+    tap: (x, y) => [life, sea, air].some((q) => q.tap?.(x + L, y, scene)),
     orca: () => {
       // Wherever there's open water, away from the ferry and the rider
       const clear = (x) => Math.min(Math.abs(x + 14 - ferryX), Math.abs(x - 6 - ride), 60);
@@ -739,13 +916,11 @@ export function createBay(canvas) {
     },
     draw(s, t, dt) {
       relight(s);
+      Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
+      scene.trees = trees;
+      carry(s, t, dt);
+      call('step', dt, scene);
       const { box, dot, line, glow } = pens(g), wind = s.wind, w = P;
-      cloudX[0] += dt * (0.035 + wind * 0.42);
-      cloudX[1] += dt * (0.055 + wind * 0.6);
-      fogX[0] += dt * (0.09 + wind * 0.2);
-      fogX[1] -= dt * (0.06 + wind * 0.2);
-      streakX += dt * (0.035 + wind * 0.22);
-      birdX += dt * (0.16 + wind * 0.06);
       ferryX += dt * 0.11 * ferryGo;
       if (ferryX > R + 34) ferryGo = -1;
       if (ferryX < L - 34) ferryGo = 1;
@@ -758,6 +933,8 @@ export function createBay(canvas) {
         ride += dt * pace;
         if (ride > R + 24 + crew * gap) rest = 60;
       }
+      scene.ride = rest > 0 ? null : Math.round(ride);
+      scene.ferry.x = ferryX; scene.ferry.go = ferryGo;
 
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
@@ -789,31 +966,6 @@ export function createBay(canvas) {
           }}
         g.globalAlpha = 1;
       }
-      // Far off thunder: a glow that swells and dies away inside the cloud, never a flash
-      if (s.thunder > 0.5) {
-        storm ??= { wait: 40, t: 0, x: 0 };
-        if (storm.wait > 0) {
-          storm.wait -= dt;
-          if (storm.wait <= 0) {
-            storm.t = 0;
-            storm.x = L + W * (0.1 + 0.8 * Math.random());
-          }
-        } else {
-          storm.t += dt;
-          if (storm.t > 42) storm.wait = 90 + 120 * Math.random();
-        }
-      } else storm = null;
-      const bolt = storm && storm.wait <= 0 ? Math.sin((Math.PI * storm.t) / 42) ** 2 : 0;
-      if (bolt > 0) {
-        const c = mix(w.sky[5], '#e6e9ff', 0.75);
-        glow(storm.x, 44, 74, c, 0.75 * bolt);
-        glow(storm.x + 9, 42, 34, '#f6f3ff', 0.5 * bolt);
-      }
-      layers.clouds.forEach((c, i) => {
-        const n = c.width, o = Math.round(cloudX[i]) % n;
-        for (let x = o - n; x < W; x += n) g.drawImage(c, L + x, 0);
-      });
-      if (bolt > 0) glow(storm.x, 46, 58, '#dfe4ff', 0.16 * bolt);
       // New Year's Eve: the next firework goes up, and those already up light the sky
       if (s.party) {
         if (s.still && !shells.length) shells = [[0, 16], [2, 24], [4, 11]].map(([i, age]) => ({ ...shellAt(i), age: age + 9 }));
@@ -828,6 +980,7 @@ export function createBay(canvas) {
       shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
       const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
       for (const f of shells) skyLight(g, f, haze);
+      call('sky', g, scene);
       // Only the sky melts into the page. On a white page it goes by way of its own blue, not grey
       g.setTransform(1, 0, 0, 1, 0, 0);
       const F = 34;
@@ -881,210 +1034,74 @@ export function createBay(canvas) {
       if (gold) needleSparks(g, t, haze * gold);
       for (const f of shells) firework(g, f, haze);
 
-      // Birds, by day and in kind weather
-      const birds = clamp(1.4 - w.night * 3) * clamp(1.3 - s.rain * 2 - s.snow * 2 - s.fog * 2 - s.thunder);
-      if (birds > 0.1) {
-        g.globalAlpha = clamp(birds);
-        const span = W + 90;
-        for (const [ox, oy, k] of [[0, 57, 0], [9, 54, 1.7], [16, 58, 3.1]]) {
-          const x = L + ((((153 - L + ox + birdX) % span) + span) % span) - 40,
-            y = oy + Math.round(2 * Math.sin(birdX / 26 + k)),
-            beat = Math.sin(t / 40 + k) > 0.45 ? Math.sin(t / 2.2 + k) : 0.5,
-            up = beat > 0.3 ? -2 : beat > -0.3 ? 0 : 2;
-          line(x - 3, y + up, x, y, w.glass[0]);
-          line(x, y, x + 3, y + up, w.glass[0]);
-        }
-        g.globalAlpha = 1;
+      call('behind', g, scene);
+      // ── Water (drawn by sea.js, with the fireworks' reflections on top) ──
+      call('water', g, scene);
+      if (shells.length || gold) {
+        const shimmer = (x, wide, len, c, power, id) => {
+          if (power <= 0.03) return;
+          for (let i = 0; i < len; i++) {
+            const beat = Math.floor(t / 7 + h(id * 41 + i) * 9), a = id * 97 + i * 13 + beat * 131, j = wide * (0.35 + i / len) * (1 + wind * 0.5);
+            g.globalAlpha = clamp(power * (0.95 - h(a) * 0.4) * (1 - (0.5 * i) / len));
+            box(x - j * h(a + 1), 88 + i, 1 + j * h(a + 2), 1, c);
+            if (h(a + 3) > 0.34) box(x + j * h(a + 4), 88 + i, 1 + h(a + 5) * j * 0.5, 1, c);
+          }
+          g.globalAlpha = 1;
+        };
+        shells.forEach((f) => {
+          const k = f.age - 9;
+          if (k > 0) shimmer(f.x, 26, 28, f.colors[0], 0.8 * haze * smooth(k / 7) * smooth((f.life - k) / 22), 40 + (f.id % 20));
+        });
+        if (gold) shimmer(299, 7, 24, LAMP, 0.7 * haze * gold, 39);
       }
 
-      // ── Water ──
-      for (let d = 0; d < 32; d++) {
-        const y = FLOOR + d;
-        g.drawImage(layers.base, 0, d, W, 1, L, y, W, 1);
-        g.globalAlpha = 0.44 - d * 0.009;
-        const dx = Math.round(Math.sin(t / (10 - wind * 4) + d * 1.9) * (0.7 + d * 0.13 + wind * 2) + (h(d * 3) - 0.5) * (2 + d * 0.3)),
-          from = 86 - d * 2;
-        if (from > 0) g.drawImage(layers.mirror, 0, from, W, 1, L + dx, y, W, 1);
-        g.globalAlpha = 1;
-        const o = ((Math.round(streakX * (d % 2 ? 1 : -0.55) * (0.6 + d * 0.05) + Math.sin(t / 17 + d) * (0.8 + wind)) % W) + W) % W;
-        g.drawImage(layers.streaks, 0, d, W, 1, L + o, y, W, 1);
-        g.drawImage(layers.streaks, 0, d, W, 1, L + o - W, y, W, 1);
-      }
-      if (bolt > 0) {
-        g.globalAlpha = 0.16 * bolt;
-        box(storm.x - 40, 88, 80, 20, '#dfe6ff');
-        g.globalAlpha = 1;
-      }
-      const shimmer = (x, wide, len, c, power, id) => {
-        if (power <= 0.03) return;
-        for (let i = 0; i < len; i++) {
-          const beat = Math.floor(t / 7 + h(id * 41 + i) * 9), a = id * 97 + i * 13 + beat * 131, j = wide * (0.35 + i / len) * (1 + wind * 0.5);
-          g.globalAlpha = clamp(power * (0.95 - h(a) * 0.4) * (1 - (0.5 * i) / len));
-          box(x - j * h(a + 1), 88 + i, 1 + j * h(a + 2), 1, c);
-          if (h(a + 3) > 0.34) box(x + j * h(a + 4), 88 + i, 1 + h(a + 5) * j * 0.5, 1, c);
-        }
-        g.globalAlpha = 1;
-      };
-      const wetter = 1 + 0.35 * s.rain; // the wet city shines further out
-      if (w.lamps > 0.1) {
-        [[155, 4, 11, LAMP], [298, 4, 15, PEARL], [319, 6, 19, w.wheel], [328, 2, 13, LAMP], [343, 5, 26, '#ff9656'], [354, 3, 17, LAMP], [
-          367,
-          5,
-          23,
-          '#88d5ff',
-        ], [388, 3, 12, LAMP]].forEach((v, i) => shimmer(v[0], v[1], v[2] * wetter, v[3], 0.86 * w.lamps * (1 - 0.55 * s.fog), i + 1));
-      }
-      const sun = sunAt(s.p), moon = moonAt(s.p, s.moonUp), full = Math.sin(Math.PI * s.moon);
-      if (sun) {
-        const k = w.seen * (0.3 + 0.7 * w.disc) * clamp((80 - sun.y) / 14) * (1 - 0.36 * w.day);
-        shimmer(sun.x, 18, 26, mix('#ffa048', '#c1f7ff', w.day), k, 21);
-        shimmer(sun.x + 2, 8, 21, w.sun, k, 22);
-      }
-      if (moon && w.night > 0.3) {
-        const k = 0.68 * w.disc * full * smooth(w.night) * clamp((86 - moon.y) / 20);
-        shimmer(moon.x, 18, 26, '#60bafe', k, 23);
-        shimmer(moon.x + 2, 8, 21, light.night.sun, k, 24);
-      }
-      shells.forEach((f, i) => {
-        const k = f.age - 9;
-        if (k > 0) shimmer(f.x, 26, 28, f.colors[0], 0.8 * haze * smooth(k / 7) * smooth((f.life - k) / 22), 40 + (f.id % 20));
-      });
-      if (gold) shimmer(299, 7, 24, LAMP, 0.7 * haze * gold, 39);
-      if (wind > 0.35) {
-        for (let i = 0; i < W * 0.09 * (wind - 0.2); i++) {
-          const beat = Math.floor(t / 9 + h(i + 60) * 9),
-            x = L + h(i * 7 + beat * 29) * W,
-            y = 91 + h(i * 5 + beat * 17) * 16,
-            a = (t / 9 + h(i + 60) * 9) % 1;
-          g.globalAlpha = 0.6 * Math.sin(Math.PI * a);
-          box(x + a * 3, y, 2 + h(i) * 4, 1, mix(w.water[0], '#ffffff', 0.55 - 0.25 * w.night));
-        }
-      }
-      g.globalAlpha = 1;
-
-      const fog = (c, i, a) => {
-        const n = c.width, o = ((Math.round(fogX[i]) % n) + n) % n;
-        g.globalAlpha = a;
-        for (let x = o - n; x < W; x += n) g.drawImage(c, L + x, 0);
-        g.globalAlpha = 1;
-      };
-      if (s.fog > 0.02) fog(layers.fog[0], 0, s.fog);
-
-      // ── Ferry and its wake ──
-      const bob = Math.round(0.5 + 0.5 * Math.sin(t / 34) * (0.9 + wind)), fx = Math.round(ferryX), back = -ferryGo;
-      for (let i = 0; i < 26; i++) {
-        const x = fx + back * (17 + i * 1.6);
-        g.globalAlpha = (1 - i / 26) * 0.75;
-        if (h(i + Math.floor(t / 5 + i / 3)) > 0.22) box(x, 101 + (i % 5 === 2 ? 1 : 0), 3, 1, w.peak[2]);
-        if (i % 3 === 0) box(x, 103, 4, 1, w.glass[2]);
-      }
-      g.globalAlpha = 0.5;
-      box(fx - 15, 102, 31, 2, w.glass[0]);
-      g.globalAlpha = 1;
+      // ── Ferry (swell, wake, and hull reflection drawn in sea.js) ──
+      const fx = Math.round(ferryX), bob = Math.round(0.5 + (0.45 + 0.55 * clamp(wind + (s.gust ?? 0) * 0.32)) * Math.sin(t / 28 + fx * 0.03));
       g.drawImage(layers.ferry, fx - 24, 84 + bob - 1);
       if (w.lamps > 0.2) {
         dot(fx + 17 * ferryGo, 96 + bob, LAMP);
         dot(fx - 17 * ferryGo, 96 + bob, '#ff715a');
         glow(fx + 17 * ferryGo, 96 + bob, 5, LAMP, 0.48 * w.lamps);
-        for (let i = -12; i < 13; i += 4) {
-          const q = h(i + 40 + Math.floor(t / 8));
-          g.globalAlpha = 0.45 * w.lamps * q;
-          box(fx + i + q * 2, 103 + (q * 3), 2, 1, LAMP);
-        }
-        g.globalAlpha = 1;
       }
       if (whale) {
         whale.t += dt;
         if (whale.t > ORCA_TICKS) whale = null;
         else orca(g, whale, t, w, wind);
       }
-      if (s.fog > 0.02) fog(layers.fog[1], 1, s.fog * 0.75);
 
       // ── Trees: the tops lean a pixel or two in the wind ──
       for (const { c, x, y, seed, tall } of trees) {
-        const gust = Math.sin(t / (30 - wind * 14) + x * 0.045) * 0.6 + Math.sin(t / (13 - wind * 4) + seed * 9) * 0.4,
-          lean = (gust * (0.75 + wind * 2.4) + wind * 1.1) * (0.5 + tall / 130);
+        const gust = Math.sin(flow.slow + x * 0.045) * 0.6 + Math.sin(flow.quick + seed * 9) * 0.4,
+          lean = (gust * (0.75 + wind * 2.4) + wind * 1.1) * (0.5 + tall / 130) + life.sway(x);
         const a = Math.round(c.height * 0.3), b = Math.round(c.height * 0.58), n = c.width;
         g.drawImage(c, 0, b, n, c.height - b, x, y + b, n, c.height - b);
         g.drawImage(c, 0, a, n, b - a, x + Math.round(lean * 0.45), y + a, n, b - a);
         g.drawImage(c, 0, 0, n, a, x + Math.round(lean), y, n, a);
       }
-      g.drawImage(layers.path, L, 0);
-      // The wet path catches the light
-      if (s.rain > 0.1) {
-        for (let i = 0; i < W / 9; i++) {
-          const x = L + h(i + 70) * W, y = 121 + h(i + 170) * 6;
-          g.globalAlpha = 0.5 * s.rain * (0.6 + 0.4 * Math.sin(t / 13 + i));
-          box(x, y, 4 + h(i) * 14, 1, mix(INK, w.sky[3], 0.42));
-        }
-        for (const x of narrow ? [L + 31, R - 33] : [138, 382]) {
-          for (let i = 0; i < 7; i++) {
-            const j = h(i * 5 + Math.floor(t / 6));
-            g.globalAlpha = s.rain * w.lamps * (0.75 - i * 0.08);
-            box(x - 5 + j * 4, 120 + i, 5 + j * 5, 1, i < 3 ? '#d08a48' : '#7c4f36');
-          }
-        }
+      life.grove(g, scene);
+      scene.lamps.forEach((x, i) => {
+        const out = 1 - scene.lampLight[i] / P.lamps;
+        if (P.lamps < 0.1 || out < 0.02) return;
+        if (!unlit) paintGrove((unlit = make(W)), make(W), L, s, { ...P, lamps: 0 }, scene.lamps);
+        g.globalAlpha = out;
+        g.drawImage(unlit, x - L - 26, 0, 52, 128, x - 26, 0, 52, 128);
         g.globalAlpha = 1;
-      }
+      });
+      g.drawImage(layers.path, L, 0);
+      drift(g, drops, t, wind);
+      call('ground', g, scene);
       if (rest <= 0) {
-        const x = Math.round(ride);
-        if (s.rain > 0.1) {
-          g.globalAlpha = 0.5 * s.rain;
-          box(x - 6, 122, 9, 1, '#8a3428');
-          box(x - 3, 124, 7, 1, '#6d4a26');
-          g.globalAlpha = 1;
-        }
         for (let i = crew; i >= 0; i--) {
           const at = Math.round(ride - i * gap + (i ? 2.4 * Math.sin(t / 47 + i * 2.1) : 0)), kit = i ? FRIENDS[i - 1] : ME;
           if (at < L - 24 || at > R + 24) continue;
-          if (foot) runner(g, at, t / 15 + i * 0.37, s, w, kit, race);
-          else rider(g, at, rolled + i * 11, s, w, 0.55 + 0.45 * Math.sin(t / 7 + i), kit, Boolean(crew));
+          life.rider(g, at, i, (to) => {
+            if (foot) runner(to, at, scene.stride(t, i), s, w, kit, race);
+            else rider(to, at, rolled + i * 11, s, w, 0.55 + 0.45 * Math.sin(t / 7 + i), kit, Boolean(crew));
+          }, scene);
         }
       }
 
-      // ── What falls ──
-      const bright = w.day + w.w.sunrise * 0.8, slant = 0.16 + wind * 0.75;
-      if (s.rain > 0.03) {
-        const n = W * 0.54 * s.rain, span = W + 150;
-        for (let i = 0; i < n; i++) {
-          const front = i % 5 === 0,
-            v = front ? 6.5 : 4 + h(i) * 1.2,
-            len = front ? 7 : 4,
-            y = ((h(i + 1000) * 140 + t * v) % 140) - 6,
-            x = L - 20 + ((h(i + 2000) * span + t * v * slant) % span);
-          const a = (front ? 0.62 + 0.18 * bright : 0.36 + 0.14 * bright) * clamp(y / 26);
-          g.fillStyle = `rgba(${bright > 0.5 ? '240,248,255' : '170,202,232'},${a.toFixed(2)})`;
-          for (let j = 0; j < len && y + j < 118; j++) g.fillRect(Math.round(x + j * slant), Math.round(y + j), 1, 1);
-        }
-        g.fillStyle = bright > 0.5 ? 'rgba(240,248,252,.55)' : 'rgba(158,186,220,.5)';
-        for (let i = 0; i < W * 0.08 * s.rain; i++) {
-          const at = t / 3 + h(i + 5) * 7,
-            k = (i * 37 + Math.floor(at) * 53) % 2000,
-            wide = 1 + Math.floor((at % 1) * 3),
-            x = Math.round(L + h(k) * W),
-            y = 90 + Math.floor(h(k + 211) * 17);
-          g.fillRect(x - wide, y, 1, 1);
-          g.fillRect(x + wide, y, 1, 1);
-          if (wide < 3) g.fillRect(x - wide + 1, y, wide * 2 - 1, 1);
-          if (i % 3 === 0) {
-            const px = Math.round(L + h(k + 97) * W);
-            g.fillRect(px, 117, 1, 1);
-            g.fillRect(px + 2, 116, 1, 1);
-          }
-        }
-      }
-      if (s.snow > 0.03) {
-        const n = W * 0.5 * s.snow, span = W + 60;
-        for (let i = 0; i < n; i++) {
-          const front = i % 4 === 0, v = front ? 0.75 : 0.32 + h(i) * 0.2, y = (h(i + 1000) * 128 + t * v) % 128;
-          if (y > 118) continue;
-          const x = L - 20 +
-              ((((h(i + 2000) * span + Math.sin(t / 22 + i) * (front ? 4 : 2) + t * (0.12 + wind * 1.5) * (front ? 1.3 : 1)) % span) + span) % span),
-            a = clamp(y / 26);
-          g.fillStyle = front ? `rgba(255,255,255,${a})` : bright > 0.5 ? `rgba(255,255,255,${0.85 * a})` : `rgba(214,226,246,${0.62 * a})`;
-          g.fillRect(Math.round(x), Math.round(y), front ? 2 : 1, front ? 2 : 1);
-        }
-      }
+      call('front', g, scene);
       g.setTransform(1, 0, 0, 1, 0, 0);
     },
   };

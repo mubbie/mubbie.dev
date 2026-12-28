@@ -317,6 +317,16 @@ async function save(src, file, shape, thing = false) {
     await writeFile(new URL(file, OUT), await fit.webp({ quality: 80, effort: 6 }).toBuffer());
     return true;
   }
+  // A square or see-through logo would lose its edges to a wide crop, so it sits whole on its own background
+  const { width, height, hasAlpha } = await img.metadata();
+  if (shape === 'wide' && (hasAlpha || width / height < 1.45)) {
+    const { data } = await sharp(buf).rotate().flatten({ background: '#fff' }).extract({ left: 2, top: 2, width: 1, height: 1 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const background = { r: data[0], g: data[1], b: data[2] };
+    const logo = await img.flatten({ background }).trim({ background, threshold: 12 }).resize({ width: Math.round(w * 0.7), height: Math.round(h * 0.7), fit: 'inside' }).toBuffer();
+    const board = sharp({ create: { width: w, height: h, channels: 3, background } }).composite([{ input: logo }]);
+    await writeFile(new URL(file, OUT), await board.webp({ quality: 80, effort: 6 }).toBuffer());
+    return true;
+  }
   const out = shape === 'tall'
     ? img.resize({ width: w, height: h, fit: 'outside', withoutEnlargement: true })
     // Product photos are composed around the product, so crop from the middle

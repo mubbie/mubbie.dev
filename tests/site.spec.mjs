@@ -674,7 +674,8 @@ test.describe('the group chat takes reactions', () => {
     await expect(pill).toHaveText('😂 4');
     await react(page, '❤️');
     await expect(pill).toHaveText('😂❤️ 5');
-    await react(page, '🍕');
+    // From the message itself, since Always Late may have answered by now and taken the + with them
+    await react(page, '🍕', page.locator('.chat li').nth(3).locator('.tap'));
     await expect(pill).toHaveText('😂🍕 5');
     // Every emoji is behind the +, whole and on screen
     await page.locator('.chat li').nth(1).locator('.tap').click();
@@ -1322,6 +1323,72 @@ test('skyline: a tap moves nothing on the page, and Escape, the line above or 20
   await expect(canvas).toHaveAttribute('data-phase', 'day');
 });
 
+// A tap at x, y in the picture's own pixels, where 260 is the middle
+const tapPicture = async (page, x, y) => {
+  const at = await page.locator('#skyline').evaluate((c, [x, y]) => {
+    const r = c.getBoundingClientRect(), k = r.width / c.width;
+    return { x: r.left + (x - 260 + c.width / 2) * k, y: r.top + y * k };
+  }, [x, y]);
+  await page.mouse.click(at.x, at.y);
+};
+// The highest row with any of my bike's orange frame in it
+const frameTop = (page) => page.locator('#skyline').evaluate((c) => {
+  const { data } = c.getContext('2d').getImageData(0, 80, c.width, 48);
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 235 && Math.abs(data[i + 1] - 172) < 22 && data[i + 2] < 100) return 80 + Math.floor(i / 4 / c.width);
+  return 128;
+});
+
+test('skyline: a tap on me is a hop, a tap on a lamp or the ferry is theirs, and the sky still moves the day', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  // A Tuesday, so I'm on the bike and alone
+  await page.clock.install({ time: new Date('2027-01-19T20:00:00Z') });
+  await load(page);
+  const canvas = page.locator('#skyline'), back = page.locator('.panorama .live');
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(() => moves(page)).toBe(true);
+  const ground = await frameTop(page);
+  expect(ground).toBeLessThan(120);
+  await tapPicture(page, 264, 106);
+  let top = ground;
+  await expect.poll(async () => (top = Math.min(top, await frameTop(page))), { intervals: [30] }).toBeLessThan(ground - 4);
+  await expect.poll(() => frameTop(page)).toBeGreaterThan(ground - 3);
+  // Lamps stand in the same place on every phone, and in another on wider screens
+  const lamp = await canvas.evaluate((c) => (c.width < 330 ? 260 - c.width / 2 + 31 : 138));
+  await tapPicture(page, lamp, 80);
+  await tapPicture(page, lamp + 34, 92);
+  await expect(canvas).toHaveAttribute('data-phase', 'day');
+  await expect(back).toBeHidden();
+  // Open sky, over the mountain, still runs the day forward
+  await tapPicture(page, 262, 25);
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+  await expect(back).toBeVisible();
+
+  // Held still, nothing in the picture can answer, so every tap is the time of day
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await load(page);
+  await canvas.scrollIntoViewIfNeeded();
+  await tapPicture(page, 264, 106);
+  await expect(canvas).toHaveAttribute('data-phase', 'sunset');
+});
+
+test('skyline: the cherry blooms in spring and stands bare in winter', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const pinkOn = async (day) => {
+    await page.clock.setFixedTime(new Date(`${day}T20:00:00Z`));
+    await load(page);
+    await expect(page.locator('#skyline')).toHaveAttribute('data-phase', 'day');
+    return page.locator('#skyline').evaluate((c) => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, 86);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > 180 && data[i] - data[i + 1] > 25 && data[i + 2] - data[i + 1] > 5) n++;
+      return n;
+    });
+  };
+  expect(await pinkOn('2027-01-20')).toBeLessThan(20);
+  expect(await pinkOn('2027-03-30')).toBeGreaterThan(150);
+});
+
 test('skyline: every pixel is the same size, and the city is on screen at any width', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'a phone project lays out no narrower than its own screen');
   for (const width of [320, 390, 744, 1024, 1440, 1931, 2560]) {
@@ -1391,7 +1458,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(50);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(51);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -2247,7 +2314,7 @@ test('terminal: read, race, favorite and places spin show one piece of the site'
   await run(page, 'fav movies');
   await expect(history).toContainText('One of my favorite movies');
   await run(page, 'fav websites');
-  await expect(history).toContainText('One of my favorite websites');
+  await expect(history).toContainText('An interesting website');
   await run(page, 'clear');
   await run(page, 'fav movies');
   await expect(history.locator('a')).toHaveAttribute('href', '/favorites#movies');
@@ -4634,10 +4701,10 @@ test('footer: the year is Seattle’s, wherever you are', async ({ browser }) =>
 test('waterfront: no fireworks by day, even for ones still in the air when the tab was left', async ({ page }) => {
   await page.goto('/');
   const same = await page.evaluate(async () => {
-    const { createBay } = await import('/js/waterfront.js');
+    const [{ createBay }, { live, read }] = await Promise.all([import('/js/waterfront.js'), import('/js/climate.js')]);
     const canvas = document.createElement('canvas'), bay = createBay(canvas);
     bay.size(480);
-    const s = { p: 3, moon: 0, moonUp: -2, dark: true, party: 1, outing: { sport: 'ride', friends: 0, race: false }, still: false, cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
+    const s = { p: 3, moon: 0, moonUp: -2, dark: true, party: 1, outing: { sport: 'ride', friends: 0, race: false }, still: false, day: 1, ...live(read({}), 40) };
     const picture = () => canvas.getContext('2d').getImageData(0, 0, 480, 60).data.join();
     for (let i = 0; i < 40; i++) bay.draw(s, i, 1);
     // Back in the morning, with the show long over
@@ -5617,7 +5684,8 @@ test('races: past midnight the line behind me grows, and the race being looked a
   const lines = page.locator('#trail-2027 svg path');
   await expect(lines).toHaveCount(1); // all dashed, with only the first behind
   await page.locator('#trail-2027 .pin').nth(2).focus();
-  await page.clock.runFor(15 * 60 * 1000);
+  // A jump, since playing it through would draw the season on the photo thousands of times
+  await page.clock.fastForward(15 * 60 * 1000);
   await expect(lines).toHaveCount(2);
   if (!isMobile(testInfo)) await expect(page.locator('#trail-2027 .pin').nth(2)).toBeFocused();
 });

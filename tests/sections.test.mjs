@@ -71,6 +71,32 @@ test('weather: every code has an emoji and a picture that agree', async () => {
   assert.equal(skyFor(999), 'clear');
 });
 
+test('waterfront: any weather report makes a picture, whole or with parts missing', async () => {
+  const { between, live, read } = await import('../public/js/climate.js');
+  const parts = ['cover', 'rain', 'snow', 'fog', 'thunder', 'wind', 'gust', 'wet', 'lying', 'frost', 'sunbreak', 'rainbow'];
+  const readings = [{}, { cloud: 100, mm: 0, miles: 0, mph: 60, gustMph: 90, from: 200, f: 20 }, { cloud: 40, mm: 30, miles: 10, mph: 0, f: 90, earlier: [{ hours: 1, mm: 9, snow: false }, { hours: 6, mm: 4, snow: true }] }];
+  for (const sky of [undefined, 'clear', 'partly', 'cloudy', 'fog', 'light', 'rain', 'snow', 'thunder']) {
+    for (const r of readings) {
+      const climate = read(r, sky);
+      for (let t = 0; t < 4000; t += 37) {
+        const now = live(climate, t, 0.5);
+        for (const k of parts) assert.ok(now[k] >= 0 && now[k] <= 1, `${sky} ${k} is ${now[k]} at ${t}`);
+        assert.ok(Math.abs(now.dir) >= 0.3 && Math.abs(now.dir) <= 1);
+      }
+    }
+  }
+  const [dry, wet, snow] = [read({ cloud: 10 }, 'clear'), read({}, 'rain'), read({ f: 30 }, 'snow')];
+  assert.equal(dry.rain + dry.snow + dry.wet + dry.lying, 0);
+  assert.ok(wet.rain > 0.5 && !wet.snow && snow.snow > 0.3 && !snow.rain && snow.lying > 0.5);
+  // More rain falls harder, and the ground is still wet an hour after it stops
+  assert.ok(read({ mm: 4 }, 'rain').rain > read({ mm: 0.5 }, 'rain').rain);
+  assert.ok(read({ earlier: [{ hours: 1, mm: 3, snow: false }] }, 'clear').wet > 0.5);
+  // While it rains there is always some falling
+  for (let t = 0; t < 9000; t += 50) assert.ok(live(read({ mm: 0.1 }, 'light'), t).rain > 0.1, `dry at ${t}`);
+  // New weather rolls in from the old and ends as itself
+  assert.deepEqual([between(dry, wet, 0), between(dry, wet, 1)], [dry, wet]);
+});
+
 test('waterfront: fireworks from 23:50 to 00:10 every New Year’s Eve in Seattle, biggest at midnight', async () => {
   const { newYear, showSize } = await import('../public/js/moments.js');
   const size = (iso) => { const at = new Date(iso); const m = newYear(at); return m === null ? 0 : showSize((at - m) / 60000); };
