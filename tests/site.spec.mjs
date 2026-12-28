@@ -4898,3 +4898,25 @@ test('home: a slow list that moves things still leaves a #link on its section', 
   await scrollSettled(page);
   expect(Math.abs(await top())).toBeLessThan(3);
 });
+
+test('lately: the book I’m reading changes with the month in Seattle, and matches the plan', async ({ page }) => {
+  await page.goto('/');
+  const row = page.locator('[data-books]');
+  const books = JSON.parse(await row.getAttribute('data-books'));
+  const value = row.locator('.currently-value');
+  const plan = await (await page.request.get('/data/plan.json')).json();
+  expect(books.map((b) => b.title)).toEqual(plan.months.slice(-books.length).map((m) => m.books[0].title));
+  await expect(value).toHaveText(books[0].title);
+  test.skip(books.length < 2, 'the plan has no later month');
+  // The first of the month in London is still the last night of the old month in Seattle
+  for (const [hour, book] of [['06', books[0]], ['09', books[1]]]) {
+    await page.clock.setFixedTime(new Date(`${books[1].month}-01T${hour}:00:00Z`));
+    await page.reload();
+    await expect(value).toHaveText(book.title);
+    await expect(value).toHaveAttribute('href', book.url);
+    await expect(value).toHaveAttribute('target', '_blank');
+  }
+  await page.goto('/plan');
+  await expect(page.locator('#content .column').first()).toContainText('Reading now');
+  await expect(page.locator('#content .book b').first()).toContainText(books[1].title);
+});

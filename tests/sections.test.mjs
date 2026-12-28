@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 globalThis.location ??= { href: 'https://mubbie.dev/' };
-const { writingRows, latelyRows, bucketRows, dockItems } = await import('../public/js/section-html.js');
+const { writingRows, latelyRows, bucketRows, dockItems, plannedBook } = await import('../public/js/section-html.js');
 
 test('sections: data is text, never markup', () => {
   const dock = dockItems([
@@ -103,4 +103,20 @@ test('waterfront: race days follow the race list, on a bike or on foot', async (
   assert.equal(raceOn('2028-01-01', rows({ completed: false })), '', 'a missed race');
   assert.equal(raceOn('2028-01-01', rows({ sport: 'ride' })), 'ride');
   assert.equal(raceOn('2028-01-01', rows({ sport: 7 })), 'run');
+});
+
+test('sections: the reading row follows the plan, and a row without one keeps its own value', () => {
+  const books = [{ month: '2000-01', title: 'Old', url: 'https://example.com/old' }, { month: '2999-01', title: 'Later "&', url: 'https://example.com/later' }];
+  assert.equal(plannedBook(books, '1999-12'), null);
+  assert.equal(plannedBook(books, '2000-01').title, 'Old');
+  assert.equal(plannedBook(books, '2998-12').title, 'Old');
+  assert.equal(plannedBook(books, '3000-05').title, 'Later "&', 'the last book stays once the plan runs out');
+
+  const row = { label: 'reading', value: 'Mine', url: 'https://example.com/mine' };
+  const planned = latelyRows([{ ...row, plan: true }], books);
+  assert.ok(planned.includes('>Old<') && planned.includes('href="https://example.com/old"') && !planned.includes('Mine'));
+  assert.ok(planned.includes('Later \\&quot;&amp;'), 'the months to come are escaped');
+  assert.ok(latelyRows([row], books).includes('>Mine<'));
+  assert.ok(latelyRows([{ ...row, plan: true }], [books[1]]).includes('>Mine<'), 'before the plan starts');
+  assert.ok(!latelyRows([{ ...row, months: ' onclick=x' }]).includes('onclick'));
 });

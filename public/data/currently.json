@@ -1,5 +1,5 @@
 [
-  { "icon": "📖", "label": "reading", "value": "A Philosophy of Software Design", "url": "https://web.stanford.edu/~ouster/cgi-bin/book.php" },
+  { "icon": "📖", "label": "reading", "plan": true, "value": "A Philosophy of Software Design", "url": "https://web.stanford.edu/~ouster/cgi-bin/book.php" },
   { "icon": "🎮", "label": "playing", "value": "007 First Light", "url": "https://ioi.dk/007firstlightgame" },
   { "icon": "🧠", "label": "learning", "value": "AI agents", "url": "https://roadmap.sh/ai-agents" },
   { "icon": "📺", "label": "watching", "value": "Pride and Prejudice", "url": "https://www.netflix.com/title/81737965" },
