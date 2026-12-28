@@ -1829,3 +1829,131 @@ test('guestbook: with its cache failing, notes still show and a review still cou
     delete globalThis.caches;
   }
 });
+
+// ─── /api/slots: the days open on Cal.com ───
+const calDays = { '2027-01-10': [{ start: '2027-01-10T13:30:00.000-08:00' }, { start: '2027-01-10T13:00:00.000-08:00' }], '2027-01-08': [{ start: '2027-01-08T17:00:00.000-08:00' }], '2027-01-09': [] };
+const askSlots = async (env) => {
+  const waits = [];
+  const res = await worker.fetch(new Request('https://mubbie.dev/api/slots'), env, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  return res;
+};
+
+test('slots: the first time of each open day, in order, and nothing else of Cal.com’s', async () => {
+  let asked;
+  upstream = async (url, init) => { asked = { url, init }; return Response.json({ status: 'success', data: calDays }); };
+  const res = await askSlots({ ASSETS, POSTS_CACHE: makeKV() });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z'] });
+  assert.match(String(asked.url), /^https:\/\/api\.cal\.com\/v2\/slots\?/);
+  assert.equal(new Headers(asked.init.headers).get('cal-api-version'), '2024-09-04');
+  assert.equal(new Headers(asked.init.headers).get('authorization'), null);
+});
+
+test('slots: a fully booked calendar is an answer, not an outage', async () => {
+  upstream = async () => Response.json({ status: 'success', data: {} });
+  const res = await askSlots({ ASSETS, POSTS_CACHE: makeKV() });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { slots: [] });
+});
+
+test('slots: with Cal.com down the last good answer stands in, and without one it says so', async () => {
+  const env = { ASSETS, POSTS_CACHE: makeKV() };
+  upstream = async () => Response.json({ status: 'success', data: calDays });
+  await askSlots(env);
+  for (const broken of [async () => new Response('down', { status: 503 }), async () => { throw new Error('no network'); }, async () => Response.json({ status: 'error' }), async () => Response.json({ status: 'success', data: [1] }), async () => new Response('<html>')]) {
+    upstream = broken;
+    const res = await askSlots(env);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('X-Cache'), 'STALE');
+    assert.equal((await res.json()).slots.length, 2);
+    assert.equal((await askSlots({ ASSETS, POSTS_CACHE: makeKV() })).status, 502);
+  }
+  assert.equal(env.POSTS_CACHE.store.get('slots-v1').ttl, 86400, 'kept for a day');
+});
+
+test('slots: read only', async () => {
+  upstream = async () => { throw new Error('should not be asked'); };
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const res = await worker.fetch(new Request('https://mubbie.dev/api/slots', { method }), { ASSETS, POSTS_CACHE: makeKV() }, { waitUntil() {} });
+    assert.ok(res.status === 405 || res.status === 404, `${method} gave ${res.status}`);
+  }
+});
+
+// ─── curl mubbie.dev ───
+const files = { '/data/races-2027.json': [{ name: 'Past Race', date: '2020-01-01' }, { name: 'Far Race', date: '2090-05-21', endDate: '2090-05-23', distance: '100 mi' }, { name: 'Next\u001b[2J Race', date: '2089-06-01', tba: true }], '/data/races.json': [] };
+const cardEnv = (broken = false) => ({
+  POSTS_CACHE: makeKV(),
+  ASSETS: { fetch: async (req) => {
+    const { pathname } = new URL(req.url);
+    if (broken && files[pathname]) throw new Error('gone');
+    return files[pathname] ? Response.json(files[pathname]) : new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
+  } },
+});
+const visit = (agent, { accept = '*/*', env = cardEnv(), path = '/api/card' } = {}) =>
+  worker.fetch(new Request(`https://mubbie.dev${path}`, { headers: { 'User-Agent': agent, Accept: accept } }), env, { waitUntil() {} });
+
+test('curl card: plain text at its own address, never kept', async () => {
+  upstream = async () => Response.json({});
+  const res = await visit('curl/8.7.1');
+  assert.match(res.headers.get('Content-Type'), /^text\/plain/);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  const post = await worker.fetch(new Request('https://mubbie.dev/api/card', { method: 'POST' }), cardEnv(), { waitUntil() {} });
+  assert.equal(post.status, 405);
+});
+
+test('front page: a plain file, so a busy day can’t use up the Worker’s requests', () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const first = JSON.parse(config.match(/"run_worker_first":\s*(\[[^\]]*\])/)[1]);
+  assert.deepEqual(first, ['/api/*', '/admin/*']);
+});
+
+test('curl card: the next race, and nothing in the data can touch the terminal', async () => {
+  upstream = async () => Response.json([{ ...POST, title: 'Latest\u001b]0;x\u0007 Essay' }]);
+  const text = await (await visit('curl/8')).text();
+  assert.match(text, /next race\s*\u001b\[0mNext \[2J Race, Jun TBA/);
+  assert.doesNotMatch(text.replace(/\u001b\[(32|0)m/g, ''), /[\u0000-\u0009\u000b-\u001f]/);
+  assert.doesNotMatch(text, /Past Race|undefined|null|NaN/);
+});
+
+test('curl card: with everything down it’s still a card', async () => {
+  upstream = async () => { throw new Error('no network'); };
+  const text = await (await visit('curl/8', { env: cardEnv(true) })).text();
+  assert.match(text, /Mubbie Idoko/);
+  assert.match(text, /hi@mubbie\.dev/);
+  assert.doesNotMatch(text, /next race|last post|seattle|undefined/);
+});
+
+test('curl card: it reads the same seasons as the race section', async () => {
+  const card = readFileSync(new URL('../workers/card.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../public/js/races.js', import.meta.url), 'utf8');
+  const lists = (s) => [...s.matchAll(/\/data\/races[\w-]*\.json/g)].map((m) => m[0]).sort();
+  assert.deepEqual([...new Set(lists(card))], [...new Set(lists(page))]);
+});
+
+test('curl card: a HEAD does no work', async () => {
+  upstream = async () => { throw new Error('should not be asked'); };
+  const res = await worker.fetch(new Request('https://mubbie.dev/api/card', { method: 'HEAD' }), cardEnv(), { waitUntil() {} });
+  assert.equal(await res.text(), '');
+  assert.equal(upstreamCalls.length, 0);
+});
+
+test('slots: the days asked for are Seattle’s, so an evening there still counts as today', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2027-01-09T02:00:00Z') });
+  upstream = async () => Response.json({ status: 'success', data: {} });
+  await askSlots({ ASSETS, POSTS_CACHE: makeKV() });
+  const { searchParams } = new URL(upstreamCalls[0].url);
+  assert.equal(searchParams.get('start'), '2027-01-08');
+});
+
+test('guestbook: HEAD reads like GET', async () => {
+  const { res } = await call('/api/guestbook', { POSTS_CACHE: makeKV(), ASSETS }, {}, { method: 'HEAD' });
+  assert.equal(res.status, 200);
+});
+
+test('curl card: a title can’t turn the text around or run on', async () => {
+  upstream = async () => Response.json([{ ...POST, title: `Back\u202ewards ${'long '.repeat(60)}` }]);
+  const text = await (await visit('curl/8')).text();
+  assert.doesNotMatch(text, /[\u202a-\u202e\u2066-\u2069]/);
+  assert.ok(Math.max(...text.split('\n').map((l) => l.length)) < 160);
+});

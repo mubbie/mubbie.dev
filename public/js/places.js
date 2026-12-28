@@ -12,13 +12,13 @@
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import { scrollLinks } from './util.js';
-import './stamps.js';
+import { landStamps, postmark, stampHtml, turnStamp } from './stamps.js';
 import { mountRecords } from './records.js';
 import { mountRide } from './ride.js';
 import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
 
-const Stamps = window.Stamps;
+landStamps();
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const q = (sel, root = document) => root.querySelector(sel);
@@ -516,7 +516,7 @@ function focusCompass(id, { fly = false, spin = false, picked = false } = {}) {
   // The first one lands when the compass scrolls into view, like the stamps in the list.
   state.dropStamp?.();
   const stamp = q('#tele-stamp');
-  stamp.innerHTML = Stamps.html(node.id, state.placeById.get(node.id));
+  stamp.innerHTML = stampHtml(state.placeById.get(node.id));
   if (prev) stamp.firstElementChild?.classList.add('ps-in', fly || spin ? 'is-pick' : 'is-swap');
 
   q('#tele-route').textContent = node.code;
@@ -578,11 +578,22 @@ function spinCompass() {
   q('#compass-status').textContent = `Picked ${pick.ariaDetail}`;
 }
 
+// Every stamp keeps its own place's time, so one left on screen turns over at sunset and sunrise there
+function turnStamps() {
+  const shown = qa('.stamp-slot[data-stamp]').map((slot) => [slot, slot.dataset.stamp]);
+  if (state.activeCompassId) shown.push([q('#tele-stamp'), state.activeCompassId]);
+  for (const [slot, id] of shown) {
+    const kit = slot.querySelector('.ps-kit');
+    const place = state.placeById.get(id);
+    if (kit && place) turnStamp(kit, place);
+  }
+}
+
 function mountStamp(slot) {
   const id = slot.dataset.stamp;
   const place = state.placeById.get(id);
   if (!place || slot.firstElementChild) return;
-  slot.innerHTML = 'been' in slot.dataset ? Stamps.html(id, { ...place, again: false, visits: [] }) : Stamps.html(id, place);
+  slot.innerHTML = stampHtml('been' in slot.dataset ? { ...place, again: false, visits: [] } : place);
 }
 
 // Over a hundred stamps make thousands of SVG nodes, so each is drawn as it nears the screen.
@@ -849,12 +860,12 @@ function initObservers() {
       const visit = latestDoneVisit(place);
       if (visit) {
         const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]:not([data-been])`);
-        if (slot) Stamps.postmark(slot, visit);
+        if (slot) postmark(slot, visit);
       }
     }
     for (const slot of qa('.stamp-slot[data-been]')) {
       const place = state.placeById.get(slot.dataset.stamp);
-      if (place) Stamps.postmark(slot, place.visits.at(-1));
+      if (place) postmark(slot, place.visits.at(-1));
     }
     return;
   }
@@ -880,7 +891,7 @@ function initObservers() {
       const visit = place && ('been' in slot.dataset ? place.visits.at(-1) : latestDoneVisit(place));
       if (visit) {
         mountStamp(slot);
-        Stamps.postmark(slot, visit);
+        postmark(slot, visit);
       }
       visitObserver.unobserve(slot);
     }
@@ -1129,6 +1140,8 @@ function boot() {
   mountRecords(q('#places-sections'));
   renderNav();
   populateStampSlots();
+  setInterval(() => document.hidden || turnStamps(), 60_000);
+  document.addEventListener('visibilitychange', () => document.hidden || turnStamps());
   initFolds();
   syncVisitedFromData();
   initTools();

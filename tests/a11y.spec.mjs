@@ -138,6 +138,10 @@ test.describe('text size and spacing', () => {
       const browser = await chromium.launch({ args: [`--blink-settings=defaultFontSize=${text}`] });
       try {
         const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce' });
+        // The booking card's longest note
+        const far = new Date();
+        far.setFullYear(far.getFullYear() + 1, 8, 10); // September
+        await page.route('**/api/slots', (r) => r.fulfill({ json: { slots: [far.toISOString()] } }));
         for (const path of PAGES) {
           await visit(page, path, baseURL);
           const seen = await page.evaluate(() => ({

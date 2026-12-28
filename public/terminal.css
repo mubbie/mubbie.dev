@@ -1,0 +1,412 @@
+/* The terminal's lines, its editors and what they put on the page. Home and the 404 page load it. */
+.terminal-history-line {
+  /* a long unbroken word wraps like it would in a real terminal */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.terminal-history-line .terminal-prompt {
+  color: var(--accent);
+}
+
+.terminal-history-line .terminal-cmd {
+  color: var(--text);
+}
+
+.terminal-history-line .terminal-output {
+  color: var(--text-dim);
+}
+
+.terminal-history-line .terminal-error {
+  color: var(--hot);
+}
+
+.terminal-input-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  line-height: 1.8;
+}
+
+.terminal-prompt {
+  color: var(--accent);
+  white-space: pre;
+}
+
+.terminal-typed {
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.terminal-hidden-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: none;
+  background: none;
+}
+
+.terminal-image {
+  max-width: 100%;
+  max-height: 18.75rem;
+  border-radius: 0.25rem;
+  margin: 0.5em 0;
+  display: block;
+}
+
+/* The guestbook's bot check. It has no height until it needs a click, then it sits under the question */
+.editor-turnstile {
+  max-width: 21.5rem;
+  padding: 0 0.75rem;
+}
+
+.editor-asking .editor-turnstile {
+  padding-block: 0.25rem 0.875rem;
+}
+
+.editor-asking .editor-echo {
+  color: var(--text);
+}
+
+/* On a phone the notes step aside for it */
+@media (max-height: 44rem) {
+  .editor-asking .editor-notes,
+  .editor-asking .editor-notes + .editor-mode-line {
+    display: none;
+  }
+}
+
+/* ─── Editors (emacs, vim) ─── */
+body.editor-open {
+  overflow: hidden;
+}
+
+.editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.editor-buffer {
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.6;
+  caret-color: var(--accent);
+}
+
+.editor-buffer::placeholder {
+  color: var(--blue);
+  opacity: 1;
+}
+
+/* The Emacs mode line: inverted, like the real thing */
+.editor-mode-line {
+  padding: 2px 0.75rem;
+  background: var(--text);
+  color: var(--bg);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-vim .editor-mode-line {
+  background: none;
+  color: var(--text-dim);
+}
+
+.editor-echo {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 1.9em;
+  padding: 2px 0.75rem;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+}
+
+.editor-mini-prompt {
+  color: var(--accent);
+  white-space: pre;
+}
+
+.editor-mini-input {
+  flex: 1;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  padding: 0;
+}
+
+/* Beside the input on a wide screen, under it on a phone */
+.editor-echo:has(.editor-mini-hints) {
+  flex-wrap: wrap;
+}
+
+.editor-mini-input {
+  min-width: 12ch;
+}
+
+.editor-link {
+  color: var(--accent);
+}
+
+/* On-screen chords for phones */
+.editor-keys {
+  display: none;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.editor-touch .editor-keys {
+  display: flex;
+}
+
+.editor-key {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+}
+#matrix-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#matrix-canvas.on {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#matrix-exit-hint {
+  display: none;
+  position: fixed;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10001;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: #22c55e;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 0.5rem 1.25rem;
+  border-radius: 6.25rem;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#matrix-exit-hint.on {
+  display: block;
+  animation: hintFadeIn 0.6s ease forwards;
+}
+
+@keyframes hintFadeIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* ─── Terminal help table ─── */
+.terminal-help-table {
+  margin: 0.25rem 0;
+}
+
+.terminal-help-row {
+  display: flex;
+  line-height: 1.8;
+}
+
+.terminal-help-cmd {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  min-width: 20ch;
+  flex-shrink: 0;
+}
+
+.terminal-help-desc {
+  color: var(--text-dim);
+  font-size: 0.8125rem;
+}
+
+.terminal-help-head {
+  margin: 0.875rem 0 2px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.terminal-help-head:first-child {
+  margin-top: 0;
+}
+
+.terminal-help-hint {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+.terminal-help-hint kbd {
+  font-size: 0.6875rem;
+  padding: 1px 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.1875rem;
+  background: var(--surface);
+  font-family: var(--mono);
+}
+
+/* ─── Terminal ok line ─── */
+.terminal-ok {
+  color: var(--accent);
+}
+.popcorn-kernel {
+  position: fixed;
+  font-size: 1.5rem;
+  pointer-events: none;
+  z-index: 10000;
+  animation: popcorn-pop 1.2s ease-out forwards;
+}
+
+@keyframes popcorn-pop {
+  0% {
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+    opacity: 1;
+  }
+  20% {
+    transform: translate(calc(var(--dx) * 0.3), calc(var(--dy) * 0.3)) scale(1.2) rotate(90deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 7.5rem)) scale(0.6) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ─── Guestbook: what others wrote, in a window above the one you're writing in ─── */
+.editor-notes {
+  flex: 0 1 auto;
+  max-height: 42%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem 0;
+  line-height: 1.6;
+  outline-offset: -2px;
+}
+.editor-notes article {
+  padding-bottom: 1.125rem;
+}
+.editor-notes p {
+  margin: 0;
+  max-width: 62ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editor-notes b {
+  display: block;
+  margin-top: 0.25rem;
+  font: 500 1.5rem/1.2 Caveat, cursive;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.editor-notes + .editor-mode-line {
+  flex: none;
+}
+.editor-short .editor-notes,
+.editor-short .editor-notes + .editor-mode-line {
+  display: none;
+}
+
+/* ─── In the box on the 404 page (js/not-found.js) ─── */
+.terminal-block .terminal-history {
+  max-height: 62vh;
+  max-height: 62dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  font: 400 0.9375rem/1.6 var(--mono);
+}
+.terminal-block .terminal-history:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.terminal-block .terminal-input-line {
+  flex-wrap: wrap;
+  cursor: text;
+}
+.terminal-block:focus-within {
+  border-color: var(--accent);
+}
+.terminal-block .terminal-prompt {
+  color: var(--text-dim);
+}
+.terminal-block .terminal-hidden-input {
+  padding: 0;
+  font: 1rem var(--mono);
+  outline: none;
+}
+.terminal-block .terminal-input-line .cursor {
+  height: 1.125rem;
+  margin: 0;
+}
+.terminal-block .terminal-input-line:focus-within .cursor {
+  width: 0.5rem;
+  animation: none;
+}
+/* Wide enough for an answer, once there is one */
+.terminal-block.answered {
+  display: block;
+  width: min(49rem, calc(100vw - 3rem));
+  margin: 0 auto 0.5rem;
+}
+@media (max-width: 47.5em) {
+  .terminal-block .terminal-history {
+    font-size: 0.875rem;
+  }
+  .terminal-block .terminal-help-cmd {
+    min-width: 0;
+    width: 40%;
+    margin-right: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .terminal-block .terminal-help-row {
+    padding: 0.25rem 0;
+    line-height: 1.45;
+  }
+}

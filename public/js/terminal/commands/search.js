@@ -38,7 +38,7 @@ const SECTIONS = [
   }],
   ['lately/', '.currently-item', (el, has) => {
     const label = el.querySelector('.currently-label')?.textContent || '';
-    const value = el.querySelector('.currently-value')?.textContent || '';
+    const value = el.dataset.now || el.querySelector('.currently-value')?.textContent || '';
     return has(label + value) ? `${label}: ${value}` : null;
   }],
   ['connect/', '.connect-link', (el, has) => {

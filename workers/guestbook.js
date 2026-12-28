@@ -593,8 +593,8 @@ export async function handleGuestbook(request, env, ctx) {
   }
   if (pathname !== '/api/guestbook') return json({ error: 'not-found' }, 404);
 
-  if (request.method === 'GET') return publishedNotes(request, env, ctx);
-  if (request.method !== 'POST') return methodNotAllowed('GET, POST');
+  if (['GET', 'HEAD'].includes(request.method)) return publishedNotes(request, env, ctx);
+  if (request.method !== 'POST') return methodNotAllowed('GET, HEAD, POST');
   return submitNote(request, env, ctx);
 }
 

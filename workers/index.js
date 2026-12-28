@@ -3,27 +3,33 @@
 //   /api/posts       cached Substack posts             (posts.js)
 //   /api/xkcd        xkcd proxy for the terminal       (posts.js)
 //   /api/weather     Seattle's weather, trimmed        (weather.js)
+//   /api/slots       days open to book on Cal.com      (slots.js)
 //   /api/guestbook*  guestbook notes and moderation    (guestbook.js)
 //   /admin/guestbook the review page, behind Access    (guestbook.js)
+//   /api/card        what `curl mubbie.dev` prints  (card.js)
 //   *                the 404 page, for a path with no file
 //
 // wrangler.jsonc sends /api/* and /admin/* here before the asset handler, and anything it has no file for after.
 
 import { json, text } from './http.js';
+import { handleCard } from './card.js';
 import { handlePosts, handleXkcd } from './posts.js';
 import { handleGuestbook, handleAdminPage } from './guestbook.js';
+import { handleSlots } from './slots.js';
 import { handleWeather } from './weather.js';
 
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
 
   // The read-only APIs answer GET (and HEAD) only
-  if (['/api/posts', '/api/xkcd', '/api/weather'].includes(pathname) && !['GET', 'HEAD'].includes(request.method)) {
+  if (['/api/posts', '/api/xkcd', '/api/weather', '/api/slots', '/api/card'].includes(pathname) && !['GET', 'HEAD'].includes(request.method)) {
     return json({ error: 'method-not-allowed' }, 405, { Allow: 'GET, HEAD' });
   }
   if (pathname === '/api/posts') return handlePosts(request, env, ctx);
   if (pathname === '/api/xkcd') return handleXkcd(request);
   if (pathname === '/api/weather') return handleWeather();
+  if (pathname === '/api/slots') return handleSlots(env, ctx);
+  if (pathname === '/api/card') return handleCard(request, env, ctx);
   if (pathname === '/api/guestbook' || pathname.startsWith('/api/guestbook/')) return handleGuestbook(request, env, ctx);
   if (pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
 

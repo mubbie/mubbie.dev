@@ -1,14 +1,14 @@
 [
   {
     "date": "2027-02-28",
-    "name": "Chilly Hilly",
+    "name": "Chilly Hilly", "miles": 33,
     "location": "Bainbridge Island",
     "distance": "33 mi",
     "url": "https://cascade.org/chilly-hilly"
   },
   {
     "date": "2027-03-14",
-    "name": "Shamrock Half Marathon",
+    "name": "Shamrock Half Marathon", "miles": 13.1,
     "location": "Portland",
     "distance": "13.1 mi",
     "url": "https://www.shamrockrun.com/",
@@ -17,7 +17,7 @@
   },
   {
     "date": "2027-04-25",
-    "name": "McClinchy Camano Classic",
+    "name": "McClinchy Camano Classic", "miles": 103,
     "fullName": "McClinchy Camano Classic Century",
     "location": "Stanwood",
     "distance": "103 mi",
@@ -25,7 +25,7 @@
   },
   {
     "date": "2027-05-02",
-    "name": "Ride for Major Taylor",
+    "name": "Ride for Major Taylor", "miles": 62,
     "location": "White Center, Seattle",
     "distance": "62 mi",
     "url": "https://cascade.org/rides-events/ride-major-taylor-2027"
@@ -33,7 +33,7 @@
   {
     "date": "2027-05-21",
     "endDate": "2027-05-23",
-    "name": "HYROX Portland",
+    "name": "HYROX Portland", "miles": 5,
     "fullName": "The Feed HYROX Portland",
     "location": "Portland",
     "distance": "8 km and 8 stations",
@@ -43,14 +43,14 @@
   },
   {
     "date": "2027-05-31",
-    "name": "7 Hills of Kirkland",
+    "name": "7 Hills of Kirkland", "miles": 62,
     "location": "Kirkland",
     "distance": "62 mi",
     "url": "https://raceroster.com/events/2027/166506/7-hills-of-kirkland-charity-bicycle-ride-2027"
   },
   {
     "date": "2027-06-05",
-    "name": "Flying Wheels",
+    "name": "Flying Wheels", "miles": 100,
     "fullName": "Flying Wheels Summer Century",
     "location": "Redmond",
     "distance": "100 mi",
@@ -68,7 +68,7 @@
   {
     "date": "2027-07-10",
     "endDate": "2027-07-11",
-    "name": "STP",
+    "name": "STP", "miles": 206,
     "fullName": "STP: Seattle to Portland",
     "location": "Seattle to Portland",
     "distance": "206 mi",
@@ -76,7 +76,7 @@
   },
   {
     "date": "2027-08-01",
-    "name": "Ride the Hurricane",
+    "name": "Ride the Hurricane", "miles": 40,
     "location": "Port Angeles to Hurricane Ridge",
     "distance": "about 40 mi",
     "url": "https://ridethehurricane.com/"
@@ -84,7 +84,7 @@
   {
     "date": "2027-08-21",
     "endDate": "2027-08-22",
-    "name": "RSVP",
+    "name": "RSVP", "miles": 184,
     "fullName": "RSVP: Ride from Seattle to Vancouver and Party",
     "location": "Seattle to Vancouver",
     "distance": "184 mi",
@@ -93,7 +93,7 @@
   },
   {
     "date": "2027-09-12",
-    "name": "RAMROD",
+    "name": "RAMROD", "miles": 150,
     "fullName": "RAMROD: Ride Around Mount Rainier in One Day",
     "location": "Enumclaw",
     "distance": "150 mi",
@@ -103,7 +103,7 @@
   },
   {
     "date": "2027-10-03",
-    "name": "Kitsap Color Classic",
+    "name": "Kitsap Color Classic", "miles": 52,
     "location": "Edmonds to Kingston",
     "distance": "52 mi",
     "url": "https://cascade.org/rides-events/kitsap-color-classic-2027"

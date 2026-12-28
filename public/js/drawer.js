@@ -206,8 +206,10 @@ async function signFromPage(button) {
   if (note) note.textContent = '';
   let open = true;
   try {
-    const { getConfig } = await import('./guestbook.js');
+    const { getConfig, fetchNotes } = await import('./guestbook.js');
     ({ open } = await getConfig());
+    // Closed for signing, there may still be notes to read
+    if (!open) open = (await fetchNotes().catch(() => [])).length > 0;
   } catch {
     // The terminal says what went wrong
   }

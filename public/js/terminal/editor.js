@@ -3,6 +3,7 @@
 // openEmacs({ name, text, readOnly, mode, onSubmit, onExit }) opens a full-screen buffer:
 //   C-x C-c  exit            C-x C-s  save            C-c C-c  submit (when onSubmit)
 //   M-x      commands: doctor, butterfly, tetris, version, kill-emacs
+//   C-x o    the other window, when there are notes above
 //   C-a C-e C-f C-b C-n C-p C-k C-d  movement and editing, C-g quit
 // Meta is Alt, or Esc then the key (the classic way on keyboards without Meta).
 //
@@ -64,6 +65,53 @@ function addKey(frame, label, onPress) {
 }
 
 const APPLE = /Mac|iP(hone|ad|od)/.test(navigator.platform);
+
+// ─── A window of notes above the buffer, as C-x 2 would split it ───
+//
+// Read-only and scrolled on its own, so what's being written below never moves and nothing in
+// here can be sent. notes: [{ text, by }], newest first.
+function addNotes(frame, notes) {
+  const list = el('div', 'editor-notes');
+  list.tabIndex = 0;
+  list.setAttribute('role', 'region');
+  list.setAttribute('aria-label', 'Notes people left');
+  for (const note of notes) {
+    const item = el('article');
+    item.append(el('p', '', note.text), el('b', '', note.by));
+    list.append(item);
+  }
+  const bar = el('div', 'editor-mode-line');
+  bar.setAttribute('aria-hidden', 'true');
+  frame.overlay.prepend(list, bar);
+  const size = `${notes.length} note${notes.length === 1 ? '' : 's'}`;
+  // Emacs says All, Top, Bot or how far down you are
+  const place = () => {
+    const room = list.scrollHeight - list.clientHeight;
+    const at = room < 2 ? 'All' : list.scrollTop < 2 ? 'Top' : list.scrollTop > room - 2 ? 'Bot' : `${Math.round((list.scrollTop / room) * 100)}%`;
+    bar.textContent = `-UUU:%%--F1  notes  ${at}  (${size})`;
+  };
+  list.addEventListener('scroll', place, { passive: true });
+  // A phone's keyboard leaves no room for both, so the notes step aside until it's gone
+  const view = window.visualViewport;
+  const fit = () => {
+    if (view) {
+      frame.overlay.style.height = `${view.height}px`;
+      frame.overlay.style.top = `${view.offsetTop}px`;
+      frame.overlay.classList.toggle('editor-short', view.height < 480);
+    }
+    place();
+  };
+  view?.addEventListener('resize', fit);
+  view?.addEventListener('scroll', fit);
+  fit();
+  return {
+    window: list,
+    stop() {
+      view?.removeEventListener('resize', fit);
+      view?.removeEventListener('scroll', fit);
+    },
+  };
+}
 
 // ─── Textarea motions ───
 
@@ -143,12 +191,13 @@ const MX_COMMANDS = ['doctor', 'butterfly', 'tetris', 'version', 'kill-emacs'];
 
 // ─── Emacs ───
 
-export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false, mode = 'Lisp Interaction', onSubmit = null, submitLabel = 'submit', widget = null, caret = null, onExit = () => {} } = {}) {
+export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false, mode = 'Lisp Interaction', onSubmit = null, submitLabel = 'submit', widget = null, caret = null, notes = null, onExit = () => {} } = {}) {
   if (editorOpen()) return null;
   const frame = createFrame('Emacs');
   const { buffer, modeLine, echo } = frame;
   frame.overlay.classList.add('editor-emacs');
 
+  let shelf = null; // the window of notes above, when there is one
   let state = { name, mode, readOnly, original: text, doctor: null };
   let prefix = null; // 'C-x', 'C-c', 'M' (Esc), or 'ask' while a yes/no question is open
   let minibuffer = null; // the M-x input while it's open
@@ -181,6 +230,7 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
     closed = true;
     clearTimeout(echoTimer);
     document.removeEventListener('keydown', onKey, true);
+    shelf?.stop();
     closeFrame(frame);
     onExit(why);
     document.dispatchEvent(new Event('editor:exit'));
@@ -295,7 +345,8 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
         if (state.readOnly) message(`Buffer is read-only: #<buffer ${state.name}>`);
         else if (buffer.value === state.original) message('(No changes need to be saved)');
         else message(`Cannot save ${state.name}: this filesystem is read-only. (C-x C-c to leave)`);
-      } else if (!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) message(`C-x ${ctrl ? 'C-' : ''}${key} is undefined`);
+      } else if (key === 'o' && shelf) (document.activeElement === shelf.window ? buffer : shelf.window).focus();
+      else if (!['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) message(`C-x ${ctrl ? 'C-' : ''}${key} is undefined`);
       else prefix = 'C-x';
       return;
     }
@@ -383,16 +434,34 @@ export function openEmacs({ name = '*scratch*', text = SCRATCH, readOnly = false
   addKey(frame, 'C-x C-c (exit)', () => exit('quit'));
   // Something to submit means non-Emacs visitors need visible buttons, on any device
   if (isTouch() || onSubmit) frame.overlay.classList.add('editor-touch');
-  if (widget) frame.keys.appendChild(widget);
+  if (widget) frame.keys.before(widget);
 
   setBuffer({ text });
+  if (notes?.length) shelf = addNotes(frame, notes);
   if (caret !== null) {
     buffer.setSelectionRange(caret, caret);
     updateModeLine();
   }
   message(onSubmit ? `C-c C-c to ${submitLabel}, C-x C-c to leave` : 'C-x C-c to leave. M-x doctor if you need to talk.', { sticky: true });
   buffer.focus();
-  return { message, exit, buffer };
+  // With notes above, a short buffer would hide the lines to fill in, so it starts at them
+  if (shelf) buffer.scrollTop = buffer.scrollHeight;
+  return {
+    message,
+    exit,
+    buffer,
+    // Notes that arrive after the editor opened
+    showNotes(late) {
+      // Someone who's already writing keeps their page as it is
+      if (closed || shelf || !late?.length || buffer.value !== state.original) return;
+      // They take room from the buffer, so the lines being filled in stay in view, unless someone
+      // has scrolled up to read
+      const { scrollTop, clientHeight, scrollHeight } = buffer;
+      const follow = scrollTop < 2 || scrollTop + clientHeight > scrollHeight - 4;
+      shelf = addNotes(frame, late);
+      if (follow) buffer.scrollTop = buffer.scrollHeight;
+    },
+  };
 }
 
 // ─── Vim: easy to get in ───

@@ -4,7 +4,7 @@ import { OPENABLES } from '../commands.js';
 import { rejectFlags, openUrl } from '../args.js';
 import { fetchJSON } from '../../dom.js';
 import { fetchWeather } from '../../weather.js';
-import { fetchNotes, signGuestbook, formatDate } from '../../guestbook.js';
+import { fetchNotes, signGuestbook, byline } from '../../guestbook.js';
 
 // Their output arrives later over the network, so they can't feed a pipe.
 // Each returns its fetch, so && and || wait for the reply before checking the status.
@@ -119,7 +119,7 @@ export function webCommands({ out, focusInput }) {
             out.addLine(null, null, 'no notes yet. run guestbook sign to leave the first one');
             return;
           }
-          notes.slice(0, 20).forEach((n) => out.addLine(null, null, `"${n.message}"\n  · ${n.name}, ${formatDate(n.createdAt)}`));
+          notes.slice(0, 20).forEach((n) => out.addLine(null, null, `"${n.message}"\n  · ${byline(n)}`));
           out.addLine(null, null, `\n${notes.length} note${notes.length === 1 ? '' : 's'}. run guestbook sign to add yours`);
         }))
         .catch(out.guard(() => out.addLine(null, null, 'could not load the guestbook. try again later.', true)));

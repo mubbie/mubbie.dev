@@ -17,6 +17,13 @@
   font-weight: 600;
   font-display: swap;
 }
+/* Handwriting, for the names under guestbook notes */
+@font-face {
+  font-family: "Caveat";
+  src: url(/fonts/caveat-500.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 
 :root {
   /* Pure black; surfaces and borders sit just above it so cards still read as layers */
@@ -114,9 +121,11 @@ body {
 }
 .four-oh-four {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-block: 1.5rem;
   text-align: center;
 }
 .terminal-block {
@@ -158,7 +167,7 @@ body {
 }
 @media (max-width: 40em) {
   .four-oh-four {
-    padding: 0 1.5rem;
+    padding: 1.5rem;
   }
   .terminal-line {
     font-size: 0.875rem;

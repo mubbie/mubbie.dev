@@ -9,7 +9,7 @@ import { q, motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
 import { createBay } from './waterfront.js';
 import { newYear, showSize } from './moments.js';
-import { raceToday } from './races.js';
+import { outingToday } from './races.js';
 
 const PACIFIC = 'America/Los_Angeles';
 const SEATTLE = [47.6062, -122.3321];
@@ -81,7 +81,7 @@ const momentOf = (phase) => lightAt().t[{ sunrise: 'sunrise', day: 'solarNoon', 
 
 // ─── What the picture shows ───
 
-const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, race: '', still: false, ...CALM };
+const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, outing: { sport: 'ride', friends: 0, race: false }, still: false, ...CALM };
 let bay = null;
 let fitted = false;
 let skyMode = 'auto';
@@ -252,7 +252,7 @@ export function updateSky() {
     clock.dateTime = now.toISOString();
   }
   midnight = newYear(now);
-  sky.race = raceToday();
+  sky.outing = outingToday();
   // The year is Seattle's, like the clock beside it, and turns while the page is open
   const year = q('#credit .year');
   if (year) year.textContent = now.toLocaleDateString('en-US', { timeZone: PACIFIC, year: 'numeric' });
@@ -278,7 +278,7 @@ export function updateSky() {
   Object.assign(canvas.dataset, { phase, weather, mode: String(sky.dark) });
 
   const label = SKY_LABELS[phase];
-  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${sky.party ? ', fireworks' : ''}${sky.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
+  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${sky.party ? ', fireworks' : ''}${sky.outing.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
   const live = q('.panorama .live');
   if (live) {
     live.hidden = skyMode === 'auto';
@@ -324,6 +324,7 @@ export function skyCommand(arg) {
   if (value !== 'auto' && !Object.hasOwn(SKY_LABELS, value)) {
     return { error: 'try sky sunrise, sky day, sky sunset, sky night or sky live.' };
   }
+  if (!q('.viewSky')) return { error: 'the waterfront is on the home page. cd ~ takes you there.' };
   document.dispatchEvent(new CustomEvent('terminal:close'));
   setSky(value);
   q('.viewSky')?.focus({ preventScroll: true });

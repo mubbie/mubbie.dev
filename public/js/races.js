@@ -3,7 +3,7 @@
 import { q, qa, esc, safeUrl, shortDate, calendarDate, reducedMotion, ICONS, externalLinks } from './util.js';
 import { fetchJSON } from './dom.js';
 import { relabelHeadingLink } from './heading-links.js';
-import { raceOn } from './moments.js';
+import { outing } from './moments.js';
 
 // Each season has its own file, copy and look. The list ids are what the terminal reads.
 export const SEASONS = {
@@ -30,8 +30,16 @@ export const SEASONS = {
 };
 const YEARS = Object.keys(SEASONS).map(Number).sort((a, b) => b - a);
 
-// Heights of the pins along the trail, as a fraction of its height
-const STOPS = [0.61, 0.74, 0.48, 0.39, 0.58, 0.66, 0.53, 0.36, 0.52, 0.72, 0.51, 0.34, 0.48, 0.59, 0.44, 0.62];
+// How far down the trail each pin sits, in percent. The longer the race, the higher the pin.
+// Square roots keep a 5K and a half marathon apart when the longest is 206 miles. A race timed
+// in minutes has no miles, so it sits as low as the shortest.
+export function hills(events) {
+  const miles = events.map((x) => (Number(x.miles) > 0 ? Number(x.miles) : 0));
+  const longest = Math.max(...miles);
+  if (!longest) return events.map(() => 55);
+  const shortest = Math.min(...miles.filter(Boolean));
+  return miles.map((m) => 84 - 60 * Math.sqrt((m || shortest) / longest));
+}
 
 const data = {};
 const choice = {};
@@ -73,8 +81,8 @@ export function cleanRaces(raw, y) {
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
 
-// 'ride', 'run' or '': the waterfront brings friends along on race days
-export const raceToday = () => raceOn(today(), YEARS.map((y) => ({ sport: SEASONS[y].sport, races: data[y] ?? [] })));
+// The waterfront goes by what's on today
+export const outingToday = () => outing(today(), YEARS.map((y) => ({ sport: SEASONS[y].sport, races: data[y] ?? [] })), YEARS.every((y) => data[y]));
 
 // Next event still to come, else the goal, else the first
 export function defaultEvent(events, now = today()) {
@@ -98,18 +106,25 @@ export function defaultYear(seasons, now = today()) {
 
 function trail(y, events) {
   const n = events.length;
-  const coords = events.map((_, i) => [n > 1 ? 4 + (i * 92) / (n - 1) : 50, STOPS[i % STOPS.length] * 100]);
-  const d = coords.map(([x, z], i) => {
-    if (!i) return `M${x} ${z}`;
+  const heights = hills(events);
+  const coords = events.map((_, i) => [n > 1 ? 4 + (i * 92) / (n - 1) : 50, heights[i]]);
+  const curve = (from, to) => coords.slice(from, to + 1).map(([x, z], k) => {
+    const i = from + k;
+    if (!k) return `M${x} ${z}`;
     const [a, b] = coords[i - 1];
     return `C${(a + x) / 2} ${b} ${(a + x) / 2} ${z} ${x} ${z}`;
   }).join(' ');
+  // Solid as far as the last race that's behind me, dashed for what's ahead
+  const now = today();
+  const behind = events.findLastIndex((e) => typeof e.completed === 'boolean' || (!e.tba && (e.endDate || e.date) < now));
+  const path = (d, dash) => (d ? `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"${dash ? ' stroke-dasharray="4 5"' : ''} vector-effect="non-scaling-stroke"/>` : '');
+  const line = path(behind > 0 && curve(0, behind)) + path(behind < n - 1 && curve(Math.max(0, behind), n - 1), true);
   const pins = events.map((e, i) => {
     const label = [e.name, dateLabel(e), e.goal && 'goal', statusOf(e)].filter(Boolean).join(', ');
     const cls = ['pin', e.goal && 'goal', e.completed && 'done', e.completed === false && 'miss'].filter(Boolean).join(' ');
     return `<button type="button" style="left:${coords[i][0]}%;top:${coords[i][1]}%" class="${cls}" title="${esc(`${e.name} · ${dateLabel(e)}`)}" aria-label="${esc(label)}" data-event="${i}" data-stop="${i + 1}"><span>${e.pr ? '★' : e.completed === false ? '×' : e.goal ? '⚑' : ''}</span></button>`;
   }).join('');
-  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="${SEASONS[y].plan ? '4 5' : '0'}" vector-effect="non-scaling-stroke"/></svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"></div>`;
+  return `<div class="trail" id="trail-${y}" hidden><svg style="width:100%;height:100%" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">${line}</svg>${pins}<input class="scrubber" type="range" min="0" max="${Math.max(0, n - 1)}" value="0" step="1" aria-label="Pick a ${y} event"></div>`;
 }
 
 function calendar(y, events) {

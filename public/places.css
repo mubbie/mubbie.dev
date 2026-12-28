@@ -1609,6 +1609,9 @@ html:has(.places) {
 [data-theme=dark] .ps-paper{background:#dddcd3}
 [data-theme=dark] .ps-mark circle:first-of-type{fill:#171819}
 [data-theme=dark] .ps-mark{color:var(--hot,#ff9856);filter:drop-shadow(0 0 1px #141414)}
+/* On a stamp that has gone to night, the postmark takes the colors it has in the dark theme */
+.ps-kit.is-night .ps-mark{color:#ff9856;filter:drop-shadow(0 0 1px #141414)}
+.ps-kit.is-night .ps-mark circle:first-of-type{fill:#171819}
 @media(prefers-reduced-motion:no-preference){
 .ps-kit:not(.ps-in){opacity:0}
 .ps-in{animation:ps-land .48s backwards}

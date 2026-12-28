@@ -10,7 +10,7 @@
 import { ALL_COMMANDS } from './commands.js';
 import { createHistory } from './history.js';
 import { createOutput } from './output.js';
-import { displayPath } from './fs.js';
+import { HOME, displayPath } from './fs.js';
 import { FILTERS } from './shell.js';
 import { createShellState } from './state.js';
 import { createRouter } from './router.js';
@@ -27,7 +27,8 @@ const DEFAULT_FORTUNES = [
   'have you tried turning it off and on again?',
 ];
 
-export function initTerminal() {
+// away: not on the home page, so a cd has no section to scroll to (js/not-found.js)
+export function initTerminal({ away = false } = {}) {
   const els = {
     terminalEl: document.getElementById('terminal'),
     historyEl: document.getElementById('terminal-history'),
@@ -40,7 +41,7 @@ export function initTerminal() {
   if (!els.terminalEl || !els.inputEl) return null;
 
   const sh = createShellState();
-  const promptText = () => `${displayPath(sh.cwd)} $`;
+  const promptText = () => (away && sh.cwd === HOME ? '$' : `${displayPath(sh.cwd)} $`);
   const base = createOutput(els.historyEl, promptText);
   const history = createHistory();
   const router = createRouter(base);
@@ -49,6 +50,7 @@ export function initTerminal() {
   fetchJSON('/data/fortunes.json').then((data) => { fortunes = data; }).catch(() => {});
 
   const handlers = createHandlers({
+    away,
     out: router.out,
     sh,
     history,

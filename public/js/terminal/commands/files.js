@@ -16,13 +16,13 @@ function formatListing(entries, flags) {
   return entries.join('  ');
 }
 
-export function fileCommands({ out, sh }) {
+export function fileCommands({ out, sh, away }) {
   // Change directory, and scroll the page to the section it stands for
   function goTo(dest) {
     if (dest !== sh.cwd) sh.prevCwd = sh.cwd;
     sh.cwd = dest;
     const target = pageTarget(dest);
-    if (!target) return;
+    if (!target || away) return;
     const [id, year] = target;
     if (year) selectRaceTab(year);
     if (id) scrollToEl(document.getElementById(id));
@@ -97,6 +97,8 @@ export function fileCommands({ out, sh }) {
       const firstDevVisit = dest === '/dev' && !sh.visitedDev;
       if (dest === '/dev') sh.visitedDev = true;
       goTo(dest);
+      // On the 404 page, cd ~ is the way back to the site
+      if (away && out.live && (!target || target === '~')) location.assign('/');
       // cd - prints where it went, like bash; the secret directory gets a welcome
       if (target === '-') out.addLine('$', trimmed, displayPath(dest));
       else out.addLine('$', trimmed, firstDevVisit ? 'you found the secret directory. try ls' : null);

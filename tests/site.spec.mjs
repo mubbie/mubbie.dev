@@ -1090,15 +1090,16 @@ test('skyline: the clock and the year turn over right at midnight', async ({ pag
   await expect(page.locator('#credit .year')).toHaveText('2027');
 });
 
-test('skyline: friends come along on race days, on bikes or on foot', async ({ page }) => {
+test('skyline: friends come along on race days and Sundays, on bikes or on foot', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const view = page.locator('.viewSky');
   // A bike frame, and a pair of running shorts
-  for (const [day, bikes, shorts] of [['2027-04-25', true, false], ['2027-03-14', false, true], ['2027-05-22', false, true], ['2027-04-26', false, false]]) {
+  // An ordinary Sunday is a run too, but nobody calls it a race
+  for (const [day, bikes, shorts] of [['2027-04-25', true, false], ['2027-03-14', false, true], ['2027-05-22', false, true], ['2027-04-26', false, false], ['2027-01-17', false, true]]) {
     await page.clock.setFixedTime(new Date(`${day}T20:00:00Z`));
     await load(page);
-    if (bikes || shorts) await expect(view).toHaveAttribute('aria-label', /, race day\. Show/);
+    if (day !== '2027-01-17' && (bikes || shorts)) await expect(view).toHaveAttribute('aria-label', /, race day\. Show/);
     else { await page.waitForTimeout(400); await expect(view).not.toHaveAttribute('aria-label', /race day/); }
     expect((await pixelsOf(page, '#f2668b')) > 5, `bikes on ${day}`).toBe(bikes);
     expect((await pixelsOf(page, '#3d4a63')) > 5, `runners on ${day}`).toBe(shorts);
@@ -1381,7 +1382,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(48);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(49);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -1397,7 +1398,7 @@ test('guestbook: the page invites you, and the terminal does the signing', async
   await expect(page.locator('.editor-overlay textarea')).toHaveValue(/^;; I learned Emacs in CS50 at Dartmouth and loved it\./);
   await expect(page.locator('#shade')).toBeVisible();
   await expect(page.locator('.editor-overlay')).toHaveCount(1);
-  await expect(page.locator('.editor-mode-line')).toContainText('guestbook');
+  await expect(page.locator('.editor-mode-line').last()).toContainText('guestbook');
   await page.locator('.editor-key', { hasText: 'C-x C-c' }).evaluate((b) => b.click());
   await expect(page.locator('.editor-overlay')).toHaveCount(0);
   // You came from the page, so leaving takes you back to it
@@ -1535,7 +1536,7 @@ async function mockGuestbook(page, { open = true, notes = [], onPost } = {}) {
   });
   await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
     contentType: 'text/javascript',
-    body: 'window.__turnstileRemoved = 0; window.turnstile = { render(el, o) { setTimeout(() => o.callback("test-token"), 50); return 1; }, reset() {}, remove() { window.__turnstileRemoved++; } };',
+    body: 'window.__turnstileRemoved = 0; window.turnstile = { render(el, o) { this.o = o; return 1; }, execute() { setTimeout(() => this.o.callback("test-token"), 50); }, reset() {}, remove() { window.__turnstileRemoved++; } };',
   }));
 }
 
@@ -2279,8 +2280,11 @@ test('terminal: man page exists for every command', async ({ page }) => {
 test('terminal: random, flip, uptime, date', async ({ page }) => {
   await load(page);
   const fortunes = await (await page.request.get('/data/fortunes.json')).json();
-  const out = await run(page, 'random');
-  expect(fortunes.some((f) => out.includes(f))).toBe(true);
+  // Until the file of lines has loaded, it picks from a few built-in ones
+  await expect.poll(async () => {
+    const out = await run(page, 'random');
+    return fortunes.some((f) => out.includes(f));
+  }).toBe(true);
   expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
@@ -4503,9 +4507,10 @@ test('guestbook: after a lost answer the next try has a new bot check', async ({
   const tokens = [];
   await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
     contentType: 'text/javascript',
-    body: 'let n = 0, give; window.turnstile = { render(el, o) { give = () => setTimeout(() => o.callback("token-" + ++n), 50); give(); return 1; }, reset() { give(); }, remove() {} };',
+    body: 'let n = 0, options; window.turnstile = { render(el, o) { options = o; return 1; }, execute() { setTimeout(() => options.callback("token-" + ++n), 50); }, reset() {}, remove() {} };',
   }));
   await page.route('**/api/guestbook', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: [] });
     tokens.push(r.request().postDataJSON().token);
     return tokens.length === 1 ? r.abort() : r.fulfill({ json: { ok: true, message: 'Thanks.' } });
   });
@@ -4558,7 +4563,7 @@ test('waterfront: no fireworks by day, even for ones still in the air when the t
     const { createBay } = await import('/js/waterfront.js');
     const canvas = document.createElement('canvas'), bay = createBay(canvas);
     bay.size(480);
-    const s = { p: 3, moon: 0, moonUp: -2, dark: true, party: 1, race: '', still: false, cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
+    const s = { p: 3, moon: 0, moonUp: -2, dark: true, party: 1, outing: { sport: 'ride', friends: 0, race: false }, still: false, cover: 0, rain: 0, snow: 0, fog: 0, thunder: 0, wind: 0.05 };
     const picture = () => canvas.getContext('2d').getImageData(0, 0, 480, 60).data.join();
     for (let i = 0; i < 40; i++) bay.draw(s, i, 1);
     // Back in the morning, with the show long over
@@ -4930,4 +4935,489 @@ test('places: the I-90 drive goes through rain after Coeur d’Alene and comes o
   await picker.selectOption({ label: 'Seattle · 3,260 mi' });
   expect(await picture() === driven).toBe(true);
   expect(errors).toEqual([]);
+});
+
+// ─── The fun ones ───
+
+test('bucket list: a photo slides out from "twice", and goes back every way you’d try', async ({ page }) => {
+  await load(page);
+  const snap = page.locator('#bucketlist .snap').first();
+  const photo = page.locator('.snapshot');
+  await snap.scrollIntoViewIfNeeded();
+  await snap.click();
+  await expect(snap).toHaveAttribute('aria-expanded', 'true');
+  await expect(photo.locator('img')).toHaveAttribute('alt', /.{10,}/);
+  await expect(photo).toHaveClass(/out/);
+  expect(await photo.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(100);
+  await snap.click();
+  await expect(photo).toHaveCount(0);
+  await snap.focus();
+  await page.keyboard.press('Enter');
+  await expect(photo).toHaveClass(/out/);
+  await page.keyboard.press('Escape');
+  await expect(photo).toHaveCount(0);
+  await expect(snap).toBeFocused();
+  await expect(snap).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('bucket list: the photo never makes the page wider than the screen', async ({ page }) => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await load(page);
+    await page.locator('#bucketlist .snap').first().scrollIntoViewIfNeeded();
+    // From before it slides to after
+    await page.evaluate(() => {
+      window.widest = 0;
+      const look = () => { window.widest = Math.max(window.widest, document.documentElement.scrollWidth); requestAnimationFrame(look); };
+      look();
+    });
+    await page.locator('#bucketlist .snap').first().click();
+    await expect(page.locator('.snapshot')).toHaveClass(/out/);
+    await page.waitForTimeout(450);
+    expect(await page.evaluate(() => window.widest)).toBe(width);
+  }
+});
+
+test('lately: a label steps back in time and round to now, and the title is a link all along', async ({ page }) => {
+  await load(page);
+  const row = page.locator('#lately .currently-item[data-was]').first();
+  const back = row.locator('.back');
+  const value = row.locator('.currently-value');
+  await row.scrollIntoViewIfNeeded();
+  const now = await value.textContent();
+  const href = await value.getAttribute('href');
+  const was = JSON.parse(await row.getAttribute('data-was'));
+  for (const then of was) {
+    await back.click();
+    await expect(value).toHaveText(new RegExp(then.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    await expect(row.locator('.back em')).toHaveText(then.when);
+    if (then.url) await expect(value).toHaveAttribute('href', then.url);
+  }
+  // The terminal still says what I’m on now
+  await back.click();
+  await expect(value).toHaveText(now);
+  await expect(value).toHaveAttribute('href', href);
+  await expect(row.locator('.back em')).toHaveText('');
+});
+
+test('terminal: git log lists the site’s changes, never an email address', async ({ page }) => {
+  await load(page);
+  const log = await run(page, 'git log');
+  expect(log).toMatch(/\b[0-9a-f]{7,}\b \S/);
+  expect(log).not.toMatch(/\S@\S/);
+  await run(page, 'clear');
+  expect((await run(page, 'git log -2')).match(/^[0-9a-f]{7,} /gm)).toHaveLength(2);
+  expect(await run(page, 'git push')).toContain('nice try');
+});
+
+test('guestbook: notes sit in a window of their own above the page you write on', async ({ page }, testInfo) => {
+  const notes = Array.from({ length: 60 }, (_, i) => ({ name: `Ada ${i}`, message: `Note ${i}. ${'Hello there. '.repeat(i % 5)}`, createdAt: '2026-12-01T12:00:00Z' }));
+  await mockGuestbook(page, { notes });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const shelf = page.getByRole('region', { name: 'Notes people left' });
+  await expect(shelf.locator('article')).toHaveCount(60);
+  await expect(page.locator('.editor-notes + .editor-mode-line')).toContainText('Top  (60 notes)');
+  // A long list scrolls on its own and leaves the buffer where it is
+  const buffer = page.locator('.editor-buffer');
+  const before = await buffer.boundingBox();
+  expect(before.height).toBeGreaterThan(100);
+  await shelf.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator('.editor-notes + .editor-mode-line')).toContainText('Bot');
+  expect(await buffer.boundingBox()).toEqual(before);
+  await expect(buffer).toBeFocused();
+  if (!isMobile(testInfo)) {
+    await page.keyboard.press('Control+x');
+    await page.keyboard.press('o');
+    await expect(shelf).toBeFocused();
+  }
+});
+
+test('guestbook: a note with parts missing never stops anyone from signing', async ({ page }) => {
+  await mockGuestbook(page, { notes: [null, 'hm', { name: 'No words' }, { message: 'No name', createdAt: 'soon' }, { name: 'Ada', message: 'Hi', createdAt: '2026-12-01T12:00:00Z' }] });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const shelf = page.getByRole('region', { name: 'Notes people left' });
+  await expect(shelf.locator('article')).toHaveCount(2);
+  await expect(shelf).toContainText('Ada, dec 1, 2026');
+  await expect(shelf).not.toContainText(/undefined|invalid/i);
+});
+
+test('guestbook: notes that come in late leave the lines you fill in on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 540 });
+  await mockGuestbook(page, {});
+  await page.route('**/api/guestbook', async (r) => {
+    await new Promise((done) => { setTimeout(done, 1200); });
+    await r.fulfill({ json: Array.from({ length: 9 }, (_, i) => ({ name: `Ada ${i}`, message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' })) }).catch(() => {});
+  });
+  await load(page);
+  await run(page, 'guestbook sign');
+  await expect(page.locator('.editor-notes article')).toHaveCount(9);
+  const left = await page.locator('.editor-buffer').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  expect(left).toBeLessThan(2);
+});
+
+test('guestbook: notes that come in late leave someone who’s writing alone', async ({ page }) => {
+  await mockGuestbook(page, {});
+  let answer;
+  await page.route('**/api/guestbook', async (r) => {
+    await new Promise((done) => { answer = done; });
+    await r.fulfill({ json: [{ name: 'Ada', message: 'Hello there', createdAt: '2026-12-01T12:00:00Z' }] });
+  });
+  await load(page);
+  await run(page, 'guestbook sign');
+  const buffer = page.locator('.editor-buffer');
+  await expect(buffer).toBeFocused();
+  await page.keyboard.type('Grace');
+  const got = page.waitForResponse('**/api/guestbook');
+  answer();
+  await got;
+  await page.waitForTimeout(200);
+  await expect(page.locator('.editor-notes')).toHaveCount(0);
+  await expect(buffer).toHaveValue(/Name: Grace/);
+});
+
+test('guestbook: the bot check waits for send, asks on its own line, and then the note goes', async ({ page }) => {
+  const sent = [];
+  await mockGuestbook(page, { notes: [{ name: 'Ada', message: 'Hi', createdAt: '2026-12-01T12:00:00Z' }], onPost: (note) => sent.push(note) });
+  await page.route('https://challenges.cloudflare.com/**', (r) => r.fulfill({
+    contentType: 'text/javascript',
+    body: `window.checks = 0; window.turnstile = { render(el, o) { this.el = el; this.o = o; return 1; }, reset() {}, remove() {},
+      execute() { window.checks++; setTimeout(() => { this.o['before-interactive-callback'](); const box = document.createElement('button'); box.id = 'human'; box.style.height = '65px'; box.textContent = 'I am'; this.el.append(box);
+        box.onclick = () => { box.remove(); this.o['after-interactive-callback'](); this.o.callback('ticked'); }; }, 50); } };`,
+  }));
+  await load(page);
+  await run(page, 'guestbook sign');
+  await page.locator('.editor-buffer').fill('Name: Ada\nMessage:\nHello there');
+  await expect.poll(() => page.evaluate(() => Boolean(window.turnstile?.o))).toBe(true);
+  expect(await page.evaluate(() => window.checks), 'nothing runs while someone writes').toBe(0);
+  const send = page.locator('.editor-key', { hasText: 'send' });
+  await send.click();
+  const echo = page.locator('.editor-echo');
+  await expect(echo).toContainText('Are you human?');
+  const [question, box, keys] = await Promise.all([echo, page.locator('#human'), page.locator('.editor-keys')].map((l) => l.boundingBox()));
+  expect(box.y).toBeGreaterThanOrEqual(question.y + question.height - 1);
+  expect(keys.y).toBeGreaterThanOrEqual(box.y + box.height);
+  expect(keys.y + keys.height).toBeLessThanOrEqual(page.viewportSize().height + 1);
+  await send.click(); // asking twice doesn’t send twice
+  await page.locator('#human').click();
+  await expect(echo).toContainText('Thanks');
+  expect(sent).toEqual([{ name: 'Ada', message: 'Hello there', token: 'ticked' }]);
+  expect(await page.evaluate(() => window.checks)).toBe(1);
+});
+
+test('plan: what’s published gets a check and a link, and the month its dot', async ({ page }) => {
+  const plan = await (await page.request.get('/data/plan.json')).json();
+  const month = plan.months.find((m) => m.essay && m.posts?.length);
+  await page.clock.setFixedTime(new Date(`${month.month}-28T20:00:00Z`));
+  await page.route('**/api/posts?all=1', (r) => r.fulfill({ json: [
+    { title: month.essay.title.toUpperCase(), canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750, post_date: `${month.month}-02T16:00:00Z` },
+    { title: 'Something else', canonical_url: 'https://notebook.mubbie.dev/p/other', wordcount: 10 },
+  ] }));
+  await page.goto(`/plan#${month.month}`);
+  const essay = page.locator('.essay');
+  await expect(essay.locator('a')).toHaveAttribute('href', 'https://notebook.mubbie.dev/p/essay');
+  await expect(essay.getByRole('img', { name: 'Published' })).toBeVisible();
+  await expect(essay.locator('.read')).toHaveText('11 min read');
+  await expect(page.locator('.note a')).toHaveCount(0);
+  // Both kinds of writing have a green label, so the gray in between is only the reading time
+  const color = (l) => l.evaluate((el) => getComputedStyle(el).color);
+  expect(await color(page.locator('.shorts'))).toBe(await color(essay.locator('.group')));
+  expect(await color(page.locator('.shorts'))).not.toBe(await color(essay.locator('.read')));
+});
+
+test('plan: a link being read keeps the focus when the checks come in', async ({ page }) => {
+  const { months } = await (await page.request.get('/data/plan.json')).json();
+  const month = months.find((m) => m.month >= '2027-01' && m.books?.some((b) => b.url));
+  let answer;
+  await page.route('**/api/posts?all=1', async (r) => {
+    await new Promise((done) => { answer = done; });
+    await r.fulfill({ json: [{ title: month.essay.title, canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750 }] });
+  });
+  await page.goto(`/plan#${month.month}`);
+  const link = page.locator('#content a').first();
+  const href = await link.getAttribute('href');
+  await link.focus();
+  await expect.poll(() => Boolean(answer)).toBe(true);
+  answer();
+  await expect(page.locator('.check').first()).toBeAttached();
+  expect(await page.evaluate(() => document.activeElement.getAttribute('href'))).toBe(href);
+});
+
+test('plan: the month being read has a ring, and only a published essay fills its dot', async ({ page }) => {
+  const { months } = await (await page.request.get('/data/plan.json')).json();
+  const [first, second] = months.filter((m) => m.essay && m.month >= '2027-01');
+  await page.clock.setFixedTime(new Date(`${months.at(-1).month}-15T20:00:00Z`));
+  await page.route('**/api/posts?all=1', (r) => r.fulfill({ json: [{ title: first.essay.title, canonical_url: 'https://notebook.mubbie.dev/p/essay', wordcount: 2750, post_date: `${first.month}-02T16:00:00Z` }] }));
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto(`/plan#${second.month}`);
+  const dot = (l) => l.evaluate((el) => { const s = getComputedStyle(el, '::before'); return { fill: s.backgroundColor, ring: s.boxShadow }; });
+  await expect(page.locator('.stop.out')).toHaveCount(1);
+  const [out, late] = [await dot(page.locator('.stop.out')), await dot(page.locator('.stop[aria-pressed="true"]'))];
+  expect(late.fill).not.toBe(out.fill);
+  expect(late.ring).not.toBe('none');
+  expect(out.ring).toBe('none');
+});
+
+test('plan: the trail is solid up to this month and dashed after, and an outage changes nothing', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-04-10T20:00:00Z'));
+  await page.route('**/api/posts?all=1', (r) => r.fulfill({ status: 502, json: {} }));
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/plan#2027-04');
+  await expect(page.locator('.stop')).toHaveCount(12);
+  const lines = page.locator('#legs path');
+  await expect(lines).toHaveCount(2);
+  expect(await lines.evaluateAll((all) => all.map((l) => l.hasAttribute('stroke-dasharray')))).toEqual([false, true]);
+  await expect(page.locator('.stop.out, .check')).toHaveCount(0);
+});
+
+test('connect: the calendar shows five days with the open ones in the middle', async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: 'America/Los_Angeles' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2027-01-04T20:00:00Z'));
+  let answer = { json: { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z'] } };
+  await page.route('**/api/slots', (r) => r.fulfill(answer));
+  const week = page.locator('#week');
+  const days = async () => (await week.locator('.days').innerText()).replace(/\s+/g, ' ').trim();
+  const open = async () => {
+    await page.goto('/connect');
+    await expect(week).toHaveAttribute('data-week', /./);
+    await week.scrollIntoViewIfNeeded();
+  };
+  await open();
+  expect(await days()).toBe('Thu 7 Fri 8 Sat 9 Sun 10 Mon 11');
+  await expect(week.locator('a.slot')).toHaveCount(2);
+  await expect(week.getByRole('link', { name: 'you + me, Friday, January 8' })).toHaveAttribute('href', 'https://cal.com/mubbie/30min?month=2027-01&date=2027-01-08');
+  await expect(week.locator('.pen')).toHaveText('your pick');
+  // The note has a row to itself
+  const note = await week.locator('.pen').boundingBox();
+  for (const box of await week.locator('.slot').all()) expect((await box.boundingBox()).y).toBeGreaterThan(note.y + note.height / 2);
+
+  answer = { json: { slots: ['2027-02-06T01:00:00.000Z'] } };
+  await open();
+  expect(await days()).toBe('Wed 3 Thu 4 Fri 5 Sat 6 Sun 7');
+  await expect(week.locator('.pen')).toHaveText('see you in February');
+
+  // Cal.com down: a sketch of next week, and every way to book still there
+  answer = { status: 502, json: { error: 'upstream-unavailable' } };
+  await open();
+  await expect(week).toHaveAttribute('data-week', 'sketch');
+  expect(await days()).toBe('Mon 11 Tue 12 Wed 13 Thu 14 Fri 15');
+  await expect(week.locator('a.slot')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Pick a time' })).toHaveAttribute('href', 'https://cal.com/mubbie/30min');
+  await expect(page.getByRole('link', { name: 'Or email hi@mubbie.dev' })).toBeVisible();
+  await context.close();
+});
+
+test('connect: the calendar never waits on Cal.com for long, and says which month it’s in', async ({ page }) => {
+  await page.route('**/api/slots', () => {}); // never answers
+  await page.goto('/connect');
+  await expect(page.locator('#week')).toHaveAttribute('data-week', 'sketch', { timeout: 7000 });
+  await expect(page.locator('#week .days b')).toHaveCount(5);
+  await page.clock.setFixedTime(new Date('2026-12-28T20:00:00Z'));
+  await page.unroute('**/api/slots');
+  await page.route('**/api/slots', (r) => r.fulfill({ json: { slots: ['2027-01-09T01:00:00.000Z', '2027-01-10T21:00:00.000Z'] } }));
+  await page.goto('/connect');
+  await expect(page.locator('#week .pen')).toHaveText(/see you in January$/);
+});
+
+test('connect: skip a lift on leg day and you hear about it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/connect');
+  const boxes = page.locator('.log [role="checkbox"]');
+  await expect(boxes.first()).toBeEnabled();
+  await boxes.nth(1).scrollIntoViewIfNeeded();
+  await boxes.nth(1).press('Space');
+  await expect(boxes.nth(1)).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('.log .pen')).toHaveText('nice try. no skipping leg day');
+  await boxes.nth(1).press('Space');
+  await expect(page.locator('.log .pen')).toHaveText('good luck with the stairs');
+});
+
+test('connect: a box tapped before it’s ticked itself gets ticked, not skipped', async ({ page }) => {
+  await page.goto('/connect');
+  const last = page.locator('.log [role="checkbox"]').last();
+  await expect(last).toBeEnabled();
+  await page.locator('.log').scrollIntoViewIfNeeded();
+  await last.click();
+  await expect(last).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('.log .pen')).toHaveText('');
+  expect(await last.locator('i').evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true);
+  await last.click();
+  await expect(last).toHaveAttribute('aria-checked', 'false');
+});
+
+test('connect: the crossed-out words come out of the draft at a tap', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/connect');
+  const cuts = page.locator('#draft s');
+  await cuts.first().scrollIntoViewIfNeeded();
+  const height = await page.locator('#draft').evaluate((el) => el.offsetHeight);
+  const n = await cuts.count();
+  for (let i = 0; i < n; i++) await page.locator('#draft s:not(.cut)').first().click();
+  await expect(page.locator('#draft s:not(.cut)')).toHaveCount(0);
+  await expect(cuts.first()).toHaveAttribute('aria-hidden', 'true');
+  expect(await page.locator('#draft').evaluate((el) => el.offsetHeight), 'the page doesn’t jump').toBe(height);
+});
+
+test('connect: a photo lifts off the page and goes back every way you’d try', async ({ page }) => {
+  await page.goto('/connect');
+  const photos = page.locator('.snaps button');
+  await expect(photos).toHaveCount(8);
+  for (const src of await photos.evaluateAll((all) => all.map((b) => b.dataset.big))) {
+    const res = await page.request.get(src);
+    expect(res.headers()['content-type'], src).toBe('image/webp');
+    expect((await res.body()).length, src).toBeLessThan(220_000);
+  }
+  const print = page.locator('.print');
+  const first = photos.first();
+  await first.scrollIntoViewIfNeeded();
+  await first.click();
+  await expect(first).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => print.locator('img').evaluate((img) => img.naturalWidth)).toBe(880);
+  // All of it is on screen
+  await expect.poll(async () => { const b = await print.boundingBox(), v = page.viewportSize(); return b.x >= 0 && b.y >= 0 && b.x + b.width <= v.width && b.y + b.height <= v.height; }).toBe(true);
+  await page.mouse.click(4, page.viewportSize().height - 40);
+  await expect(print).toHaveCount(0);
+  await expect(page).toHaveURL(/\/connect$/);
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(print).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(print).toHaveCount(0);
+  await expect(first).toBeFocused();
+  await first.click();
+  await expect(print).toHaveCount(1);
+  await page.evaluate(() => window.scrollBy(0, 300));
+  await expect(print).toHaveCount(0);
+});
+
+test('connect: a photo picked up again on its way back leaves nothing behind it', async ({ page }) => {
+  await page.goto('/connect');
+  const first = page.locator('.snaps button').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.print')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  await expect(page.locator('.print')).toHaveCount(1);
+  await expect(first).toHaveClass(/lifted/);
+});
+
+test('connect: the coffee cup is in front on Fridays in Seattle, the beret every other day', async ({ page }) => {
+  for (const [at, front] of [['2027-01-08T20:00:00Z', 'up-cup'], ['2027-01-09T07:30:00Z', 'up-cup'], ['2027-01-09T08:30:00Z', 'up-beret'], ['2027-01-06T20:00:00Z', 'up-beret']]) {
+    await page.clock.setFixedTime(new Date(at));
+    await page.goto('/connect');
+    await expect(page.locator('#deck [aria-current] img'), at).toHaveAttribute('src', new RegExp(front));
+  }
+});
+
+test('404: the terminal works there, loads only when it’s wanted, and cd ~ goes home', async ({ page }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await page.goto('/no/such-place');
+  await expect(page.locator('#terminal')).toContainText('No such file or directory');
+  await page.waitForTimeout(400);
+  expect(asked.filter((p) => /\/terminal(\/index)?(-\w+)?\.js$/.test(p))).toEqual([]);
+  expect(await page.evaluate(() => document.activeElement === document.body), 'no phone keyboard until it’s asked for').toBe(true);
+  if (isMobile(testInfo)) await page.locator('#terminal').tap();
+  else await page.locator('#terminal').click();
+  const history = page.locator('#terminal-history');
+  // Typed before it has loaded, and still answered
+  await page.keyboard.type('ls');
+  await page.keyboard.press('Enter');
+  await expect(history).toContainText('projects/');
+  await page.keyboard.type('cat reading');
+  await page.keyboard.press('Enter');
+  await expect(history).not.toContainText(/undefined|NaN/);
+  await page.keyboard.type('sky night');
+  await page.keyboard.press('Enter');
+  await expect(history).toContainText('the waterfront is on the home page');
+  expect(asked.filter((p) => p.startsWith('/img/'))).toEqual([]);
+  await page.keyboard.type('cd ~');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {
+  await page.route(/\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/, (r) => r.abort());
+  await page.goto('/no/such-place');
+  await page.locator('#terminal').click();
+  await page.keyboard.type('ls');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-history')).toContainText(/refresh/i);
+  await page.getByRole('link', { name: 'cd ~' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+});
+
+test('404: a slow connection doesn’t hold up an answer, and tabbing past loads nothing', async ({ page, browserName }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await page.route('**/api/posts*', () => {}); // never answers
+  await page.goto('/no/such-place');
+  await page.locator('#terminal-input').focus();
+  await page.waitForTimeout(400);
+  expect(asked).not.toContain('/');
+  await page.keyboard.type('echo still here');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-history')).toContainText('still here', { timeout: 4000 });
+  // A click on the rain hands the keyboard back
+  if (isMobile(testInfo) || browserName === 'webkit') return;
+  await page.keyboard.type('matrix');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#matrix-canvas')).toHaveClass(/on/);
+  await page.locator('#matrix-canvas').click();
+  await expect(page.locator('#terminal-input')).toBeFocused();
+});
+
+test('404: what’s typed stays on the line while the terminal loads, and a failure is said once', async ({ page }) => {
+  let go;
+  const wait = new Promise((done) => { go = done; });
+  const code = /\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/;
+  await page.route(code, async (r) => { await wait; await r.continue(); });
+  await page.goto('/no/such-place');
+  await page.locator('#terminal').click();
+  await page.keyboard.type('whoami');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#terminal-typed')).toHaveText('whoami');
+  go();
+  await expect(page.locator('#terminal-history')).toContainText('whoami');
+  await expect(page.locator('#terminal-typed')).toHaveText('');
+  await page.unroute(code);
+  await page.route(code, (r) => r.abort());
+  await page.goto('/no/such-place');
+  for (let i = 0; i < 3; i++) {
+    await page.locator('#terminal').click();
+    await page.waitForTimeout(150);
+  }
+  await expect(page.locator('#terminal-history').getByText(/refresh/i)).toHaveCount(1);
+});
+
+test('stamps: each keeps its own place’s time, and turns over at sunset without landing again', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-16T00:40:00Z') }); // 16:40 in Seattle, sunset is 16:47
+  await page.goto('/places');
+  const stamp = page.locator('#tele-stamp .ps-kit');
+  await expect(stamp).toHaveCount(1);
+  await expect(stamp).not.toHaveClass(/is-night/); // Vancouver, a few minutes before its own
+  const day = await stamp.locator('.ps-front .ps-paper').innerHTML();
+  await stamp.evaluate((el) => { window.kept = el; });
+  await page.clock.runFor(25 * 60_000);
+  await expect(stamp).toHaveClass(/is-night/);
+  expect(await stamp.locator('.ps-front .ps-paper').innerHTML()).not.toBe(day);
+  expect(await stamp.evaluate((el) => el === window.kept)).toBe(true);
+  // Where it’s already night, or still day
+  await page.locator('.stamp-slot[data-stamp="london"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('.stamp-slot[data-stamp="london"] .ps-kit')).toHaveClass(/is-night/);
+  await page.locator('.stamp-slot[data-stamp="hawaii"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('.stamp-slot[data-stamp="hawaii"] .ps-kit:not(.is-night)')).toHaveCount(1);
+});
+
+test('races: the line is solid as far as the last race that’s been and gone, marked done or not', async ({ page }) => {
+  await page.route('**/data/races-2027.json', (r) => r.fulfill({ json: ['2027-02-01', '2027-03-01', '2027-06-01', '2027-08-01'].map((date, i) => ({ date, name: `Race ${i}`, distance: `${10 + i} mi` })) }));
+  await page.clock.setFixedTime(new Date('2027-03-20T20:00:00Z'));
+  await load(page);
+  const lines = page.locator('#trail-2027 svg path');
+  expect(await lines.evaluateAll((all) => all.map((l) => [l.hasAttribute('stroke-dasharray'), l.getAttribute('d').split('C').length - 1]))).toEqual([[false, 1], [true, 2]]);
 });

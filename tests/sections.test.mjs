@@ -104,3 +104,44 @@ test('waterfront: race days follow the race list, on a bike or on foot', async (
   assert.equal(raceOn('2028-01-01', rows({ sport: 'ride' })), 'ride');
   assert.equal(raceOn('2028-01-01', rows({ sport: 7 })), 'run');
 });
+
+test('waterfront: Sundays are a run with two friends, unless there’s a race', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { outing } = await import('../public/js/moments.js');
+  const read = async (f) => JSON.parse(await readFile(new URL(`../public/data/${f}`, import.meta.url), 'utf8'));
+  const seasons = [{ sport: 'ride', races: await read('races-2027.json') }, { sport: 'run', races: await read('races.json') }];
+  const on = (day, loaded) => outing(day, seasons, loaded);
+  assert.deepEqual(on('2027-01-17'), { sport: 'run', friends: 2, race: false }, 'an ordinary Sunday');
+  assert.deepEqual(on('2027-01-18'), { sport: 'ride', friends: 0, race: false }, 'a Monday');
+  assert.deepEqual(on('2027-03-14'), { sport: 'run', friends: 4, race: true }, 'five of us at the Shamrock Half');
+  assert.deepEqual(on('2027-02-28'), { sport: 'ride', friends: 3, race: true }, 'a bike race on a Sunday stays a bike race');
+  // Before the races load there's no telling, so nobody starts running and then gets on a bike
+  assert.deepEqual(on('2027-01-17', false), { sport: 'ride', friends: 0, race: false });
+});
+
+test('races: the hills follow the real distances', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { hills } = await import('../public/js/races.js');
+  const read = async (f) => JSON.parse(await readFile(new URL(`../public/data/${f}`, import.meta.url), 'utf8'));
+  for (const season of [await read('races-2027.json'), await read('races.json')]) {
+    const tops = hills(season); // percent down from the top, so a longer race is a smaller number
+    season.forEach((a, i) => {
+      if (a.sport !== undefined && !(Number(a.miles) > 0)) assert.equal(a.name, 'Volunteer Park Criterium', `${a.name} has its miles`);
+      assert.ok(tops[i] >= 20 && tops[i] <= 90, `${a.name} stays on the trail`);
+      season.forEach((b, j) => { if (a.miles > b.miles) assert.ok(tops[i] < tops[j], `${a.name} is above ${b.name}`); });
+    });
+  }
+  assert.deepEqual(hills([{ miles: 'far' }, {}]), [55, 55], 'no distances, a flat road');
+  assert.ok(hills([{ miles: 100 }, {}]).every(Number.isFinite));
+});
+
+test('lately: a row steps back only through a past that makes sense, and its text stays text', () => {
+  const row = (was) => latelyRows([{ label: 'reading', value: 'Now', was }]);
+  const html = row([{ value: '<b>Then</b>', url: 'javascript:alert(1)', when: 'November' }, { value: 'no month' }, null]);
+  assert.ok(html.includes('<button class="back" type="button">'));
+  const was = JSON.parse(html.match(/data-was="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+  assert.deepEqual(was, [{ value: '<b>Then</b>', url: '', when: 'November' }]);
+  assert.ok(!html.includes('<b>Then'));
+  assert.ok(!row([]).includes('button'), 'no past, no button');
+  assert.ok(!row('nope').includes('button'));
+});

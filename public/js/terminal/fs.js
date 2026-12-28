@@ -150,7 +150,7 @@ export function readFile(cwd, input) {
     // cat reading → "A Philosophy of Software Design"
     const tile = [...document.querySelectorAll('.currently-item')]
       .find((el) => el.querySelector('.currently-label')?.textContent.toLowerCase() === name);
-    if (tile) return { text: tile.querySelector('.currently-value')?.textContent || '' };
+    if (tile) return { text: tile.dataset.now || tile.querySelector('.currently-value')?.textContent || '' };
   }
 
   // Backward compatible: bare names from `ls /dev` ("secrets.txt") resolve to /dev from anywhere

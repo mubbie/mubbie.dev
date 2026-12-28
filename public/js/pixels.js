@@ -299,7 +299,7 @@ export const ME = {
   sleeve: ['#088754', '#f1ffea', '#088754'],
   shorts: '#31466f',
 };
-// Friends who come along on race days
+// Friends who come along on Sundays and race days
 export const FRIENDS = [
   {
     skin: ['#8a5a3c', '#b67c54', '#d69c70'],
@@ -327,6 +327,15 @@ export const FRIENDS = [
     sleeve: ['#8d68dd', '#8d68dd', '#8d68dd'],
     hair: '#5a3420',
     shorts: '#2f5f7d',
+  },
+  {
+    skin: ['#5a3a28', '#8a5f45', '#b07f60'],
+    top: ['#a9dbff', '#3f8fe0', '#2a68ad'],
+    frame: '#ffd45e',
+    hat: '#d7ecff',
+    sleeve: ['#3f8fe0', '#3f8fe0', '#3f8fe0'],
+    hair: '#17100d',
+    shorts: '#26364f',
   },
 ];
 export function rider(g, x, turn, s, P, glowK, kit = ME, number = false) {
