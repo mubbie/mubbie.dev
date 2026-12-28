@@ -83,8 +83,10 @@ async function buildHome() {
     put('notebook', '<section id="notebook" tabindex="-1"><h2>My notebook</h2>\n<p class="loading" role="status">Loading posts…</p>',
       `<section id="notebook" tabindex="-1" data-built><h2>My notebook</h2>${rows.writingRows(posts)}`);
   }
+  // The reading row follows the plan: the first book of each month
+  const books = (await data('plan.json')).months.map(({ month, books: [b] }) => ({ month, title: b.title, url: b.url }));
   put('lately', '<section id="lately" tabindex="-1"><h2>Lately</h2>',
-    `<section id="lately" tabindex="-1" data-built><h2>Lately</h2>${rows.latelyRows(await data('currently.json'))}`);
+    `<section id="lately" tabindex="-1" data-built><h2>Lately</h2>${rows.latelyRows(await data('currently.json'), books)}`);
   put('bucket list', '<section id="bucketlist" tabindex="-1"><h2>The bucket list</h2>',
     `<section id="bucketlist" tabindex="-1" data-built><h2>The bucket list</h2>${rows.bucketRows(await data('bucketlist.json'))}`);
   put('tools', '<section id="tools" tabindex="-1"><h2>My favorite tools</h2><div class="dock"></div>',

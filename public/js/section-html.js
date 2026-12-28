@@ -24,12 +24,28 @@ export function writingRows(posts) {
   return rows.join('');
 }
 
-export function latelyRows(items) {
+// What a month's plan says I'm reading: its first book. After the plan runs out, the last one stays.
+export function plannedBook(books, month) {
+  return list(books).filter((b) => isText(b.title) && b.month <= month).at(-1) ?? null;
+}
+
+// "plan": true on a row takes its value from the reading plan (plan.json), and carries the
+// months still to come so the page can move on without a new build. Its own value is the fallback.
+function followPlan(x, books) {
+  const month = seattleDay(new Date().toISOString()).slice(0, 7);
+  const now = x.plan === true && plannedBook(books, month);
+  if (!now) return { ...x, months: '' };
+  const next = list(books).filter((b) => b.month >= now.month);
+  return { ...x, value: now.title, url: now.url, months: ` data-books="${esc(JSON.stringify(next))}"` };
+}
+
+export function latelyRows(items, books = []) {
   const rows = list(items)
     .filter((x) => isText(x.label) && isText(x.value))
+    .map((x) => followPlan(x, books))
     .map((x) => {
       const url = safeUrl(x.url);
-      return `<div class="now currently-item"><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
+      return `<div class="now currently-item"${x.months}><small class="currently-label">${esc(x.label)}</small><a class="currently-value"${url ? ` href="${esc(url)}"` : ''}>${esc(x.value)}</a></div>`;
     });
   if (!rows.length) throw new Error('nothing lately');
   return rows.join('');

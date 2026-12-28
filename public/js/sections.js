@@ -4,9 +4,9 @@
 // A bad row is skipped, a failed fetch leaves a short note, and nothing here can stop
 // another section from rendering.
 
-import { q, qa, externalLinks } from './util.js';
+import { q, qa, externalLinks, safeUrl, seattleDay } from './util.js';
 import { fetchJSON } from './dom.js';
-import { writingRows, latelyRows, bucketRows, dockItems } from './section-html.js';
+import { writingRows, latelyRows, bucketRows, dockItems, plannedBook } from './section-html.js';
 
 function fail(id, message) {
   const section = document.getElementById(id);
@@ -46,6 +46,22 @@ export function renderWriting(posts, stale = false) {
     built.forEach((a) => a.remove());
   }
   fill('notebook', html);
+}
+
+// The build put this month's book in the page; once a new month starts in Seattle, show that one
+export function keepBookCurrent(section) {
+  const row = section?.querySelector('[data-books]');
+  if (!row) return;
+  let books;
+  try { books = JSON.parse(row.dataset.books); } catch { return; }
+  const book = plannedBook(books, seattleDay(new Date().toISOString()).slice(0, 7));
+  const value = row.querySelector('.currently-value');
+  if (!book || value.textContent === book.title) return;
+  value.textContent = book.title;
+  const url = safeUrl(book.url);
+  const link = value.closest('a');
+  if (url) link?.setAttribute('href', url);
+  else link?.removeAttribute('href');
 }
 
 export const renderLately = (items) => fill('lately', latelyRows(items));
@@ -97,6 +113,7 @@ export function initSections() {
   const load = (url, render, id, message) => {
     if (built(id) && id !== 'notebook') {
       const section = document.getElementById(id);
+      if (id === 'lately') keepBookCurrent(section);
       externalLinks(section);
       if (id === 'tools') setupDock(q('#tools .dock'));
       return Promise.resolve();
