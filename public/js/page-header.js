@@ -1,8 +1,10 @@
 // Shared by the standalone pages with a theme switch. Seattle's time sits in the home page footer.
 import { initTheme, toggleTheme } from './theme.js';
 import { q, ICONS } from './util.js';
+import { startVisit } from './visit.js';
 
 export function initHeader() {
+  startVisit();
   initTheme();
   const button = q('header .mode');
   const sync = () => {

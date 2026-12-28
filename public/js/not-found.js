@@ -4,6 +4,9 @@
 
 import { isMatrixActive, stopMatrix } from './matrix.js';
 import { q } from './util.js';
+import { startVisit } from './visit.js';
+
+startVisit();
 
 // The page shows the path that was asked for, not a stand-in
 let path = location.pathname;

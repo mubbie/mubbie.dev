@@ -4,6 +4,7 @@ import { OPENABLES } from '../commands.js';
 import { rejectFlags, openUrl } from '../args.js';
 import { fetchJSON } from '../../dom.js';
 import { fetchWeather } from '../../weather.js';
+import { openedEssay } from '../../visit.js';
 import { fetchNotes, signGuestbook, byline } from '../../guestbook.js';
 
 // Their output arrives later over the network, so they can't feed a pipe.
@@ -21,7 +22,9 @@ export function webCommands({ out, focusInput }) {
         const post = Array.isArray(posts) && posts[0];
         if (!post) throw new Error('no posts');
         const link = post.canonical_url || `https://notebook.mubbie.dev/p/${encodeURIComponent(post.slug)}`;
-        if (openUrl(out, link, `"${post.title}"`)) out.addOk(`opening "${post.title}"`);
+        if (!openUrl(out, link, `"${post.title}"`)) return;
+        openedEssay(post.title, (post.wordcount || 0) / 250);
+        out.addOk(`opening "${post.title}"`);
       }))
       .catch(out.guard(() => out.addLine(null, null, 'could not fetch latest post.', true)));
   }

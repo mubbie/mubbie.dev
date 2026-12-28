@@ -105,6 +105,7 @@ export const COMMAND_DEFS = [
   { name: 'credits',                                    usage: 'credits',            help: 'ideas and maps I borrowed' },
   { name: 'disclaimer',                                 usage: 'disclaimer',         help: 'whose opinions these are' },
   { name: 'history',                                    usage: 'history',            help: 'recent commands' },
+  { name: 'receipt',                                    usage: 'receipt',            help: 'your visit, itemized' },
   { name: 'neofetch',                                   usage: 'neofetch',           help: 'system info' },
   { name: 'ping',                                       usage: 'ping',               help: 'pong' },
   { name: 'man',                                        usage: 'man <command>',      help: 'show manual for a command' },
@@ -177,6 +178,7 @@ export const MAN_PAGES = {
   credits:  'Where the dock idea and the road maps come from.',
   disclaimer: 'Whose opinions these are.',
   history:  'Show recent commands. History is kept across visits in this browser.\n\n  history        list recent commands\n  history -c     delete saved commands\n\n  Expansion:\n    !!             rerun the last command (try sudo !!)\n    !n             rerun command number n\n    !prefix        rerun the latest command starting with prefix\n\n  Keys: up/down walk history, Ctrl+R searches it.',
+  receipt:  'Prints your visit: the pages you opened, how long you stayed and what it cost.\n\n  It\'s counted in this tab only. Nothing is sent, and closing the tab forgets it.\n  Save it keeps a picture of the receipt on your device.',
   neofetch: 'Print system info as a tree.',
   ping:     'Send a ping. Receive a pong.',
   man:      'Show the manual page for a command.\n\n  Usage: man <command>',
@@ -224,7 +226,7 @@ export const MAN_PAGES = {
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
   ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'git', 'make', 'credits', 'disclaimer', 'claude']],
-  ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'neofetch', 'ping', 'ssh', 'emacs']],
+  ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));
 export const HELP_ITEMS = HELP_GROUPS.flatMap(([heading, names]) => [

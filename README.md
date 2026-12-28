@@ -34,6 +34,9 @@ public/                 the site (static, no build step)
   img/races/            the run and ride photos on the race section and the poster
   js/main.js            entry: starts each part on its own, global keys
   js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
+  js/photo-season.js    the season on my photo: Seattle's calendar, real snow and wind, brushing it off
+  js/season-art.js      draws its petals, leaves and butterfly
+  js/visit.js           what this tab has seen, for the terminal's receipt (never sent)
   js/races.js           season picker, trail, full list (data/races*.json)
   js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
@@ -57,6 +60,7 @@ public/                 the site (static, no build step)
     router.js           where output goes (screen or the next pipe stage)
     commands/           the commands, by theme (files, search, builtins, web, editors, fun)
     commands.js         command list, help, man pages
+    receipt.js          the receipt: your visit, itemized, and the picture to keep
   js/guestbook.js       signing the guestbook (opened from the terminal)
   admin/guestbook.html  the review page (served only through the Worker, after auth)
 workers/                the Cloudflare Worker
