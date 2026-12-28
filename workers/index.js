@@ -6,13 +6,13 @@
 //   /api/slots       days open to book on Cal.com      (slots.js)
 //   /api/guestbook*  guestbook notes and moderation    (guestbook.js)
 //   /admin/guestbook the review page, behind Access    (guestbook.js)
-//   /                `curl mubbie.dev` gets a text card, everyone else the page  (card.js)
+//   /api/card        what `curl mubbie.dev` prints  (card.js)
 //   *                the 404 page, for a path with no file
 //
-// wrangler.jsonc sends /, /api/* and /admin/* here before the asset handler, and anything it has no file for after.
+// wrangler.jsonc sends /api/* and /admin/* here before the asset handler, and anything it has no file for after.
 
 import { json, text } from './http.js';
-import { handleCard, wantsCard, VARY } from './card.js';
+import { handleCard } from './card.js';
 import { handlePosts, handleXkcd } from './posts.js';
 import { handleGuestbook, handleAdminPage } from './guestbook.js';
 import { handleSlots } from './slots.js';
@@ -21,23 +21,15 @@ import { handleWeather } from './weather.js';
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
 
-  // If the card can't be made, the page is still the answer
-  if (pathname === '/' && wantsCard(request)) {
-    try {
-      return await handleCard(request, env, ctx);
-    } catch (err) {
-      console.error('card failed:', err);
-    }
-  }
-
   // The read-only APIs answer GET (and HEAD) only
-  if (['/api/posts', '/api/xkcd', '/api/weather', '/api/slots'].includes(pathname) && !['GET', 'HEAD'].includes(request.method)) {
+  if (['/api/posts', '/api/xkcd', '/api/weather', '/api/slots', '/api/card'].includes(pathname) && !['GET', 'HEAD'].includes(request.method)) {
     return json({ error: 'method-not-allowed' }, 405, { Allow: 'GET, HEAD' });
   }
   if (pathname === '/api/posts') return handlePosts(request, env, ctx);
   if (pathname === '/api/xkcd') return handleXkcd(request);
   if (pathname === '/api/weather') return handleWeather();
   if (pathname === '/api/slots') return handleSlots(env, ctx);
+  if (pathname === '/api/card') return handleCard(request, env, ctx);
   if (pathname === '/api/guestbook' || pathname.startsWith('/api/guestbook/')) return handleGuestbook(request, env, ctx);
   if (pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
 
@@ -50,11 +42,6 @@ async function route(request, env, ctx) {
   // a missing picture would carry /img/*'s year of caching (public/_headers), and one asked for
   // while a deploy is still rolling out would stay broken in that browser.
   const res = await env.ASSETS.fetch(request);
-  if (pathname === '/') {
-    const page = new Response(res.body, res);
-    page.headers.append('Vary', VARY);
-    return page;
-  }
   return res.status === 404 && ['GET', 'HEAD'].includes(request.method) ? notFound(request, env) : res;
 }
 

@@ -1,23 +1,20 @@
 // ─── `curl mubbie.dev`: a small card in plain text, for a terminal ───
 //
-// Only for tools that name themselves (curl, wget, HTTPie, xh) and didn't ask for HTML. Browsers,
-// search engines and link previews all get the page. A line whose data doesn't come in time is left out.
+// Lives at /api/card. A URL Rewrite Rule on the domain (Cloudflare dashboard, Rules) sends / here for
+// tools that name themselves and didn't ask for HTML, so the page itself is always a plain file and
+// never counts toward the Worker's daily limit:
+//   http.host eq "mubbie.dev" and http.request.uri.path eq "/"
+//   and (starts_with(http.user_agent, "curl/") or starts_with(http.user_agent, "Wget/")
+//        or starts_with(http.user_agent, "HTTPie/") or starts_with(http.user_agent, "xh/"))
+//   and not any(http.request.headers["accept"][*] contains "text/html")
+// A line whose data doesn't come in time is left out.
 
 import { API_HEADERS } from './http.js';
 import { handlePosts } from './posts.js';
 import { handleWeather } from './weather.js';
 
-const TOOLS = /^(curl|wget|httpie|xh)\//i;
 const SEASONS = ['/data/races-2027.json', '/data/races.json']; // the same files as public/js/races.js
 const WAIT_MS = 1500;
-
-// What decides between the card and the page, for any cache in between
-export const VARY = 'User-Agent, Accept';
-
-export const wantsCard = (request) =>
-  ['GET', 'HEAD'].includes(request.method) &&
-  TOOLS.test(request.headers.get('User-Agent') ?? '') &&
-  !/\btext\/html\b/i.test(request.headers.get('Accept') ?? '');
 
 const green = (s) => `\x1b[32m${s}\x1b[0m`;
 // Nothing from a data source gets to move the cursor or change colors
@@ -59,7 +56,7 @@ async function seattle() {
   return w ? `${w.f}°F, ${w.desc.toLowerCase()}` : null;
 }
 
-const HEADERS = { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', Vary: VARY };
+const HEADERS = { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' };
 
 export async function handleCard(request, env, ctx) {
   if (request.method === 'HEAD') return new Response(null, { headers: HEADERS });

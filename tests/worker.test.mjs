@@ -1890,19 +1890,22 @@ const cardEnv = (broken = false) => ({
     return files[pathname] ? Response.json(files[pathname]) : new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
   } },
 });
-const visit = (agent, { accept = '*/*', env = cardEnv(), path = '/' } = {}) =>
+const visit = (agent, { accept = '*/*', env = cardEnv(), path = '/api/card' } = {}) =>
   worker.fetch(new Request(`https://mubbie.dev${path}`, { headers: { 'User-Agent': agent, Accept: accept } }), env, { waitUntil() {} });
 
-test('curl card: a terminal gets text, everyone else the page', async () => {
-  upstream = async (url) => (String(url).includes('substack') || String(url).includes('notebook') ? Response.json([{ ...POST, title: 'Latest Essay' }]) : Response.json({}));
-  for (const agent of ['curl/8.7.1', 'Wget/1.21', 'HTTPie/3.2.2', 'xh/0.22']) {
-    const res = await visit(agent);
-    assert.match(res.headers.get('Content-Type'), /^text\/plain/, agent);
-    assert.equal(res.headers.get('Cache-Control'), 'no-store');
-  }
-  for (const agent of ['Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15', 'facebookexternalhit/1.1', 'Twitterbot/1.0', 'Googlebot/2.1', 'not-curl/8', '']) assert.match(await (await visit(agent)).text(), /doctype/, agent);
-  assert.match(await (await visit('curl/8', { accept: 'text/html' })).text(), /doctype/, 'asking for HTML gets HTML');
-  assert.match(await (await visit('curl/8', { path: '/places' })).text(), /doctype/, 'only the front page');
+test('curl card: plain text at its own address, never kept', async () => {
+  upstream = async () => Response.json({});
+  const res = await visit('curl/8.7.1');
+  assert.match(res.headers.get('Content-Type'), /^text\/plain/);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+  const post = await worker.fetch(new Request('https://mubbie.dev/api/card', { method: 'POST' }), cardEnv(), { waitUntil() {} });
+  assert.equal(post.status, 405);
+});
+
+test('front page: a plain file, so a busy day can’t use up the Worker’s requests', () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const first = JSON.parse(config.match(/"run_worker_first":\s*(\[[^\]]*\])/)[1]);
+  assert.deepEqual(first, ['/api/*', '/admin/*']);
 });
 
 test('curl card: the next race, and nothing in the data can touch the terminal', async () => {
@@ -1928,11 +1931,9 @@ test('curl card: it reads the same seasons as the race section', async () => {
   assert.deepEqual([...new Set(lists(card))], [...new Set(lists(page))]);
 });
 
-test('front page: any cache in between knows the answer depends on who asks, and a HEAD does no work', async () => {
+test('curl card: a HEAD does no work', async () => {
   upstream = async () => { throw new Error('should not be asked'); };
-  assert.match((await visit('Mozilla/5.0', { accept: 'text/html' })).headers.get('Vary'), /User-Agent, Accept/);
-  const res = await worker.fetch(new Request('https://mubbie.dev/', { method: 'HEAD', headers: { 'User-Agent': 'curl/8' } }), cardEnv(), { waitUntil() {} });
-  assert.match(res.headers.get('Content-Type'), /^text\/plain/);
+  const res = await worker.fetch(new Request('https://mubbie.dev/api/card', { method: 'HEAD' }), cardEnv(), { waitUntil() {} });
   assert.equal(await res.text(), '');
   assert.equal(upstreamCalls.length, 0);
 });
