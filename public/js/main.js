@@ -14,6 +14,7 @@ import { initHangout } from './hangout.js';
 import { initSky } from './sky.js';
 import { initFooter } from './footer.js';
 import { initHeadingLinks, followRenamedHash } from './heading-links.js';
+import { initCopyMail } from './copy-mail.js';
 import { initDrawer, openTerminal, onDrawerKey } from './drawer.js';
 import { isMatrixActive, stopMatrix } from './matrix.js';
 
@@ -126,6 +127,7 @@ safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);
 safely('footer', initFooter);
+safely('copy email', initCopyMail);
 safely('drawer', initDrawer);
 safely('top button', initTopButton);
 safely('heading links', () => initHeadingLinks('.home section[id]'));

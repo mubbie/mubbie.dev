@@ -3108,7 +3108,7 @@ h2:hover .hlink,
   padding: 0.5rem 0.25rem 0.5rem 0.5rem;
 }
 /* The band is at the foot because one along the top looks like a calendar */
-.fan .bib {
+:is(.fan, .pop) .bib {
   display: grid;
   place-items: center;
   width: 2.0625rem;
@@ -3119,7 +3119,7 @@ h2:hover .hlink,
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.16), 0 4px 10px -4px rgb(0 0 0 / 0.5);
 }
 /* Four pin holes, three of them shadows of the first */
-.fan .bib::before {
+:is(.fan, .pop) .bib::before {
   content: "";
   position: absolute;
   top: 0.125rem;
@@ -3130,12 +3130,12 @@ h2:hover .hlink,
   background: #a0a0ac;
   box-shadow: 1.625rem 0 0 #a0a0ac, 0 1.4375rem 0 #fff, 1.625rem 1.4375rem 0 #fff;
 }
-.fan .bib b {
+:is(.fan, .pop) .bib b {
   font: 600 0.875rem/1 var(--mono);
   letter-spacing: -0.03em;
   color: #1a1a1a;
 }
-.fan .draft {
+:is(.fan, .pop) .draft {
   width: 1.8125rem;
   height: 2.5rem;
   border-radius: 0.1875rem;
@@ -3143,7 +3143,7 @@ h2:hover .hlink,
   box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
 }
 /* Four lines of writing, the second one struck out */
-.fan .draft::before {
+:is(.fan, .pop) .draft::before {
   content: "";
   position: absolute;
   inset: 0.375rem 0.3125rem 0;
@@ -3154,7 +3154,7 @@ h2:hover .hlink,
     linear-gradient(#cfcabb, #cfcabb) 0 0.625rem / 100% 0.125rem no-repeat,
     linear-gradient(#cfcabb, #cfcabb) 0.5rem 0.9375rem / 0.5625rem 0.125rem no-repeat;
 }
-.fan .draft b {
+:is(.fan, .pop) .draft b {
   position: absolute;
   left: 0.1875rem;
   bottom: 0.1875rem;
@@ -3360,4 +3360,176 @@ h2:hover .hlink,
     transform: rotate(4deg);
     transition: opacity 0.2s;
   }
+}
+
+/* ─── A small picture pops up over a word in the intro, under a mouse or the Tab key ─── */
+.peek {
+  position: relative;
+}
+.pop {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pop {
+    position: absolute;
+    z-index: 4;
+    bottom: calc(100% + 0.125rem);
+    left: 50%;
+    display: block;
+    opacity: 0;
+    translate: -50% 0.625rem;
+    rotate: 0deg;
+    scale: 0.6;
+    transform-origin: 50% 100%;
+    transition: translate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), rotate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.12s;
+    pointer-events: none;
+  }
+  .peek:is(:hover, :focus-visible) > .pop {
+    opacity: 1;
+    translate: -50% 0;
+    rotate: var(--tilt, -6deg);
+    scale: 1;
+  }
+}
+.pop > * {
+  position: relative;
+  forced-color-adjust: none;
+}
+.pop > .draft {
+  display: block;
+}
+/* The words on them are drawn, so they never read as part of the sentence */
+.pop b::before {
+  content: attr(data-t);
+}
+.pop svg {
+  display: block;
+  width: 2.375rem;
+  height: 2.375rem;
+}
+.pop > :is(.lena, .microsoft) {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: #fbf8f1;
+  box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(0 0 0 / 0.13);
+}
+.pop > :is(.lena, .microsoft) svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.pop > .microsoft {
+  background: #fff;
+}
+/* The star after Microsoft leads to the note at the bottom */
+.star {
+  position: relative;
+  margin-left: 0.0625em;
+  text-decoration: none;
+  border: 0;
+}
+.star::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.75rem -0.25rem -0.125rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    translate: -50% 0;
+    rotate: var(--tilt, -6deg);
+    scale: 1;
+    transition: opacity 0.12s;
+  }
+}
+
+/* ─── The button that copies my email address ─── */
+.mail {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.copy-mail {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 2.75rem;
+  margin: 0 -0.5rem 0 0.125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.copy-mail[hidden] {
+  display: none;
+}
+.copy-mail::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.5rem;
+}
+.copy-mail:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.copy-mail svg {
+  grid-area: 1 / 1;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  transition: opacity 0.15s, scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.copy-mail .ok {
+  color: var(--accent);
+  opacity: 0;
+  scale: 0.4;
+}
+.copy-mail.done .ok {
+  opacity: 1;
+  scale: 1;
+}
+.copy-mail.done .sheets {
+  opacity: 0;
+  scale: 0.6;
+}
+.mail-note {
+  position: absolute;
+  bottom: calc(100% - 0.5rem);
+  left: 50%;
+  translate: -50%;
+  font: 500 0.75rem var(--mono);
+  color: var(--accent);
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-mail svg {
+    transition: none;
+  }
+}
+
+/* The site as plain text: a quiet link beside the year */
+#credit .plain {
+  position: relative;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.25em;
+}
+#credit .plain::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.375rem;
+}
+#credit .plain:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+#credit #mine {
+  margin-top: 0.25rem;
+  scroll-margin: 45vh;
+}
+#credit #mine:is(:target, :focus) {
+  color: var(--ink);
+  outline: none;
 }

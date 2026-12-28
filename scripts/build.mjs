@@ -15,6 +15,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, basename, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { aboutText } from './about.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(root, 'public');
@@ -141,6 +142,21 @@ async function buildHome() {
   const raceData = ['/data/races-2027.json', '/data/races.json'];
   html = html.replace('</head>', `${raceData.map((href) => `  <link rel="preload" as="fetch" href="${href}" crossorigin>\n`).join('')}</head>`);
   await writeFile(page, html);
+  return posts;
+}
+
+// The whole site as plain text. The Worker serves it at /mubbie.md
+async function buildAbout(posts) {
+  const page = (name) => readFile(join(SRC, `${name}.html`), 'utf8');
+  const data = async (name) => JSON.parse(await readFile(join(SRC, 'data', `${name}.json`), 'utf8'));
+  const [home, connect, lena] = await Promise.all(['index', 'connect', 'lena'].map(page));
+  const [currently, races, races2027, bucketlist, plan, places, uses, favorites] = await Promise.all(
+    ['currently', 'races', 'races-2027', 'bucketlist', 'plan', 'places', 'uses', 'favorites'].map(data));
+  const [, playlist] = /PLAYLIST = '(\w+)'/.exec(await readFile(join(SRC, 'js/favorites-html.js'), 'utf8')) ?? [];
+  await writeFile(join(OUT, 'data/mubbie.txt'), aboutText({
+    pages: { home, connect, lena }, posts, playlist,
+    data: { currently, races, races2027, bucketlist, plan, places, uses, favorites },
+  }));
 }
 
 async function htmlFiles(dir) {
@@ -160,7 +176,7 @@ export async function buildSite({ quiet = false } = {}) {
   // The row builders run in the browser; give them the two things they look up there
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   globalThis.location ??= { href: 'https://mubbie.dev/' };
-  await buildHome();
+  await buildAbout(await buildHome());
   await buildFavorites();
 
   // Scripts: one bundle per page, shared code split into chunks, lazy parts (the

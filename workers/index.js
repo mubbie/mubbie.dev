@@ -7,11 +7,13 @@
 //   /api/guestbook*  guestbook notes and moderation    (guestbook.js)
 //   /admin/guestbook the review page, behind Access    (guestbook.js)
 //   /api/card        what `curl mubbie.dev` prints  (card.js)
+//   /mubbie.md       the whole site as plain text      (about.js)
 //   *                the 404 page, for a path with no file
 //
 // wrangler.jsonc sends /api/* and /admin/* here before the asset handler, and anything it has no file for after.
 
 import { json, text } from './http.js';
+import { handleAbout } from './about.js';
 import { handleCard } from './card.js';
 import { handlePosts, handleXkcd } from './posts.js';
 import { handleGuestbook, handleAdminPage } from './guestbook.js';
@@ -37,6 +39,8 @@ async function route(request, env, ctx) {
     if (/^\/admin\/guestbook(\.html|\/)?$/.test(pathname)) return handleAdminPage(request, env);
     return text('Not found', 404);
   }
+
+  if (pathname === '/mubbie.md' && ['GET', 'HEAD'].includes(request.method)) return handleAbout(request, env, ctx);
 
   // Files and redirects are served before this runs, so what's left has no file. Without this
   // a missing picture would carry /img/*'s year of caching (public/_headers), and one asked for
