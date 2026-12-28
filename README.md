@@ -45,8 +45,12 @@ public/                 the site (static, no build step)
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
   js/hangout.js         the Seattle Hangouters invite and its group chat
-  js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and wind
+  js/sky.js             the pixel Seattle waterfront: real Seattle light, moon, weather and season
   js/waterfront.js      draws it
+  js/climate.js         turns the weather report into what it shows: rain, cloud, wind, puddles, lying snow
+  js/air.js             its clouds, rain, snow, fog and lightning
+  js/sea.js             its water, reflections, puddles and snow on the ground
+  js/life.js            its birds, seal, runners’ leaps, and what answers a tap
   js/ride.js            the bike ride to Vancouver on /places: the clock, the riders and what moves
   js/ride-land.js       its scenery, on one long road
   js/pixels.js          the pens, light and rider the waterfront and the ride share
