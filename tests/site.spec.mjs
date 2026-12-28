@@ -4281,6 +4281,52 @@ test('connect: the race row counts the races left and a pick changes the bib', a
   expect(errors).toEqual([]);
 });
 
+test('connect: the race card draws each race’s own hills, with the countdown along them', async ({ page }) => {
+  const real = await (await page.request.get('/data/races-2027.json')).json();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/data/races-2027.json', (route) => route.fulfill({ json: [real[0], real[2], { date: '2027-04-26', name: 'Somewhere New', location: 'Seattle', distance: '10 mi' }] }));
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00-08:00'));
+  await page.goto('/connect');
+  const road = page.locator('#road');
+  const line = () => road.locator('.ahead').getAttribute('d');
+  // How far across the road the dot is, from its start to the flag
+  const across = () => road.evaluate((el) => {
+    const mid = (part) => { const r = el.querySelector(part).getBoundingClientRect(); return r.left + r.width / 2; };
+    return (mid('.rider') - mid('.start')) / (el.querySelector('.flag').getBoundingClientRect().left - mid('.start'));
+  });
+  const picks = page.locator('#race-strip button');
+  await expect(picks).toHaveCount(3);
+  await expect(page.locator('#race-meta')).toHaveText(/33 mi · 2,181 ft up/);
+  // 60 of the last 120 days are left, so it's halfway
+  await expect.poll(across).toBeGreaterThan(0.47);
+  expect(await across()).toBeLessThan(0.53);
+  const chilly = await line();
+  const height = () => page.locator('.bib').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  const tall = await height();
+  await picks.nth(1).click();
+  await expect(page.locator('#race-meta')).toHaveText(/4,721 ft up/);
+  expect(await line()).not.toBe(chilly);
+  expect(Math.abs(await height() - tall)).toBeLessThanOrEqual(1);
+  // One without a course gets a level road and no climb
+  await picks.nth(2).click();
+  await expect(page.locator('#race-meta')).not.toHaveText(/ft up/);
+  await expect(road.locator('.ground')).toHaveAttribute('d', '');
+  expect(await road.locator('.ahead').evaluate((el) => el.getBBox().height)).toBeLessThan(1);
+  // On the day it's at the flag
+  await page.clock.setFixedTime(new Date('2027-02-28T12:00:00-08:00'));
+  await page.reload();
+  await expect(page.locator('#race-days-word')).toHaveText('race day');
+  await expect.poll(across).toBeGreaterThan(0.97);
+});
+
+test('connect: if the race list won’t load, the next race still has its hills', async ({ page }) => {
+  await page.route('**/data/races-2027.json', (route) => route.abort());
+  await page.goto('/connect');
+  await expect(page.locator('#race-strip')).toBeHidden();
+  await expect(page.locator('#race-name')).toHaveText('Chilly Hilly');
+  await expect(page.locator('#road .ahead')).toHaveAttribute('d', /^M6 /);
+});
+
 test('connect: the photos fan out, and a tap, a swipe or an arrow key turns them', async ({ page }, testInfo) => {
   await page.goto('/connect');
   const deck = page.locator('#deck');

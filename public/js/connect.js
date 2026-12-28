@@ -1,5 +1,6 @@
 // Fills in the /connect scenes. The race bib comes from /data/races-2027.json, the week shows the
 // days that are open to book, and the other scenes play once when they come into view.
+import { courseOf, roadFor } from './courses.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import { legDay, redPen } from './paper.js';
@@ -50,12 +51,47 @@ function showRace(race, buttons) {
   link.href = safeUrl(race.url) || '/#races';
   ['target', 'rel', 'aria-describedby'].forEach((name) => link.removeAttribute(name));
   externalLinks(link.parentElement);
-  $('race-meta').textContent = [when(race), race.location, race.distance].filter(Boolean).join(' · ');
+  const ft = courseOf(race.name)?.ft;
+  const dots = (...parts) => parts.filter(Boolean).join(' · ');
+  $('race-meta').textContent = [dots(when(race), race.location), dots(race.distance, ft && `${ft.toLocaleString('en-US')} ft up`)].filter(Boolean).join('\n');
   $('race-note').hidden = !race.note;
   $('race-note').textContent = race.note || '';
-  const ride = race.tba ? 8 : Math.min(100, Math.max(8, (1 - days / 120) * 100));
-  $('race').style.setProperty('--ride', `${ride.toFixed(1)}%`);
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.date === race.date));
+}
+
+// The race's real hills, with me on them. I cross them in the 120 days before the race, and get to
+// the flag on the day. The line is solid behind me and dashed ahead.
+function drawRoad(race, spare = 0) {
+  const road = $('road');
+  const { width } = road.getBoundingClientRect();
+  if (!width) return;
+  const height = Math.round(Math.max(76, width * 0.24) + spare);
+  const course = courseOf(race.name);
+  const { d, start, end } = roadFor(course?.hills, width, height);
+  road.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  road.style.height = `${height}px`;
+  const part = (name) => road.querySelector(`.${name}`);
+  part('ahead').setAttribute('d', d);
+  part('behind').setAttribute('d', d);
+  part('ground').setAttribute('d', course ? `${d}V${height}H${start[0]}Z` : '');
+  part('flag').setAttribute('d', `M${end}v-14l10 4-10 4`);
+  part('start').setAttribute('cx', start[0]);
+  part('start').setAttribute('cy', start[1]);
+  const days = Math.round((at(race.date) - at(seattleToday())) / DAY);
+  const ride = race.tba ? 0.08 : Math.min(1, Math.max(0.08, 1 - days / 120));
+  // How far along the line that is, since a hill is longer than the ground under it
+  const line = part('ahead');
+  const length = line.getTotalLength();
+  const x = start[0] + ride * (end[0] - start[0]);
+  let near = 0;
+  let far = length;
+  for (let i = 0; i < 20; i += 1) {
+    const mid = (near + far) / 2;
+    if (line.getPointAtLength(mid).x < x) near = mid;
+    else far = mid;
+  }
+  road.style.setProperty('--ride', (ride === 1 ? 100 : (near / length) * 100).toFixed(2));
+  part('rider').style.offsetPath = `path("${d}")`;
 }
 
 // After the last race of the season, the row and its tab go away
@@ -90,17 +126,16 @@ fetchJSON('/data/races-2027.json').then((data) => {
   fillRaces();
   if (!ahead.length) return;
   // The bib keeps the height of its tallest race, so picking one never moves the buttons.
-  // A shorter race leaves the spare room around the road drawing
+  // A shorter race leaves the spare room to its hills
   const live = $('race-live');
-  const bib = live.parentElement;
   let tallest = 0;
   let width = 0;
-  const settle = () => {
-    const slack = Math.max(0, tallest - live.getBoundingClientRect().height);
-    bib.style.setProperty('--slack', `${(slack / 2).toFixed(1)}px`);
-  };
   const show = (race) => showRace(race, [...$('race-strip').children]);
-  const pick = (race) => { picked = race; show(race); settle(); };
+  const pick = (race) => {
+    picked = race;
+    show(race);
+    drawRoad(race, Math.max(0, tallest - live.getBoundingClientRect().height));
+  };
   $('race-strip').addEventListener('click', (e) => {
     const i = [...$('race-strip').children].indexOf(e.target.closest('button'));
     if (i >= 0) pick(ahead[i]);
@@ -125,6 +160,7 @@ fetchJSON('/data/races-2027.json').then((data) => {
 }).catch(() => {
   // The written-in race stays until it's been, without a strip to pick from
   $('race-strip').hidden = true;
+  drawRoad({ name: $('race-name').textContent, date: $('race').dataset.next });
   if (seattleToday() > $('race').dataset.next) endSeason();
 });
 

@@ -1,4 +1,5 @@
 // The home sections' rows (public/js/section-html.js), which the build puts in the page
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -144,4 +145,27 @@ test('lately: a row steps back only through a past that makes sense, and its tex
   assert.ok(!html.includes('<b>Then'));
   assert.ok(!row([]).includes('button'), 'no past, no button');
   assert.ok(!row('nope').includes('button'));
+});
+
+test('race courses: the hills stay inside the card, and a race without a course gets a level road', async () => {
+  const { courseOf, roadFor } = await import('../public/js/courses.js');
+  const chilly = courseOf('Chilly Hilly');
+  assert.equal(chilly.ft, 2181);
+  for (const { name } of JSON.parse(readFileSync(new URL('../public/data/races-2027.json', import.meta.url), 'utf8'))) {
+    const course = courseOf(name);
+    if (!course) continue;
+    assert.ok(course.hills.length > 40, name);
+    assert.ok(course.hills.every((h) => h >= 0 && h <= 100), name);
+    const { d, start, end } = roadFor(course.hills, 294, 76);
+    assert.ok(!/NaN|undefined|Infinity/.test(d), name);
+    const ys = d.match(/-?[\d.]+/g).map(Number).filter((_, i) => i % 2);
+    assert.ok(Math.min(...ys) >= 19 && Math.max(...ys) <= 59, `${name} stays inside the card`);
+    assert.equal(start[0], 6);
+    assert.equal(end[0], 283);
+  }
+  // A race nobody has mapped gets a level road, and no invented climb
+  assert.equal(courseOf('Somewhere New'), null);
+  assert.equal(courseOf('constructor'), null);
+  const level = roadFor(undefined, 294, 76);
+  assert.equal(level.start[1], level.end[1]);
 });

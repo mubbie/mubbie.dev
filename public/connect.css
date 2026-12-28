@@ -283,6 +283,7 @@
   margin-top: 0.375rem;
   font: 400 0.875rem/1.4 var(--mono);
   color: var(--muted);
+  white-space: pre-line;
 }
 .bib .note {
   position: absolute;
@@ -297,16 +298,31 @@
 .road {
   display: block;
   width: 100%;
-  height: auto;
-  margin: calc(1.125rem + var(--slack, 0px)) 0 calc(0.875rem + var(--slack, 0px));
+  height: 4.75rem;
+  margin: 0.75rem 0 1rem;
   overflow: visible;
 }
-.road #road-path {
+.road :is(.ahead, .behind) {
   fill: none;
-  stroke: color-mix(in srgb, var(--ink) 30%, var(--surface));
+  stroke: color-mix(in srgb, var(--ink) 34%, var(--surface));
   stroke-width: 2;
-  stroke-dasharray: 2 7;
+  stroke-dasharray: 1 5;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.road .behind {
+  stroke: var(--accent);
+  stroke-dasharray: var(--ride, 0) 200;
+}
+.road .ground {
+  fill: url("#road-ground");
+}
+.road stop {
+  stop-color: var(--accent);
+  stop-opacity: 0.32;
+}
+.road stop + stop {
+  stop-opacity: 0;
 }
 .road .start {
   fill: var(--accent);
@@ -321,18 +337,28 @@
   fill: var(--bg);
   stroke: var(--accent);
   stroke-width: 3;
-  offset-path: path("M6 54 C 46 54, 52 18, 96 20 S 150 58, 196 48 S 250 12, 314 16");
-  offset-distance: var(--ride, 58%);
+  offset-distance: calc(var(--ride, 0) * 1%);
 }
 .animate .bib:not(.played) .rider {
   offset-distance: 0%;
 }
-.animate .bib.played .rider {
+.animate .bib:not(.played) .behind {
+  stroke-dasharray: 0 200;
+}
+.animate .bib.played :is(.rider, .behind) {
   animation: ride 2.6s cubic-bezier(0.45, 0, 0.3, 1);
+}
+.animate .bib.played .behind {
+  animation-name: ridden;
 }
 @keyframes ride {
   from {
     offset-distance: 0%;
+  }
+}
+@keyframes ridden {
+  from {
+    stroke-dasharray: 0 200;
   }
 }
 .strip:empty,

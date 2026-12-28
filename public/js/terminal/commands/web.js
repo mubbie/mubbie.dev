@@ -53,6 +53,7 @@ export function webCommands({ out, focusInput }) {
       out.addLinks(['the dock is inspired by ', { text: 'Vitoria Lima', href: 'https://www.vitorialima.com/' }]);
       out.addLinks(['road maps on /places are © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ' and Natural Earth, routed with OSRM']);
       out.addLinks(['the Sunday run map on /connect is © ', { text: 'OpenStreetMap contributors', href: 'https://www.openstreetmap.org/copyright' }, ', with the route from my own Strava runs']);
+      out.addLinks(['the race hills on /connect come from courses on ', { text: 'Ride with GPS', href: 'https://ridewithgps.com/' }, ', and from the Shamrock Run’s own map']);
     },
 
     repo(trimmed) {
