@@ -39,7 +39,7 @@ const NEEDS = {
   sleeve: ['four things they’ve made or love', (m) => n(m.made) + n(m.loves) >= 4],
   now: ['two things they’re into this month', (m) => n(m.lately) >= 2],
   work: ['two pieces of work, with what changed after', (m) => n(m.work) >= 2],
-  field: ['three things they’ve made or love', (m) => n(m.made) + n(m.loves) >= 3],
+  field: ['three things they’ve made', (m) => n(m.made) >= 3],
   interview: ['two answers from the deck', (m) => n(m.deck) >= 2],
   departures: ['four things they’re doing or have made', (m) => n(m.lately) + n(m.made) >= 4],
   notebook: ['a piece of writing', (m) => n(m.writing)],

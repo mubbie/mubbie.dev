@@ -26,7 +26,9 @@ export function departures(doc) {
       const text = line.textContent;
       if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;
       const cased = !line.closest('.find'); // an address keeps its own capitals
-      const parts = text.split(' ').map((word) => {
+      // A long name can turn a line after its hyphen
+      const words = text.split(/ |(?<=\p{L}-)(?=\p{L})/u);
+      const parts = words.map((word) => {
         const group = doc.createElement('span');
         group.className = 'word';
         group.setAttribute('aria-hidden', 'true');
@@ -47,7 +49,7 @@ export function departures(doc) {
         return group;
       });
       // Keep the real text readable in one breath for screen readers, never spelled out letter by letter.
-      const nodes = parts.flatMap((word, i) => (i ? [' ', word] : [word]));
+      const nodes = parts.flatMap((word, i) => (i && !(words[i - 1].endsWith('-') && text.includes(words[i - 1] + words[i])) ? [' ', word] : i ? [doc.createElement('wbr'), word] : [word]));
       const hidden = doc.createElement('span');
       hidden.className = 'sr-only';
       hidden.textContent = text;

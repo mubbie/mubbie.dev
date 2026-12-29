@@ -112,8 +112,8 @@ export default {
     flex-wrap:wrap;
     align-items:end;
     gap:var(--row);
-    background:var(--ink);
-    color:var(--paper);
+    background:var(--slab);
+    color:var(--on-slab);
     padding:var(--gap);
   }
   .poster footer p{

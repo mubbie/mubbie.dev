@@ -89,7 +89,7 @@ export default {
     </main>`;
   },
   css:`
-  .card{display:grid;place-items:center;min-block-size:100svh;background:var(--ink);padding:var(--gutter);overflow-wrap:anywhere}
+  .card{display:grid;place-items:center;min-block-size:100svh;background:light-dark(var(--ink),color-mix(in srgb,var(--paper) 50%,#000));padding:var(--gutter);overflow-wrap:anywhere}
   .card .stock{inline-size:min(100%,70rem);min-inline-size:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
   .card .face,.card .reverse{background:var(--paper);display:grid;align-content:center;padding:var(--gap);gap:var(--row);grid-template-columns:minmax(0,1fr)}
   .card h1{font-size:clamp(2.25rem,74vw / (var(--wide) * var(--display-set)),10rem);line-height:.95;letter-spacing:-.065em;margin:0}

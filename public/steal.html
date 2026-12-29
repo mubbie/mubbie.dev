@@ -59,7 +59,7 @@
     <p class="intro">Pick the one that fits you. You can change your mind later, and everything after this works with all three.</p>
     <div class="ways" id="ways">
       <a class="way-tab" id="tab-maker" href="#way-maker"><small>No code</small><b>Start with the maker</b><span>See yourself in every design, then download the one you like.</span></a>
-      <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, lots of questions</small><b>Build it with an AI agent</b><span>It asks a few questions, shows you yourself in every design, then builds the one you pick.</span></a>
+      <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, a few questions</small><b>Build it with an AI agent</b><span>It interviews you, shows you yourself in every design, then builds the one you pick.</span></a>
       <a class="way-tab" id="tab-take" href="#way-take"><small>Git and Node</small><b>Take this site</b><span>Clone mine, run it, then take me out of it.</span></a>
     </div>
 
@@ -153,8 +153,8 @@ npm run dev</code></pre></div>
         <div><dt><code>public/data/</code></dt><dd>The lists that change often. Tools, races, the bucket list, favorites.</dd></div>
         <div><dt><code>public/js/main.js</code></dt><dd>Starts each part of the home page by itself, so one that breaks can’t stop the rest.</dd></div>
         <div><dt><code>public/js/terminal/</code></dt><dd>The terminal. Its commands are in <code>commands/</code>.</dd></div>
-        <div><dt><code>public/js/sky.js</code></dt><dd>The pixel waterfront. <code>waterfront.js</code> draws it.</dd></div>
-        <div><dt><code>workers/</code></dt><dd>The small server. Posts, the weather and the guestbook.</dd></div>
+        <div><dt><code>public/js/sky.js</code></dt><dd>The pixel waterfront. <code>waterfront.js</code> draws it, and <code>layers.js</code> takes it apart.</dd></div>
+        <div><dt><code>workers/</code></dt><dd>The small server. Posts, the weather, the guestbook and saving to GitHub.</dd></div>
         <div><dt><code>scripts/build.mjs</code></dt><dd>The build.</dd></div>
         <div><dt><code>public/_headers</code></dt><dd>Security headers. Every outside service a page loads is listed there.</dd></div>
         <div><dt><code>wrangler.jsonc</code></dt><dd>Cloudflare’s settings, with my IDs in them.</dd></div>
@@ -175,7 +175,7 @@ npm run dev</code></pre></div>
 
       <h4>Delete these</h4>
       <ul class="ticks">
-        <li><label class="tick"><input type="checkbox" data-tick="cut-pages"><span>The pages that only make sense for me. <code>lena</code>, <code>connect</code>, <code>places</code>, <code>plan</code>, <code>favorites</code>, <code>steal</code> and <code>make</code>, each with its styles, scripts and data. And the <code>skills/</code> folder.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="cut-pages"><span>The pages that only make sense for me. <code>lena</code>, <code>connect</code>, <code>places</code>, <code>plan</code>, <code>favorites</code>, <code>steal</code> and <code>make</code>, each with its styles, scripts and data. The maker is <code>public/js/maker/</code>, <code>workers/github.js</code>, <code>scripts/skill/</code> and <code>skills/</code>, plus the lines that use them in <code>scripts/build.mjs</code> and <code>workers/index.js</code>.</span></label></li>
         <li><label class="tick"><input type="checkbox" data-tick="cut-resume"><span><code>public/resume.pdf</code>, and its lines in <code>public/_redirects</code> and <code>public/_headers</code>.</span></label></li>
         <li><label class="tick"><input type="checkbox" data-tick="cut-guestbook"><span>The guestbook, unless you will read every note. <code>workers/guestbook*.js</code>, <code>public/js/guestbook.js</code>, <code>public/admin/</code> and its parts of <code>wrangler.jsonc</code>.</span></label></li>
       </ul>
@@ -416,7 +416,7 @@ npm run dev</code></pre></div>
           <li>With only the keyboard.</li>
           <li>In light and in dark.</li>
           <li>With the text at 200%.</li>
-          <li>With reduce motion turned on.</li>
+          <li>With reduced motion turned on.</li>
           <li>With every link clicked.</li>
           <li>With the link pasted into a chat.</li>
         </ul>

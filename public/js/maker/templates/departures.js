@@ -68,9 +68,9 @@ ${track(me.words.find, me.links, 'find')}
 /* Full-window Solari board: matte housing, flat two-tone flaps, real hinge pins, pixel-aligned tracks */
 body { min-block-size: 100svh; }
 main {
-  --case: light-dark(var(--ink), var(--paper));
-  --type: light-dark(var(--paper), var(--ink));
-  --signal: light-dark(var(--paper), var(--accent));
+  --case: light-dark(var(--slab), var(--paper));
+  --type: light-dark(var(--on-slab), var(--ink));
+  --signal: light-dark(var(--on-slab), var(--accent));
   --slot: color-mix(in srgb, var(--case) 76%, var(--type));
   --flap-top: color-mix(in srgb, var(--case) 89%, var(--type));
   --flap-bot: color-mix(in srgb, var(--case) 94%, var(--type));

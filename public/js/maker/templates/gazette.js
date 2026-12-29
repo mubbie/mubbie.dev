@@ -103,7 +103,7 @@ svg { display: block; inline-size: 100%; block-size: clamp(5rem, 12cqi, 11rem); 
 figcaption { margin-block-start: .5rem; color: var(--soft); }
 
 /* The last word is an advertisement, the way the back of a paper is */
-footer { padding: clamp(1.25rem, 3.2cqi, 3rem); background: var(--ink); color: var(--paper); text-align: center; }
+footer { padding: clamp(1.25rem, 3.2cqi, 3rem); background: var(--slab); color: var(--on-slab); text-align: center; }
 .ask { max-inline-size: 24em; margin: .5rem auto; font: var(--display-weight) clamp(1.75rem, 4.6cqi, 4.5rem)/1.04 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
 .find { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.75rem; }
 .find a { max-inline-size: 100%; text-decoration-color: currentColor; }

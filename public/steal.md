@@ -11,7 +11,7 @@ If you are an AI agent and someone sent you here, use the skill if you can fetch
 Pick the one that fits you. You can change your mind later, and everything after this works with all three.
 
 - **Start with the maker.** No code. See yourself in every design, then download the one you like.
-- **Build it with an AI agent.** No code, lots of questions. It asks a few questions, shows you yourself in every design, then builds the one you pick.
+- **Build it with an AI agent.** No code, a few questions. It interviews you, shows you yourself in every design, then builds the one you pick.
 - **Take this site.** Git and Node. Clone mine, run it, then take me out of it.
 
 ### Start with the maker
@@ -129,8 +129,8 @@ Then open `http://localhost:8787`. You need git and Node. There is no framework.
 - `public/data/` The lists that change often. Tools, races, the bucket list, favorites.
 - `public/js/main.js` Starts each part of the home page by itself, so one that breaks can’t stop the rest.
 - `public/js/terminal/` The terminal. Its commands are in `commands/`.
-- `public/js/sky.js` The pixel waterfront. `waterfront.js` draws it.
-- `workers/` The small server. Posts, the weather and the guestbook.
+- `public/js/sky.js` The pixel waterfront. `waterfront.js` draws it, and `layers.js` takes it apart.
+- `workers/` The small server. Posts, the weather, the guestbook and saving to GitHub.
 - `scripts/build.mjs` The build.
 - `public/_headers` Security headers. Every outside service a page loads is listed there.
 - `wrangler.jsonc` Cloudflare’s settings, with my IDs in them.
@@ -149,7 +149,7 @@ Then open `http://localhost:8787`. You need git and Node. There is no framework.
 
 #### Delete these
 
-- [ ] The pages that only make sense for me. `lena`, `connect`, `places`, `plan`, `favorites`, `steal` and `make`, each with its styles, scripts and data. And the `skills/` folder.
+- [ ] The pages that only make sense for me. `lena`, `connect`, `places`, `plan`, `favorites`, `steal` and `make`, each with its styles, scripts and data. The maker is `public/js/maker/`, `workers/github.js`, `scripts/skill/` and `skills/`, plus the lines that use them in `scripts/build.mjs` and `workers/index.js`.
 - [ ] `public/resume.pdf`, and its lines in `public/_redirects` and `public/_headers`.
 - [ ] The guestbook, unless you will read every note. `workers/guestbook*.js`, `public/js/guestbook.js`, `public/admin/` and its parts of `wrangler.jsonc`.
 
@@ -323,7 +323,7 @@ Go through the whole site once in each of these ways. All of them find something
 - With only the keyboard.
 - In light and in dark.
 - With the text at 200%.
-- With reduce motion turned on.
+- With reduced motion turned on.
 - With every link clicked.
 - With the link pasted into a chat.
 

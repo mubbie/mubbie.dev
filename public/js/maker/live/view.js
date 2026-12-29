@@ -10,6 +10,12 @@ export function view(doc) {
     return h % 24 + m / 60;
   };
 
+  // Someone who presses Day or Night in the maker gets that sky. Left alone, it's the time it is
+  const hourHere = (outside) => {
+    const hour = hourThere(outside.dataset.clock), picked = doc.documentElement.dataset.sky, day = hour >= 6.5 && hour < 19.5;
+    return picked === 'dark' && day ? 21.5 : picked === 'light' && !day ? 13 : hour;
+  };
+
   // The sky at each hour, from the top down to the horizon. The hours between are a mix
   const SKY = [
     [0, '#0b1030', '#161f4a', '#2b3768'], [5, '#10163c', '#2b3064', '#5b4f82'], [6.5, '#48589a', '#d58fa0', '#ffd6a3'], [8.5, '#58a6e4', '#93cdf4', '#e3f3fb'],
@@ -336,13 +342,31 @@ export function view(doc) {
     else scenes.hills();
   }
 
+  // The land can hide the feet of the name and no more. A long name is set small, so it's stood higher
+  function stand(outside) {
+    const front = outside.querySelectorAll('canvas')[1], h1 = outside.querySelector('h1'), W = front.width, H = front.height;
+    if (!h1 || !W) return;
+    const words = doc.createRange(), box = outside.getBoundingClientRect(), scale = box.width / W;
+    words.selectNodeContents(h1);
+    const line = [...words.getClientRects()].at(-1);
+    if (!line) return;
+    const from = Math.max(0, Math.floor((line.left - box.left) / scale)), to = Math.min(W, Math.ceil((line.right - box.left) / scale));
+    if (to <= from) return;
+    const { data } = front.getContext('2d').getImageData(from, 0, to - from, H), high = [];
+    for (let x = 0; x < to - from; x++) { let y = 0; while (y < H && !data[(y * (to - from) + x) * 4 + 3]) y++; high.push((H - y) * scale); }
+    high.sort((a, b) => a - b);
+    const tall = parseFloat(win.getComputedStyle(h1).fontSize) * .72, most = high.at(-1), usual = high[Math.floor(high.length * .6)];
+    outside.style.setProperty('--lift', `${Math.round(Math.max(most - tall * .5, usual - tall * .22))}px`);
+  }
+
   // A quiet view costs one painting a minute. Only a press needs animation frames.
   let frame = 0, back = 0;
   function show(hours = 0) {
     const outside = doc.querySelector('.outside');
     if (!outside) return;
     outside.classList.add('ready');
-    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);
+    paint(outside, (hourHere(outside) + hours) % 24, 0);
+    stand(outside);
     outside.querySelector('.day').hidden = false;
   }
   function reset() {
@@ -359,7 +383,7 @@ export function view(doc) {
       back = win.setTimeout(reset, 4000);
       return;
     }
-    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);
+    const outside = doc.querySelector('.outside'), hour = hourHere(outside);
     const start = win.performance.now();
     function day(now) {
       const progress = (now - start) / 4000;

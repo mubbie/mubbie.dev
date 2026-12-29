@@ -38,8 +38,8 @@ export default {
 ${me.hellos.length > 0 && html`<p class="note">${hello(me)}</p>`}
 <div>
 <h1>${me.name}</h1>
-${me.days && html`<p class="opening">${me.days}</p>`}
-${me.own && html`<p${cls(!me.days && 'opening')}>${me.own}</p>`}
+${me.days && html`<p class="opening${me.days.length > 140 ? ' tall' : ''}">${me.days}</p>`}
+${me.own && html`<p${cls(!me.days && `opening${me.own.length > 140 ? ' tall' : ''}`)}>${me.own}</p>`}
 </div>
 </header>
 ${me.writing.length > 0 && html`<section aria-label="${me.words.writing}">
@@ -74,14 +74,15 @@ header { --most: clamp(3.5rem, 1.6rem + 8vw, 7.75rem); --name: max(1.75rem, min(
 h1 { margin-inline-start: -.04em; font-size: var(--name); line-height: .96; overflow-wrap: break-word; hyphens: auto; }
 /* A notebook with nothing written in it yet is still a first page: the name and the sentence sit low on it */
 header:only-child { --most: clamp(4.5rem, 1.5rem + 14vw, 12rem); box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; align-content: end; padding-block-end: clamp(4rem, 16vh, 9rem); }
+main:has(> header:only-child)::after { block-size: 42vh; }
 header p:not(.note) { margin-block-start: .9rem; }
 /* Their first sentence opens the notebook the way a chapter opens, with its first letter three lines tall */
 .opening { margin-block-start: 1.75rem; font-size: 1.5em; line-height: 1.34; text-wrap: pretty; }
 /* A short sentence is given the height of its letter, so the next one starts under it and not beside it */
-.opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { min-block-size: 4.02em; }
-.opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-inline-end: .1em; color: var(--accent); font-family: var(--display); font-weight: var(--display-weight); }
+.tall:not(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { min-block-size: 4.02em; }
+.tall:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-inline-end: .1em; color: var(--accent); font-family: var(--display); font-weight: var(--display-weight); }
 /* Where the browser can't size a first letter by lines, it's floated at about the same height */
-@supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) { .opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { float: inline-start; padding-inline-end: .1em; font-size: 4.3em; line-height: .78; } }
+@supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) { .tall:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { float: inline-start; padding-inline-end: .1em; font-size: 4.3em; line-height: .78; } }
 
 article { padding-block: 1.1rem; }
 /* The title is what you press, and it's larger while its piece is open. The cross beside it turns into a bar */

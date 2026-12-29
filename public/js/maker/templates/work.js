@@ -91,7 +91,7 @@ export default {
   .work h1{font-size:clamp(2.25rem,86vw / (var(--wide) * var(--display-set)),15rem);line-height:.95;margin:0}
   .work header p{max-inline-size:28em;margin:var(--row) 0 0}
   .work header>svg{display:block;inline-size:123%;margin-inline:-7.5% -15.5%}
-  .work section{background:var(--ink);color:var(--paper);padding:var(--gap) var(--gutter);overflow:clip}
+  .work section{background:var(--slab);color:var(--on-slab);padding:var(--gap) var(--gutter);overflow:clip}
   .work .folio,.work .browse{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--row)}
   .work h2{font:inherit;margin:0}
   .work .browse{display:none;gap:.5rem;font-variant-numeric:tabular-nums}

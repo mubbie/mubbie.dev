@@ -82,6 +82,10 @@ const size = ([, min, max]) => (min === max ? `${round(min / 16)}rem` : `clamp($
 export const facesOf = (style) => [...new Set(['display', 'text', 'small'].map((k) => TYPES[style.type][k][0]))].filter((f) => f.name);
 
 // fontAt turns a file name into where it's kept: beside the page, on this site, or inside the page itself
+// A band of color set the other way round: ink where the paper is, and paper for the words. On dark paper that
+// would glare, so there it's the same paper one step up
+const slab = ([paper, ink]) => (light(paper) > light(ink) ? [ink, paper] : [mix(paper, ink, 0.1), ink]);
+
 export function tokens(style, fontAt = (file) => `fonts/${file}`) {
   const c = colorsOf(style), t = TYPES[style.type], shape = SHAPES[style.shape], space = SPACES[style.space], paper = PAPERS[style.paper].css;
   const fonts = facesOf(style).flatMap((f) => f.files.map(([file, weight, slant = 'normal']) => `@font-face { font-family: "${f.name}"; src: url(${fontAt(file)}) format("woff2"); font-weight: ${weight}; font-style: ${slant}; font-display: swap; }`));
@@ -91,6 +95,8 @@ export function tokens(style, fontAt = (file) => `fonts/${file}`) {
 
   /* Your colors, as light-dark(on light screens, on dark ones) */
 ${['paper', 'ink', 'soft', 'line', 'accent'].map((name, i) => `  --${name}: light-dark(${c.light[i]}, ${c.dark[i]});`).join('\n')}
+  /* A band the other way round, and the words on it */
+${['slab', 'on-slab'].map((name, i) => `  --${name}: light-dark(${slab(c.light)[i]}, ${slab(c.dark)[i]});`).join('\n')}
 
   /* Your letters. Display is for the big words, small for dates and labels */
 ${letters.join('\n')}
@@ -107,6 +113,8 @@ ${letters.join('\n')}
 @media print {
   :root, :root[data-theme] {
 ${['paper', 'ink', 'soft', 'line', 'accent'].map((name, i) => `    --${name}: ${printed(style)[i]};`).join('\n')}
+    --slab: #ffffff;
+    --on-slab: ${printed(style)[1]};
   }
 }
 ${paper ? `body { background: ${paper}; }\n` : ''}`;

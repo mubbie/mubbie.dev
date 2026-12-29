@@ -119,7 +119,7 @@ export function openLayers() {
   bay.size(LW);
   const split = Object.fromEntries(LAYER_SPECS.map((l) => [l.id, makeCanvas(LW, LH)]));
 
-  const moodOf = () => `${snap.phase === 'day' ? 'daytime' : SKY_LABELS[snap.phase] ?? 'daytime'}, ${WEATHER_WORD[snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
+  const moodOf = () => `${snap.phase === 'day' ? 'daytime' : SKY_LABELS[snap.phase] ?? 'daytime'}, ${WEATHER_WORD[/^(clear|partly|cloudy)$/.test(snap.weather) && s.rain > 0.05 ? 'light' : snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
 
   // ── Build modal sheet ──
   const dialog = document.createElement('dialog');

@@ -58,10 +58,7 @@ export default {
         ${words.jobs && html`<h2>${words.jobs}</h2>`}
         <ol>
           ${me.jobs.map((job,i)=>html`<li>
-            <div class="years">
-              ${job.years}
-              ${bars[i]}
-            </div>
+            <div class="years">${job.years}${bars[i]}</div>
             <div>
               <h3>${job.name}</h3>
               ${job.where && html`<p>${job.where}</p>`}

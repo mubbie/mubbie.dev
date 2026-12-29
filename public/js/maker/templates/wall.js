@@ -47,7 +47,7 @@ h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.3; letter-sp
 header div { max-inline-size: 27em; font-size: clamp(1.25rem, 2cqi, 1.75rem); line-height: 1.28; }
 header p + p { color: var(--soft); }
 /* Each row is as tall as the others and no photo is cropped. wall.js works out the widths that fill it */
-.prints { display: flex; flex-wrap: wrap; gap: 3rem .5rem; padding-inline: .5rem; }
+.prints { display: flex; flex-wrap: wrap; justify-content: center; gap: 3rem .5rem; padding-inline: .5rem; }
 figure { break-inside: avoid; }
 .prints figure { flex: var(--shape, 0) 1 calc(var(--shape, 1) * var(--tall)); --tall: clamp(17rem, 40cqi, 40rem); max-inline-size: calc(var(--shape, 3) * 56rem); }
 .prints button, .prints img { display: block; inline-size: 100%; border-radius: var(--corner); }

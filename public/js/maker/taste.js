@@ -11,12 +11,12 @@ export function mountTaste(root) {
   const input = root.querySelector('input'), frames = [...root.querySelectorAll('iframe')];
   input.value = kept.a.name ?? '';
   const draw = () => frames.forEach((el, i) => {
-    const made = make({ ...kept.a, name: input.value.trim() || 'your name' }, { template: some[i].id }, { fontAt: (f) => `${location.origin}/fonts/${f}` });
+    const made = make({ ...kept.a, name: input.value.trim() || 'Your name' }, { template: some[i].id }, { fontAt: (f) => `${location.origin}/fonts/${f}` });
     refresh(el, made);
   });
   const save = (template) => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, a: { ...kept.a, name: input.value }, pick: template ? { template } : kept.pick })); } catch { /* it still opens, just empty */ } };
   input.addEventListener('input', () => { draw(); save(); });
-  root.addEventListener('click', (e) => { const a = e.target.closest('[data-id]'); if (a && input.value.trim()) save(a.dataset.id); });
+  root.addEventListener('click', (e) => { const a = e.target.closest('[data-id]'); if (a) save(a.dataset.id); });
   new ResizeObserver(([e]) => root.style.setProperty('--k', e.contentRect.width / 390)).observe(root.querySelector('.mini'));
   new MutationObserver(() => frames.forEach((f) => { if (f.contentDocument) f.contentDocument.documentElement.dataset.theme = lightOf(); })).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   draw();

@@ -1,7 +1,8 @@
 import { html } from '../html.js';
 import { clock, deck, find, intro, named, photo, wide } from '../parts.js';
 
-const year = (s) => s.match(/\d{4}/g)?.at(-1) ?? '';
+// "2016 to 2018" goes under 2018, and "2021 to now" under this year
+const year = (s) => (/\d{4}\s*(?:[-–—]|to|al?|à|até|bis)\s*(?:\D+)?$/i.test(s) ? String(new Date().getFullYear()) : s.match(/\d{4}/g)?.at(-1) ?? '');
 // Everything they've done goes into one list, the newest first
 function gather(me) {
   const rows = [];

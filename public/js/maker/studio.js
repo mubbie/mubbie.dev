@@ -55,6 +55,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
 <div class="st-see">
 <div class="st-tools"><div role="group" aria-label="Screen">${[['wide', 'Desktop'], ['phone', 'Phone']].map(([id, name]) => `<button type="button" data-size="${id}">${name}</button>`).join('')}</div><div role="group" aria-label="Light">${[['light', 'Day'], ['dark', 'Night']].map(([id, name]) => `<button type="button" data-light="${id}">${name}</button>`).join('')}</div></div>
 <div class="st-frame"><iframe title="Your site"></iframe></div>
+<p class="st-note st-hers" hidden>Rosa is made up. She’s here until you write something.</p>
 </div>
 </div>
 </section>
@@ -63,7 +64,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   const said = q('.st-said'), frame = q('.st-frame iframe'), room = q('.st-room');
   let hush = 0;
   const say = (text) => { said.textContent = ''; clearTimeout(hush); if (text) { requestAnimationFrame(() => { said.textContent = text; }); hush = setTimeout(() => { said.textContent = ''; }, 9000); } };
-  let light = lightOf();
+  let light = lightOf(), sky; // the sky follows the clock until they press Day or Night
 
   // ── Keeping ──
   let warned = false, later = 0, touched = false;
@@ -82,8 +83,15 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
-  const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
-  const how = () => ({ light, onLight: () => lit(light === 'dark' ? 'light' : 'dark') });
+  const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'Your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
+  const how = () => ({ get light() { return light; }, get sky() { return sky; }, onLight: () => { sky = light === 'dark' ? 'light' : 'dark'; lit(sky); } });
+  // With nothing written yet, Rosa stands in here too, so an empty page is never the first thing they see
+  const blank = () => !Object.entries(a).some(([k, v]) => !['zone', 'updated'].includes(k) && some(v) && !(k === 'view' && v === 'hills'));
+  const page = () => {
+    const hers = blank() && her;
+    q('.st-hers').hidden = !hers;
+    return hers ? make(her, pick, { fontAt }) : build(pick.template);
+  };
 
   // ── The start, and every template with you in it ──
   function first() {
@@ -93,7 +101,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   }
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
-  const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } } };
+  const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } if (open) refresh(frame, page(), how()); } };
   const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '600px' });
   function thumb(card) {
     if (who === 'rosa' && !her) return;
@@ -229,7 +237,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <li>Drop that file on ${away('https://cloudflare.com/drop', 'Cloudflare')} or ${away('https://vercel.com/drop', 'Vercel')}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${away('https://app.netlify.com/drop', 'Netlify')} takes the site folder below.</li></ol></div>
 <div class="st-spot st-hub"><h4>On your GitHub</h4>
 <div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
-<details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>
+<details class="st-hub-hand" open><summary>Do it step by step</summary>${byHand}</details></div>
 <details class="st-spot"><summary>More places</summary>
 <ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
 <li><b>Somewhere you already have.</b> If you pay for web hosting, or have a server, upload what’s in the site folder.</li>
@@ -243,11 +251,11 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
 <div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details></section>
 <section class="st-way-out"><h3>Change it later</h3><p>Open your file here again and everything is where you left it. Your own address, a link preview and the rest are in <a class="st-link" href="/steal#ship">the guide</a>.</p></section>
-<p class="st-note">Everything happens in this browser. Nothing you wrote and none of your photos leave it, unless you save your site to your own GitHub.</p>
+<p class="st-note">Everything happens in this browser. Nothing you wrote and none of your photos leave it<span class="st-hub-press" hidden>, unless you save your site to your own GitHub</span>.</p>
 <p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
     // The button shows up once the site says it's ready to be pressed
-    const press = q('.st-hub-press');
-    saver.ready().then((on) => { if (!on || !press.isConnected) return; press.hidden = false; q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
+    const press = q('div.st-hub-press');
+    saver.ready().then((on) => { if (!on || !press.isConnected) return; all('.st-hub-press').forEach((x) => { x.hidden = false; }); q('.st-hub-hand').open = false; q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
   }
   let packed = null;
   // Fetched as soon as the studio opens, so a download works even if the connection goes
@@ -285,7 +293,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     pick = { ...pick, template: templateOf(id).id }; open = true; a.updated ||= today();
     q('.st-start').hidden = true; room.hidden = false;
     q('.st-name').textContent = templateOf(id).name;
-    show(tab); fit(); fill(frame, build(pick.template), how()); keep();
+    show(tab); fit(); fill(frame, page(), how()); keep();
     pack().catch(() => { /* tried again when they press download */ });
     if (jump) { scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
   }
@@ -303,11 +311,11 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (w) q('.st-frame').style.setProperty('--k', size === 'wide' ? Math.min(1, w / 1200) : Math.min(1, w / 390));
   }
   new ResizeObserver(fit).observe(q('.st-see'));
-  function lit(to) { light = to; for (const f of all('iframe')) if (f.contentDocument?.documentElement) f.contentDocument.documentElement.dataset.theme = to; fit(); if (tab === 'look' && open) lookTab(); all('.st-card').forEach((c) => { c.was = null; }); }
+  function lit(to) { light = to; for (const f of all('iframe')) if (f.contentDocument?.documentElement) { f.contentDocument.documentElement.dataset.theme = to; if (sky && f.dataset.of === 'window') { f.contentDocument.documentElement.dataset.sky = sky; f.contentDocument.dispatchEvent(new f.contentWindow.Event('redraw')); } } fit(); if (tab === 'look' && open) lookTab(); all('.st-card').forEach((c) => { c.was = null; }); }
   new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   let soon = 0;
-  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, build(pick.template), how()); else wall(); }, now ? 0 : 120); };
+  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, page(), how()); else wall(); }, now ? 0 : 120); };
   const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck', emblem: '.emblem', letter: '.letter', signature: '.signature', loves: '.loves', stops: '.stops', photos: '.photos' };
   // Bring the part they're writing into view
   function look(id) {
@@ -379,9 +387,9 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     else if (b.classList.contains('st-back')) leave();
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
     else if (d.who) { who = d.who; wall(); }
-    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, build(pick.template), how()); }
+    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, page(), how()); }
     else if (d.size) { size = d.size; fit(); }
-    else if (d.light) lit(d.light);
+    else if (d.light) { sky = d.light; lit(sky); }
     else if (d.take) takeIt(d.take, b);
     else if (d.hub) { if (a.name?.trim()) saver.press(); else { say('It needs your name first.'); show('words'); q('#st-name')?.focus(); } }
     else if (d.copyGh !== undefined) navigator.clipboard.writeText(github(hub.user, hub.repo).commands).then(() => say('Copied.'), () => say('Your browser didn’t let me copy that.'));

@@ -69,18 +69,18 @@ Every kind in this table comes with the skill as a finished design. The name in 
 | Photo wall (`wall`) | Pictures first, a line under each | Six or more of their photos |
 | Portfolio of work (`work`) | Three pieces told as problem, what they did, what changed | Work they can show |
 | Writer's notebook (`notebook`) | Dated entries, the newest open at the top | Writing |
-| Interview (`interview`) | Questions on one side, their answers on the other, one answer set large | Five or more short answers that sound like them |
+| Interview (`interview`) | Each question in small type with their answer under it, one answer set large | Five or more short answers that sound like them |
 | Shelf of loves (`shelf`) | Books, films, records and objects with who gave them or where | Five or more loves |
 | Terminal (`terminal`) | A prompt that answers a few words | A person who'd enjoy it, and short answers |
 | Big poster (`poster`) | Six words, huge | Almost nothing |
 | Calling card (`card`) | Name, one line, how to reach them | Almost nothing |
 | Printable résumé (`resume`) | One sheet that prints well | Jobs with years |
-| Swiss index (`index`) | Everything numbered in a strict grid | Many small items with years |
+| Swiss index (`index`) | Everything in rows like a timetable, led by the year | Many small items with years |
 | A now page (`now`) | What they're doing this month, dated | A habit of updating |
 | Scrapbook (`scrapbook`) | An album page in their handwriting, photos held by paper corners | Photos of real things |
 | Trail map (`trail`) | Their places in order along a line | Places and years |
-| Departures board (`departures`) | Things as rows on a board, with where and when | Work, places or plans with dates |
+| Departures board (`departures`) | Things as rows on a board, with where and when | Four or more things they're doing or have made |
 | Front page (`gazette`) | A newspaper with their day as the headline | One strong line, and news to go around it |
-| Field guide (`field`) | Numbered plates, each a photo or a drawing with a caption | Things they made or love, with a line for each |
+| Field guide (`field`) | Numbered plates, each a photo or a drawing with a caption | Three or more things they made, with a line for each |
 | Weaving (`loom`) | A pattern grown from their name, with a few words woven in | Almost nothing |
-| Record sleeve (`sleeve`) | A front cover, and a back with the track list | A photo or one strong line, and a list |
+| Record sleeve (`sleeve`) | A front cover, and a back with the track list | Four or more things they've made or love |

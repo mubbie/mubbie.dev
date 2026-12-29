@@ -895,8 +895,7 @@ dialog.layers-overlay .layers-title {
   background: color-mix(in srgb, var(--l-ink) 5%, transparent);
 }
 @media (hover: hover) {
-  .layers-label:hover .layers-name,
-  .layers-label:hover .layers-num {
+  .layers-overlay:not(.layers-compact) .layers-label:hover :is(.layers-name, .layers-num) {
     color: var(--accent);
   }
 }

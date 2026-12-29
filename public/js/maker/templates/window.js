@@ -56,7 +56,7 @@ ${find(me)}
 h1 { color: var(--on-sky, var(--ink)); margin-inline: 3cqi; font-size: clamp(2.75rem, min(92cqi / (var(--wide) * var(--display-set)), 62svh), 34rem); line-height: .8; letter-spacing: -.055em; text-wrap: wrap; }
 h1.long { line-height: .92; letter-spacing: -.04em; margin-block-start: 2rem; }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.25; letter-spacing: 0; }
-.ready h1 { margin-block-end: var(--foot); }
+.ready h1 { margin-block-end: max(var(--foot), var(--lift, 0rem)); }
 .outside[data-view="mountains"], .outside[data-view="city"] { --foot: 13rem; }
 .outside[data-view="sea"] { --foot: 5.5rem; }
 
@@ -81,7 +81,7 @@ small { unicode-bidi: normal; font: var(--small-weight) var(--small-size)/1.6 va
 .find a { max-inline-size: 100%; min-inline-size: 2.75rem; }
 @container (max-width: 38rem) {
   .outside { --foot: 4.75rem; }
-  .ready h1 { margin-block-end: 5.25rem; }
+  .ready h1 { margin-block-end: max(5.25rem, var(--lift, 0rem)); }
 }
 @media print {
   .outside { min-block-size: 0; display: block; color: var(--ink); }

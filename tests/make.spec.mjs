@@ -25,8 +25,48 @@ test('make: Rosa fills the designs until you type your name, and none of hers is
   await expect(first.locator('h1')).toContainText('Kofi');
   await expect.poll(() => page.evaluate(() => localStorage['mubbie-maker'] ?? '')).toContain('Kofi');
   expect(await page.evaluate(() => localStorage['mubbie-maker'])).not.toContain('Rosa');
+  // Sorting the designs moves their frames, and a browser loads a frame again when it moves
+  for (const most of ['Photos', 'Work', 'Words']) {
+    await page.locator('.st-most label', { hasText: most }).click();
+    await expect(first.locator('h1')).toContainText('Kofi');
+    for (let i = 0; i < 3; i++) await expect(page.frameLocator(`.st-card:nth-child(${i + 1}) iframe`).locator('body')).not.toContainText('Rosa');
+  }
   await page.getByRole('button', { name: 'Rosa', exact: true }).click();
   await expect(first.locator('h1')).toContainText('Rosa');
+});
+
+test('make: Rosa stands in for an empty page, and leaves at the first word', async ({ page }) => {
+  await page.goto('/make');
+  await page.locator('.st-card[data-id="window"] button').click();
+  await see(page);
+  await expect(pageIn(page).locator('h1')).toContainText('Rosa');
+  await expect(page.locator('.st-hers')).toBeVisible();
+  await write(page);
+  await page.locator('#st-name').fill('Kofi');
+  await see(page);
+  await expect(pageIn(page).locator('body')).not.toContainText('Rosa');
+  await expect(pageIn(page).locator('h1')).toContainText('Kofi');
+  await expect(page.locator('.st-hers')).toBeHidden();
+});
+
+test('make: Day and Night change the sky, and a long name stays above the land', async ({ page }) => {
+  await start(page);
+  await write(page);
+  await page.locator('#st-name').fill('Alexandria-Catherine');
+  await see(page);
+  const pixel = () => pageIn(page).locator('.outside canvas').first().evaluate((c) => [...c.getContext('2d').getImageData(4, 4, 1, 1).data].slice(0, 3).reduce((x, y) => x + y));
+  await page.locator('[data-light="light"]').click();
+  await expect.poll(pixel).toBeGreaterThan(300);
+  await page.locator('[data-light="dark"]').click();
+  await expect.poll(pixel).toBeLessThan(200);
+  const hidden = await pageIn(page).locator('.outside').evaluate((o) => {
+    const land = o.querySelectorAll('canvas')[1], r = document.createRange(); r.selectNodeContents(o.querySelector('h1'));
+    const box = o.getBoundingClientRect(), k = box.width / land.width, name = [...r.getClientRects()].at(-1), cap = parseFloat(getComputedStyle(o.querySelector('h1')).fontSize) * 0.72, foot = name.bottom - (name.height - cap) / 2;
+    const ctx = land.getContext('2d'), from = Math.floor((name.left - box.left) / k), to = Math.floor((name.right - box.left) / k), row = Math.floor((foot - cap / 2 - box.top) / k) - (Math.round(box.height / k) - land.height);
+    let n = 0; for (let x = from; x < to; x++) if (row >= 0 && ctx.getImageData(x, row, 1, 1).data[3]) n++;
+    return n / (to - from);
+  });
+  expect(hidden).toBeLessThan(0.25);
 });
 
 test('make: what you type shows up as you type it, and nothing is sent', async ({ page }) => {

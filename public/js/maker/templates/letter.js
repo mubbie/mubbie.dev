@@ -49,9 +49,9 @@ export default {
   },
   live:['letter'],
   page(me) {
-    // What they said about their days opens the letter, and the invitation closes it, unless it's said already
-    const extra = (line) => line && !me.letter.includes(line);
-    const body = [...[me.days, me.own].filter(extra), ...me.letter, ...[me.ask].filter(extra)];
+    // A letter speaks for itself, so what they do all day goes under the name. With no letter, that is the letter
+    const extra = (line) => line && !me.letter.includes(line), about = [me.days, me.own].filter(extra), wrote = me.letter.length > 0;
+    const body = [...(wrote ? me.letter : about), ...[me.ask].filter(extra)];
     return html`<main class="letter">
     <figure>
       ${postage(me.name)}
@@ -68,6 +68,7 @@ export default {
           <span>${me.name}</span>
         </button>
       </h1>
+      ${wrote && about.length > 0 && html`<div class="under">${prose(about)}</div>`}
       ${me.ps && html`<p>${me.words.ps} ${me.ps}</p>`}
       ${find(me)}
     </article>
@@ -122,7 +123,9 @@ export default {
     font:var(--text-size)/1.4 var(--text);
     letter-spacing:normal;
   }
-  .letter h1+p,.letter .find{margin-block-start:var(--gap)}
+  .letter .under{margin-block-start:var(--row);color:var(--soft);font-size:var(--text-size)}
+  .letter .under p{margin-block-end:.25rem}
+  .letter :is(h1,.under)+p,.letter .find{margin-block-start:var(--gap)}
   .letter .find{
     display:flex;
     flex-wrap:wrap;
