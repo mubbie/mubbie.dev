@@ -60,6 +60,9 @@ const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en
 export const WORDS = {
   iam: 'I’m {name}', made: 'Things I’ve made', work: 'Work', writing: 'Writing', loves: 'Things I love', stops: 'How I got here', jobs: 'Where I’ve worked', school: 'School',
   lately: 'Lately', find: 'Find me', time: 'It’s {time} in {city}', dear: 'Dear {to},', updated: 'Updated {date}', no: 'Saying no to', copy: 'Copy email', copied: 'Copied', light: 'Light or dark',
+  before: 'Before', did: 'What I did', after: 'After', all: 'All', byYear: 'By year', byKind: 'By kind',
+  departures: 'Departures', service: 'Service', status: 'Status', now: 'Now', command: 'Type a command', run: 'Run',
+  sideA: 'Side A', sideB: 'Side B', pull: 'Slide out record',
 };
 
 // Everything a template gets. Text is trimmed and still has to be escaped, which html`…` does
