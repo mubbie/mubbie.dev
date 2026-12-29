@@ -4,7 +4,7 @@ export function terminal(doc) {
   let history = [], at = 0, draft = '';
   function scanIn() {
     if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');
+    const cells = doc.querySelectorAll('.banner [data-col]');
     for (const cell of cells) {
       const col = Number(cell.dataset.col || 0);
       cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });

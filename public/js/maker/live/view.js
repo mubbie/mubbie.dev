@@ -358,7 +358,9 @@ export function view(doc) {
       high.sort((a, b) => a - b);
       const most = high.at(-1), usual = high[Math.floor(high.length * .6)];
       // A line above the last one already stands that much higher
-      lifts.push(Math.max(most - tall * .42, usual - tall * .14) - (low - line.bottom));
+      // One big word can stand in the hills. A name on two lines is smaller, and stands clear of them
+      const [peak, usually] = low - lines[0].bottom > tall / 2 ? [.12, 0] : [.42, .14];
+      lifts.push(Math.max(most - tall * peak, usual - tall * usually) - (low - line.bottom));
     }
     if (lifts.length) outside.style.setProperty('--lift', `${Math.round(Math.max(...lifts))}px`);
   }

@@ -73,8 +73,8 @@ header > *, article > *, .aside > *, footer > * { grid-column: 2; min-inline-siz
 header { --most: clamp(3.5rem, 1.6rem + 8vw, 7.75rem); --name: max(1.75rem, min(var(--most), min(100vw - 4.25rem, 34 * var(--read)) / (var(--wide) * var(--display-set)))); padding-block: clamp(4.5rem, 13vw, 8.5rem) clamp(2.5rem, 7vw, 4.5rem); }
 h1 { margin-inline-start: -.04em; font-size: var(--name); line-height: .96; overflow-wrap: break-word; hyphens: auto; }
 /* A notebook with nothing written in it yet is still a first page: the name and the sentence sit low on it */
-header:only-child { --most: clamp(4.5rem, 1.5rem + 14vw, 12rem); box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; align-content: end; padding-block-end: clamp(4rem, 16vh, 9rem); }
-main:has(> header:only-child)::after { block-size: 42vh; }
+header:only-child { --most: clamp(4.5rem, 1.5rem + 14vw, 12rem); box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; align-content: end; padding-block-end: clamp(4rem, 34vh, 26rem); }
+main:has(> header:only-child)::after { block-size: 30vh; }
 header p:not(.note) { margin-block-start: .9rem; }
 /* Their first sentence opens the notebook the way a chapter opens, with its first letter three lines tall */
 .opening { margin-block-start: 1.75rem; font-size: 1.5em; line-height: 1.34; text-wrap: pretty; }
@@ -85,6 +85,7 @@ header p:not(.note) { margin-block-start: .9rem; }
 @supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) { .tall:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { float: inline-start; padding-inline-end: .1em; font-size: 4.3em; line-height: .78; } }
 
 article { padding-block: 1.1rem; }
+article > .note { color: var(--ink); font-size: max(1.0625rem, var(--small-size)); font-weight: 600; }
 /* The title is what you press, and it's larger while its piece is open. The cross beside it turns into a bar */
 h2:not(.note) { font: var(--display-weight) clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem)/1.12 var(--display); letter-spacing: var(--display-track); transition: font-size .3s; }
 [open] h2 { font-size: clamp(2.1rem, 1.3rem + 3.4vw, 3.6rem); line-height: 1.04; }

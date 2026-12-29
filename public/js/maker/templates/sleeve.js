@@ -96,9 +96,9 @@ export default {
   .sleeve footer p{font:var(--display-weight) clamp(2rem,4vw,5rem)/1 var(--display);max-inline-size:17em;letter-spacing:var(--display-track)}
   .sleeve .find{display:flex;flex-wrap:wrap;gap:0 1.25rem}
   @media(min-width:52rem){
-    .sleeve header{grid-template-columns:60% minmax(0,1fr);min-block-size:71svh}
+    .sleeve header{grid-template-columns:53% minmax(0,1fr);column-gap:3vw;min-block-size:71svh}
     .sleeve figure{grid-area:1/1/3/2;margin-inline-start:-4%}
-    .sleeve h1{font-size:clamp(3rem,39vw / (var(--wide) * var(--display-set)),18rem)}
+    .sleeve h1{font-size:clamp(3rem,40vw / (var(--wide) * var(--display-set)),18rem)}
     .sleeve header div{align-self:start}
     .sleeve figure:has([aria-pressed=true]){translate:-17% 0}
     .sleeve:dir(rtl) figure:has([aria-pressed=true]){translate:17% 0}

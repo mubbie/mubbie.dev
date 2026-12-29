@@ -101,7 +101,7 @@ export default {
   .field button[aria-pressed=true]{cursor:zoom-out}
   .field [aria-pressed=true] svg{scale:2.15}
   .field h1{font-size:clamp(2.25rem,88vw / (var(--wide) * var(--display-set)),15rem);line-height:1;margin:.12em 0 .24em}
-  .field span,.field time{font:var(--small-weight) max(1rem,var(--small-size))/1.4 var(--small);color:var(--accent)}
+  .field span,.field time{font:var(--small-weight) max(1.1875rem,var(--small-size))/1.4 var(--small);color:var(--accent)}
   .field p{font-size:clamp(1.125rem,var(--text-size),1.375rem)}
   .field figcaption p{font-size:clamp(1.1875rem,1.75vw,1.75rem);max-inline-size:22em}
   .field p{max-inline-size:26em;margin:0}

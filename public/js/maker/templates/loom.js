@@ -98,7 +98,7 @@ export default {
   }
   .loom figure{
     margin:0 auto;
-    max-inline-size:min(72rem,105svh);
+    max-inline-size:min(72rem,82svh);
   }
   .loom button,.loom svg{
     display:block;
@@ -143,7 +143,7 @@ export default {
   }
   @media(max-width:35rem){
     .loom figure{margin-inline:calc(var(--gutter)*-.7)}
-    .loom svg{aspect-ratio:1/1.16}
+    .loom svg{aspect-ratio:1/.92}
   }
   `
 };

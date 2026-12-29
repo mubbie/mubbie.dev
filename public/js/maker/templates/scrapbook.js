@@ -90,6 +90,8 @@ header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: cent
 header:has(.me) { grid-template-columns: minmax(0, 1fr) minmax(0, 36cqi); column-gap: 4cqi; --room: 54cqi; }
 h1 { font-size: clamp(2.25rem, var(--room, 84cqi) / (var(--wide) * var(--display-set)), 26rem); line-height: .85; letter-spacing: calc(var(--display-track) / 2); rotate: -3deg; transform-origin: 0 100%; margin-block: .08em .22em; }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.4; --display-set: 1.1; }
+/* With no photos yet, the page itself is the first thing mounted in the book, held by the same corners */
+main:not(:has(figure, .spread)) header { position: relative; align-content: center; min-block-size: min(62svh, 62cqi); padding: clamp(1.75rem, 5cqi, 4.5rem); background: color-mix(in srgb, var(--paper) 72%, #fff); box-shadow: 0 .1rem .5rem rgb(0 0 0 / .22); rotate: -1deg; --room: 74cqi; }
 .label > p { font-size: clamp(1.2rem, 1.9cqi, 1.6rem); line-height: 1.35; max-inline-size: 26em; }
 .hi, figcaption, .ask, .slip dd { font-family: var(--display); font-weight: var(--display-weight); }
 .hi { font-size: 2.1rem; }
@@ -115,7 +117,7 @@ summary, figure > div { display: block; position: relative; list-style: none; cu
 figure > div { cursor: auto; }
 summary::-webkit-details-marker { display: none; }
 figure img { inline-size: 100%; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .22); }
-summary::after, figure > div::after { content: ""; position: absolute; inset: -.4rem; pointer-events: none; --in: var(--ink) 50%, transparent 50.5%; background: linear-gradient(135deg, var(--in)) 0 0, linear-gradient(225deg, var(--in)) 100% 0, linear-gradient(45deg, var(--in)) 0 100%, linear-gradient(315deg, var(--in)) 100% 100%; background-size: 2.1rem 2.1rem; background-repeat: no-repeat; }
+summary::after, figure > div::after, main:not(:has(figure, .spread)) header::after { content: ""; position: absolute; inset: -.4rem; pointer-events: none; --in: var(--ink) 50%, transparent 50.5%; background: linear-gradient(135deg, var(--in)) 0 0, linear-gradient(225deg, var(--in)) 100% 0, linear-gradient(45deg, var(--in)) 0 100%, linear-gradient(315deg, var(--in)) 100% 100%; background-size: 2.1rem 2.1rem; background-repeat: no-repeat; }
 figcaption { margin-block-start: 1rem; font-size: clamp(1.6rem, 2.3cqi, 2.1rem); line-height: 1.1; }
 summary:focus-visible { outline: .2rem solid var(--accent); outline-offset: .75rem; }
 /* The back of the photo covers its front. Presses go through to the photo, which is what turns it */

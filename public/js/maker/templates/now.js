@@ -73,6 +73,10 @@ header:has(.month) .clock { margin: 0; }
 /* The days hang over the month like the marks on a ruler, exactly as wide as the word under them */
 .days { display: block; inline-size: 0; min-inline-size: 100%; block-size: .2em; margin-block-end: .1em; fill: var(--ink); }
 .days .today { fill: var(--accent); }
+/* On a phone the month is a step smaller, and what's going on now a step larger */
+@container (max-width: 34rem) {
+  .month { --big: clamp(2.5rem, min(var(--fit, 78cqi) / (var(--wide) * var(--display-set)), 62vh), 40rem); }
+}
 [dir="rtl"] .days { scale: -1 1; }
 
 /* What they do, at a size that holds its own under the month */
@@ -82,7 +86,7 @@ header:has(.month) .clock { margin: 0; }
 /* Two lists side by side: yes on one side, no on the other */
 .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--gap) clamp(2rem, 6cqi, 6rem); margin-block-start: clamp(3rem, 8cqi, 7rem); }
 h2 { margin-block-end: .9rem; color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.lists li { font: var(--display-weight) clamp(1.6rem, 1.05rem + 2cqi, 2.75rem)/1.08 var(--display); letter-spacing: calc(var(--display-track) * .7); text-wrap: balance; }
+.lists li { font: var(--display-weight) clamp(1.85rem, 1.4rem + 1.8cqi, 2.9rem)/1.06 var(--display); letter-spacing: calc(var(--display-track) * .7); text-wrap: balance; }
 .lists li + li { margin-block-start: .42em; }
 /* What they're saying no to is crossed out. The line is drawn as a background so the script can draw it across */
 .no li { color: var(--soft); }

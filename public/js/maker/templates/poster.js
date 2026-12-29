@@ -131,13 +131,17 @@ export default {
     max-inline-size:100%;
     text-decoration-color:currentColor;
   }
-  @media(min-width:48rem){
+  @media(min-width:48rem) and (min-aspect-ratio:1/1){
     .poster{
       grid-template-columns:43% minmax(0,1fr);
       column-gap:1vw;
     }
     .poster figure{grid-area:1/2/3/3;align-self:center}
-    .poster h1{font-size:clamp(3.5rem,min(42vw / (var(--wide) * var(--display-set)),52svh),30rem)}
+    .poster h1{font-size:clamp(3.5rem,min(40vw / (var(--wide) * var(--display-set)),52svh),30rem)}
+  }
+  /* On a tablet held upright it's stacked like the phone's, with the emblem held to half the height */
+  @media(min-width:48rem) and (max-aspect-ratio:999/1000){
+    .poster figure{inline-size:min(100%,50svh);justify-self:end}
   }
   @media print{
     .poster footer{background:none;color:var(--ink);padding:0}

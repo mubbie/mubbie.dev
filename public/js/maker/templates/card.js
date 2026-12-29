@@ -68,7 +68,7 @@ export default {
     return html`<main class="card">
       <div class="stock">
         <button type="button" class="turn" aria-pressed="false" aria-label="${me.words.flip}">
-          <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+          <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4">
             <path d="M6 17H31A10 10 0 0 1 31 37H19M16 6L5 17L16 28"/>
           </svg>
         </button>
@@ -102,7 +102,7 @@ export default {
   .card a,.card button{min-inline-size:2.75rem;min-block-size:2.75rem;max-inline-size:100%;overflow-wrap:anywhere}
   .card .reverse button{justify-self:start;text-align:start;color:var(--accent)}
   .card .turn,.card .reverse:has(figure){display:none}
-  .card .turn{position:absolute;z-index:1;inset-inline-end:0;inset-block-end:0;inline-size:4.5rem;padding:1rem;color:var(--accent);background:var(--paper);outline-offset:-.3rem}
+  .card .turn{position:absolute;z-index:1;inset-inline-end:0;inset-block-end:0;inline-size:4.5rem;padding:1rem;color:var(--ink);background:var(--paper);outline-offset:-.3rem}
   .card:dir(rtl) .turn svg{scale:-1 1}
   @media(min-width:48rem){
     .card .face{grid-template-columns:minmax(0,1fr) 50%;align-content:stretch;align-items:center;min-block-size:min(49vw,39rem)}
@@ -125,7 +125,7 @@ export default {
     .card:dir(rtl) .reverse figure svg{scale:-1 1}
     .card.ready .turn{display:block}
     .card.ready:not(.flipped) .turn{inset:0;inline-size:100%;display:flex;align-items:end;justify-content:end;background:none}
-    .card .turn svg{inline-size:2.5rem}
+    .card .turn svg{inline-size:2.75rem}
   }
   @media(max-width:47.99rem){.card.ready .face{padding-block-end:4.5rem}}
   @media(prefers-reduced-motion:reduce){.card.turned .face,.card.turned .reverse{transition:none}}

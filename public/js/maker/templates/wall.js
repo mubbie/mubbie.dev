@@ -41,8 +41,14 @@ ${find(me)}
   css: `
 main { min-block-size: 100svh; display: flex; flex-direction: column; container-type: inline-size; --edge: clamp(1rem, 2.6cqi, 2.75rem); }
 /* The name is as wide as the wall lets it be, like the title painted at the start of a show */
-header { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(2rem, 6cqi, 5rem); padding: var(--edge); }
+/* With nothing hung yet, the name stands in the middle of the wall with its line over it */
+main:not(:has(.prints)) { justify-content: center; }
+main:not(:has(.prints)) header { flex: none; }
+main:not(:has(.prints)) footer { padding-block-start: var(--edge); }
+header { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: clamp(2rem, 6cqi, 5rem); padding: var(--edge); }
 h1 { order: 1; margin-block-start: auto; font-size: clamp(3rem, min(92cqi / (var(--wide) * var(--display-set)), 66svh), 40rem); line-height: .82; letter-spacing: -.06em; margin-inline-start: -.045em; }
+/* Kept lower once there are photos, so the first of them shows without scrolling */
+main:has(.prints) h1 { font-size: clamp(3rem, min(92cqi / (var(--wide) * var(--display-set)), 46svh), 40rem); }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.3; letter-spacing: 0; }
 header div { max-inline-size: 27em; font-size: clamp(1.25rem, 2cqi, 1.75rem); line-height: 1.28; }
 header p + p { color: var(--soft); }

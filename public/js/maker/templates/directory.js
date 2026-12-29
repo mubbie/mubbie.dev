@@ -73,7 +73,7 @@ header, li, .deck div { --cols: 3.6rem minmax(0, 1fr); display: grid; grid-templ
 header { padding-block-end: clamp(1.25rem, 3cqi, 2.5rem); border-block-end: .3rem solid var(--ink); }
 header > * { grid-column: 1 / -1; }
 /* With nothing to list yet, there's nothing for a rule to hold up */
-header:only-child { border: 0; }
+header:only-child, header:has(+ footer) { border: 0; }
 .clock { text-align: end; color: var(--soft); }
 /* The name is as wide as the page, held back so the list still starts on the first screen */
 h1 { margin-block: .08em .18em; margin-inline-start: max(-.05em, -.5rem); font-size: clamp(3rem, min(97cqi / (var(--wide) * var(--display-set)), 44vh), 40rem); line-height: .8; }
@@ -85,7 +85,7 @@ h1:is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { font-size: clamp(3rem, min(6
 /* What to show and in what order. The one in use is printed in reverse, like the tab of a file */
 .tools:not([hidden]), .sort, .filters { display: flex; flex-wrap: wrap; align-items: center; }
 .filters { flex: 1; }
-.tools button { min-block-size: 2.75rem; min-inline-size: 2.75rem; padding-inline: .7rem; color: var(--soft); }
+.tools button { min-block-size: 3.25rem; min-inline-size: 2.75rem; padding-inline: .9rem; color: var(--ink); font-weight: 600; }
 .tools button:hover { color: var(--ink); }
 .tools button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 select { display: none; }
@@ -138,7 +138,7 @@ dd { font-family: var(--display); font-weight: var(--display-weight); }
 }
 @container (max-width: 51.99rem) {
   .filters { display: none; }
-  select { display: block; flex: 1; min-inline-size: 0; min-block-size: 2.75rem; field-sizing: content; font: inherit; border: 0; color: var(--ink); background: var(--paper); }
+  select { display: block; flex: 1; min-inline-size: 0; min-block-size: 3.25rem; font-weight: 600; field-sizing: content; font: inherit; border: 0; color: var(--ink); background: var(--paper); }
 }
 /* The rows slide to their new places when the list is sorted */
 ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }

@@ -60,18 +60,6 @@ function blockName(name) {
   return raw(`<svg class="banner" viewBox="0 0 ${cols} ${rows}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${shapes.join('')}</svg>`);
 }
 
-// For non-Latin or very long names, draw a deterministic 3-row terminal signal bar above the display heading
-function signalMatrix(name) {
-  let seed = hashOf(name);
-  const cells = [];
-  for (let i = 0; i < 72; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const x = i % 24, y = Math.floor(i / 24), v = (seed >>> 28) & 3;
-    if (v > 0) cells.push(`<rect data-col="${x}" x="${x * 1.4}" y="${y * 1.4}" width="1.05" height="1.05" fill="${v === 3 ? 'var(--accent)' : 'currentColor'}" opacity="${v === 1 ? '0.24' : '1'}"/>`);
-  }
-  return raw(`<svg class="matrix" viewBox="0 0 33.25 3.85" aria-hidden="true">${cells.join('')}</svg>`);
-}
-
 export default {
   id: 'terminal', name: 'Terminal', says: 'Visitors can type a command or tap it to read your answers.',
   asks: ['made', 'lately', 'deck', 'secret', 'says', 'hellos'],
@@ -89,7 +77,6 @@ ${clock(me)}
 </header>
 <div class="screen">
 <div class="identity">
-${!banner && signalMatrix(me.name)}
 <h1${banner ? raw(' class="has-banner"') : raw(` class="${me.name.length > 16 ? 'long' : 'text-name'}" style="--wide: ${wide(me.name)}"`)}>${banner ? html`<span class="sr-only">${me.name}</span>${banner}` : me.name}</h1>
 ${me.hellos.length > 0 && html`<p class="greeting" data-hellos="${JSON.stringify(me.hellos)}">${me.hellos[0]}</p>`}
 ${(me.days || me.own) && html`<div class="lead">
@@ -160,10 +147,9 @@ main {
 .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .has-banner { line-height: 0; }
 .banner { display: block; inline-size: 100%; max-block-size: clamp(6rem, 34svh, 20rem); block-size: auto; color: var(--ink); }
-.matrix { display: block; inline-size: min(100%, 26rem); block-size: auto; color: var(--ink); }
 .text-name { font-size: clamp(2.75rem, min(84cqi / var(--wide), 24svh), 9.5rem); line-height: .96; letter-spacing: -.045em; }
 .long { font-size: clamp(1.75rem, min(68cqi / var(--wide), 13svh), 4.25rem); line-height: 1.04; letter-spacing: -.03em; }
-h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { font-size: clamp(3rem, 13cqi, 9rem); line-height: 1.22; letter-spacing: 0; }
+h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { font-size: clamp(3rem, 20cqi, 11rem); line-height: 1.22; letter-spacing: 0; }
 
 .lead { display: grid; gap: .75rem; max-inline-size: 46rem; }
 .lead p { font-size: clamp(1.2rem, 2.4cqi, 1.85rem); line-height: 1.28; }
@@ -185,7 +171,7 @@ form {
   border-block-end: max(var(--rule), 2px) solid var(--ink); padding-block: .25rem;
   font-size: clamp(1.05rem, 1.6cqi, 1.3rem);
 }
-form:focus-within { border-color: var(--accent); }
+form:focus-within { border-color: var(--accent); box-shadow: 0 .2rem 0 var(--accent); }
 label { white-space: nowrap; font-weight: 600; }
 input { background: transparent; border: 0; min-inline-size: 0; min-block-size: 2.75rem; color: inherit; font: inherit; padding: 0; flex: 1; caret-color: var(--accent); }
 input:focus-visible { outline-offset: 0; }

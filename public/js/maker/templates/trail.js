@@ -28,7 +28,8 @@ function map(me) {
   });
   const stops = me.stops.length;
   const count = stops>1 ? 1+(stops-1)*Math.ceil(5/(stops-1)) : 6;
-  const points = repeat(count,i=>[Math.round(85+i*830/(count-1)),Math.round(362-210*i/(count-1))+next(156)-78]);
+  // With no places yet there's one pin, where they start, and the line leads off the map
+  const points = repeat(count,i=>[Math.round(85+i*(stops?830:960)/(count-1)),Math.round(362-210*i/(count-1))+next(156)-78]);
   const legs = points.slice(1).map(([x,y],i)=>{
     const [px,py] = points[i];
     const dx = x-px, mid = Math.round((py+y)/2)+(i%2?-54:54);
@@ -45,7 +46,7 @@ function map(me) {
       ${legs.map(d=>html`<path class="leg" d="${d}" pathLength="1" stroke="var(--accent)" stroke-width="10" stroke-dasharray="1"/>`)}
     </g>
     ${points.map(([x,y],i)=>{
-      const pin = stops>1 ? i%((count-1)/(stops-1))===0 : i===count-1 || (!stops && !i);
+      const pin = stops>1 ? i%((count-1)/(stops-1))===0 : stops ? i===count-1 : !i;
       return pin && html`<g transform="translate(${x} ${y})">
         <g class="pin">
         <circle r="21" fill="var(--paper)" stroke="var(--ink)" stroke-width="7"/>

@@ -5,10 +5,10 @@ import { clock, intro, shot } from '../parts.js';
 const flaps = (name) => Math.max(3, ...name.trim().split(/\s+|(?<=\p{L}-)(?=\p{L})/u).map((w) => [...w].length));
 
 // The year stands where a station puts the time, then what it is. A row opens when there's more to say
-function row(item, i) {
+function row(item, i, plain) {
   const label = item.name || item.alt || item.year || String(i + 1);
   const line = html`${item.year && (item.name || item.alt) && html`<span class="year split">${item.year}</span>
-`}<span class="dest split">${label}</span>`;
+`}<span class="dest${plain ? '' : ' split'}">${label}</span>`;
   if (item.about || item.photo) return html`<details>
 <summary>${line}</summary>
 <div class="drawer">
@@ -24,7 +24,7 @@ const track = (title, items, name) => items.length > 0 && html`<section class="$
 <h2>${title}</h2>
 <ol>
 ${items.map((item, i) => html`<li>
-${row(item, i)}
+${row(item, i, name === 'find')}
 </li>
 `)}
 </ol>
@@ -153,6 +153,7 @@ details[open] summary::after { content: "−"; }
   box-shadow: inset 0 1px 0 var(--slot), 0 .06em 0 var(--case), 0 .085em 0 var(--slot);
 }
 .dest { word-spacing: .3em; }
+.find .dest { font: var(--display-weight) 1em/1.25 var(--display); letter-spacing: var(--display-track); word-spacing: 0; }
 li .tile { min-inline-size: .92em; margin: .05em .025em; }
 .whole .tile { padding-inline: .28em; }
 h1 .tile { min-inline-size: 1.02em; padding-inline: .06em; margin: .035em .04em; box-shadow: inset 0 2px 0 var(--slot), 0 .05em 0 var(--case), 0 .075em 0 var(--slot); }

@@ -62,7 +62,7 @@ ${find(me)}
    side, and the two largest answers run across both. --edge is the room at the sides */
 main { --edge: clamp(1.25rem, 5vw, 5rem); --gutter: clamp(2rem, 6cqi, 6rem); max-inline-size: 100rem; margin-inline: auto; padding: clamp(1.25rem, 3.5vw, 3rem) var(--edge) clamp(3rem, 8vw, 7rem); container-type: inline-size; }
 header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; }
-h1 { font-size: clamp(2rem, 4.2cqi, 3.75rem); line-height: 1; }
+h1 { font-size: clamp(2.5rem, 6cqi, 5.25rem); line-height: 1; }
 .hi, .clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 /* A name with nothing after it yet is the whole page */
 header:only-child { display: block; }
@@ -74,7 +74,7 @@ dt, dd, .about { font: var(--display-weight) clamp(1.5rem, 2.7cqi, 2.4rem)/1.14 
 dt, .about { color: var(--accent); font: var(--text-weight) clamp(1.26rem, 2.27cqi, 2rem)/1.2 var(--text); letter-spacing: var(--text-track); }
 dt { margin-block-end: .3em; }
 /* The opening answer, enormous, in their own quotation marks. The first mark hangs outside the edge of the words */
-.opening { margin-block-start: clamp(2.5rem, 9cqi, 8rem); }
+.opening { margin-block-start: clamp(1.75rem, 4.5cqi, 4.5rem); }
 .opening dd, .said { font: var(--display-weight) clamp(3rem, 9.8cqi, 12.5rem)/.98 var(--display); letter-spacing: var(--display-track); text-wrap: balance; quotes: auto; text-indent: -.42em; padding-inline-start: .42em; margin-inline-start: -.42em; }
 .opening dd::before, .said::before { content: open-quote; }
 .opening dd::after, .said::after { content: close-quote; }

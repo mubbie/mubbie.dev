@@ -92,7 +92,7 @@ export default {
   .resume h1{font-size:clamp(2.25rem,64vw / (var(--wide) * var(--display-set)),10rem);letter-spacing:-.06em;line-height:.94;margin:0;text-wrap:balance}
   .resume.sparse h1{font-size:clamp(2.25rem,54vw / (var(--wide) * var(--display-set)),29rem)}
   .resume.sparse header{grid-template-columns:minmax(0,1fr) 34%}
-  .resume.sparse header svg{inline-size:30vw}
+  .resume.sparse header svg{inline-size:min(18vw,15rem);margin-inline-end:0}
   .resume header div{justify-self:end;text-align:center;max-inline-size:100%;position:relative}
   .resume header svg{display:block;inline-size:min(14vw,10rem);max-inline-size:100%;margin:auto}
   .resume button{font:var(--small-weight) max(1rem,var(--small-size))/1.2 var(--small);min-inline-size:2.75rem;min-block-size:2.75rem;max-inline-size:100%;text-decoration:underline;overflow-wrap:anywhere}
@@ -127,7 +127,9 @@ export default {
     .resume header{gap:.5rem}
     .resume.sparse header{grid-template-columns:minmax(0,1fr)}
     .resume.sparse h1{font-size:clamp(2.25rem,86vw / (var(--wide) * var(--display-set)),20rem)}
-    .resume.sparse header svg{inline-size:58vw}
+    .resume.sparse header svg{inline-size:30vw}
+    .resume .contact{margin-block-start:var(--row);gap:.75rem}
+    .resume section:first-of-type{margin-block-start:var(--gap)}
     .resume li{gap:.35rem}
     .resume .years:empty{display:none}
     .resume .years svg{inline-size:9rem;max-inline-size:100%}

@@ -88,6 +88,8 @@ export default {
   .work{overflow-wrap:anywhere;font-size:clamp(1.125rem,var(--text-size),1.375rem)}
   .work header{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;align-items:center;padding:var(--gap) var(--gutter);overflow:clip;gap:var(--gap);min-block-size:70svh}
   .work header:only-child{min-block-size:100svh}
+  @media(max-width:49.99rem){.work header:not(:only-child){min-block-size:0;gap:var(--row)}.work header:not(:only-child)>svg{inline-size:92%;margin-inline:23.5% -15.5%}}
+  @media(max-aspect-ratio:1/1){.work header:not(:only-child){min-block-size:min(70svh,56vw)}}
   .work h1{font-size:clamp(2.25rem,86vw / (var(--wide) * var(--display-set)),15rem);line-height:.95;margin:0}
   .work header p{max-inline-size:28em;margin:var(--row) 0 0}
   .work header>svg{display:block;inline-size:123%;margin-inline:-7.5% -15.5%}

@@ -147,8 +147,11 @@ export default {
   @media(max-width:47.99rem){
     .letter{align-content:center;gap:var(--row)}
     .letter figure{
-      margin-inline:calc(-.65 * var(--gutter));
-      padding-block:18vw 16vw;
+      /* Up in the corner, where a stamp goes, and small enough that the letter starts on the first screen */
+      justify-self:end;
+      inline-size:62%;
+      margin-inline-end:calc(-.4 * var(--gutter));
+      padding-block:10vw 9vw;
     }
     .letter .stamp{
       transform:translate(151px,-12px) scale(1.44) rotate(8deg);
