@@ -264,3 +264,11 @@ test('the skill sets someone up from a me.md alone, and never writes over their 
   assert.deepEqual(await readdir(join(at, 'site-unused/photos')), ['made-1.jpg']);
   for (const bad of [['nope.md'], ['me.md', '--design', 'nope'], ['me.md', '--palette', 'toString'], ['me.md', '--accent', 'red'], ['--wat']]) assert.equal(run(...bad).status, 1, bad.join(' '));
 });
+
+test('every example has one from each of the five lives, so they always belong to the same person', async () => {
+  const { LIVES, QUESTIONS } = await import('../public/js/maker/questions.js');
+  for (const q of QUESTIONS) {
+    if (q.samples) assert.equal(q.samples.length, LIVES, q.id);
+    for (const [key, , , samples] of q.fields ?? []) if (samples) assert.equal(samples.length, LIVES, `${q.id} ${key}`);
+  }
+});

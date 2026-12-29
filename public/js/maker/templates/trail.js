@@ -1,4 +1,4 @@
-import { html } from '../html.js';
+import { html, raw } from '../html.js';
 import { find, intro, wide } from '../parts.js';
 
 function map(me) {
@@ -35,7 +35,12 @@ function map(me) {
     const dx = x-px, mid = Math.round((py+y)/2)+(i%2?-54:54);
     return `M${px} ${py}C${px+dx*.35} ${py} ${px+dx*.15} ${mid} ${px+dx*.5} ${mid}S${x-dx*.42} ${y} ${x} ${y}`;
   });
-  return html`<svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true" fill="none">
+  // Each place's name waits beside its pin, on whichever side has room, and shows while that place is picked
+  const names = me.stops.map((row,i)=>{
+    const [x,y] = points[stops>1 ? i*(count-1)/(stops-1) : count-1];
+    return html`<span class="here ${y<140?'under':''} ${x<300?'from':x>700?'to':''}" style="--x:${x/10}%;--y:${y/5}%" ${i===stops-1?'':raw('hidden')}>${row.name}</span>`;
+  });
+  return html`<div class="map" aria-hidden="true"><svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true" fill="none">
     <g stroke="var(--line)" stroke-linejoin="round">
       ${hills}
       ${repeat(18,i=>html`<path d="M${repeat(126,j=>warp(9*j-64,i<9?-99+i*12:500+(i-9)*12)).join(' ')}"/>`)}
@@ -62,7 +67,7 @@ function map(me) {
       <path d="M0 -65V65L13 12L0 0L-13 -12Z" fill="var(--ink)"/>
     </g>
     </g>
-  </svg>`;
+  </svg>${names}</div>`;
 }
 
 export default {
@@ -100,6 +105,20 @@ export default {
   .trail figure{margin:var(--row) 0;overflow:clip}
   .trail svg{display:block;inline-size:100%;block-size:clamp(25rem,46vw,45rem)}
   .trail:dir(rtl) svg{scale:-1 1}
+  .trail .map{position:relative}
+  .trail .here{position:absolute;inset-inline-start:var(--x);inset-block-start:var(--y);inline-size:max-content;max-inline-size:min(16rem,56%);--off:max(1.6rem,3.1vw);translate:-50% calc(-100% - var(--off));padding:.15em .5em .2em;background:var(--ink);color:var(--paper);font:var(--display-weight) clamp(1.125rem,1.6vw,1.625rem)/1.15 var(--display);text-align:center}
+  .trail .here[hidden]{display:none}
+  .trail .under{translate:-50% var(--off)}
+  .trail:dir(rtl) .here{translate:50% calc(-100% - var(--off))}
+  .trail:dir(rtl) .under{translate:50% var(--off)}
+  .trail .from{margin-inline-start:-1.4rem}
+  .trail .to{margin-inline-start:1.4rem}
+  .trail .from:not(.under){translate:0 calc(-100% - var(--off))}
+  .trail .from.under{translate:0 var(--off)}
+  .trail .to:not(.under){translate:-100% calc(-100% - var(--off))}
+  .trail .to.under{translate:-100% var(--off)}
+  .trail:dir(rtl) .to:not(.under){translate:100% calc(-100% - var(--off))}
+  .trail:dir(rtl) .to.under{translate:100% var(--off)}
   .trail figcaption{padding:var(--gap) var(--gutter)}
   .trail h2{margin:0 0 var(--row);font-size:1.25rem}
   .trail ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:var(--gap);margin:0;padding:0}
@@ -115,6 +134,6 @@ export default {
   .trail a{max-inline-size:100%}
   .trail .pin,.trail .compass{--mark:max(1,calc(32rem / 100vw));scale:var(--mark) calc(var(--mark) * 50vw / clamp(25rem,46vw,45rem))}
   @media(max-width:38rem){.trail .leg{stroke-width:15}.trail h1{font-size:clamp(2.25rem,min(88vw / (var(--wide) * var(--display-set)),44vw),14rem)}}
-  @media print{.trail .leg{stroke-dashoffset:0}.trail li{break-inside:avoid}.trail figure{overflow:visible}}
+  @media print{.trail .here{background:var(--paper);color:var(--ink)}.trail .leg{stroke-dashoffset:0}.trail li{break-inside:avoid}.trail figure{overflow:visible}}
   `
 };

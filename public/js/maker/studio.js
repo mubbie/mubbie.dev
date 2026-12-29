@@ -39,9 +39,9 @@ export const offers = (t, look) => (look === 'paper' ? !OWN_PAPER.includes(t.id)
 // The drawings a choice is shown with
 const DRAWN = { emblem: art };
 const PLAIN = '<button type="button" class="st-link" data-plain>Use the palette’s</button>';
-const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
+const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'idu', 'pcm', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
 // Each language by its own name
-const named = {};
+const named = { idu: 'Idoma' }; // browsers don't know this one yet
 const tongue = (code) => named[code] ??= (() => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } })();
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
 // Their own day, not Greenwich's

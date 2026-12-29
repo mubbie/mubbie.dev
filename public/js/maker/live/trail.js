@@ -20,6 +20,7 @@ export function trail(doc) {
     figure.querySelectorAll('.pin').forEach((pin,i)=>{
       pin.lastElementChild.setAttribute('r',i===selected?'16':'7');
     });
+    figure.querySelectorAll('.here').forEach((name,i)=>{ name.hidden = i!==selected; });
     figure.querySelector('svg').scrollIntoView({block:'nearest'});
   });
 }
