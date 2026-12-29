@@ -174,3 +174,71 @@ test('drives: with reduced motion both are still pictures that answer nothing', 
     expect(await shot() === before).toBe(true);
   }
 });
+
+test('drives: a paused ride still plays what a tap starts, down to the trains', async ({ page }) => {
+  await mount(page);
+  await page.waitForTimeout(300);
+  for (const [name, from, to] of [['train', 84, 96], ['skytrain', 164, 176], ['crew', 4, 14]]) {
+    // Somewhere along there, with room to tap it away from the riders and the exact middle
+    const spot = await page.evaluate(([name, from, to]) => {
+      for (let ms = ride.passes(from); ms < ride.passes(to); ms += 100) {
+        ride.seek(ms); ride.run(0.05, false);
+        const { spots, W } = ride.scene, s = spots[name];
+        if (!s || name === 'skytrain' && !s.visible) continue;
+        const l = Math.max(4, s.l ?? s.L ?? s.x - 8), r = Math.min(W - 4, s.r ?? s.R ?? s.x + 8);
+        if (r - l > 10) return { x: (l + r) / 2 / W, y: ((name === 'train' ? 101 : name === 'skytrain' ? 74 : s.y) - 8) / 118 };
+      }
+      return null;
+    }, [name, from, to]);
+    expect(spot, name).not.toBeNull();
+    const view = page.locator('.ride-btn').last(), picture = view.locator('canvas'), box = await picture.boundingBox();
+    const before = await page.evaluate(() => { window.was = shot(1); return ride.ms; });
+    await picture.click({ position: { x: spot.x * box.width, y: spot.y * box.height } });
+    await expect.poll(() => page.evaluate(() => differs(was, shot(1))), name).toBeGreaterThan(0);
+    expect(await page.evaluate(() => ride.ms), name).toBe(before);
+    await expect(view).toHaveAttribute('aria-label', 'Play the ride');
+  }
+});
+
+test('drives: a wave ends before Little Bighorn, the bull looks up at the first tap, and a bison behind the hood answers', async ({ page }) => {
+  await mount(page, '2027-01-10');
+  const seen = await page.evaluate(() => {
+    const wagon = () => car.tap(car.scene.car, 107);
+    // The last wave on the way there, and how much of it is left beneath the memorial
+    let s = 0, most = 0, there = 0;
+    for (car.stop(7), s = car.s; Math.abs(car.scene.t - 85) < 2.75; s -= 0.05) car.seek(s);
+    wagon();
+    for (let i = 0; i < 60; i++) { car.run(1 / 30); if (Math.abs(car.scene.t - 85) < 2.65) { there++; most = Math.max(most, car.wave); } }
+    // The bull, from the moment the stop is picked. Both run on alike but for the tap
+    const bull = (tapped) => { car.stop(8); if (tapped) wagon(); car.run(1); return shot(0); };
+    const { W, car: x } = (car.stop(8), car.scene), a = bull(false), b = bull(true);
+    let ahead = 0;
+    for (let y = 60; y < 126; y++) for (let c = 0; c < x - 40; c++) { const i = (y * W + c) * 4; if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) ahead++; }
+    // Over the hood the wagon leaves room for what's behind it, and its roof and body are still its own
+    car.stop(5);
+    const m = car.scene.car;
+    return { there, most, ahead, over: car.tap(m - 30, 92), roof: car.tap(m, 92), hood: car.tap(m - 30, 104) };
+  });
+  expect(seen.there).toBeGreaterThan(10);
+  expect(seen.most).toBe(0);
+  expect(seen.ahead).toBeGreaterThan(4);
+  expect(seen.over).not.toBe('go');
+  expect(seen.roof).toBe('go');
+  expect(seen.hood).toBe('go');
+});
+
+test('drives: the exact middle of the picture plays too, and a tap on the wagon in Seattle sets off waving', async ({ page }) => {
+  await mount(page, '2027-07-10');
+  await page.waitForTimeout(300);
+  const view = page.locator('.ride-btn').last(), box = await view.locator('canvas').boundingBox();
+  // At the Peace Arch the flags are in the middle
+  await page.evaluate(() => { ride.seek(ride.passes(151)); });
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(view).toHaveAttribute('aria-label', 'Pause the ride');
+  const drive = page.locator('.hw-view').last(), at = await drive.boundingBox();
+  await page.evaluate(() => car.seek(car.END));
+  const share = await page.evaluate(() => (car.scene.car + 6) / car.scene.W);
+  await drive.click({ position: { x: share * at.width, y: (107 / 128) * at.height } });
+  await expect(drive).toHaveAttribute('aria-label', 'Pause');
+  await expect.poll(() => page.evaluate(() => car.wave)).toBeGreaterThan(0.5);
+});

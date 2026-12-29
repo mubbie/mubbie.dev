@@ -1376,7 +1376,8 @@ export function createRideLife() {
         hop || dust.length || friendAct.size || cheer || bikeGlow ||
         balloons.some((q) => q.burn > 0 || q.heat > 0.01 || q.lift > 0.05) ||
         sails.size || flocks.size || crew.power > 0.01 || seaplane.active ||
-        train.lamp > 0.01 || anchor.glow > 0.01 ||
+        // What was just tapped hasn't moved yet, and still has to start on a paused picture
+        [train, sky, crew, anchor].some((q) => q.hold > 0) || train.lamp > 0.01 || anchor.glow > 0.01 ||
         heron.mode || flags.gust > 0.01 || flags.petals.length ||
         sky.boost > 0.01 || sky.returnTrain || tug.active || tug.puffs.length ||
         ferries.some((q) => q.active) || vplane.active ||
