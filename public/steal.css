@@ -209,7 +209,7 @@
   overflow-wrap: anywhere;
 }
 /* The small pictures beside a step dress their own links */
-.steal :is(.way, .step, .part, #send) a:not(.show a) {
+.steal :is(.way, .step, .part, #send) a:not(.show a, .go) {
   color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
