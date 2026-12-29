@@ -67,6 +67,11 @@ test('steal: thirteen steps, each with its own tick, and the same thirteen in st
   assert.equal(new Set(ticks).size, ticks.length);
 });
 
+test('steal: every way to go online is in steal.md too', () => {
+  const steps = html.match(/<article class="step" id="host"[\s\S]*?<\/article>/)[0];
+  for (const [, href] of steps.matchAll(/href="(https:[^"]+)"/g)) assert.ok(md.includes(plain(href)), href);
+});
+
 test('steal: the page leaves room for the maker', () => {
   assert.ok(/<div id="maker">/.test(html));
 });

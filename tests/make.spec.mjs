@@ -19,6 +19,7 @@ const start = async (page, design = 'window') => {
 test('make: Rosa fills the designs until you type your name, and none of hers is kept', async ({ page }) => {
   await page.goto('/make');
   const first = page.frameLocator('.st-card iframe').first();
+  await page.locator('.st-card').first().scrollIntoViewIfNeeded();
   await expect(first.locator('h1')).toContainText('Rosa');
   await page.getByLabel('What do people call you?').fill('Kofi');
   await expect(first.locator('h1')).toContainText('Kofi');
@@ -172,7 +173,7 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
   await page.locator('#st-days').fill('I bake bread.');
   await page.locator('#st-links').fill('github.com/kofi');
   await page.getByRole('tab', { name: 'Take it' }).click();
-  await page.getByText('Keep it on GitHub').click();
+  await page.getByText(/^(Or do|Do) it step by step$/).click();
   await expect(page.locator('#st-gh')).toHaveValue('kofi');
   await expect(page.locator('.st-hub-steps')).toContainText('https://kofi.github.io');
   expect(new URL(await page.getByRole('link', { name: 'Make the repository' }).getAttribute('href')).searchParams.get('name')).toBe('kofi.github.io');
@@ -182,8 +183,88 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
   await page.locator('#st-gh').fill('not a name');
   await expect(page.locator('.st-hub-steps')).toContainText('doesn’t look like a GitHub name');
   const links = await page.locator('#st-take a').evaluateAll((all) => all.map((a) => a.href));
-  for (const name of ['claude-cli:', 'codex:', 'cursor.com', 'vscode:']) expect(links.some((l) => l.includes(name))).toBe(true);
+  for (const name of ['claude-cli:', 'codex:', 'cursor.com', 'vscode:', 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
   expect(links.some((l) => /bake|Kofi/.test(l))).toBe(false);
+});
+
+// GitHub as far as the page can tell, with nothing real behind it. The Worker's half is in github.test.mjs
+async function pretend(context, { say = { token: 'ghu_pretend_key' }, taken = [], commit = () => 200 } = {}) {
+  const seen = { made: [], files: [], back: 0 }, json = (body, status = 200) => ({ status, json: body });
+  await context.route('**/api/github', (r) => r.fulfill(json({ open: true, api: '/pretend' })));
+  await context.route('**/api/github/start*', (r) => r.fulfill({ contentType: 'text/html', body: `<title>Asked</title><button>Answer</button><script>document.querySelector('button').onclick = () => { new BroadcastChannel('make-github').postMessage(${JSON.stringify(say)}); setTimeout(() => window.close(), 200); }</script>` }));
+  await context.route('**/api/github/done', (r) => { seen.back += 1; return r.fulfill(json({ off: true, revoked: true })); });
+  await context.route('**/pretend/**', (r) => {
+    const { pathname } = new URL(r.request().url()), body = r.request().postDataJSON();
+    if (pathname === '/pretend/user') return r.fulfill(json({ login: 'kofi' }));
+    if (pathname === '/pretend/user/repos') {
+      if (taken.includes(body.name)) return r.fulfill(json({ errors: [{ message: 'name already exists on this account' }] }, 422));
+      seen.made.push(body.name);
+      return r.fulfill(json({ owner: { login: 'kofi' }, name: body.name, default_branch: 'main', html_url: `https://github.com/kofi/${body.name}` }, 201));
+    }
+    if (pathname.includes('/git/ref/')) return r.fulfill(json({ object: { sha: 'abc' } }));
+    if (pathname === '/pretend/graphql') {
+      const status = commit();
+      if (status === 200) seen.files = body.variables.input.fileChanges.additions;
+      return r.fulfill(json({ data: {} }, status));
+    }
+    const name = pathname.split('/')[4];
+    return r.fulfill(json({ status: 'built', html_url: name === 'kofi.github.io' ? 'https://kofi.github.io/' : `https://kofi.github.io/${name}/` }));
+  });
+  return seen;
+}
+const press = async (page, name) => {
+  const [asked] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('button', { name }).click()]);
+  await Promise.all([asked.waitForEvent('close'), asked.getByRole('button', { name: 'Answer' }).click()]);
+  await page.bringToFront();
+};
+
+test('make: save to my GitHub makes one repository, puts only the site in it, and gives the key back', async ({ page, context }) => {
+  const seen = await pretend(context, { taken: ['kofi.github.io'] });
+  await start(page);
+  await page.locator('#st-days').fill('I bake bread.');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await press(page, 'Save to my GitHub');
+  // The one they had stays as it is
+  const other = page.getByLabel(/kofi\.github\.io, and it’s staying as it is/);
+  await expect(other).toBeVisible();
+  // Firefox under test doesn't hand the window back when the other tab shuts, so ask the page itself
+  await expect.poll(() => other.evaluate((el) => document.activeElement === el)).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('link', { name: 'kofi.github.io/my-website' })).toBeVisible();
+  await expect(page.locator('.st-hub')).toContainText('It’s live.');
+  await expect(page.locator('.st-hub')).toContainText('We’ve given our access back.');
+  expect(seen.made).toEqual(['my-website']);
+  expect(seen.back).toBe(1);
+  const names = seen.files.map((f) => f.path);
+  expect(names).toContain('index.html');
+  expect(names.some((n) => /me\.md|skills|READ ME FIRST|^site\//.test(n))).toBe(false);
+  expect(Buffer.from(seen.files.find((f) => f.path === 'index.html').contents, 'base64').toString()).toContain('I bake bread.');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('ghu_');
+  expect((await new AxeBuilder({ page }).include('#st-take').analyze()).violations).toEqual([]);
+});
+
+test('make: saying no to GitHub makes nothing, and a failed try carries on where it stopped', async ({ page, context }) => {
+  await pretend(context, { say: { error: 'no' } });
+  await start(page);
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await press(page, 'Save to my GitHub');
+  await expect(page.locator('.st-trouble')).toHaveText('You said no, so nothing was made.');
+  await context.unrouteAll();
+  let tries = 0;
+  const seen = await pretend(context, { commit: () => (tries++ ? 200 : 500) });
+  await press(page, 'Try again');
+  await expect(page.locator('.st-trouble')).toContainText('trying again carries on with it');
+  await press(page, 'Try again');
+  await expect(page.getByRole('link', { name: 'kofi.github.io', exact: true })).toBeVisible();
+  expect(seen.made).toEqual(['kofi.github.io']);
+});
+
+test('make: with the GitHub button off, the steps are still there', async ({ page, context }) => {
+  await context.route('**/api/github', (r) => r.fulfill({ json: { open: false } }));
+  await start(page);
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await expect(page.getByText('Do it step by step', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save to my GitHub' })).toBeHidden();
 });
 
 test('steal: the skill for the Claude app is a zip with its folder inside', async ({ page, request }) => {

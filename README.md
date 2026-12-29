@@ -152,7 +152,28 @@ are allowed by hash, so after editing one, `npm test` fails and prints the hash 
 its origin added there too. That includes Cloudflare features that inject scripts, such
 as Web Analytics' automatic setup.
 
+## Save to my GitHub
+
+The button on `/make` is a GitHub App plus `workers/github.js`. It stays hidden until these
+four are set in Cloudflare, under Settings, then Variables and Secrets. Keep the last two as
+secrets.
+
+| Name | What it is |
+| --- | --- |
+| `GITHUB_APP` | The app's name in its address, `github.com/apps/<this>` |
+| `GITHUB_CLIENT_ID` | On the app's page |
+| `GITHUB_CLIENT_SECRET` | Made on the app's page |
+| `GITHUB_PRIVATE_KEY` | The whole `.pem` file the app's page gives you |
+
+The app needs write access to Repository creation, Contents and Pages, and nothing else. Its
+callback is `https://mubbie.dev/api/github/callback`, "Request user authorization (OAuth)
+during installation" is on, and its webhook is off.
+
+It makes a new public repository, adds the site, turns on Pages, then takes itself off the
+person's account. It never writes to a repository that was already there, and nothing is kept.
+
 ## License
 
 The code is MIT licensed, so use it for your own site. My photos, drawings, writing,
-signature and résumé aren't included. See `LICENSE`.
+signature and résumé aren't included. A website made with `/make` or the skill belongs to
+whoever made it, with no credit or notice needed. See `LICENSE`.

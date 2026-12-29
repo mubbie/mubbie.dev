@@ -6,7 +6,8 @@ import { WORDS, lines, person, toLink, zoneOk } from './answers.js';
 import { make } from './build.js';
 import { KEY, fill, lightOf, read, refresh } from './frames.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
-import { AGENTS, ghName, github } from './onward.js';
+import { AGENTS, CHATS, ghName, github } from './onward.js';
+import { hubPanel } from './hub.js';
 import { mountPad } from './pad.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, styleOf } from './styles.js';
 import { art } from './templates/poster.js';
@@ -93,7 +94,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
   const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } } };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '300px' });
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '600px' });
   function thumb(card) {
     if (who === 'rosa' && !her) return;
     const el = q('iframe', card), made = who === 'rosa' ? make(her, { template: card.dataset.id }, { fontAt }) : build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
@@ -211,23 +212,42 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <div class="st-cell"><label class="st-small" for="st-repo">Already have a site at ${esc(to.root)}? Call this one something else</label><input id="st-repo" value="${esc(hub.repo)}" placeholder="${esc(to.root)}" autocapitalize="off" spellcheck="false"></div>
 <details><summary>I’d rather type it</summary><p>Unzip the folder below, then run these beside it. They use <a href="https://cli.github.com">gh</a>, GitHub’s own tool.</p><pre tabindex="0" role="region" aria-label="Commands for GitHub">${esc(to.commands)}</pre><button type="button" class="st-link" data-copy-gh>Copy the commands</button></details>`;
   }
+  const away = (href, text) => `<a class="st-link" href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
+  const listed = (all) => `${all.slice(0, -1).join(', ')} or ${all.at(-1)}`;
+  const saver = hubPanel({
+    siteOf: async () => { const { take, scripts, fonts } = await pack(); return take.filesOf(a, { ...pick, ...styleOf(pick, templateOf(pick.template).style) }, { scripts, fonts }); },
+    wanted: () => hub?.repo ?? '',
+    hear: (words) => { const el = q('.st-hub-hear'); if (el) el.textContent = words; },
+  });
   function takeTab() {
+    const byHand = `<div class="st-cell"><label class="st-small" for="st-gh">Your GitHub name</label><input id="st-gh" value="${esc(hubOf().user)}" autocapitalize="off" spellcheck="false" autocomplete="off"></div><div class="st-hub-steps">${hubSteps()}</div>`;
     q('#st-take').innerHTML = `
 <section class="st-way-out"><h3>Put it online</h3>
+<p>Every way here is free. Pick whichever you like.</p>
+<div class="st-spot"><h4>In a minute, with no account</h4>
 <ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button></li>
-<li>Drop that file on <a class="st-link" href="https://cloudflare.com/drop" target="_blank" rel="noopener">Cloudflare</a>. It’s online right away, before you make an account. A free one, made within the hour, keeps it there. <a class="st-link" href="https://vercel.com/docs/drop" target="_blank" rel="noopener">Vercel</a> works the same way.</li>
-<li>Send the link to one friend.</li></ol>
-<details class="st-hub"><summary>Keep it on GitHub</summary><div class="st-cell"><label class="st-small" for="st-gh">Your GitHub name</label><input id="st-gh" value="${esc(hubOf().user)}" autocapitalize="off" spellcheck="false" autocomplete="off"></div><div class="st-hub-steps">${hubSteps()}</div></details></section>
-<section class="st-way-out"><h3>Carry on with an AI agent</h3>
+<li>Drop that file on ${away('https://cloudflare.com/drop', 'Cloudflare')} or ${away('https://vercel.com/drop', 'Vercel')}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${away('https://app.netlify.com/drop', 'Netlify')} takes the site folder below.</li></ol></div>
+<div class="st-spot st-hub"><h4>On your GitHub</h4>
+<div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
+<details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>
+<details class="st-spot"><summary>More places</summary>
+<ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
+<li><b>Somewhere you already have.</b> If you pay for web hosting, or have a server, upload what’s in the site folder.</li>
+<li><b>From the terminal.</b> Unzip the folder and run <code>npx vercel site</code> or <code>npx surge site</code>.</li></ul></details></section>
+<section class="st-way-out"><h3>Keep building it</h3>
 <p>The folder has your site in tidy files, your answers in me.md, and a skill that teaches an agent to take it anywhere from here. All twenty designs are in it.</p>
 <button type="button" class="st-main st-second" data-take="folder">Download the folder</button>
-<p>Then start in ${AGENTS.map(({ name, href }, i) => `${i === AGENTS.length - 1 ? 'or ' : ''}<a class="st-link" href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${name}</a>`).join(', ')}. For any other chat, <button type="button" class="st-link" data-take="words">copy my answers</button> and paste them in.</p>
+<p>Then start in ${listed(AGENTS.map(({ name, href }) => away(href, name)))}, or open it in any editor.</p>
+<p>Prefer to chat? <button type="button" class="st-link" data-take="words">Copy my answers</button> and paste them into ${listed(CHATS.map(({ name, href }) => away(href, name)))}.</p>
 <details class="st-agent"><summary>Two more things an agent should know</summary>
 <div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
 <div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details></section>
 <section class="st-way-out"><h3>Change it later</h3><p>Open your file here again and everything is where you left it. Your own address, a link preview and the rest are in <a class="st-link" href="/steal#ship">the guide</a>.</p></section>
-<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere.</p>
+<p class="st-note">Everything happens in this browser. Nothing you wrote and none of your photos leave it, unless you save your site to your own GitHub.</p>
 <p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
+    // The button shows up once the site says it's ready to be pressed
+    const press = q('.st-hub-press');
+    saver.ready().then((on) => { if (!on || !press.isConnected) return; press.hidden = false; q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
   }
   let packed = null;
   // Fetched as soon as the studio opens, so a download works even if the connection goes
@@ -297,7 +317,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (r.top < 0 || r.bottom > win.innerHeight) win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 3, behavior: quiet() ? 'instant' : 'smooth' });
   }
 
-  root.addEventListener('submit', (e) => e.preventDefault());
+  root.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.matches('[data-hub-name]')) saver.name(q('#st-hub-name').value); });
   root.addEventListener('input', (e) => {
     const { a: id, r, i, k, w } = e.target.dataset;
     if (e.target.type === 'file') return;
@@ -363,6 +383,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     else if (d.size) { size = d.size; fit(); }
     else if (d.light) lit(d.light);
     else if (d.take) takeIt(d.take, b);
+    else if (d.hub) { if (a.name?.trim()) saver.press(); else { say('It needs your name first.'); show('words'); q('#st-name')?.focus(); } }
     else if (d.copyGh !== undefined) navigator.clipboard.writeText(github(hub.user, hub.repo).commands).then(() => say('Copied.'), () => say('Your browser didn’t let me copy that.'));
     else if (d.dealLook !== undefined) { deal(); lookTab(); q('[data-deal-look]').focus(); changed(true); }
     else if (d.undo !== undefined) { pick = past.pop(); lookTab(); (q('[data-undo]:not([hidden])') ?? q('[data-deal-look]')).focus(); changed(true); }

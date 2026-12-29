@@ -152,6 +152,27 @@
 .st-way-out details { margin-top: 1.25rem; }
 .st-way-out pre { max-width: 100%; margin: 0.75rem 0; padding: 0.875rem 1rem; overflow-x: auto; border-radius: 0.75rem; background: var(--surface); font: 0.875rem/1.6 var(--mono, ui-monospace, monospace); }
 .st-hub b { overflow-wrap: anywhere; }
+.st-spot { padding-block: 1.25rem; border-top: 1px solid var(--line); }
+.st-way-out details.st-spot { margin-top: 0; }
+.st-way-out .st-spot h4 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.st-spot > .st-steps { margin-bottom: 0; }
+.st-spots { display: grid; gap: 0.875rem; margin-top: 0.75rem; }
+.st-spots code { padding: 0.125em 0.35em; border-radius: 0.3125rem; background: var(--surface); font: 0.875em var(--mono, ui-monospace, monospace); white-space: nowrap; }
+.st-hub-hear { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.st-trouble { padding-inline-start: 0.875rem; border-inline-start: 3px solid var(--accent); }
+.st-hub-box form .st-main { margin-top: 1rem; }
+.st-way-out .st-going { padding: 0; list-style: none; gap: 0.625rem; }
+.st-going li { position: relative; padding-inline-start: 1.875rem; color: var(--muted); }
+.st-going li::before { content: ""; position: absolute; inset: 0.25rem auto auto 0; width: 1.125rem; height: 1.125rem; box-sizing: border-box; border: 2px solid var(--edge); border-radius: 50%; }
+.st-going [data-state="now"] { color: var(--ink); font-weight: 600; }
+.st-going [data-state="now"]::before { border-color: #137a38; border-top-color: transparent; }
+.st-going [data-state="done"] { color: var(--ink); }
+.st-going [data-state="done"]::before { border-color: #137a38; background: #137a38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M3 7.5l2.7 2.7L11 4.5'/%3E%3C/svg%3E") 50% / 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) { .st-going [data-state="now"]::before { animation: st-turn 0.9s linear infinite; } }
+@keyframes st-turn { to { rotate: 1turn; } }
+.studio .st-done { font-size: 1.125rem; }
+.studio .st-done a { overflow-wrap: anywhere; font-weight: 600; }
+.st-next { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .st-agent .st-q { margin-top: 0.75rem; }
 
 .studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }

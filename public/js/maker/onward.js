@@ -24,3 +24,6 @@ gh api -X POST 'repos/{owner}/{repo}/pages' -f 'source[branch]=main' -f 'source[
 // The folder has everything, so all an agent needs to be told is where it is
 const START = 'I made a website at mubbie.dev/make and downloaded it as my-website.zip. Find it in my Downloads folder, unzip it, and read “READ ME FIRST.md” and me.md. Then use the personal-site skill inside to help me take it further.';
 export const AGENTS = [['Claude Code', 'claude-cli://open?q='], ['Codex', 'codex://new?prompt='], ['Cursor', 'https://cursor.com/link/prompt?text='], ['VS Code', 'vscode://agents/new?prompt=']].map(([name, url]) => ({ name, href: url + encodeURIComponent(START) }));
+
+// Chats and builders that start from words. Their answers go on the clipboard, never in these links
+export const CHATS = [['Claude', 'https://claude.ai/new'], ['ChatGPT', 'https://chatgpt.com/'], ['Gemini', 'https://gemini.google.com/app'], ['Lovable', 'https://lovable.dev/'], ['v0', 'https://v0.app/'], ['Bolt', 'https://bolt.new/'], ['Replit', 'https://replit.com/']].map(([name, href]) => ({ name, href }));

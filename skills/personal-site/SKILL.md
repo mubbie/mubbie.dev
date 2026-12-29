@@ -126,7 +126,7 @@ Done when the person has made one small change themselves with you watching, or 
 
 ## What holds at every step
 
-- Credit every site an idea came from, by name, on the page. The finished designs are free to use and need no credit.
+- Credit every site an idea came from, by name, on the page. The finished designs are free to use, and a site made with them belongs to the person, with no credit or notice needed.
 - Ask before anything that costs money, makes an account, or publishes.
 - Learn about the person from the person. Don't search for them online to fill a gap. What you'd find may be someone else, out of date, or something they want left off. A page of theirs that they point you to is treated like a résumé.
 - Show the person every sentence you reworded, every photo description and every caption before it goes online.

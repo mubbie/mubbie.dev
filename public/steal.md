@@ -304,9 +304,10 @@ You can skip this for now. Every free host gives you an address to start with.
 
 A personal site is a folder of files, and hosting a folder costs nothing.
 
-- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. [Vercel Drop](https://vercel.com/docs/drop) works the same way. The maker’s folder works too. Drag only the `site` folder inside it, since `me.md` is private.
+- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. [Vercel Drop](https://vercel.com/drop) works the same way, and so does [Netlify Drop](https://app.netlify.com/drop) with a folder. From the maker’s folder, drag only the `site` folder inside it, since `me.md` is private.
+- **A place for handmade sites.** [Neocities](https://neocities.org) gives you 1 GB of room and neighbors who made theirs by hand too.
 - **A folder in git.** [GitHub Pages](https://docs.github.com/en/pages/quickstart) serves a public repository for free. Name it `yourname.github.io`, with your GitHub name in front. The maker writes out the steps under Take it.
-- **Something that grows.** Connect the repository to Cloudflare or Netlify, and every push goes live by itself.
+- **Something that grows.** Connect the repository to Cloudflare, Netlify or Vercel, and every push goes live by itself.
 
 This site runs on Cloudflare Workers. It serves the files and runs a little code of mine for the weather and the guestbook.
 
@@ -811,4 +812,4 @@ On this site `public/js/waterfront.js`
 
 Send me the link at [hi@mubbie.dev](mailto:hi@mubbie.dev). I’d love to see it.
 
-The code is [on GitHub](https://github.com/mubbie/mubbie.dev) under the MIT license. My words, photos, drawings, signature and résumé aren’t part of it.
+The code is [on GitHub](https://github.com/mubbie/mubbie.dev) under the MIT license. My words, photos, drawings, signature and résumé aren’t part of it. A site you make with [the maker](https://mubbie.dev/make) or the skill is yours, with no credit or notice needed.
