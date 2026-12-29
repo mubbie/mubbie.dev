@@ -1,6 +1,6 @@
-// Switch the large study beside the project list, with arrow keys and instant reduced motion.
+// Switch the full-page project study with clicks or arrow keys, keeping the study in view even with many projects.
 export function work(doc) {
-  const pad = (n) => String(n + 1).padStart(2, '0');
+  const win = doc.defaultView;
 
   const stage = () => {
     doc.querySelectorAll('.board').forEach((board) => {
@@ -9,7 +9,7 @@ export function work(doc) {
     });
   };
 
-  const show = (board, index) => {
+  const show = (board, index, fromUser) => {
     const picks = [...board.querySelectorAll('.pick')];
     const studies = [...board.querySelectorAll('.study')];
     if (!picks.length) return;
@@ -19,11 +19,13 @@ export function work(doc) {
       else p.removeAttribute('aria-current');
     });
     studies.forEach((s, i) => s.classList.toggle('is-on', i === at));
-    // Collapsing the preceding study can take the chosen title off the screen.
-    const pick = picks[at], box = pick.getBoundingClientRect();
-    if (box.top < 0 || box.bottom > doc.defaultView.innerHeight) pick.scrollIntoView({ block: 'nearest' });
-    const count = board.querySelector('.count');
-    if (count) count.textContent = `${pad(at)} / ${pad(picks.length - 1)}`;
+    if (fromUser) {
+      const box = board.querySelector('.stage')?.getBoundingClientRect();
+      if (box && (box.top < 0 || box.top > win.innerHeight * 0.65)) {
+        const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        board.querySelector('.stage').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+      }
+    }
   };
 
   stage();
@@ -33,19 +35,26 @@ export function work(doc) {
     const pick = e.target.closest('.board[data-staged] .pick');
     if (!pick) return;
     e.preventDefault();
-    show(pick.closest('.board'), Number(pick.dataset.pick));
+    show(pick.closest('.board'), Number(pick.dataset.pick), true);
   });
 
   doc.addEventListener('keydown', (e) => {
     const pick = e.target.closest('.board[data-staged] .pick');
     if (!pick) return;
     const board = pick.closest('.board'), picks = [...board.querySelectorAll('.pick')];
-    const i = picks.indexOf(pick);
-    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: picks.length - 1 }[e.key];
+    const i = picks.indexOf(pick), rtl = doc.documentElement.dir === 'rtl';
+    const next = {
+      ArrowRight: i + (rtl ? -1 : 1),
+      ArrowLeft: i + (rtl ? 1 : -1),
+      ArrowDown: i + 1,
+      ArrowUp: i - 1,
+      Home: 0,
+      End: picks.length - 1,
+    }[e.key];
     if (next == null) return;
     e.preventDefault();
     const clamped = (next + picks.length) % picks.length;
     picks[clamped].focus();
-    show(board, clamped);
+    show(board, clamped, true);
   });
 }
