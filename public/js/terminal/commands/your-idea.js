@@ -6,6 +6,13 @@
 const TO = 'hi@mubbie.dev';
 const MAX_BODY = 1200; // a mailto link much longer than this won't open everywhere
 
+// What `help` and `man git` say in this window
+export const GIT_THERE = {
+  usage: 'git push',
+  help: 'send me what you’re building',
+  page: 'A small repo of your own. It’s gone when you close the page.\n\n  git checkout -b <name>    start a branch\n  git commit -m <message>   say what you did\n  git push                  open an email to me with all of it in\n\n  Nothing is sent until you press send.',
+};
+
 // "-m 'half works'" → ['-m', 'half works']
 const words = (text) => [...text.matchAll(/(?:"[^"]*"|'[^']*'|[^\s"']|["'])+/g)]
   .map(([word]) => word.replace(/"([^"]*)"|'([^']*)'/g, (_, a, b) => a ?? b));
@@ -57,7 +64,10 @@ export function yourIdea({ out }) {
   function commit(line, args) {
     const i = args.findIndex((a) => /^-[a-z]*m$|^--message$/.test(a));
     const joined = args.find((a) => a.startsWith('--message='));
-    const message = (i >= 0 ? args[i + 1] ?? '' : joined?.slice(10) ?? '').trim();
+    // Without quotes git would take the first word only. Nobody wants that here
+    const rest = i < 0 ? [] : args.slice(i + 1);
+    const end = rest.findIndex((a) => a.startsWith('-'));
+    const message = (i < 0 ? joined?.slice(10) ?? '' : rest.slice(0, end < 0 ? undefined : end).join(' ')).trim();
     if (!message) return out.addLine('$', line, 'Aborting commit due to empty commit message.', true);
     const list = branches.get(on);
     const hash = hashOf(`${on}\n${list.length}\n${message}`);
@@ -83,42 +93,72 @@ export function yourIdea({ out }) {
     return undefined;
   }
 
-  return {
-    git(line, arg) {
-      const [sub = '', ...args] = words(arg.trim());
-      const what = sub.toLowerCase();
-      const list = branches.get(on);
-      switch (what) {
-        case '': return out.addLine('$', line, 'usage: git checkout, commit or push', true);
-        case 'checkout':
-        case 'switch': return change(line, what, args);
-        case 'commit': return commit(line, args);
-        case 'push': return push(line);
-        case 'add': return out.addLine('$', line, null);
-        case 'branch': {
-          if (args[0] && !args[0].startsWith('-')) {
-            const [name] = args;
-            if (badName(name)) return out.addLine('$', line, `fatal: '${name}' is not a valid branch name`, true);
-            if (branches.has(name)) return out.addLine('$', line, `fatal: a branch named '${name}' already exists`, true);
-            branches.set(name, []);
-            return out.addLine('$', line, null);
-          }
-          return out.addLine('$', line, [...branches.keys()].sort().map((b) => `${b === on ? '*' : ' '} ${b}`).join('\n'));
-        }
-        case 'status': {
-          const ahead = list.length - (pushed.get(on) ?? 0);
-          const more = pushed.has(on) && ahead ? `Your branch is ahead of 'origin/${on}' by ${ahead} commit${ahead === 1 ? '' : 's'}.\n` : '';
-          return out.addLine('$', line, `On branch ${on}\n${more}nothing to commit, working tree clean`);
-        }
-        case 'log': return list.length
-          ? out.addLine('$', line, [...list].reverse().map((row) => row.join(' ')).join('\n'))
-          : out.addLine('$', line, `fatal: your current branch '${on}' does not have any commits yet`, true);
-        case 'pull':
-        case 'fetch':
-        case 'merge': return out.addLine('$', line, 'Already up to date.');
-        case 'blame': return out.addLine('$', line, 'it was me');
-        default: return out.addLine('$', line, `git ${sub}: not in this window. checkout, commit and push work`, true);
-      }
-    },
+  const oneWay = { init: 'Reinitialized existing Git repository in ~/your-idea/.git/', stash: 'No local changes to save', pull: 'Already up to date.', fetch: null, merge: 'Already up to date.', add: null, diff: null, blame: 'it was me' };
+  const UNDO = new Set(['reset', 'revert', 'restore', 'rebase']);
+  const COMMANDS = ['add', 'blame', 'branch', 'checkout', 'commit', 'diff', 'fetch', 'init', 'log', 'merge', 'pull', 'push', 'rebase', 'remote', 'reset', 'restore', 'revert', 'stash', 'status', 'switch'];
+
+  function branch(line, args) {
+    const say = (text, bad) => out.addLine('$', line, text, bad);
+    const names = args.filter((a) => !a.startsWith('-'));
+    if (!names.length) return say([...branches.keys()].sort().map((b) => `${b === on ? '*' : ' '} ${b}`).join('\n'));
+    const [name] = names;
+    if (args.some((a) => /^-[dD]$|^--delete$/.test(a))) {
+      if (!branches.has(name)) return say(`error: branch '${name}' not found`, true);
+      if (name === on) return say(`error: cannot delete branch '${name}' used by worktree at '~/your-idea'`, true);
+      const last = branches.get(name).at(-1)?.[0] ?? '7c1e9a4';
+      branches.delete(name);
+      pushed.delete(name);
+      if (before === name) before = 'main';
+      return say(`Deleted branch ${name} (was ${last}).`);
+    }
+    if (badName(name)) return say(`fatal: '${name}' is not a valid branch name`, true);
+    if (branches.has(name)) return say(`fatal: a branch named '${name}' already exists`, true);
+    branches.set(name, []);
+    return say(null);
+  }
+
+  function status(line) {
+    const ahead = branches.get(on).length - (pushed.get(on) ?? 0);
+    const more = pushed.has(on) && ahead ? `Your branch is ahead of 'origin/${on}' by ${ahead} commit${ahead === 1 ? '' : 's'}.\n` : '';
+    return out.addLine('$', line, `On branch ${on}\n${more}nothing to commit, working tree clean`);
+  }
+
+  function log(line) {
+    const list = branches.get(on);
+    if (!list.length) return out.addLine('$', line, `fatal: your current branch '${on}' does not have any commits yet`, true);
+    const rows = [...list].reverse();
+    const shown = out.addLine('$', line, rows.map((row) => row.join(' ')).join('\n'));
+    // Hashes in green, like git log on the other pages
+    shown?.replaceChildren(...rows.flatMap(([hash, message], i) => [
+      i ? '\n' : '', Object.assign(document.createElement('span'), { className: 'terminal-ok', textContent: hash }), ` ${message}`,
+    ]));
+    return shown;
+  }
+
+  function git(line, arg) {
+    const [sub = '', ...args] = words(arg.trim());
+    const what = sub.toLowerCase();
+    if (!what) return out.addLine('$', line, 'usage: git checkout, commit or push', true);
+    if (what === 'checkout' || what === 'switch') return change(line, what, args);
+    if (what === 'commit') return commit(line, args);
+    if (what === 'push') return push(line);
+    if (what === 'branch') return branch(line, args);
+    if (what === 'status') return status(line);
+    if (what === 'log') return log(line);
+    if (what === 'remote') return out.addLine('$', line, args.length ? `origin  ${TO} (push)` : 'origin');
+    if (Object.hasOwn(oneWay, what)) return out.addLine('$', line, oneWay[what]);
+    if (UNDO.has(what)) {
+      out.addLine('$', line, null);
+      return out.addLinks(['undoing is what ', { text: 'gx', href: 'https://github.com/mubbie/gx-cli' }, ' is for']);
+    }
+    return out.addLine('$', line, `git: '${sub}' is not a git command. try git status`, true);
+  }
+
+  // Tab: git ch → checkout, git checkout my → my-app
+  git.complete = (typed) => {
+    if (typed.length === 2) return COMMANDS;
+    return ['checkout', 'switch', 'branch', 'merge', 'push'].includes(typed[1]) ? [...branches.keys()] : [];
   };
+
+  return { git };
 }

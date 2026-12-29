@@ -664,7 +664,7 @@ if (term && document.documentElement.classList.contains('animate')) {
   term.addEventListener('focusin', finish);
   settled.push(finish);
 }
-inlineTerminal({ options: { idea: true }, onClose: (input) => input.blur() });
+inlineTerminal(term, { options: { idea: true }, onClose: (input) => input.blur() });
 
 // ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───
 {

@@ -5614,6 +5614,63 @@ test('404: the terminal works there, loads only when it’s wanted, and cd ~ goe
   await expect(page).toHaveURL(/:\d+\/$/);
 });
 
+test('connect: the terminal there works, git included, and a push opens an email', async ({ page }, testInfo) => {
+  const asked = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  // Nothing on a test machine answers a mailto link, so catch it where the browser would take over
+  await page.addInitScript(() => {
+    window.__mail = [];
+    addEventListener('click', (e) => {
+      const link = e.target.closest?.('a[href^="mailto:"]');
+      if (!link) return;
+      e.preventDefault();
+      window.__mail.push(link.getAttribute('href'));
+    }, true);
+  });
+  await page.goto('/connect');
+  const term = page.locator('.term');
+  await term.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  expect(asked.filter((p) => /\/terminal(\/index)?(-\w+)?\.js$/.test(p))).toEqual([]);
+  expect(await page.evaluate(() => document.activeElement === document.body), 'no phone keyboard until it’s asked for').toBe(true);
+  const height = await page.locator('#build').evaluate((el) => el.offsetHeight);
+  // A tap while it types itself finishes that, and the cursor is there
+  if (isMobile(testInfo)) await term.tap();
+  else await term.click();
+  await expect(term).not.toHaveClass(/typing/);
+  await expect(page.locator('#term-lines')).toContainText('To github.com:you/your-idea.git');
+  const history = term.locator('.terminal-history');
+  const run = async (line) => { await page.keyboard.type(line); await page.keyboard.press('Enter'); };
+  await run('git checkout -b my-app');
+  await expect(history).toContainText("Switched to a new branch 'my-app'");
+  // Curly quotes, as an iPhone types them, and none at all
+  await run('git commit -m “it runs”');
+  await expect(history).toContainText(/\[my-app [0-9a-f]{7}\] it runs/);
+  await run('git commit -m <b>twice</b> & counting');
+  await expect(history).toContainText('] <b>twice</b> & counting');
+  await expect(history.locator('b')).toHaveCount(0);
+  await run('git push');
+  await expect(history).toContainText('* [new branch] my-app -> my-app');
+  const [mail] = await page.evaluate(() => window.__mail);
+  const url = new URL(mail);
+  expect(url.pathname).toBe('hi@mubbie.dev');
+  expect(url.searchParams.get('subject')).toBe('Here’s what I’m building: my-app');
+  expect(url.searchParams.get('body').trim().split(/\r?\n/)).toEqual(['it runs', '<b>twice</b> & counting']);
+  await expect(history.locator('a', { hasText: 'your email' })).toHaveAttribute('href', mail);
+  await run('git push');
+  await expect(history).toContainText('Everything up-to-date');
+  expect(await page.evaluate(() => window.__mail.length)).toBe(1);
+  await run('git checkout main && git push');
+  await expect(history).toContainText('start a branch first');
+  await run('whoami');
+  await expect(history).toContainText('mubbie idoko');
+  if (!isMobile(testInfo)) expect(await page.locator('#build').evaluate((el) => el.offsetHeight), 'the page stays where it is').toBe(height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await run('exit');
+  await expect(term.locator('input')).not.toBeFocused();
+  expect(new URL(page.url()).pathname).toBe('/connect');
+});
+
 test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {
   await page.route(/\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/, (r) => r.abort());
   await page.goto('/no/such-place');

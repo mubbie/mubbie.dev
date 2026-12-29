@@ -1223,7 +1223,7 @@
   cursor: text;
 }
 .term .terminal-history {
-  max-height: 15.25rem;
+  max-height: 15rem;
   padding: 1.125rem var(--pad) 0;
   overflow-y: auto;
   overscroll-behavior: contain;

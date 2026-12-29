@@ -48,7 +48,7 @@ const TRAIN = [
   '  \\_/      \\O=====O=====O=====O_/      \\_/            ',
 ];
 
-export function funCommands({ out }) {
+export function funCommands({ out, box }) {
   return {
     sudo(trimmed, arg) {
       const lower = arg.toLowerCase();
@@ -185,7 +185,7 @@ export function funCommands({ out }) {
     popcorn(trimmed) {
       out.addLine('$', trimmed, null);
       out.addOk("what's poppin'");
-      if (out.live) popPopcorn(document.getElementById('terminal'));
+      if (out.live) popPopcorn(box);
     },
 
     receipt(trimmed) {

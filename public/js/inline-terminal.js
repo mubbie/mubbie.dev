@@ -25,12 +25,12 @@ async function bringHome() {
 }
 
 // options go to initTerminal. onClose runs after `exit`. Returns the input, or null without a box
-export function inlineTerminal({ options = {}, onClose } = {}) {
-  const box = q('#terminal');
-  const input = q('#terminal-input');
-  const log = q('#terminal-history');
-  const typed = q('#terminal-typed');
-  if (!box || !input || !log) return null;
+export function inlineTerminal(box, { options = {}, onClose } = {}) {
+  if (!box) return null;
+  const input = q('.terminal-hidden-input', box);
+  const log = q('.terminal-history', box);
+  const typed = q('.terminal-typed', box);
+  if (!input || !log) return null;
   let session = null;
   let ready = false;
 
@@ -42,11 +42,11 @@ export function inlineTerminal({ options = {}, onClose } = {}) {
         import('./terminal/index.js'),
         Promise.race([home, new Promise((done) => { setTimeout(done, 1500); })]),
       ]);
-      document.body.append(Object.assign(document.createElement('canvas'), { id: 'matrix-canvas', ariaHidden: 'true' }));
+      if (!q('#matrix-canvas')) document.body.append(Object.assign(document.createElement('canvas'), { id: 'matrix-canvas', ariaHidden: 'true' }));
       log.setAttribute('role', 'log');
       log.setAttribute('aria-label', 'Session output');
       log.tabIndex = 0;
-      const s = initTerminal({ away: true, ...options });
+      const s = initTerminal({ away: true, box, ...options });
       ready = true;
       return s;
     })().catch((err) => {
@@ -105,9 +105,10 @@ export function inlineTerminal({ options = {}, onClose } = {}) {
   // The box grows as answers come in, so keep the line being typed on screen
   new MutationObserver(() => { if (box.classList.contains('answered')) showInput(); }).observe(log, { childList: true });
 
-  document.addEventListener('terminal:close', () => onClose?.(input));
+  // On a page with two, only the one that was typed in closes
+  document.addEventListener('terminal:close', () => { if (box.contains(document.activeElement)) onClose?.(input); });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !isMatrixActive()) return;
+    if (e.key !== 'Escape' || !isMatrixActive() || !ready) return;
     e.preventDefault();
     stopMatrix();
     input.focus({ preventScroll: true });

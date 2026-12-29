@@ -3,6 +3,7 @@
 let active = false;
 let raf = null;
 let resume = null;
+let from = null; // where the typing was when it started
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const CHARS = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -11,6 +12,7 @@ export function startMatrix() {
   const canvas = document.getElementById('matrix-canvas');
   if (active || !canvas) return;
   active = true;
+  from = document.activeElement?.closest('.terminal-hidden-input') ?? null;
   canvas.classList.add('on');
 
   // Show tap-to-exit hint
@@ -119,7 +121,7 @@ export function stopMatrix() {
   // A click on the rain leaves focus nowhere: put it back in the open terminal
   const shade = document.getElementById('shade');
   if (!shade?.hidden && (!document.activeElement || document.activeElement === document.body)) {
-    const input = document.getElementById('terminal-input');
+    const input = from?.isConnected ? from : document.getElementById('terminal-input');
     // On a phone that would bring the keyboard up. The 404 page's terminal has no shade around it
     if (matchMedia('(pointer: coarse)').matches) shade?.querySelector('.termTop button')?.focus({ preventScroll: true });
     else input?.focus({ preventScroll: true });

@@ -1,6 +1,7 @@
 // ─── Shell builtins: help, echo, env, export, which, history, man, theme, … ───
 
 import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
+import { GIT_THERE } from './your-idea.js';
 import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
 import { applyTheme, toggleTheme, setThemePreference, useSystemTheme } from '../../theme.js';
@@ -19,7 +20,7 @@ const WHICH_SPECIAL = {
   nano: '/usr/bin/nano',
 };
 
-export function builtinCommands({ out, sh, history, getFortunes, has }) {
+export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
   function printEnv(trimmed) {
     const shown = Object.entries(sh.env).filter(([k]) => k !== '?').sort(([a], [b]) => a.localeCompare(b));
     out.addLine('$', trimmed, shown.map(([k, v]) => `${k}=${v}`).join('\n'));
@@ -35,7 +36,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
   return {
     help(trimmed) {
       out.addLine('$', trimmed, null);
-      out.addHelpTable(HELP_ITEMS);
+      out.addHelpTable(idea ? HELP_ITEMS.map((h) => (h.c === 'git log' ? { c: GIT_THERE.usage, d: GIT_THERE.help } : h)) : HELP_ITEMS);
     },
 
     about(trimmed) {
@@ -135,12 +136,13 @@ export function builtinCommands({ out, sh, history, getFortunes, has }) {
         return;
       }
       const resolved = lookup(ALIASES, target.toLowerCase()) || target.toLowerCase();
-      const page = lookup(MAN_PAGES, resolved);
+      const there = idea && resolved === 'git' ? GIT_THERE : null;
+      const page = there?.page ?? lookup(MAN_PAGES, resolved);
       if (!page) {
         out.addLine('$', trimmed, `no manual entry for '${target}'`, true);
         return;
       }
-      const def = COMMAND_DEFS.find((c) => c.name === resolved);
+      const def = there ?? COMMAND_DEFS.find((c) => c.name === resolved);
       out.addLine('$', trimmed, null);
       out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` · ${def.help}` : ''}`);
       out.addLine(null, null, `\nSYNOPSIS\n    ${def?.usage || resolved}`);
