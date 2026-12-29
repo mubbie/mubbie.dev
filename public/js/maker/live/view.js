@@ -4,8 +4,10 @@ export function view(doc) {
 
   // Hours since midnight there, 13.5 for half past one
   const hourThere = (zone) => {
-    const [h, m] = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: zone || undefined }).split(':');
-    return +h % 24 + m / 60;
+    const at = (timeZone) => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).split(':');
+    let [h, m] = at();
+    try { [h, m] = at(zone || undefined); } catch { /* not a real time zone, so the computer's own will do */ }
+    return h % 24 + m / 60;
   };
 
   // The sky at each hour, from the top down to the horizon. The hours between are a mix
@@ -26,7 +28,7 @@ export function view(doc) {
   function paint(canvas, hour, t) {
     const scale = win.innerWidth < 700 ? 3 : 4, W = Math.ceil(win.innerWidth / scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    canvas.style.width = `${W * scale}px`;
+    canvas.style.cssText = `width: ${W * scale}px; height: ${H * scale}px`;
     const g = canvas.getContext('2d'), mid = W >> 1;
     const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     g.clearRect(0, 0, W, H);
@@ -153,23 +155,28 @@ export function view(doc) {
   }
 
   // Press the view and a whole day goes by, then it's now again
-  let run = null, last = -1e9;
-  doc.addEventListener('click', (e) => { if (e.target.closest?.('.view')) run ??= { from: null, step: still ? 6 : 0 }; });
   const DAY = 9000;
+  let run = null, last = -1e9, hour = 0, asked = -1e9;
   function frame(now) {
-    const canvas = doc.querySelector('.view');
+    const canvas = doc.querySelector('canvas.view');
     if (canvas) {
-      let hour = hourThere(canvas.dataset.clock);
-      if (run && !still) {
-        run.from ??= now;
-        const p = (now - run.from) / DAY;
-        if (p >= 1) run = null; else hour = (hour + 24 * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2)) % 24;
-      }
-      if (run && still) { hour = (hour + run.step) % 24; run = null; paint(canvas, hour, 0); win.setTimeout(() => paint(canvas, hourThere(canvas.dataset.clock), 0), 4000); last = now + 4000; }
-      else if (now - last > (run ? 30 : still ? 30000 : 120)) { last = now; paint(canvas, hour, still ? 0 : now); }
+      if (now - asked > 5000 || now < asked) { hour = hourThere(canvas.dataset.clock); asked = now; }
+      const p = run === null ? 1 : (now - run) / DAY;
+      if (p >= 1) run = null;
+      if (now - last > (run === null ? 120 : 30)) { last = now; paint(canvas, (hour + (p < 1 ? 24 * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) ** 2) : 0)) % 24, now); }
     }
     win.requestAnimationFrame(frame);
   }
-  doc.addEventListener('redraw', () => { last = -1e9; });
-  win.requestAnimationFrame(frame);
+  // With motion turned down it holds still, and a press moves it on six hours for a moment
+  const hold = (later = 0) => { const canvas = doc.querySelector('canvas.view'); if (canvas) paint(canvas, (hourThere(canvas.dataset.clock) + later) % 24, 0); };
+  let back = 0;
+  doc.addEventListener('click', (e) => {
+    if (!e.target.closest('canvas.view')) return;
+    if (!still) run ??= win.performance.now();
+    else { hold(6); win.clearTimeout(back); back = win.setTimeout(hold, 4000); }
+  });
+  const again = () => { if (still) hold(); else last = asked = -1e9; };
+  doc.addEventListener('redraw', again);
+  win.addEventListener('resize', again);
+  if (still) { hold(); win.setInterval(() => hold(), 60000); } else win.requestAnimationFrame(frame);
 }

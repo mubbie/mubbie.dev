@@ -9,21 +9,29 @@ import { templateOf } from './templates/index.js';
 const BASE = `
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; overflow-wrap: break-word; background-color: var(--paper); color: var(--ink); font: var(--text-size)/var(--text-lead) var(--text); }
+body { margin: 0; overflow-x: clip; overflow-wrap: break-word; background-color: var(--paper); color: var(--ink); font: var(--text-size)/var(--text-lead) var(--text); }
 h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; overflow-wrap: anywhere; }
 h1, h2, h3 { font-family: var(--display); font-weight: var(--display-weight); line-height: var(--display-lead); letter-spacing: var(--display-track); text-wrap: balance; }
 h3 { font-size: 1.125em; line-height: 1.35; letter-spacing: normal; }
 p { text-wrap: pretty; }
 ul, ol { list-style: none; }
+h1, h2, h3, p, li, dt, dd, blockquote { unicode-bidi: plaintext; }
 img { display: block; max-width: 100%; height: auto; }
 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+button.hello { min-height: 2.75rem; }
 .hello { color: var(--accent); }
 .find a { display: inline-flex; align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 0.25rem; }
 @media (hover: hover) { a:hover { color: var(--accent); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-@media print { body { background: none; } }
+@media (forced-colors: active) { button { border: 1px solid; } }
+@media print {
+  :root, :root[data-theme] { color-scheme: light; }
+  body { background: none; }
+  canvas, button[data-light] { display: none !important; }
+  .find a[href^="http"]::after { content: " (" attr(href) ")"; }
+}
 `;
 
 export function make(answers, pick = {}, shape = (me) => me) {
@@ -57,6 +65,7 @@ export function pageOf(made, { scripts, css, js, iconHref } = {}) {
 <meta property="og:title" content="${esc(me.name)}">
 <meta property="og:description" content="${esc(says)}">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="${esc(iconHref ?? `data:image/svg+xml,${encodeURIComponent(icon(made))}`)}">
 <!-- Your website. The words are in the body, the look is in the style, and it's all yours to change.
      Started at ${STARTED}, which also says how to put it online. -->

@@ -16,11 +16,18 @@ export function toLink(text) {
   if (!given || /\s/.test(given)) return null;
   try {
     const url = new URL(/^https?:\/\//i.test(given) ? given : `https://${given}`);
-    if (!/^https?:$/.test(url.protocol) || !/\.\p{L}[\p{L}\d-]+$/iu.test(url.hostname) || url.username || url.password) return null;
+    if (!/^https?:$/.test(url.protocol) || !/\.\p{L}[\p{L}\d-]+$/iu.test(url.hostname) || url.hostname.includes('..') || url.username || url.password) return null;
     const host = url.hostname.replace(/^www\./, ''), typed = given.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
     return { href: url.href, name: NAMES[host] ?? (/\.substack\.com$/.test(host) ? 'Substack' : /\.bandcamp\.com$/.test(host) ? 'Bandcamp' : host.includes('xn--') ? typed : host), kind: 'web' };
   } catch { return null; }
 }
+
+// Two GitHub links need more than "GitHub" twice, so the end of the address goes with them
+const apart = (links) => links.map((l) => {
+  if (links.filter((o) => o.name === l.name && o.href !== l.href).length === 0) return l;
+  const end = decodeURI(new URL(l.href).pathname).replace(/\/$/, '').split('/').pop();
+  return end ? { ...l, name: `${l.name}, ${end}` } : l;
+});
 
 const LONG = { name: 120, line: 400, about: 6000 };
 const str = (v, most = LONG.line) => (typeof v === 'string' ? [...v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029]/g, '')].slice(0, most).join('').trim() : '');
@@ -39,7 +46,7 @@ export const WORDS = { iam: 'I’m {name}', things: 'Things I’ve made', lately
 
 export function person(a = {}) {
   const lang = langOk(a.lang || 'en');
-  const hellos = one(a.hellos).split(/[,،、，]/).map((w) => w.trim()).filter(Boolean).slice(0, 12);
+  const hellos = [...new Set(one(a.hellos).split(/[,،、，]/).map((w) => w.trim()).filter(Boolean))].slice(0, 20);
   return {
     lang, dir: RTL.test(lang) ? 'rtl' : 'ltr',
     name: one(a.name, LONG.name), hellos,
@@ -48,7 +55,7 @@ export function person(a = {}) {
     things: rows(a.things, 60).map((t) => ({ name: one(t.name, 160), about: one(t.about), year: one(t.year, 24), href: toLink(t.link)?.href ?? '', photo: picture(t.photo), alt: one(t.alt) })).filter((t) => t.name || t.photo),
     lately: lines(a.lately), loves: lines(a.loves),
     path: lines(a.path).map((l) => { const [, year, what] = l.match(/^([^\s,:]*\d{4}[^\s,:]*)[\s,:]+(.+)$/) ?? [null, '', l]; return { year, what }; }),
-    links: lines(a.links).map(toLink).filter(Boolean),
+    links: apart(lines(a.links).map(toLink).filter(Boolean)),
     city: one(a.city, 80), zone: zoneOk(a.zone) ? a.zone : '', view: one(a.view, 20) || 'hills',
     signature: picture(a.signature),
     words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, one(a.words?.[k], 80) || v])),

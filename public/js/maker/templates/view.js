@@ -48,7 +48,7 @@ h2 { margin-bottom: 0.5rem; color: var(--accent); font: 600 1em/1.5 var(--text);
 .lately li { padding: 0.1875rem 0; }
 .find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: calc(var(--space) * 2.75); }
 .clock { margin-top: 2rem; color: var(--soft); font-size: 0.9375em; }
-.view { display: block; align-self: center; flex: none; height: 24rem; margin-top: auto; image-rendering: pixelated; touch-action: manipulation; }
-@media (max-width: 699px) { .view { height: 18rem; } }
-@media print { .view { display: none; } }`,
+.view { display: block; align-self: center; flex: none; margin-top: auto; image-rendering: pixelated; touch-action: manipulation; }
+/* Until the script has drawn it there's nothing to show */
+.view:not([style]) { display: none; }`,
 };

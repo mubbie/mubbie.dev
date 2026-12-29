@@ -4,7 +4,8 @@ export function everyday(doc) {
 
   // The time where you are. Set data-clock to a time zone such as Europe/Lisbon
   const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {
-    el.textContent = new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone: el.dataset.clock || undefined });
+    const say = (timeZone) => new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone });
+    try { el.textContent = say(el.dataset.clock || undefined); } catch { el.textContent = say(); }
   });
   clock();
   win.setInterval(clock, 5000);
