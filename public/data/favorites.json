@@ -44,7 +44,14 @@
       {"title":"Don’t Trust Your Gut","by":"Seth Stephens-Davidowitz","img":"/img/favorites/next-books-dont-trust-your-gut.webp","url":"https://www.goodreads.com/book/show/58490565"},
       {"title":"How to Be a 3% Man","by":"Corey Wayne","url":"https://www.goodreads.com/book/show/1181646","img":"/img/favorites/books-how-to-be-a-3-man.webp"},
       {"title":"My Life and Work","by":"Henry Ford","url":"https://www.goodreads.com/book/show/1122054","img":"/img/favorites/books-my-life-and-work.webp"},
-      {"title":"My Secret Garden","by":"Nancy Friday","url":"https://www.goodreads.com/book/show/2997","img":"/img/favorites/books-my-secret-garden.webp"}
+      {"title":"My Secret Garden","by":"Nancy Friday","url":"https://www.goodreads.com/book/show/2997","img":"/img/favorites/books-my-secret-garden.webp"},
+      {"title":"The Alchemist","by":"Paulo Coelho","url":"https://www.goodreads.com/book/show/18144590","img":"/img/favorites/books-the-alchemist.webp"},
+      {"title":"To Kill a Mockingbird","by":"Harper Lee","url":"https://www.goodreads.com/book/show/56916837","img":"/img/favorites/books-to-kill-a-mockingbird.webp"},
+      {"title":"A Farewell to Arms","by":"Ernest Hemingway","url":"https://www.goodreads.com/book/show/10799","img":"/img/favorites/books-a-farewell-to-arms.webp"},
+      {"title":"The Hobbit: The Graphic Novel","by":"J. R. R. Tolkien","url":"https://www.goodreads.com/book/show/659469","img":"/img/favorites/books-the-hobbit-the-graphic-novel.webp"},
+      {"title":"Robinson Crusoe","by":"Daniel Defoe","url":"https://www.goodreads.com/book/show/2932","img":"/img/favorites/books-robinson-crusoe.webp"},
+      {"title":"Gulliver’s Travels","by":"Jonathan Swift","url":"https://www.goodreads.com/book/show/7733","img":"/img/favorites/books-gullivers-travels.webp"},
+      {"title":"Their Eyes Were Watching God","by":"Zora Neale Hurston","url":"https://www.goodreads.com/book/show/37415","img":"/img/favorites/books-their-eyes-were-watching-god.webp"}
     ]},
     { "key": "movies", "label": "Movies", "kind": "film", "items": [
       {"title":"Saving Private Ryan","by":"1998","wiki":"Saving Private Ryan","url":"https://letterboxd.com/film/saving-private-ryan/","img":"/img/favorites/movies-saving-private-ryan.webp"},
@@ -126,7 +133,8 @@
       {"title":"Pluribus","by":"2025","url":"https://www.imdb.com/title/tt22202452/","img":"/img/favorites/tv-pluribus.webp"},
       {"title":"The Studio","by":"2025","url":"https://www.imdb.com/title/tt23649128/","img":"/img/favorites/tv-the-studio.webp"},
       {"title":"To Kill a Monkey","by":"2025","wiki":"To Kill a Monkey","url":"https://www.imdb.com/title/tt31158597/","img":"/img/favorites/tv-to-kill-a-monkey.webp"},
-      {"title":"Roots","by":"1977","wiki":"Roots (1977 miniseries)","url":"https://www.imdb.com/title/tt0075572/","img":"/img/favorites/tv-roots.webp"}
+      {"title":"Roots","by":"1977","wiki":"Roots (1977 miniseries)","url":"https://www.imdb.com/title/tt0075572/","img":"/img/favorites/tv-roots.webp"},
+      {"title":"Fleabag","by":"2016","wiki":"Fleabag","url":"https://www.imdb.com/title/tt5687612/","img":"/img/favorites/tv-fleabag.webp"}
     ]},
     { "key": "documentaries", "label": "Documentaries", "kind": "doc", "items": [
       {"title":"World War II: From the Frontlines","by":"2023","url":"https://www.imdb.com/title/tt28756878/","img":"/img/favorites/documentaries-world-war-ii-from-the-frontlines.webp"},
@@ -491,7 +499,44 @@
       {"title":"The Book of Tea","by":"Kakuzo Okakura","url":"https://www.goodreads.com/book/show/904538","img":"/img/favorites/next-books-the-book-of-tea.webp"},
       {"title":"The Idea Factory","by":"Jon Gertner","url":"https://www.goodreads.com/book/show/11797471","img":"/img/favorites/next-books-the-idea-factory.webp"},
       {"title":"Build","by":"Tony Fadell","url":"https://www.goodreads.com/book/show/59696349","img":"/img/favorites/next-books-build.webp"},
-      {"title":"Aesthetic Intelligence","by":"Pauline Brown","url":"https://www.goodreads.com/book/show/44148900","img":"/img/favorites/next-books-aesthetic-intelligence.webp"}
+      {"title":"Aesthetic Intelligence","by":"Pauline Brown","url":"https://www.goodreads.com/book/show/44148900","img":"/img/favorites/next-books-aesthetic-intelligence.webp"},
+      {"title":"Skin in the Game","by":"Nassim Nicholas Taleb","url":"https://www.goodreads.com/book/show/36064445","img":"/img/favorites/next-books-skin-in-the-game.webp"},
+      {"title":"The Black Swan","by":"Nassim Nicholas Taleb","url":"https://www.goodreads.com/book/show/242472","img":"/img/favorites/next-books-the-black-swan.webp"},
+      {"title":"The Beginning of Infinity","by":"David Deutsch","url":"https://www.goodreads.com/book/show/10483171","img":"/img/favorites/next-books-the-beginning-of-infinity.webp"},
+      {"title":"Antifragile","by":"Nassim Nicholas Taleb","url":"https://www.goodreads.com/book/show/13530973","img":"/img/favorites/next-books-antifragile.webp"},
+      {"title":"The Rational Optimist","by":"Matt Ridley","url":"https://www.goodreads.com/book/show/7776209","img":"/img/favorites/next-books-the-rational-optimist.webp"},
+      {"title":"How to Change Your Mind","by":"Michael Pollan","url":"https://www.goodreads.com/book/show/36613747","img":"/img/favorites/next-books-how-to-change-your-mind.webp"},
+      {"title":"The Wealth of Nations","by":"Adam Smith","url":"https://www.goodreads.com/book/show/115596","img":"/img/favorites/next-books-the-wealth-of-nations.webp"},
+      {"title":"The Prophet","by":"Kahlil Gibran","url":"https://www.goodreads.com/book/show/2547","img":"/img/favorites/next-books-the-prophet.webp"},
+      {"title":"Snow Crash","by":"Neal Stephenson","url":"https://www.goodreads.com/book/show/61240297","img":"/img/favorites/next-books-snow-crash.webp"},
+      {"title":"On the Origin of Species","by":"Charles Darwin","url":"https://www.goodreads.com/book/show/6329013","img":"/img/favorites/next-books-on-the-origin-of-species.webp"},
+      {"title":"The Lessons of History","by":"Will and Ariel Durant","url":"https://www.goodreads.com/book/show/174713","img":"/img/favorites/next-books-the-lessons-of-history.webp"},
+      {"title":"The Sovereign Individual","by":"James Dale Davidson and William Rees-Mogg","url":"https://www.goodreads.com/book/show/82256","img":"/img/favorites/next-books-the-sovereign-individual.webp"},
+      {"title":"Six Easy Pieces","by":"Richard Feynman","url":"https://www.goodreads.com/book/show/5553","img":"/img/favorites/next-books-six-easy-pieces.webp"},
+      {"title":"The Fabric of Reality","by":"David Deutsch","url":"https://www.goodreads.com/book/show/177068","img":"/img/favorites/next-books-the-fabric-of-reality.webp"},
+      {"title":"Reality Is Not What It Seems","by":"Carlo Rovelli","url":"https://www.goodreads.com/book/show/29767627","img":"/img/favorites/next-books-reality-is-not-what-it-seems.webp"},
+      {"title":"Stories of Your Life and Others","by":"Ted Chiang","url":"https://www.goodreads.com/book/show/223380","img":"/img/favorites/next-books-stories-of-your-life-and-others.webp"},
+      {"title":"The Iliad","by":"Homer","url":"https://www.goodreads.com/book/show/77265004","img":"/img/favorites/next-books-the-iliad.webp"},
+      {"title":"The Odyssey","by":"Homer","url":"https://www.goodreads.com/book/show/1381","img":"/img/favorites/next-books-the-odyssey.webp"},
+      {"title":"Project Hail Mary","by":"Andy Weir","url":"https://www.goodreads.com/book/show/54493401","img":"/img/favorites/next-books-project-hail-mary.webp"},
+      {"title":"Atlas Shrugged","by":"Ayn Rand","url":"https://www.goodreads.com/book/show/662","img":"/img/favorites/next-books-atlas-shrugged.webp"},
+      {"title":"The Lord of the Rings","by":"J. R. R. Tolkien","url":"https://www.goodreads.com/book/show/33","img":"/img/favorites/next-books-the-lord-of-the-rings.webp"},
+      {"title":"Zen and the Art of Motorcycle Maintenance","by":"Robert M. Pirsig","url":"https://www.goodreads.com/book/show/629","img":"/img/favorites/next-books-zen-and-the-art-of-motorcycle-maintenance.webp"},
+      {"title":"Biking Uphill in the Rain","by":"Tom Fucoloro","url":"https://www.goodreads.com/book/show/63017760","img":"/img/favorites/next-books-biking-uphill-in-the-rain.webp"},
+      {"title":"War and Peace","by":"Leo Tolstoy","url":"https://www.goodreads.com/book/show/656","img":"/img/favorites/next-books-war-and-peace.webp"},
+      {"title":"Anna Karenina","by":"Leo Tolstoy","url":"https://www.goodreads.com/book/show/15823480","img":"/img/favorites/next-books-anna-karenina.webp"},
+      {"title":"Don Quixote","by":"Miguel de Cervantes","url":"https://www.goodreads.com/book/show/3836","img":"/img/favorites/next-books-don-quixote.webp"},
+      {"title":"The Fountainhead","by":"Ayn Rand","url":"https://www.goodreads.com/book/show/2122","img":"/img/favorites/next-books-the-fountainhead.webp"},
+      {"title":"The Master and Margarita","by":"Mikhail Bulgakov","url":"https://www.goodreads.com/book/show/117833","img":"/img/favorites/next-books-the-master-and-margarita.webp"},
+      {"title":"The Old Man and the Sea","by":"Ernest Hemingway","url":"https://www.goodreads.com/book/show/2165","img":"/img/favorites/next-books-the-old-man-and-the-sea.webp"},
+      {"title":"Moby-Dick","by":"Herman Melville","url":"https://www.goodreads.com/book/show/153747","img":"/img/favorites/next-books-moby-dick.webp"},
+      {"title":"To the Lighthouse","by":"Virginia Woolf","url":"https://www.goodreads.com/book/show/59716","img":"/img/favorites/next-books-to-the-lighthouse.webp"},
+      {"title":"Pride and Prejudice","by":"Jane Austen","url":"https://www.goodreads.com/book/show/129915654","img":"/img/favorites/next-books-pride-and-prejudice.webp"},
+      {"title":"Ready Player One","by":"Ernest Cline","url":"https://www.goodreads.com/book/show/9969571","img":"/img/favorites/next-books-ready-player-one.webp"},
+      {"title":"All the Light We Cannot See","by":"Anthony Doerr","url":"https://www.goodreads.com/book/show/18143977","img":"/img/favorites/next-books-all-the-light-we-cannot-see.webp"},
+      {"title":"Man’s Search for Meaning","by":"Viktor E. Frankl","url":"https://www.goodreads.com/book/show/4069","img":"/img/favorites/next-books-mans-search-for-meaning.webp"},
+      {"title":"A Gentleman in Moscow","by":"Amor Towles","url":"https://www.goodreads.com/book/show/34066798","img":"/img/favorites/next-books-a-gentleman-in-moscow.webp"},
+      {"title":"The Call of the Wild","by":"Jack London","url":"https://www.goodreads.com/book/show/1852","img":"/img/favorites/next-books-the-call-of-the-wild.webp"}
     ]},
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},
@@ -640,7 +685,10 @@
       {"title":"Spider-Man: Beyond the Spider-Verse","by":"2027","wiki":"Spider-Man: Beyond the Spider-Verse","url":"https://letterboxd.com/film/spider-man-beyond-the-spider-verse/","img":"/img/favorites/next-movies-spider-man-beyond-the-spider-verse.webp"},
       {"title":"In the Grey","by":"2026","wiki":"In the Grey","url":"https://letterboxd.com/film/in-the-grey-2026/","img":"/img/favorites/next-movies-in-the-grey.webp"},
       {"title":"The Rip","by":"2026","wiki":"The Rip (film)","url":"https://letterboxd.com/film/the-rip-2026/","img":"/img/favorites/next-movies-the-rip.webp"},
-      {"title":"Emancipation","by":"2022","wiki":"Emancipation (2022 film)","url":"https://letterboxd.com/film/emancipation-2022/","img":"/img/favorites/next-movies-emancipation.webp"}
+      {"title":"Emancipation","by":"2022","wiki":"Emancipation (2022 film)","url":"https://letterboxd.com/film/emancipation-2022/","img":"/img/favorites/next-movies-emancipation.webp"},
+      {"title":"Better Call Saul","by":"2015","wiki":"Better Call Saul","url":"https://www.imdb.com/title/tt3032476/","img":"/img/favorites/next-movies-better-call-saul.webp"},
+      {"title":"Lost","by":"2004","wiki":"Lost (TV series)","url":"https://www.imdb.com/title/tt0411008/","img":"/img/favorites/next-movies-lost.webp"},
+      {"title":"True Detective","by":"2014","wiki":"True Detective","url":"https://www.imdb.com/title/tt2356777/","img":"/img/favorites/next-movies-true-detective.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
