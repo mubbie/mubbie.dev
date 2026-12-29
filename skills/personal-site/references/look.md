@@ -2,6 +2,17 @@
 
 The aim is a calm, exact page with real hierarchy. Each choice below should have a reason you can say in a sentence, and where you can, the reason comes from `me.md`.
 
+## One big thing
+
+Decide what the page is remembered for and give it half of the first screen or more, on a phone too. Their name as tall as the window. One photo to the edges. Six words that fill the sheet. A drawing made for them. The common failure is timid, a small name and a narrow column of small text in the middle of an empty screen.
+
+- At least 6 to 1 between the largest words and the smallest. Nothing under 15 pixels.
+- The `h1` is their name, and it can be the big thing or it can be small. The big thing is whatever only they have, and sometimes that's a sentence.
+- Let something run off the edge, overlap or turn when the idea wants it.
+- Use color with nerve. A page can be orange. It can't be beige because beige is safe.
+- End as strongly as you began. The ask is the last line of a letter, set large, with room around it.
+- Judge the page with only a name and one sentence in it. If it isn't striking then, more content won't save it.
+
 ## Type
 
 **Fonts.** Type is the fastest way for two pages to look alike, so choose it for a reason from `me.md`. A typewriter face for someone who keeps ledgers. A schoolbook serif for an English teacher. A sign-painter's condensed face for someone who drives a truck.
@@ -33,8 +44,8 @@ When the page needs one exact face, add a font file. Ask before downloading it. 
 
 **Sizes.**
 - Body text 17 to 19 pixels, written in `rem` so it grows when the visitor raises their text size. `1.0625rem` to `1.1875rem`.
-- Three or four sizes on the whole page. Make the steps large enough to see. A big name, a body size, a small size, and one between if needed.
-- The largest size uses `clamp()` with a `rem` part, for example `clamp(2.25rem, 8vw, 3.5rem)`, so it scales with the screen and still responds to text size.
+- Three or four sizes on the whole page, with steps large enough to see.
+- The largest size uses `clamp()` with a `rem` part, for example `clamp(3.5rem, 22vw, 18rem)`, so it scales with the screen and still responds to text size. Try it with the longest word in their name, which must not break.
 - Line height about 1.5 for body text and 1.05 to 1.2 for large headings.
 - Letter spacing slightly tight on large type, about `-0.02em`. None on body text.
 

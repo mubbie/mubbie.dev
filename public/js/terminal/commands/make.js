@@ -6,7 +6,7 @@ export const SITE_PROMPT = `Help me build a personal website that could only be 
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask one question at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -26,17 +26,17 @@ This stage is done when you can write one paragraph about me that I'd forward to
 
 2. Mock it up
 
-Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Make one thing on each the size of half the first screen, and give each a small surprise that comes from something I told you, such as a joke, a hobby or a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
 
 3. Build it
 
 - Plain HTML, CSS and a little JavaScript unless I ask for a framework. It loads fast, and the words still show with JavaScript off.
 - Phones first, then desktop. Nothing scrolls sideways at 320 pixels wide, and anything I can tap is at least 44 pixels tall.
 - Every fact comes from me. When you need one you don't have, ask. Never invent a job, a number, a quote or a photo.
-- Short, specific copy in my words: names, numbers and places over adjectives.
-- One accent color and two or three typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
+- Short, specific copy in my words, with names, numbers and places in place of adjectives.
+- One accent color and one or two typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
 - Real headings, links and buttons, alt text on images, visible keyboard focus, text contrast of at least 4.5 to 1, and less motion for anyone who asks for it (prefers-reduced-motion).
-- A link preview on every page: a title, one line, and a 1200 by 630 picture at a full https address.
+- A link preview on every page, with a title, one line and a 1200 by 630 picture at a full https address.
 - Surprises are never labeled, never make a sound, and work by keyboard.
 - Content I'll update (projects, the lately list) lives in one easy-to-edit file.
 - A credits page or section, from credits.md.

@@ -14,8 +14,8 @@ A personal site is a folder of files, and several companies host that for free. 
 
 | The person | Use | How it goes |
 | --- | --- | --- |
-| Has no accounts and doesn't code | Cloudflare Drop, at `https://cloudflare.com/drop` | They drag the `site` folder, or a single `.html` file, onto the page and get an address. They make a free account within the hour, or the site goes away. Netlify Drop takes a folder too |
-| Has a GitHub account, or wants the code kept with its history | GitHub Pages | The files go in a repository, and Pages is turned on in its settings |
+| Has no accounts and doesn't code | Cloudflare Drop, at `https://cloudflare.com/drop` | They drag the `site` folder, or a single `.html` file, onto the page and get an address. They make a free account within the hour, or the site goes away. Vercel Drop, at `https://vercel.com/docs/drop`, works the same way |
+| Has a GitHub account, or wants the code kept with its history | GitHub Pages | The files go in a repository, and Pages is turned on in its settings. See below |
 | Has, or wants, a domain at Cloudflare | Cloudflare Workers | From the folder above `site`, run `npx wrangler deploy site --name their-site --compatibility-date` with today's date. It asks them to sign in the first time |
 
 Three cautions.
@@ -23,6 +23,24 @@ Three cautions.
 - **Hosting screens change.** Read the host's current help page before you give click-by-click steps, and never guess at the name of a button.
 - **A free GitHub Pages site needs a public repository.** Everything in it can be read by anyone. Keep `me.md` out of it. Put the `site` folder's contents in the repository, or add `me.md` to `.gitignore` before the first commit.
 - **Accounts belong to the person.** They sign up with their own email and choose their own password. You don't create an account in their name or hold their password.
+
+### GitHub, with `gh`
+
+If `gh auth status` says they're signed in, and they've said yes to a public repository, run this inside `site`. A repository named `USERNAME.github.io`, all lowercase, serves at `https://USERNAME.github.io`. Any other name serves at `https://USERNAME.github.io/NAME/`.
+
+```
+git init -b main && git add . && git commit -m "My site"
+gh repo create USERNAME.github.io --public --source=. --push
+gh api -X POST 'repos/{owner}/{repo}/pages' -f 'source[branch]=main' -f 'source[path]=/'
+```
+
+If they already have a repository by that name, stop and look at what's in it. Never push over it. The first time can take ten minutes. After that, a change is `git commit` and `git push`.
+
+### GitHub, in the browser
+
+1. Make a public repository at `https://github.com/new`, named as above.
+2. Upload everything inside `site`.
+3. In the repository, open Settings, then Pages. Under Build and deployment choose Deploy from a branch, pick `main` and `/ (root)`, and save.
 
 If you can run commands and they're signed in, do the upload yourself and tell them what you did. If you can't, walk them through it one click at a time and wait after each.
 

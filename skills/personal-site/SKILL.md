@@ -1,16 +1,16 @@
 ---
 name: personal-site
-description: Interviews a person, chooses a design direction from what they said, then builds, checks with screenshots and publishes a personal website that could only be theirs. Every fact on the page comes from the person, and the page avoids the look and wording of machine-made sites. Use when someone wants a personal site, homepage, portfolio, about page, link-in-bio page, résumé site or now page made or redone, when the folder holds a me.md file or an index.html from the maker at mubbie.dev/make, or when they say their site looks generic or AI-made and want that fixed.
+description: Makes a personal website that could only be one person's. Asks a few questions, sets their words up in twenty finished designs or draws a new one for them, checks it with screenshots and puts it online. Every fact comes from the person, and the page avoids the look and wording of machine-made sites. Use when someone wants a personal site, personal homepage, portfolio, about-me page, link-in-bio page, résumé site or now page made or redone, when the folder holds a me.md file or an index.html from the maker at mubbie.dev/make, or when they say their site looks generic or AI-made and want that fixed. Not for a company, shop or product site.
 metadata:
   author: mubbie
-  version: "1.0"
+  version: "1.1"
   homepage: https://mubbie.dev/steal
   maker: https://mubbie.dev/make
 ---
 
 # Personal site
 
-Build one person a website that could only be theirs. Three ideas run through every step.
+Build one person a website that could only be theirs. This skill has all it needs. Nobody has to visit the maker at mubbie.dev/make first. Three ideas run through every step.
 
 - **Sourced.** Every fact on the page is in `me.md`, and everything in `me.md` came from the person. A fact you need and don't have is a question to ask them.
 - **The swap test.** Put another person's name at the top of the page. If the page still works, it isn't finished.
@@ -26,13 +26,22 @@ Often someone who has never made a website and may be reading on a phone.
 - The person decides what is public. They type their own passwords and card numbers.
 - A developer may want less talk and more control. Ask once how hands-on they want to be, then follow that.
 
+## Two speeds
+
+Listen to how they ask. "Help me make my website" is an invitation to talk. "Just make me something" is not.
+
+- **Something to look at now.** Ask four things, one at a time. What people call them, what they do all day, one card from the deck in `references/interview.md`, and what a visitor should do next. Write `me.md`, draft it in every design with the script in step 2, and show them. That takes a few minutes, and a page they can see makes the next questions easier. Then carry on from step 1 for whatever the design they like still needs.
+- **The whole thing.** All seven steps, in order.
+
+If they don't say, do the first and offer the second. When they tell you to go ahead without them, make the choices yourself, write each one with its reason under "Decisions" in `me.md`, and show the result. Facts are the exception. You still ask for those.
+
 ## Where to start
 
 Look in the working folder before you say anything.
 
 | You find | Do this |
 | --- | --- |
-| `me.md` | Read `references/me-md.md`. Treat what's in the file as already asked. Go to step 1 for its "Not answered yet" list and for thin answers only. |
+| `me.md` | Read `references/me-md.md`. Treat what's in the file as already asked. Go to step 1 for what pass one asks and the file doesn't answer, and for thin answers. |
 | `me.md` with the maker's page in `site/index.html` | The same, and they've chosen a look. Ask what they want changed before proposing anything new. `READ ME FIRST.md` is the maker's note to them. |
 | `index.html` from the maker and no `me.md` | Their answers are in the page, in the script tag with the id `answers`. Write them into a new `me.md`, then carry on as above. |
 | A prompt they pasted with its own steps | Follow its order. Use the reference files here for how to do each step. |
@@ -58,11 +67,22 @@ A person who stops after six questions has given you enough for a short page. Pl
 
 ### 2. Choose a direction
 
-Read `references/direction.md`. Count the material, find the lines only this person said, and offer two or three directions. Each direction quotes the line in `me.md` it grew from.
+Read `references/direction.md`. There are two roads, and you can show both.
+
+- **Start from a finished design.** Twenty come with this skill, checked on phones, in dark, in right-to-left languages and by keyboard. If the machine has Node 20 or later, run the script from this skill's folder and give it their `me.md`.
+  ```
+  node scripts/draft.mjs path/to/me.md
+  ```
+  It writes `drafts/all.html` beside `me.md`, with their own words in every design. The ones their answers can fill come first. Open it for them, or take a picture of it and look yourself. `--design letter --looks` shows one design in every palette and every set of letters. `--list` prints what each design shows and needs.
+- **Draw one for them.** When no design fits, when they want something nobody has, or when a hook in their answers is asking for a page of its own. `references/direction.md` says how to grow it from what they said.
+
+Offer two or three directions, whichever road each came by. Each one quotes the line in `me.md` it grew from. If `me.md` already names a template, offer that and one other.
 
 Done when the person has picked one and you've written the pick, with the date, under "Decisions" in `me.md`.
 
 ### 3. Build
+
+If they picked a finished design, set it up. `node scripts/draft.mjs path/to/me.md --design letter` writes the site into `site`, in plain files. Add `--palette`, `--type` or `--accent` for the look they chose. Then change it by hand until it passes the swap test. A finished design is where you start, and it's all theirs to change. From then on edit the files in `site`, since running the script again writes over them.
 
 Read `references/look.md` and `references/words.md`. Read `references/photos.md` if there are photos. Read `references/motion-and-surprises.md` before adding anything that moves or hides.
 
@@ -106,6 +126,7 @@ Done when the person has made one small change themselves with you watching, or 
 
 ## What holds at every step
 
+- Credit every site an idea came from, by name, on the page. The finished designs are free to use and need no credit.
 - Ask before anything that costs money, makes an account, or publishes.
 - Learn about the person from the person. Don't search for them online to fill a gap. What you'd find may be someone else, out of date, or something they want left off. A page of theirs that they point you to is treated like a résumé.
 - Show the person every sentence you reworded, every photo description and every caption before it goes online.
@@ -127,3 +148,5 @@ Done when the person has made one small change themselves with you watching, or 
 | `references/floor.md` | Checking accessibility, link previews and speed |
 | `references/checking.md` | Taking and reading pictures of the page |
 | `references/online.md` | Publishing, or buying and connecting a domain |
+
+And `scripts/draft.mjs`, which reads the `me.md` and photos you name, writes to the folder you name, takes the time and place out of the photos, and uses no network. Without Node, send the person to https://mubbie.dev/make, which opens a `me.md`, or build by hand from step 3.

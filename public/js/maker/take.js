@@ -3,6 +3,7 @@
 import { ROWS, clean, cleanPick } from './answers.js';
 import { icon, make, pageOf } from './build.js';
 import { facesOf } from './styles.js';
+import { strip } from './strip.js';
 import { unzip, zip } from './zip.js';
 
 // ── me.md ──
@@ -77,11 +78,11 @@ export function fromMe(text) {
       a[id] = list.split(/^(?=- )/m).filter((c) => /^- /.test(c)).map((chunk, i) => {
         const lead = chunk.match(/^- (.+)$/m)?.[1]?.trim() ?? '', r = first === 'photo' ? {} : { [first]: lead };
         if (first === 'photo') at[`${id}.${i}`] = lead;
-        const long = chunk.match(/^\s+- text:[ \t]*\n((?: {4}.*\n?|[ \t]*\n)+)/m);
+        const long = chunk.match(/^\s+- text:[ \t]*\n((?:(?: {4}| {2,3}(?! *- \w+:)).*\n?|[ \t]*\n)+)/m);
         for (const [, k, v] of (long ? chunk.replace(long[0], '') : chunk).matchAll(/^\s+- (\w+):[ \t]*(\S.*)$/gm)) {
           if (k === 'photo') at[`${id}.${i}`] = v.trim(); else if (k === 'shows') r.alt = v.trim(); else if (ROWS[id].includes(k)) r[k] = v.trim();
         }
-        if (long) r.text = long[1].replace(/^ {4}/gm, '').trim();
+        if (long) r.text = long[1].replace(/^ {2,4}/gm, '').trim();
         return r;
       });
     }
@@ -114,13 +115,15 @@ export function fromPage(text) {
 
 // ── The folder ──
 const bytes = (uri) => Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0));
-export function folder(a, pick, { scripts, fonts, skill = {} }) {
+const typeOf = (uri) => uri.match(/^data:image\/(png|webp)/)?.[1] ?? 'jpg';
+export const folder = (a, pick, all) => zip(filesOf(a, pick, all));
+export function filesOf(a, pick, { scripts, fonts, skill = {} }) {
   const photoAt = {}, files = {}, byUri = new Map(), made = make(a, pick, { fontAt: (f) => `fonts/${f}` });
   let page = pageOf(made, { css: 'style.css', js: 'script.js', iconHref: 'icon.svg' });
   // Only the photos on the page go in the folder that goes online. The rest wait beside it
   const save = (key, uri, name) => {
     if (!uri) return;
-    if (!byUri.has(uri)) { const path = `${page.includes(uri) ? 'site/' : ''}photos/${name}.jpg`; byUri.set(uri, path); files[path] = bytes(uri); }
+    if (!byUri.has(uri)) { const path = `${page.includes(uri) ? 'site/' : ''}photos/${name}.${typeOf(uri)}`; byUri.set(uri, path); files[path] = bytes(uri); }
     photoAt[key] = byUri.get(uri);
   };
   save('photo', a.photo, 'me');
@@ -134,16 +137,16 @@ export function folder(a, pick, { scripts, fonts, skill = {} }) {
   for (const f of letters) files[`site/fonts/${f}`] = bytes(fonts[f]);
   if (letters.length) files['site/fonts/OFL.txt'] = fonts['OFL.txt'];
   files['me.md'] = toMe(a, pick, { photoAt });
-  for (const [path, text] of Object.entries(skill)) { files[`.claude/skills/personal-site/${path}`] = text; files[`.agents/skills/personal-site/${path}`] = text; }
+  for (const [path, what] of Object.entries(skill)) { const text = typeof what === 'string' && what.startsWith('data:') ? bytes(what) : what; files[`.claude/skills/personal-site/${path}`] = text; files[`.agents/skills/personal-site/${path}`] = text; }
   files['READ ME FIRST.md'] = `# Your website
 
 - **site** is your website. Open site/index.html to see it. The site folder is the only part that goes online.
 - **me.md** is everything you answered. It’s private. Open it at https://mubbie.dev/make to carry on where you left off.
-- The hidden folders hold a skill for AI agents. Open this folder in Claude Code, Codex or Cursor and say “Help me with my website”.
+- The hidden folders hold a skill for AI agents, with every design in it. Open this folder in Claude Code, Codex or Cursor and say “Help me with my website”.
 
 To put it online for free, drag the site folder onto https://cloudflare.com/drop. It’s live right away, and a free account within the hour keeps it there. There’s more at https://mubbie.dev/steal.
 `;
-  return zip(files);
+  return files;
 }
 
 // Whatever they hand back: a page, a me.md with its photos beside it, or the whole folder
@@ -152,16 +155,19 @@ export async function openFiles(list) {
   for (const f of list) Object.assign(files, /\.zip$/i.test(f.name) ? await unzip(f) : { [f.name]: new Uint8Array(await f.arrayBuffer()) });
   const text = (b) => new TextDecoder().decode(b), names = Object.keys(files), me = names.find((n) => /(^|\/)me\.md$/i.test(n)) ?? names.find((n) => /\.(md|txt)$/i.test(n) && !/READ ME/.test(n));
   if (!me) { const page = names.find((n) => /\.html?$/i.test(n)); return page ? fromPage(text(files[page])) : null; }
-  const { a, pick, at, known } = fromMe(text(files[me]));
-  if (!known) return null;
+  const got = fromMe(text(files[me]));
+  if (!got.known) return null;
   // Each photo is named in me.md, and found by its path or, if someone moved it, by its name
-  const uri = (b, n) => `data:image/${{ png: 'png', webp: 'webp' }[n.split('.').pop().toLowerCase()] ?? 'jpeg'};base64,${btoa(Array.from(b, (c) => String.fromCharCode(c)).join(''))}`;
-  for (const [key, path] of Object.entries(at)) {
-    if (!/\.(jpe?g|png|webp)$/i.test(path ?? '')) continue;
-    const n = names.find((x) => x === path || x.endsWith(`/${path}`)) ?? names.find((x) => x.split('/').pop() === path.split('/').pop()), [id, i] = key.split('.');
-    if (n) (i === undefined ? a : a[id][i]).photo = uri(files[n], n);
-  }
+  const { a, pick } = withPhotos(got, (path) => files[names.find((x) => x === path || x.endsWith(`/${path}`)) ?? names.find((x) => x.split('/').pop() === path.split('/').pop())]);
   return a.name || a.days ? { a, pick } : null;
+}
+// An agent may have put the original beside me.md, so where it was taken comes out here
+export function withPhotos({ a, pick, at }, read) {
+  for (const [key, path] of Object.entries(at)) {
+    const [, kind] = path?.match(/\.(jpe?g|png|webp)$/i) ?? [], b = kind && read(path), plain = b && strip(b), [id, i] = key.split('.');
+    if (plain) (i === undefined ? a : a[id][i]).photo = `data:image/${{ png: 'png', webp: 'webp' }[kind.toLowerCase()] ?? 'jpeg'};base64,${btoa(Array.from(plain, (c) => String.fromCharCode(c)).join(''))}`;
+  }
+  return { a, pick };
 }
 
 // ── Words for an agent that only takes text ──

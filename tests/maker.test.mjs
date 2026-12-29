@@ -1,13 +1,18 @@
 // The maker at /make: whatever people type, every design has to be safe, readable and theirs to take away
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 import { ROWS, clean, person, toLink } from '../public/js/maker/answers.js';
 import { make, pageOf } from '../public/js/maker/build.js';
 import * as live from '../public/js/maker/moves.js';
+import { AGENTS, ghName, github } from '../public/js/maker/onward.js';
+import { strip } from '../public/js/maker/strip.js';
+import { FONTS, bundle } from '../scripts/skill/build.mjs';
 import { DECK, LIVES, QUESTIONS, nudge, shrug } from '../public/js/maker/questions.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, contrast, colorsOf, facesOf, styleOf } from '../public/js/maker/styles.js';
 import { folder, forAgent, fromMe, leftOut, oneFile, openFiles, toMe } from '../public/js/maker/take.js';
@@ -16,7 +21,9 @@ import { TONGUES } from '../public/js/maker/tongues.js';
 import { TEMPLATES } from '../public/js/maker/templates/index.js';
 
 const dir = new URL('../public/js/maker/', import.meta.url);
-const PIC = `data:image/jpeg;base64,${Buffer.from('not really a photo').toString('base64')}`;
+// The smallest thing with a JPEG's bones. The number tells one from another
+const jpeg = (n) => [0xff, 0xd8, 0xff, 0xdb, 0, 4, n, n, 0xff, 0xd9];
+const PIC = `data:image/jpeg;base64,${Buffer.from(jpeg(1)).toString('base64')}`;
 const ROSA = {
   name: 'Rosa', full: 'Rosa Delgado', hellos: 'Hey\nHola', days: 'I keep six people alive at a time, nights.', own: 'I hike with a dog who hates hiking.', line: 'Night nurse. Slow hiker.', city: 'Tucson', zone: 'America/Phoenix', view: 'desert',
   made: [{ name: 'The porch', about: 'Two weekends and one bad cut.', year: '2023', link: 'example.com/porch', photo: PIC, alt: 'A porch' }], work: [{ name: 'The handoff sheet', about: 'Half the story.', did: 'I drew a sheet.', after: 'Four units use it.', year: '2025' }],
@@ -134,7 +141,7 @@ test('answers from outside are cleaned before the studio shows them', () => {
 });
 
 test('a folder comes back whole, even squeezed again, with one photo used twice and an empty first row', async () => {
-  const OTHER = `data:image/jpeg;base64,${Buffer.from('another photo').toString('base64')}`;
+  const OTHER = `data:image/jpeg;base64,${Buffer.from(jpeg(2)).toString('base64')}`;
   const a = { ...ROSA, photo: PIC, alt: 'Me', made: [{}, { name: 'The porch', photo: PIC }, { name: 'A shed', photo: OTHER }] };
   const at = await mkdtemp(join(tmpdir(), 'maker-')), made = join(at, 'made.zip');
   await writeFile(made, Buffer.from(await folder(a, { template: 'letter' }, { scripts, fonts }).arrayBuffer()));
@@ -148,7 +155,7 @@ test('a folder comes back whole, even squeezed again, with one photo used twice 
 });
 
 test('only the photos on the page go in the folder that goes online, or in the file', async () => {
-  const HIDDEN = `data:image/jpeg;base64,${Buffer.from('kept at home').toString('base64')}`, a = { name: 'Rosa', links: 'rosa@example.com', photos: [{ photo: HIDDEN }] };
+  const HIDDEN = `data:image/jpeg;base64,${Buffer.from(jpeg(3)).toString('base64')}`, a = { name: 'Rosa', links: 'rosa@example.com', photos: [{ photo: HIDDEN }] };
   const pick = { template: 'card' }, at = await mkdtemp(join(tmpdir(), 'maker-')), made = join(at, 'made.zip');
   await writeFile(made, Buffer.from(await folder(a, pick, { scripts, fonts }).arrayBuffer()));
   const list = execFileSync('unzip', ['-Z1', made], { encoding: 'utf8' }).split('\n');
@@ -168,4 +175,60 @@ test('a me.md changed by hand, or by an agent, still opens', async () => {
   assert.ok(again.includes('## Decisions\n\n- 2026-12-29 the letter') && again.includes('Ask about the dog.'));
   assert.ok(!oneFile(a, pick, { scripts, fonts }).includes('Ask about the dog'));
   assert.equal(await openFiles([file('list.md', '# Shopping\n\n- Milk\n')]), null, 'a shopping list isn’t a site');
+});
+
+test('a photo keeps its picture and loses where it was taken', async () => {
+  const raw = sharp({ create: { width: 60, height: 40, channels: 3, background: '#c42' } });
+  const hidden = (img) => img.withExif({ IFD0: { Make: 'SecretPhone' }, IFD3: { GPSLatitude: '32/1 13/1 0/1' } });
+  for (const kind of ['jpeg', 'png', 'webp']) {
+    const b = await hidden(raw.clone())[kind]().toBuffer(), s = Buffer.from(strip(new Uint8Array(b)));
+    assert.ok(b.includes('SecretPhone') && !s.includes('SecretPhone'), kind);
+    assert.ok((await sharp(b).raw().toBuffer()).equals(await sharp(s).raw().toBuffer()), `${kind} looks the same`);
+  }
+  const turned = await raw.clone().withMetadata({ orientation: 6 }).jpeg().toBuffer(), s = Buffer.from(strip(new Uint8Array(turned)));
+  assert.equal((await sharp(s).metadata()).orientation, 6, 'it stays the right way up');
+  const two = Buffer.concat([await raw.clone().jpeg().toBuffer(), await hidden(raw.clone()).jpeg().toBuffer()]);
+  assert.ok(!Buffer.from(strip(new Uint8Array(two))).includes('SecretPhone'), 'a second picture after the end goes too');
+  for (const odd of [[], [1, 2, 3], [0xff, 0xd8, 0xff, 0xe1, 0, 90]]) assert.equal(strip(Uint8Array.from(odd)), null);
+});
+
+test('GitHub steps come out right, and nothing that isn’t a name gets into a link', () => {
+  for (const typed of ['rosa', '@rosa', ' github.com/rosa/ ', 'https://github.com/rosa']) assert.equal(ghName(typed), 'rosa', typed);
+  for (const odd of ['', 'rosa delgado', 'rosa/repo', '-rosa', 'rosa-', 'https://evil.example/rosa', '"><b>', 'a'.repeat(40)]) assert.equal(ghName(odd), '', odd);
+  const own = github('Rosa'), other = github('Rosa', 'my site; rm -rf /');
+  assert.equal(own.repo, 'rosa.github.io'); assert.equal(own.address, 'https://rosa.github.io');
+  assert.equal(other.repo, 'my-site-rm-rf'); assert.equal(other.address, 'https://rosa.github.io/my-site-rm-rf/');
+  assert.equal(new URL(own.make).searchParams.get('name'), 'rosa.github.io');
+  assert.equal(github('not a name'), null);
+  for (const { href } of AGENTS) assert.ok(href.length < 2000 && !/["<> ]/.test(href));
+});
+
+test('the skill carries every design as it is now', async () => {
+  const root = new URL('../skills/personal-site/', import.meta.url);
+  assert.ok(await readFile(new URL('scripts/draft.mjs', root), 'utf8') === await bundle(), 'a design changed since the skill was made. Run npm run skill');
+  assert.deepEqual([...FONTS].sort(), [...new Set(Object.values(TYPES).flatMap((t) => [t.display[0], t.text[0], t.small[0]]).flatMap((f) => f.files.map(([n]) => n))), 'OFL.txt'].sort());
+  for (const f of FONTS) assert.ok((await readFile(new URL(`assets/fonts/${f}`, root))).equals(await readFile(new URL(`../public/fonts/${f}`, import.meta.url))), f);
+});
+
+test('the skill sets someone up from a me.md alone, and never writes over their site', async () => {
+  const at = await mkdtemp(join(tmpdir(), 'skill-')), draft = fileURLToPath(new URL('../skills/personal-site/scripts/draft.mjs', import.meta.url));
+  const photo = await sharp({ create: { width: 60, height: 40, channels: 3, background: '#c42' } }).withExif({ IFD0: { Make: 'SecretPhone' } }).jpeg().toBuffer();
+  await writeFile(join(at, 'porch.jpg'), photo);
+  await writeFile(join(at, 'me.md'), toMe({ ...ROSA, made: [{ name: 'The porch', photo: PIC }], photos: [] }, { template: 'letter' }, { photoAt: { photo: 'gone.jpg', 'made.0': 'porch.jpg' } }));
+  const run = (...args) => spawnSync(process.execPath, [draft, ...args], { cwd: at, encoding: 'utf8' });
+  assert.equal(run('me.md').status, 0);
+  const drafts = await readdir(join(at, 'drafts'));
+  for (const t of TEMPLATES) assert.ok(drafts.includes(`${t.id}.html`), t.id);
+  assert.ok(drafts.includes('all.html'));
+  const said = run('me.md', '--design', 'field', '--palette', 'pool');
+  assert.equal(said.status, 0, said.stderr); if (ROSA.photo) assert.match(said.stdout, /gone\.jpg isn’t there/);
+  const list = await readdir(join(at, 'site'), { recursive: true });
+  for (const f of ['index.html', 'style.css', 'script.js', 'icon.svg', join('photos', 'made-1.jpg')]) assert.ok(list.includes(f), f);
+  assert.ok(!list.some((f) => f.endsWith('.md')), 'their answers stay out of the site');
+  assert.ok(!(await readFile(join(at, 'site/photos/made-1.jpg'))).includes('SecretPhone'));
+  await writeFile(join(at, 'site/index.html'), 'mine now');
+  assert.equal(run('me.md', '--design', 'letter').status, 1);
+  assert.equal(await readFile(join(at, 'site/index.html'), 'utf8'), 'mine now');
+  assert.equal(run('me.md', '--design', 'letter', '--again').status, 0);
+  for (const bad of [['nope.md'], ['me.md', '--design', 'nope'], ['me.md', '--palette', 'toString'], ['me.md', '--accent', 'red'], ['--wat']]) assert.equal(run(...bad).status, 1, bad.join(' '));
 });

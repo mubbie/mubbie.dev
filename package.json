@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "skill": "node scripts/skill/build.mjs",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs tests/shell.test.mjs tests/sections.test.mjs tests/week.test.mjs tests/visit.test.mjs tests/about.test.mjs tests/maker.test.mjs tests/steal.test.mjs",

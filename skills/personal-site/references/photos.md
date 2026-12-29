@@ -21,7 +21,7 @@ Every photo needs a line for people who can't see it, in the `alt` attribute.
 
 ## Preparing the file
 
-1. **Turn it upright and remove the hidden data.** Phone photos carry the place and time they were taken. Remove that before the file goes online, then check it's gone. See what tools the machine has. With ImageMagick, `magick in.jpg -auto-orient -strip out.jpg`. With exiftool, `exiftool -all= file.jpg`. A resize alone may keep the location, so check the output with `exiftool file.jpg | grep -i gps` or a similar command. If you have none of these tools, tell the person and ask them to export a copy with location turned off.
+1. **Turn it upright and remove the hidden data.** Phone photos carry the place and time they were taken. Remove that before the file goes online, then check it's gone. See what tools the machine has. With ImageMagick, `magick in.jpg -auto-orient -strip out.jpg`. With exiftool, `exiftool -all= -tagsfromfile @ -orientation -overwrite_original file.jpg`, which keeps the photo the right way up. `scripts/draft.mjs` does it to every photo it copies, but not to the originals. A resize alone may keep the location, so check the output with `exiftool file.jpg | grep -i gps` or a similar command. If you have none of these tools, tell the person and ask them to export a copy with location turned off.
 2. **Resize.** Twice the width it will show at, and no more. About 1600 pixels wide for a photo that spans the page, about 800 for a portrait beside text.
 3. **Save small.** WebP at quality 75 to 80, or JPEG at 80. Aim for under 200 kilobytes each. Give the file a plain name such as `summit.webp`, and check the name against "Keep off the site".
 
@@ -42,5 +42,5 @@ Every photo needs a line for people who can't see it, in the `alt` attribute.
 - When a crop is needed, ask where the subject sits and set `object-position` to match.
 - Leave the photo as taken. No tint to match the accent color, no filter.
 - No words inside images. Words go in the page, where they can be read aloud, resized and translated.
-- Treatments that suit a personal page: a white border like a print, a slight tilt, a caption in their words, the year.
+- Large and uncropped beats framed and small. A caption in their words and the year is treatment enough.
 - In dark mode the photo keeps its brightness. A thin line around it stops dark edges melting into the paper.

@@ -101,7 +101,7 @@ export function person(a = {}) {
   return {
     lang, dir: RTL.test(lang) ? 'rtl' : 'ltr',
     name: one(a.name, 200), full: one(a.full, 200) || one(a.name, 200), hellos: [...new Set(lines(a.hellos, 30).map((h) => one(h, 80)))],
-    days: one(a.days, 600), own: one(a.own, 600), ask: one(a.ask, 600), line: one(a.line, 120),
+    days: one(a.days, 600), own: one(a.own, 600), ask: shrug(one(a.ask, 600)) ? '' : one(a.ask, 600), line: one(a.line, 120),
     emblem: EMBLEMS.includes(a.emblem) ? a.emblem : '',
     photo: picture(a.photo), alt: one(a.alt), signature: strokes(a.signature),
     to: one(a.to, 120), letter: paragraphs(a.letter), bye: one(a.bye, 120), ps: one(a.ps, 600),

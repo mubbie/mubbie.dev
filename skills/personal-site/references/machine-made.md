@@ -10,12 +10,17 @@ Use this list twice. Once before you propose a design, and again with the pictur
 | --- | --- |
 | An opening that fills the screen with a name, a tagline and two buttons | Start with a sentence they said. One link at most |
 | Three boxes in a row, each with an icon and a heading | A plain list in sentences, or nothing |
+| A small name and a narrow column in the middle of an empty screen | One thing at a scale nobody expects. See "One big thing" in `references/look.md` |
+| Name, two sentences, thin line, small label, list, thin line, links | An order and a shape taken from the material |
 | Everything centered | One left edge that everything hangs from. Center only a poster or a card |
-| A rounded card with a soft shadow around every item | Rows with a thin line between them, or type and space alone |
+| A rounded card with a soft shadow around every item | Type and space alone. Group things by distance |
 | Sections named About, Skills, Projects, Contact, in that order | The order that matters for this person, with headings in their words, or no headings |
 | A bar of links stuck to the top of a one-page site | No bar. The page is short |
 | Each section on a different tinted band | One paper color from top to bottom |
 | Skills as bars, percentages, badges or a cloud of logos | One sentence on what they did with the tool |
+| `01`, `02`, `03` in front of things nobody counts | Numbers only where the thing is numbered in life, such as tracks on a record |
+| A thin line between everything | Space, and one line at most where something ends |
+| A bold label over a two-word answer, three in a row | One of the three, as a sentence |
 | A timeline with dots down a center line | A plain list with years |
 | A footer with columns, a copyright line and "made with love" | One line, or nothing |
 | An empty section, "coming soon", or sample text | Leave the section out |
@@ -29,6 +34,9 @@ Use this list twice. Once before you propose a design, and again with the pictur
 | Soft glowing blobs behind the content | Plain paper |
 | Frosted glass panels | Solid surfaces |
 | Near-black with a neon accent because they work in tech | Light and dark both, chosen by the visitor's device |
+| Cream paper with a serif and a terracotta accent | A color with a reason from their life |
+| Dots, grain or a grid on the background for texture | Plain paper, unless the paper is the idea |
+| A small round dot that says "available" or "online" | The sentence, or nothing |
 | Four or five accent colors | One accent, plus ink, a softer ink, paper and a line color |
 | Gray text on a gray background | Text at 4.5 to 1 against its background, measured |
 
@@ -38,6 +46,9 @@ Use this list twice. Once before you propose a design, and again with the pictur
 | --- | --- |
 | Inter, Poppins or Space Grotesk loaded from another site | Fonts already on the device, or one font file with a reason, kept in the site's folder |
 | Tiny capital letters with wide spacing over every section | Sentence case headings at a readable size |
+| One word of a heading in italics, in another color | The heading in one voice |
+| A colored full stop after the name | The name |
+| Typewriter letters for dates and small labels | The text face, a little smaller. Typewriter only for someone who types on one, or for code |
 | Every heading the same size and weight | Three or four sizes with clear steps between them |
 | Emoji as bullets, icons or in headings. The waving hand after "Hi" | Words |
 | An icon before every link | Link text that says where it goes |
@@ -74,6 +85,7 @@ Use this list twice. Once before you propose a design, and again with the pictur
 | Stock photos, a generated portrait, floating 3D shapes, cartoon people at laptops | Their own photos, or no pictures |
 | A face in a circle with a colored ring | The photo in its real shape |
 | Screenshots inside a tilted phone or laptop | The screenshot flat, with a thin line around it |
+| A photo tilted in a white frame, once, for charm | The photo flat and large, or a whole album made with care |
 | A photo tinted to match the accent color | The photo as taken |
 
 ## Code

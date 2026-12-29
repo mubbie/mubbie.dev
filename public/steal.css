@@ -1191,3 +1191,4 @@
     display: block !important;
   }
 }
+.way .after + .code { margin-top: 0.75rem; }

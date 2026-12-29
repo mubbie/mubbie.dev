@@ -44,4 +44,3 @@ The phrases that mark a page as machine-made, and what to write in their place, 
 
 List every sentence on the page with the line in `me.md` it came from. This is the fact trace, and `references/checking.md` says how to lay it out. Show the person the list. A sentence with no source is cut, or asked about and then added to `me.md`.
 
-Check every line under "Keep off the site" against the page, the page title, the description, the photo descriptions and the file names.

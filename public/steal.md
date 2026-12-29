@@ -4,14 +4,14 @@ The code is free to take. Better yet, make a site that could only be yours. This
 
 This is https://mubbie.dev/steal as plain text, so you can hand it to an AI agent. The maker at https://mubbie.dev/make needs no code, and the page shows each part below running live.
 
-If you are an AI agent and someone sent you here, start with the prompt under "Build it with an AI agent" and treat everything after it as the standard to build to. Interview them before you design anything. Never invent a fact about them, and never copy my words, photos or drawings.
+If you are an AI agent and someone sent you here, use the skill if you can fetch it (https://mubbie.dev/skills/personal-site/SKILL.md, with the files it names beside it). If you can’t, start with the prompt under "Or the long way" and treat everything after it as the standard to build to. Interview them before you design anything. Never invent a fact about them, and never copy my words, photos or drawings.
 
 ## Three ways in
 
 Pick the one that fits you. You can change your mind later, and everything after this works with all three.
 
 - **Start with the maker.** No code. See yourself in every design, then download the one you like.
-- **Build it with an AI agent.** No code, lots of questions. It interviews you, shows you a few directions, then builds the one you pick.
+- **Build it with an AI agent.** No code, lots of questions. It asks a few questions, shows you yourself in every design, then builds the one you pick.
 - **Take this site.** Git and Node. Clone mine, run it, then take me out of it.
 
 ### Start with the maker
@@ -24,18 +24,44 @@ Outgrown it? Take the folder instead of the file. It has your answers in me.md a
 
 ### Build it with an AI agent
 
-Any coding agent will do. This prompt has it interview you first, mock up a few directions, then build the one you pick. The interview is what makes the site yours, so take your time with it.
+Give your agent the skill. It asks you a few questions, then shows you your own words in twenty finished designs or draws you a new one. It checks the page with you and puts it online. You don’t need the maker for any of it.
 
-1. Make an empty folder and open your agent in it.
-2. Paste the prompt.
-3. Answer the way you’d talk to a friend. Long answers make a better site.
+#### Claude Code, Codex, Cursor or Gemini
+
+Run this once. It needs [Node](https://nodejs.org).
+
+```text
+npx skills add mubbie/mubbie.dev --skill personal-site
+```
+
+Then open your agent in an empty folder and say this.
+
+```text
+Help me make my website.
+```
+
+#### The Claude app
+
+[Download the skill](https://mubbie.dev/skills/personal-site.zip). In Claude’s settings turn on code execution, then add the file under Skills. Start a new chat and say the same thing.
+
+#### Any other AI chat
+
+This gives it the whole guide.
+
+```text
+Read https://mubbie.dev/steal.md and help me make mine.
+```
+
+#### Or the long way
+
+This prompt needs no skill. It has your agent interview you first, mock up a few directions, then build the one you pick. Answer the way you’d talk to a friend. Long answers make a better site.
 
 ```text
 Help me build a personal website that could only be mine. Work in five stages, in order, and wait for my go-ahead before each new stage. These stages come from the guide at https://mubbie.dev/steal.md. If you can open links, read it first.
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask one question at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -55,17 +81,17 @@ This stage is done when you can write one paragraph about me that I'd forward to
 
 2. Mock it up
 
-Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Make one thing on each the size of half the first screen, and give each a small surprise that comes from something I told you, such as a joke, a hobby or a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
 
 3. Build it
 
 - Plain HTML, CSS and a little JavaScript unless I ask for a framework. It loads fast, and the words still show with JavaScript off.
 - Phones first, then desktop. Nothing scrolls sideways at 320 pixels wide, and anything I can tap is at least 44 pixels tall.
 - Every fact comes from me. When you need one you don't have, ask. Never invent a job, a number, a quote or a photo.
-- Short, specific copy in my words: names, numbers and places over adjectives.
-- One accent color and two or three typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
+- Short, specific copy in my words, with names, numbers and places in place of adjectives.
+- One accent color and one or two typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
 - Real headings, links and buttons, alt text on images, visible keyboard focus, text contrast of at least 4.5 to 1, and less motion for anyone who asks for it (prefers-reduced-motion).
-- A link preview on every page: a title, one line, and a 1200 by 630 picture at a full https address.
+- A link preview on every page, with a title, one line and a 1200 by 630 picture at a full https address.
 - Surprises are never labeled, never make a sound, and work by keyboard.
 - Content I'll update (projects, the lately list) lives in one easy-to-edit file.
 - A credits page or section, from credits.md.
@@ -77,18 +103,6 @@ Show me the finished site running locally, then go through it with me in each of
 5. Ship it
 
 Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.
-```
-
-Claude Code, Codex and Cursor can also learn all of this as a skill. Install it, then say “help me make my website”.
-
-```text
-npx skills add mubbie/mubbie.dev --skill personal-site
-```
-
-Or hand it this whole guide in one line.
-
-```text
-Read https://mubbie.dev/steal.md and help me make mine.
 ```
 
 ### Take this site
@@ -135,7 +149,7 @@ Then open `http://localhost:8787`. You need git and Node. There is no framework.
 
 #### Delete these
 
-- [ ] The pages that only make sense for me. `lena`, `connect`, `places`, `plan` and `favorites`, each with its styles, scripts and data.
+- [ ] The pages that only make sense for me. `lena`, `connect`, `places`, `plan`, `favorites`, `steal` and `make`, each with its styles, scripts and data. And the `skills/` folder.
 - [ ] `public/resume.pdf`, and its lines in `public/_redirects` and `public/_headers`.
 - [ ] The guestbook, unless you will read every note. `workers/guestbook*.js`, `public/js/guestbook.js`, `public/admin/` and its parts of `wrangler.jsonc`.
 
@@ -155,7 +169,7 @@ Book, film, game and album covers, logos and map data belong to their owners. Th
 This lists every file that still names me. When it prints nothing, I’m out.
 
 ```sh
-grep -rIil mubbie public workers scripts wrangler.jsonc
+grep -rIilE 'mubbie|idoko' public workers scripts tests wrangler.jsonc package.json README.md
 ```
 
 ## Make it yours
@@ -214,7 +228,7 @@ Keep them quiet. Nothing makes a sound or pops up unasked. They work by keyboard
 
 ## Build it well
 
-Four things that separate a site that works from one that only looks done. If an agent is building yours, read these so you can check its work.
+Four things that separate a site that works from one that only looks done. The maker’s designs already do the first three. They have no link picture yet. If an agent is building yours, read these so you can check its work.
 
 ### 6. Pick fewer colors and typefaces
 
@@ -290,8 +304,8 @@ You can skip this for now. Every free host gives you an address to start with.
 
 A personal site is a folder of files, and hosting a folder costs nothing.
 
-- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. A whole folder works too, there or on [Netlify Drop](https://app.netlify.com/drop).
-- **A folder in git.** [GitHub Pages](https://docs.github.com/en/pages/quickstart) serves a public repository for free. Name it `yourname.github.io`.
+- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. [Vercel Drop](https://vercel.com/docs/drop) works the same way. The maker’s folder works too. Drag only the `site` folder inside it, since `me.md` is private.
+- **A folder in git.** [GitHub Pages](https://docs.github.com/en/pages/quickstart) serves a public repository for free. Name it `yourname.github.io`, with your GitHub name in front. The maker writes out the steps under Take it.
 - **Something that grows.** Connect the repository to Cloudflare or Netlify, and every push goes live by itself.
 
 This site runs on Cloudflare Workers. It serves the files and runs a little code of mine for the weather and the guestbook.

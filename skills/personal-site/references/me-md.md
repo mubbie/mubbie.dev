@@ -16,6 +16,7 @@ space: regular
 paper: plain
 window: desert
 zone: America/Phoenix
+updated_on_page: 2026-12-29
 ---
 
 # Full name
@@ -76,6 +77,10 @@ Their answer.
 
 What a visitor should do next, in one line.
 
+## How I write
+
+- a message they really sent, one per line
+
 ## Find me
 
 - an email or a full link per line
@@ -85,6 +90,8 @@ What a visitor should do next, in one line.
 ## Who it's for
 ## Sites I like
 ## From my résumé
+## For the site
+## Portrait
 ## Not answered yet
 ## Decisions
 - 2026-12-29 what was decided
@@ -100,6 +107,7 @@ What a visitor should do next, in one line.
   - `shape`: soft, cut, block. `space`: tight, regular, open. `paper`: plain, fleck, dots
   - `window`: mountains, city, sea, fields, desert, hills
   - `zone`: a time zone name such as `America/Chicago`, used for the clock
+  - `updated_on_page`: the date the page shows, for a page that says when it was last true
   - `language`: a language code such as `es`, when the page isn't in English
 - **Lists with details** are Made, Work, Writing, Loves, Where I've lived, Jobs and Photos. The first line is the thing's name, and the lines set in under it are its details. Work also has `did` and `after`. Loves has `why`. Jobs has `where`, `years` and `better`.
 - **Short answers** can also be In six words, Letter to, Letter, Sign off, P.S., Secret word, What it says, School and Saying no to. A secret word is a surprise on the page. Don't give it away.
@@ -107,6 +115,7 @@ What a visitor should do next, in one line.
 - **"Signature"** is a drawing, as one SVG path in a box 144 wide and 64 tall. Leave it as it is.
 - **Everything from the name down to "Decisions"** is the person's own words and counts as sourced. Quote it freely on the site.
 - **"How I write"** holds messages they really sent. Match their rhythm. Don't publish the messages.
+- **"Portrait"** is your one paragraph about them, once they've said it's right. **"For the site"** is what they told you in pass three, such as who will open the page and how often they'll change it.
 - **"From my résumé"** holds facts copied from a document they gave you. Sourced, but written for another purpose. Confirm a fact from here before giving it weight on the page.
 - **"Keep off the site"** lists what must not appear. Check the finished page against every line.
 - **"Not answered yet"** lists open questions. Ask these first.

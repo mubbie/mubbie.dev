@@ -27,9 +27,10 @@ If you can't find three, the interview isn't done. Go back to pass two in `refer
 
 ## 3. Grow each direction from one hook
 
-For each direction write five lines.
+For each direction write six lines.
 
 - **Name.** Two or three words from their life.
+- **Vibe.** One short sentence that sounds like a place or a moment they'd know. "A ward at 4am with the radio low." "A kitchen with every window open." Not a list of adjectives. Hold the type, the color, the scale and the movement up to it, and change what doesn't belong there.
 - **Hook.** The line from `me.md`, quoted.
 - **Kind of page.** From the table above.
 - **Look.** One sentence on type, color and layout, each with its reason from `me.md`. Ask "What color is the thing you look at most?" if nothing in the file suggests a color.
@@ -41,7 +42,7 @@ Before you settle on any direction, run it past `references/machine-made.md`. Yo
 
 ## 4. Show two or three
 
-Show them as real pages, one screen each, at phone width, with the person's own words in them. A description alone is hard for most people to judge. Keep each one small, since two of the three will be thrown away.
+Show them as real pages with the person's own words in them, at phone width and at desktop width. `scripts/draft.mjs` does this for the finished designs. For one you're drawing, make the first screen. A description alone is hard for most people to judge. Keep each one small, since two of the three will be thrown away.
 
 Make the directions differ in kind, not in color. One quiet and one loud. One mostly words and one mostly pictures.
 
@@ -59,11 +60,11 @@ These show the thinking. Reusing their answers for someone else would be machine
 
 ## Kinds of page
 
-The names in brackets are the maker's, as they appear in `me.md`.
+Every kind in this table comes with the skill as a finished design. The name in brackets is what `--design` takes and what `me.md` calls `template`. A kind is also a place to start your own drawing.
 
 | Kind | What it is | What it needs |
 | --- | --- | --- |
-| The view (`window`) | A short page with a living picture at the bottom that follows their time | A place |
+| The view (`window`) | Their name as big as the sky, standing in a picture that follows their time | A place |
 | A letter (`letter`) | The whole page is a letter to one reader, signed | Someone to write to |
 | Photo wall (`wall`) | Pictures first, a line under each | Six or more of their photos |
 | Portfolio of work (`work`) | Three pieces told as problem, what they did, what changed | Work they can show |
@@ -76,7 +77,7 @@ The names in brackets are the maker's, as they appear in `me.md`.
 | Printable résumé (`resume`) | One sheet that prints well | Jobs with years |
 | Swiss index (`index`) | Everything numbered in a strict grid | Many small items with years |
 | A now page (`now`) | What they're doing this month, dated | A habit of updating |
-| Scrapbook (`scrapbook`) | Scraps laid loosely, each with a few words | Photos of real things |
+| Scrapbook (`scrapbook`) | An album page in their handwriting, photos held by paper corners | Photos of real things |
 | Trail map (`trail`) | Their places in order along a line | Places and years |
 | Departures board (`departures`) | Things as rows on a board, with where and when | Work, places or plans with dates |
 | Front page (`gazette`) | A newspaper with their day as the headline | One strong line, and news to go around it |

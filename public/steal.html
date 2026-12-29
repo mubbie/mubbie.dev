@@ -59,7 +59,7 @@
     <p class="intro">Pick the one that fits you. You can change your mind later, and everything after this works with all three.</p>
     <div class="ways" id="ways">
       <a class="way-tab" id="tab-maker" href="#way-maker"><small>No code</small><b>Start with the maker</b><span>See yourself in every design, then download the one you like.</span></a>
-      <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, lots of questions</small><b>Build it with an AI agent</b><span>It interviews you, shows you a few directions, then builds the one you pick.</span></a>
+      <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, lots of questions</small><b>Build it with an AI agent</b><span>It asks a few questions, shows you yourself in every design, then builds the one you pick.</span></a>
       <a class="way-tab" id="tab-take" href="#way-take"><small>Git and Node</small><b>Take this site</b><span>Clone mine, run it, then take me out of it.</span></a>
     </div>
 
@@ -73,17 +73,24 @@
 
     <div class="way" id="way-agent" aria-labelledby="tab-agent">
       <h3>Build it with an AI agent</h3>
-      <p>Any coding agent will do. This prompt has it interview you first, mock up a few directions, then build the one you pick. The interview is what makes the site yours, so take your time with it.</p>
-      <ol class="todo">
-        <li>Make an empty folder and open your agent in it.</li>
-        <li>Paste the prompt.</li>
-        <li>Answer the way you’d talk to a friend. Long answers make a better site.</li>
-      </ol>
+      <p>Give your agent the skill. It asks you a few questions, then shows you your own words in twenty finished designs or draws you a new one. It checks the page with you and puts it online. You don’t need the maker for any of it.</p>
+      <h4>Claude Code, Codex, Cursor or Gemini</h4>
+      <p>Run this once. It needs <a href="https://nodejs.org">Node</a>.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the command that installs the skill">Copy</button><pre tabindex="0" role="region" aria-label="The command that installs the skill"><code>npx skills add mubbie/mubbie.dev --skill personal-site</code></pre></div>
+      <p class="after">Then open your agent in an empty folder and say this.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy what to say">Copy</button><pre class="soft" tabindex="0" role="region" aria-label="What to say to your agent">Help me make my website.</pre></div>
+      <h4>The Claude app</h4>
+      <p><a href="/skills/personal-site.zip" download>Download the skill</a>. In Claude’s settings turn on code execution, then add the file under Skills. Start a new chat and say the same thing.</p>
+      <h4>Any other AI chat</h4>
+      <p>This gives it the whole guide.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the one line">Copy</button><pre class="soft" tabindex="0" role="region" aria-label="One line for your AI agent">Read https://mubbie.dev/steal.md and help me make mine.</pre></div>
+      <h4>Or the long way</h4>
+      <p>This prompt needs no skill. It has your agent interview you first, mock up a few directions, then build the one you pick. Answer the way you’d talk to a friend. Long answers make a better site.</p>
       <div class="code tall"><button class="copy" type="button" aria-label="Copy the prompt">Copy</button><pre class="prose" id="prompt" tabindex="0" role="region" aria-label="The prompt for your AI agent">Help me build a personal website that could only be mine. Work in five stages, in order, and wait for my go-ahead before each new stage. These stages come from the guide at https://mubbie.dev/steal.md. If you can open links, read it first.
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask one question at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -103,17 +110,17 @@ This stage is done when you can write one paragraph about me that I'd forward to
 
 2. Mock it up
 
-Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Make one thing on each the size of half the first screen, and give each a small surprise that comes from something I told you, such as a joke, a hobby or a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
 
 3. Build it
 
 - Plain HTML, CSS and a little JavaScript unless I ask for a framework. It loads fast, and the words still show with JavaScript off.
 - Phones first, then desktop. Nothing scrolls sideways at 320 pixels wide, and anything I can tap is at least 44 pixels tall.
 - Every fact comes from me. When you need one you don't have, ask. Never invent a job, a number, a quote or a photo.
-- Short, specific copy in my words: names, numbers and places over adjectives.
-- One accent color and two or three typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
+- Short, specific copy in my words, with names, numbers and places in place of adjectives.
+- One accent color and one or two typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
 - Real headings, links and buttons, alt text on images, visible keyboard focus, text contrast of at least 4.5 to 1, and less motion for anyone who asks for it (prefers-reduced-motion).
-- A link preview on every page: a title, one line, and a 1200 by 630 picture at a full https address.
+- A link preview on every page, with a title, one line and a 1200 by 630 picture at a full https address.
 - Surprises are never labeled, never make a sound, and work by keyboard.
 - Content I'll update (projects, the lately list) lives in one easy-to-edit file.
 - A credits page or section, from credits.md.
@@ -125,10 +132,6 @@ Show me the finished site running locally, then go through it with me in each of
 5. Ship it
 
 Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.</pre></div>
-      <p class="after">Claude Code, Codex and Cursor can also learn all of this as a skill. Install it, then say “help me make my website”.</p>
-      <div class="code line"><button class="copy" type="button" aria-label="Copy the command that installs the skill">Copy</button><pre tabindex="0" role="region" aria-label="The command that installs the skill"><code>npx skills add mubbie/mubbie.dev --skill personal-site</code></pre></div>
-      <p class="after">Or hand it this whole guide in one line.</p>
-      <div class="code line"><button class="copy" type="button" aria-label="Copy the one line">Copy</button><pre class="soft" tabindex="0" role="region" aria-label="One line for your AI agent">Read https://mubbie.dev/steal.md and help me make mine.</pre></div>
     </div>
 
     <div class="way" id="way-take" aria-labelledby="tab-take">
@@ -172,7 +175,7 @@ npm run dev</code></pre></div>
 
       <h4>Delete these</h4>
       <ul class="ticks">
-        <li><label class="tick"><input type="checkbox" data-tick="cut-pages"><span>The pages that only make sense for me. <code>lena</code>, <code>connect</code>, <code>places</code>, <code>plan</code> and <code>favorites</code>, each with its styles, scripts and data.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="cut-pages"><span>The pages that only make sense for me. <code>lena</code>, <code>connect</code>, <code>places</code>, <code>plan</code>, <code>favorites</code>, <code>steal</code> and <code>make</code>, each with its styles, scripts and data. And the <code>skills/</code> folder.</span></label></li>
         <li><label class="tick"><input type="checkbox" data-tick="cut-resume"><span><code>public/resume.pdf</code>, and its lines in <code>public/_redirects</code> and <code>public/_headers</code>.</span></label></li>
         <li><label class="tick"><input type="checkbox" data-tick="cut-guestbook"><span>The guestbook, unless you will read every note. <code>workers/guestbook*.js</code>, <code>public/js/guestbook.js</code>, <code>public/admin/</code> and its parts of <code>wrangler.jsonc</code>.</span></label></li>
       </ul>
@@ -189,7 +192,7 @@ npm run dev</code></pre></div>
       </ul>
       <p class="after">Book, film, game and album covers, logos and map data belong to their owners. The fonts are open, and their license is <code>public/fonts/OFL.txt</code>.</p>
       <p class="after">This lists every file that still names me. When it prints nothing, I’m out.</p>
-      <div class="code line"><button class="copy" type="button" aria-label="Copy the command">Copy</button><pre tabindex="0" role="region" aria-label="Command to find what is left"><code>grep -rIil mubbie public workers scripts wrangler.jsonc</code></pre></div>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the command">Copy</button><pre tabindex="0" role="region" aria-label="Command to find what is left"><code>grep -rIilE 'mubbie|idoko' public workers scripts tests wrangler.jsonc package.json README.md</code></pre></div>
     </div>
   </section>
 
@@ -285,7 +288,7 @@ npm run dev</code></pre></div>
 
   <section id="build" tabindex="-1">
     <h2>Build it <em>well</em></h2>
-    <p class="intro">Four things that separate a site that works from one that only looks done. If an agent is building yours, read these so you can check its work.</p>
+    <p class="intro">Four things that separate a site that works from one that only looks done. The maker’s designs already do the first three. They have no link picture yet. If an agent is building yours, read these so you can check its work.</p>
 
     <article class="step" id="look">
       <div class="head"><span class="num">6</span><h3>Pick fewer colors and typefaces</h3>
@@ -389,8 +392,8 @@ npm run dev</code></pre></div>
       <div class="body">
         <p>A personal site is a folder of files, and hosting a folder costs nothing.</p>
         <ul>
-          <li><b>One file from the maker.</b> Drag it onto <a href="https://cloudflare.com/drop">Cloudflare Drop</a>. It’s live right away, and a free account within the hour keeps it there. A whole folder works too, there or on <a href="https://app.netlify.com/drop">Netlify Drop</a>.</li>
-          <li><b>A folder in git.</b> <a href="https://docs.github.com/en/pages/quickstart">GitHub Pages</a> serves a public repository for free. Name it <code>yourname.github.io</code>.</li>
+          <li><b>One file from the maker.</b> Drag it onto <a href="https://cloudflare.com/drop">Cloudflare Drop</a>. It’s live right away, and a free account within the hour keeps it there. <a href="https://vercel.com/docs/drop">Vercel Drop</a> works the same way. The maker’s folder works too. Drag only the <code>site</code> folder inside it, since <code>me.md</code> is private.</li>
+          <li><b>A folder in git.</b> <a href="https://docs.github.com/en/pages/quickstart">GitHub Pages</a> serves a public repository for free. Name it <code>yourname.github.io</code>, with your GitHub name in front. The maker writes out the steps under Take it.</li>
           <li><b>Something that grows.</b> Connect the repository to Cloudflare or Netlify, and every push goes live by itself.</li>
         </ul>
         <p>This site runs on Cloudflare Workers. It serves the files and runs a little code of mine for the weather and the guestbook.</p>
