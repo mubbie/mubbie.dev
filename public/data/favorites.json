@@ -331,7 +331,9 @@
       {"title":"This One’s for You Too","by":"Luke Combs","url":"https://open.spotify.com/album/53Oa5Bu0UTU8o8qCTaHKoz","img":"/img/favorites/albums-this-ones-for-you-too.webp"},
       {"title":"Blue","by":"Joni Mitchell","wiki":"Blue (Joni Mitchell album)","url":"https://open.spotify.com/album/1vz94WpXDVYIEGja8cjFNa","img":"/img/favorites/albums-blue.webp"},
       {"title":"Scary Hours 2","by":"Drake","wiki":"Scary Hours 2","url":"https://open.spotify.com/album/6RxuBWYLCMtRHl7IpoVuhY","img":"/img/favorites/albums-scary-hours-2.webp"},
-      {"title":"This Is Now","by":"Mitch Murder","url":"https://open.spotify.com/album/41KnTJpTeX2kyJp5qTzVDt","img":"/img/favorites/albums-this-is-now.webp"}
+      {"title":"This Is Now","by":"Mitch Murder","url":"https://open.spotify.com/album/41KnTJpTeX2kyJp5qTzVDt","img":"/img/favorites/albums-this-is-now.webp"},
+      {"title":"The Dark Side of the Moon","by":"Pink Floyd","wiki":"The Dark Side of the Moon","url":"https://open.spotify.com/album/2WT1pbYjLJciAR26yMebkH","img":"/img/favorites/albums-the-dark-side-of-the-moon.webp"},
+      {"title":"Abbey Road","by":"The Beatles","wiki":"Abbey Road","url":"https://open.spotify.com/album/0ETFjACtuP2ADo6LFhL6HN","img":"/img/favorites/albums-abbey-road.webp"}
     ]},
     { "key": "podcasts", "label": "Podcasts", "kind": "podcast", "items": [
       {"title":"Acquired","by":"Ben Gilbert and David Rosenthal","url":"https://www.acquired.fm","img":"/img/favorites/podcasts-acquired.webp"},
@@ -536,7 +538,13 @@
       {"title":"All the Light We Cannot See","by":"Anthony Doerr","url":"https://www.goodreads.com/book/show/18143977","img":"/img/favorites/next-books-all-the-light-we-cannot-see.webp"},
       {"title":"Man’s Search for Meaning","by":"Viktor E. Frankl","url":"https://www.goodreads.com/book/show/4069","img":"/img/favorites/next-books-mans-search-for-meaning.webp"},
       {"title":"A Gentleman in Moscow","by":"Amor Towles","url":"https://www.goodreads.com/book/show/34066798","img":"/img/favorites/next-books-a-gentleman-in-moscow.webp"},
-      {"title":"The Call of the Wild","by":"Jack London","url":"https://www.goodreads.com/book/show/1852","img":"/img/favorites/next-books-the-call-of-the-wild.webp"}
+      {"title":"The Call of the Wild","by":"Jack London","url":"https://www.goodreads.com/book/show/1852","img":"/img/favorites/next-books-the-call-of-the-wild.webp"},
+      {"title":"Mythos","by":"Stephen Fry","url":"https://www.goodreads.com/book/show/35074096","img":"/img/favorites/next-books-mythos.webp"},
+      {"title":"Introducing the Ancient Greeks","by":"Edith Hall","url":"https://www.goodreads.com/book/show/23316534","img":"/img/favorites/next-books-introducing-the-ancient-greeks.webp"},
+      {"title":"SPQR","by":"Mary Beard","url":"https://www.goodreads.com/book/show/28789711","img":"/img/favorites/next-books-spqr.webp"},
+      {"title":"The Song of Achilles","by":"Madeline Miller","url":"https://www.goodreads.com/book/show/13623848","img":"/img/favorites/next-books-the-song-of-achilles.webp"},
+      {"title":"Rubicon","by":"Tom Holland","url":"https://www.goodreads.com/book/show/91017","img":"/img/favorites/next-books-rubicon.webp"},
+      {"title":"The Twelve Caesars","by":"Suetonius","url":"https://www.goodreads.com/book/show/29022","img":"/img/favorites/next-books-the-twelve-caesars.webp"}
     ]},
     { "key": "movies", "label": "To watch", "kind": "film", "items": [
       {"title":"The 100 Best Movies of the 21st Century","by":"The New York Times","url":"https://www.nytimes.com/interactive/2025/movies/best-movies-21st-century.html","list":{"n":"100","of":"best movies of the century","from":"NYT"}},

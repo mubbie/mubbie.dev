@@ -1448,7 +1448,7 @@ test('lookalikes: the table carries the Unicode license notice its data comes un
   const header = readFileSync(new URL('../workers/lookalikes.js', import.meta.url), 'utf8').split('export default')[0];
   assert.match(header, /Unicode License V3/);
   assert.match(header, /LICENSE-UNICODE/);
-  const notice = readFileSync(new URL('../LICENSE-UNICODE', import.meta.url), 'utf8');
+  const notice = readFileSync(new URL('../workers/LICENSE-UNICODE', import.meta.url), 'utf8');
   assert.match(notice, /^UNICODE LICENSE V3\n/);
   assert.match(notice, /Permission is hereby granted, free of charge/);
 });

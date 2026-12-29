@@ -2,8 +2,8 @@
 // run the script again for a newer Unicode version.
 //
 // Derived from Unicode data. Copyright © 1991-2026 Unicode, Inc. Used under the
-// Unicode License V3; its copyright and permission notice is in LICENSE-UNICODE, at the
-// root of this repository (also https://www.unicode.org/license.txt).
+// Unicode License V3; its copyright and permission notice is in LICENSE-UNICODE,
+// beside this file (also https://www.unicode.org/license.txt).
 //
 // 619 characters that draw like Latin letters, grouped by the letters they pass for.
 // Characters that NFKD already turns into the same Latin letters are left out.

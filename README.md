@@ -121,7 +121,7 @@ any address in it (IPv4-mapped addresses count as the IPv4 address). Invisible c
 direction overrides and stacked accents are stripped (emoji sequences and flags stay whole),
 and a name that passes for mine ("Мubbie" with a Cyrillic М, "M u b b i e", "rnubbie") is
 marked "look closer" on the review page. Lookalike letters come from Unicode's
-confusables list (Unicode License V3, see `LICENSE-UNICODE`); `npm run lookalikes`
+confusables list (Unicode License V3, see `workers/LICENSE-UNICODE`); `npm run lookalikes`
 rebuilds `workers/lookalikes.js` from the latest one.
 Email alerts stop after five notes are waiting, until they're reviewed; the review page
 says when alerts are paused and when the queue is full. The code is in
