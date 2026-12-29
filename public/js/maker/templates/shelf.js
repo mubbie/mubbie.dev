@@ -98,7 +98,7 @@ export default {
   .shelf ul{
     display:flex;
     align-items:end;
-    justify-content:center;
+    justify-content:start;
     flex-wrap:wrap;
     gap:2.5rem .16rem;
     margin:0;

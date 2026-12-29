@@ -40,6 +40,8 @@ A direction with a look but no quoted hook is a template with their name on it. 
 
 Before you settle on any direction, run it past `references/machine-made.md`. Your first idea for the opening, the palette and the headline is usually the one every model has. Take the second or third idea, the one that needed `me.md` to think of.
 
+If you or they are short of ideas, look through https://portfolios.here/, a big list of personal sites. Take one move from a site and say what it is. Never copy a page, its words or its pictures.
+
 ## 4. Show two or three
 
 Show them as real pages with the person's own words in them, at phone width and at desktop width. `scripts/draft.mjs` does this for the finished designs. For one you're drawing, make the first screen. A description alone is hard for most people to judge. Keep each one small, since two of the three will be thrown away.

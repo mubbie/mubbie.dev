@@ -90,6 +90,7 @@ export default {
   .tracks li{margin-block-start:var(--row)}
   .tracks li::marker,.tracks time{font-size:1.125rem;color:var(--soft)}
   .tracks li div{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;column-gap:1rem;font-size:clamp(1.5rem,2.4vw,2.5rem);line-height:1.16}
+  .tracks li div{flex-wrap:nowrap}.tracks li div>:first-child{min-inline-size:0}.tracks time{flex:none}
   .sleeve a{display:inline-flex;align-items:center;max-inline-size:100%;min-block-size:2.75rem}
   .sleeve footer{margin-block-start:calc(2 * var(--gap));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:var(--row)}
   .sleeve footer p{font:var(--display-weight) clamp(2rem,4vw,5rem)/1 var(--display);max-inline-size:17em;letter-spacing:var(--display-track)}

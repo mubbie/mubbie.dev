@@ -208,12 +208,13 @@ test('make: a new photo asks what’s in it', async ({ page }) => {
   await expect(page.locator('#st-photo-alt')).toBeFocused();
 });
 
-test('make: the way online writes out GitHub’s steps from your name, and no link carries an answer', async ({ page }) => {
+test('make: the way online writes out GitHub’s steps from your name, and no link carries an answer', async ({ page, context }) => {
+  await context.route('**/api/github', (r) => r.fulfill({ json: { open: true } }));
   await start(page);
   await page.locator('#st-days').fill('I bake bread.');
   await page.locator('#st-links').fill('github.com/kofi');
   await page.getByRole('tab', { name: 'Take it' }).click();
-  await page.getByText(/^(Or do|Do) it step by step$/).click();
+  await page.getByText('Or do it step by step').click();
   await expect(page.locator('#st-gh')).toHaveValue('kofi');
   await expect(page.locator('.st-hub-steps')).toContainText('https://kofi.github.io');
   expect(new URL(await page.getByRole('link', { name: 'Make the repository' }).getAttribute('href')).searchParams.get('name')).toBe('kofi.github.io');
@@ -272,7 +273,7 @@ test('make: save to my GitHub makes one repository, puts only the site in it, an
   await page.keyboard.press('Enter');
   await expect(page.getByRole('link', { name: 'kofi.github.io/my-website' })).toBeVisible();
   await expect(page.locator('.st-hub')).toContainText('It’s live.');
-  await expect(page.locator('.st-hub')).toContainText('We’ve given our access back.');
+  await expect(page.locator('.st-hub')).toContainText('I’ve given my access back.');
   expect(seen.made).toEqual(['my-website']);
   expect(seen.back).toBe(1);
   const names = seen.files.map((f) => f.path);
@@ -304,6 +305,7 @@ test('make: with the GitHub button off, the steps are still there', async ({ pag
   await start(page);
   await page.getByRole('tab', { name: 'Take it' }).click();
   await expect(page.getByText('Do it step by step', { exact: true })).toBeVisible();
+  await expect(page.locator('#st-gh')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save to my GitHub' })).toBeHidden();
 });
 

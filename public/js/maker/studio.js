@@ -19,7 +19,10 @@ const LOOK = [['palette', 'Colors', PALETTES], ['type', 'Letters', TYPES], ['pap
 const MOST = [['photos', 'Photos', ['wall', 'scrapbook', 'field', 'gazette', 'work', 'sleeve']], ['words', 'Words', ['letter', 'gazette', 'notebook', 'interview', 'now', 'index']], ['work', 'Work', ['work', 'resume', 'index', 'field', 'departures']], ['little', 'Not much yet', ['window', 'loom', 'poster', 'card', 'letter', 'now']]];
 const VIEWS = ['mountains', 'city', 'sea', 'fields', 'desert', 'hills'];
 const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
-const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');
+// Browsers still use some old names for these
+const NOW = { Kiev: 'Kyiv', Calcutta: 'Kolkata', Saigon: 'Ho Chi Minh City', Katmandu: 'Kathmandu', Rangoon: 'Yangon', Godthab: 'Nuuk', Faeroe: 'Faroe Islands', Asmera: 'Asmara', 'Ponape': 'Pohnpei', Truk: 'Chuuk' };
+const cityOf = (zone) => { const city = (zone ?? '').split('/').pop().replaceAll('_', ' '); return NOW[city] ?? city; };
+const zoneName = (zone) => (zone.includes('/') ? `${cityOf(zone)}, ${zone.split('/').slice(0, -1).reverse().join(', ').replaceAll('_', ' ')}` : zone);
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
 // The drawings a choice is shown with
@@ -141,7 +144,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     if (qn.kind === 'line' || qn.kind === 'date') return `${head}${label()}${note}<input id="${id}"${qn.kind === 'date' ? ' type="date"' : ''} data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}"${by}><p class="st-nudge" aria-live="polite"></p></div>`;
     if (qn.kind === 'text' || qn.kind === 'lines' || qn.kind === 'long') return `${head}${label()}${note}${box({ text: 2, lines: 3, long: 7 }[qn.kind])}<p class="st-nudge" aria-live="polite"></p>${ways}</div>`;
     if (qn.kind === 'links') return `${head}${label()}${note}${box(3)}<ul class="st-became" aria-live="polite">${became()}</ul></div>`;
-    if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${z.replaceAll('_', ' ').replace('/', ', ')}</option>`).join('')}</select></div></div>`;
+    if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).sort((x, y) => zoneName(x).localeCompare(zoneName(y))).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${zoneName(z)}</option>`).join('')}</select></div></div>`;
     if (qn.kind === 'view') return `${head}<fieldset class="st-views"><legend>${qn.ask}</legend><div>${VIEWS.map((n, i) => `<label><input type="radio" name="view" data-a="view" value="${n}"${a.view === n ? ' checked' : ''}><i style="background-position:${i * 20}% 0"></i><span>${n[0].toUpperCase()}${n.slice(1)}</span></label>`).join('')}</div></fieldset></div>`;
     if (qn.kind === 'photo') return `${head}${label()}${note}${picture(id, 'photo', a.photo)}${a.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-a="alt" value="${esc(a.alt ?? '')}">` : ''}</div>`;
     if (qn.kind === 'sign') return `${head}<p class="st-label" id="${id}-label">${qn.ask}</p>${note}<div class="st-pad" data-pad></div></div>`;
@@ -188,11 +191,11 @@ ${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}"
 
   // ── The look ──
   function lookTab() {
-    const style = styleOf(pick, templateOf(pick.template).style), name = esc(a.name?.trim() || 'Your name');
+    const style = styleOf(pick, templateOf(pick.template).style), name = esc(a.name?.trim() || 'Your name'), days = esc((a.days?.trim() || 'What you do goes here').split(/\s+/).slice(0, 5).join(' '));
     const face = (t) => `font: ${t.display[3]} 1.5rem/1.1 ${esc(t.display[0].stack)}; letter-spacing: ${t.display[5]}em`;
     const inside = {
       palette: (p) => `<i class="st-chip" style="--p:${p[light][0]};--i:${p[light][1]};--a:${p[light][4]}"></i><span>${p.name}</span>`,
-      type: (t) => `<b style='${face(t).replaceAll('&quot;', '"')}'>${name}</b><span>${t.name}</span>`,
+      type: (t) => `<b style='${face(t).replaceAll('&quot;', '"')}'>${name}<q style='font: ${t.text[3]} 0.9375rem/1.35 ${esc(t.text[0].stack).replaceAll('&quot;', '"')}'>${days}</q></b><span>${t.name}</span>`,
       paper: (p) => `<i class="st-sheet" style='${p.css ? `--ink:${PALETTES[style.palette][light][1]};background:${p.css}, ${PALETTES[style.palette][light][0]}` : `background:${PALETTES[style.palette][light][0]}`}'></i><span>${p.name}</span>`,
       shape: (s) => `<i class="st-corner" style="--c:${s.corner};--r:${s.rule}"></i><span>${s.name}</span>`,
       space: (s) => `<i class="st-room-i" style="--g:${s.row * 0.4}rem"></i><span>${s.name}</span>`,
@@ -237,7 +240,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <li>Drop that file on ${away('https://cloudflare.com/drop', 'Cloudflare')} or ${away('https://vercel.com/drop', 'Vercel')}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${away('https://app.netlify.com/drop', 'Netlify')} takes the site folder below.</li></ol></div>
 <div class="st-spot st-hub"><h4>On your GitHub</h4>
 <div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
-<details class="st-hub-hand" open><summary>Do it step by step</summary>${byHand}</details></div>
+<details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>
 <details class="st-spot"><summary>More places</summary>
 <ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
 <li><b>Somewhere you already have.</b> If you pay for web hosting, or have a server, upload what’s in the site folder.</li>
@@ -255,7 +258,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
     // The button shows up once the site says it's ready to be pressed
     const press = q('div.st-hub-press');
-    saver.ready().then((on) => { if (!on || !press.isConnected) return; all('.st-hub-press').forEach((x) => { x.hidden = false; }); q('.st-hub-hand').open = false; q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
+    saver.ready().then((on) => { if (!press.isConnected) return; if (!on) { q('.st-hub-hand').open = true; return; } all('.st-hub-press').forEach((x) => { x.hidden = false; }); q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
   }
   let packed = null;
   // Fetched as soon as the studio opens, so a download works even if the connection goes

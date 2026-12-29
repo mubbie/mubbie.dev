@@ -356,7 +356,7 @@ export function view(doc) {
     for (let x = 0; x < to - from; x++) { let y = 0; while (y < H && !data[(y * (to - from) + x) * 4 + 3]) y++; high.push((H - y) * scale); }
     high.sort((a, b) => a - b);
     const tall = parseFloat(win.getComputedStyle(h1).fontSize) * .72, most = high.at(-1), usual = high[Math.floor(high.length * .6)];
-    outside.style.setProperty('--lift', `${Math.round(Math.max(most - tall * .5, usual - tall * .22))}px`);
+    outside.style.setProperty('--lift', `${Math.round(Math.max(most - tall * .42, usual - tall * .14))}px`);
   }
 
   // A quiet view costs one painting a minute. Only a press needs animation frames.

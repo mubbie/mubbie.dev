@@ -81,8 +81,8 @@ export default {
     </figure>
     ${!!me.made.length && html`<ol class="made">
       ${me.made.map((row,i)=>html`<li>
-        <span>${me.words.plate} ${i+1}</span>
-        ${row.photo && html`<img src="${row.photo}" alt="${row.alt}" loading="lazy">`}
+        ${row.photo && html`<span>${me.words.plate} ${me.made.slice(0,i+1).filter((r)=>r.photo).length}</span>
+        <img src="${row.photo}" alt="${row.alt}" loading="lazy">`}
         <h2>${named(row)}</h2>
         ${row.about && html`<p>${row.about}</p>`}
         ${row.year && html`<time>${row.year}</time>`}
@@ -115,7 +115,7 @@ export default {
   .field footer{margin-block-start:var(--gap);padding-block:var(--gap);max-inline-size:48rem;margin-inline-start:auto}
   .field footer p{font-size:clamp(2rem,3.4vw,4rem);line-height:1.12}
   .field .find{display:flex;gap:0 1.25rem;flex-wrap:wrap;margin-block-start:var(--row)}
-  @media(min-width:46rem){.field figure{grid-template-columns:55% minmax(0,1fr)}.field h1{font-size:clamp(3rem,38vw / (var(--wide) * var(--display-set)),15rem)}}
+  @media(min-width:46rem){.field figure{grid-template-columns:55% minmax(0,1fr)}.field h1{font-size:clamp(3rem,38vw / (var(--wide) * var(--display-set)),15rem)}.field footer{max-inline-size:none;margin-inline-start:calc(55% + var(--row))}}
   @media(prefers-reduced-motion:reduce){.field svg{transition:none}}
   @media print{.field svg{scale:1!important;max-block-size:30rem}.field li{break-inside:avoid}}
   `

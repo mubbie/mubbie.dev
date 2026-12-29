@@ -120,7 +120,7 @@ export default {
   @media(min-width:58rem){
     .resume section{grid-template-columns:23% minmax(0,1fr)}
     .resume section>:last-child{grid-column:2}
-    .resume .contact{display:grid;grid-template-columns:minmax(0,1fr) 23%}
+    .resume .contact{display:grid;column-gap:var(--gap);grid-template-columns:calc(42.25% + .75 * var(--gap)) minmax(0,1fr)}
     .resume .find{flex-direction:column;align-items:start}
   }
   @media(max-width:37.99rem){

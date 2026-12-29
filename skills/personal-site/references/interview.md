@@ -39,7 +39,7 @@ Pick the two answers with the most life in them and follow each. Use the moves i
 ### Pass three, for the site
 
 - Who will open this page, and where will they have come from?
-- Show me two or three sites you like. What do you like about each? If they have none, ask what annoys them on websites.
+- Show me two or three sites you like. What do you like about each? If they have none, send them to https://portfolios.here/, a big list of personal sites, to come back with two. Ask what annoys them on websites, too.
 - What color is the thing you look at most in a day?
 - Paste three messages you've sent lately, so I can hear how you write.
 - Do you have photos, drawings or anything else that's yours to show?

@@ -25,7 +25,7 @@ export function departures(doc) {
     for (const line of doc.querySelectorAll('.split')) {
       const text = line.textContent;
       if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;
-      const cased = !line.closest('.find'); // an address keeps its own capitals
+      const cased = !(line.closest('.find') && /[@./]/.test(text)); // an address keeps its own capitals
       // A long name can turn a line after its hyphen
       const words = text.split(/ |(?<=\p{L}-)(?=\p{L})/u);
       const parts = words.map((word) => {

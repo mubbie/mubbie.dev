@@ -133,8 +133,8 @@ async function buildHome() {
   };
   const posts = await latestPosts();
   if (posts) {
-    put('notebook', '<section id="notebook" tabindex="-1"><h2>My notebook</h2>\n<p class="loading" role="status">Loading posts…</p>',
-      `<section id="notebook" tabindex="-1" data-built><h2>My notebook</h2>${rows.writingRows(posts)}`);
+    put('notebook', '<section id="notebook" tabindex="-1"><h2>My writing</h2>\n<p class="loading" role="status">Loading posts…</p>',
+      `<section id="notebook" tabindex="-1" data-built><h2>My writing</h2>${rows.writingRows(posts)}`);
   }
   put('lately', '<section id="lately" tabindex="-1"><h2>Lately</h2>',
     `<section id="lately" tabindex="-1" data-built><h2>Lately</h2>${rows.latelyRows(await data('currently.json'))}`);

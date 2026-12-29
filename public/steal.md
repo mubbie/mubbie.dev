@@ -812,4 +812,4 @@ On this site `public/js/waterfront.js`
 
 Send me the link at [hi@mubbie.dev](mailto:hi@mubbie.dev). I’d love to see it.
 
-The code is [on GitHub](https://github.com/mubbie/mubbie.dev) under the MIT license. My words, photos, drawings, signature and résumé aren’t part of it. A site you make with [the maker](https://mubbie.dev/make) or the skill is yours, with no credit or notice needed.
+The code is [on GitHub](https://github.com/mubbie/mubbie.dev) under the MIT license. My photos, drawings, writing, signature and résumé aren’t part of it. A site you make with [the maker](https://mubbie.dev/make) or the skill is yours, with no credit or notice needed.

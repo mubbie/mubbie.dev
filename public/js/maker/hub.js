@@ -13,18 +13,18 @@ export function hubPanel({ siteOf, wanted, hear }) {
   let at = 'idle', trouble = '', open = null, box = null, token = '', login = '', repo = null, address = '', taken = '', filled = false, up = false, gave = null, asked = null;
   const line = 'BroadcastChannel' in window ? new BroadcastChannel('make-github') : null;
 
-  const gone = () => (gave === null ? 'We’ll give our access back as soon as it’s up.' : gave ? 'We’ve given our access back.' : `We couldn’t take our app off your account. You can, on ${out('https://github.com/settings/installations', 'this page')}.`);
+  const gone = () => (gave === null ? 'I’ll give my access back as soon as it’s up.' : gave ? 'I’ve given my access back.' : `I couldn’t take my app off your account. You can, on ${out('https://github.com/settings/installations', 'this page')}.`);
   const steps = [['make', 'Making the repository'], ['fill', 'Adding your site'], ['turn', 'Turning it on']];
   function draw(focus) {
     if (!box?.isConnected) return;
     const work = steps.findIndex(([id]) => id === at);
-    box.innerHTML = at === 'idle' ? `<p>This makes a public repository, adds your site and turns on a free address. Then it gives its access back. Your answers in me.md stay with you.</p>
+    box.innerHTML = at === 'idle' ? `<p>This makes a public repository, adds your site and turns on a free address. Then I give my access back. Your answers in me.md stay with you.</p>
 ${trouble ? `<p class="st-trouble">${trouble}</p>` : ''}<button type="button" class="st-main" data-hub="go">${trouble ? 'Try again' : 'Save to my GitHub'}</button>`
       : at === 'asking' ? `<p>GitHub is asking you in another tab. Say yes there and this carries on by itself.</p>
 <p class="st-note">If it wants to know which repositories, any answer works. It only touches the new one it makes.</p>
 <button type="button" class="st-link" data-hub="go">Open that tab again</button>`
       : at === 'name' ? `<form data-hub-name><div class="st-cell"><label for="st-hub-name">You already have a repository called ${esc(taken)}, and it’s staying as it is. What should this one be called?</label><input id="st-hub-name" value="${esc(taken.endsWith('.github.io') ? 'my-website' : `${taken}-2`)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="100"></div><button class="st-main">Use this name</button></form>`
-      : at === 'done' ? `<p class="st-done">${address ? `Your site is at <a href="${esc(address)}" target="_blank" rel="noopener">${esc(address.replace(/^https:\/\/|\/$/g, ''))}</a>. <span data-hub-live>${up ? 'It’s live.' : 'The first time takes a few minutes.'}</span>` : `Your files are in. One thing is left. On ${out(`${repo.url}/settings/pages`, 'this page')}, pick “Deploy from a branch”, then ${esc(repo.branch)}, then Save.`}</p>
+      : at === 'done' ? `<p class="st-done">${address ? `Your site is at <a href="${esc(address)}" target="_blank" rel="noopener">${esc(address.replace(/^https:\/\/|\/$/g, ''))}</a>. <span data-hub-live>${up ? 'It’s live.' : 'The first time can take ten minutes.'}</span>` : `Your files are in. One thing is left. On ${out(`${repo.url}/settings/pages`, 'this page')}, pick “Deploy from a branch”, then ${esc(repo.branch)}, then Save.`}</p>
 <p data-hub-gave>${gone()}</p>
 <ul class="st-next"><li>${out(repo.url, 'See the repository')}</li><li>${out(repo.url.replace('https://github.com/', 'https://github.dev/'), 'Edit it in your browser')}</li><li>${out(`${repo.url}/upload/${repo.branch}`, 'Put in a newer version')}</li><li>${out(`vscode://vscode.git/clone?url=${encodeURIComponent(`${repo.url}.git`)}`, 'Open it in VS Code')}</li></ul>`
       : `<ol class="st-going">${steps.map(([, name], i) => `<li${i === work ? ' aria-current="step"' : ''} data-state="${i < work ? 'done' : i === work ? 'now' : 'next'}">${name}</li>`).join('')}</ol>`;

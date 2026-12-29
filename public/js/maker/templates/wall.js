@@ -2,7 +2,7 @@ import { html } from '../html.js';
 import { find, intro, shot, wide } from '../parts.js';
 
 export default {
-  id: 'wall', name: 'Wall', says: 'Your photos hang edge to edge and open to fill the window.',
+  id: 'wall', name: 'Wall', says: 'Your photos hang big and open to fill the window.',
   asks: ['photos'],
   style: { palette: 'carbon', type: 'folio', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['wall'],

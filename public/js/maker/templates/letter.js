@@ -79,7 +79,7 @@ export default {
     display:grid;
     align-items:center;
     min-block-size:96svh;
-    padding:var(--gutter);
+    padding:max(var(--gutter),3vw) max(var(--gutter),7vw);
     overflow-wrap:anywhere;
   }
   .letter figure{margin:0;align-self:center}

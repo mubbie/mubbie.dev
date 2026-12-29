@@ -105,7 +105,7 @@ export default {
   .trail li{unicode-bidi:normal}
   .trail button{font:var(--display-weight) clamp(1.75rem,3vw,3.25rem)/1.1 var(--display);letter-spacing:var(--display-track);text-align:start;min-block-size:2.75rem;min-inline-size:2.75rem;max-inline-size:100%;overflow-wrap:anywhere}
   .trail time{display:block;font:var(--small-size)/1.4 var(--small);letter-spacing:normal}
-  .trail button[aria-pressed=true]{color:var(--accent);text-decoration:underline}
+  .trail button[aria-pressed=true]{color:var(--accent)}
   .trail p{margin:.6em 0 0;font-size:clamp(1.125rem,var(--text-size),1.375rem)}
   .trail article{margin-inline:var(--gutter);max-inline-size:46rem}
   .trail article p:first-child,.trail .ask{font-size:clamp(2rem,3vw,3.75rem);line-height:1.2}

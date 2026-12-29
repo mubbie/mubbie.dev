@@ -107,6 +107,13 @@ export default {
   .work article div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:var(--gap)}
   .work article p{margin:var(--row) 0 0;max-inline-size:32em}
   .work article strong{margin-inline-end:.4em}
+  @media(min-width:64rem){
+    .work article:has(img){display:grid;grid-template-columns:fit-content(62%) minmax(0,1fr);column-gap:var(--gap);align-items:end}
+    .work article:has(img)>:not(img,div){grid-column:1/-1}
+    .work article img{inline-size:auto;max-inline-size:100%;max-block-size:78svh}
+    .work article:has(img) div{grid-template-columns:minmax(0,1fr);row-gap:var(--row)}
+    .work article:has(img) div p{margin:0}
+  }
   .work footer{display:flex;flex-wrap:wrap;gap:var(--gap);padding:calc(2 * var(--gap)) var(--gutter);align-items:start}
   .work .portrait{inline-size:min(100%,23rem)}
   .work footer>div{flex:1 1 25rem;min-inline-size:0}

@@ -37,7 +37,7 @@
 .studio .st-way { min-height: 2.75rem; color: var(--muted); font-size: 0.9375rem; }
 .studio .st-link + .st-way { margin-inline-start: 1.25rem; }
 .st-q:has(> .st-way) { margin-bottom: 1rem; }
-.st-place { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+.st-place { display: grid; gap: 0.625rem; }
 .st-became { display: grid; gap: 0.125rem; margin-top: 0.5rem !important; color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
 .st-became .st-odd { color: var(--hot); }
 .st-rows > li { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.625rem; margin-top: 0.75rem; padding: 0.875rem; border-radius: 0.875rem; background: var(--surface); }
@@ -122,6 +122,7 @@
 .st-look legend { padding: 0; font-weight: 600; font-size: 1.0625rem; }
 .st-look :is(i, b) { display: block; margin-bottom: 0.375rem; border-radius: 0.5rem; }
 .st-look i { height: 3rem; }
+.st-type q { display: block; margin-top: 0.375rem; quotes: none; letter-spacing: 0; overflow-wrap: anywhere; }
 .st-chip { background: linear-gradient(var(--p) 0 0) padding-box; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--i) 22%, transparent); position: relative; }
 .st-chip::before, .st-chip::after { content: ""; position: absolute; inset-block: 0.8125rem; border-radius: 0.125rem; }
 .st-chip::before { inset-inline: 0.75rem 45%; background: linear-gradient(var(--i) 0 0) 0 0.25rem / 100% 0.25rem no-repeat, linear-gradient(var(--i) 0 0) 0 0.875rem / 70% 0.25rem no-repeat; }
@@ -199,7 +200,7 @@
 @media (min-width: 60rem) {
   .make main:has(.st-start:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 0 4rem; }
   .make main:has(.st-start:not([hidden])) :is(#studio, .st-start) { display: contents; }
-  .make .mast { grid-area: 1 / 1; padding-top: 0.5rem; }
+  .make .mast { grid-area: 1 / 1; padding: 0.5rem 0 5rem; }
   .make .st-first { grid-area: 1 / 2; }
   .make :is(.st-wall, .st-who) { grid-column: 1 / -1; }
   .make .st-who { grid-area: 1 / 1; align-self: end; }

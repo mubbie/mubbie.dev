@@ -71,7 +71,7 @@ ${find(me)}
 main { --room: clamp(1.1rem, 2.4cqi, 2.4rem); max-inline-size: 110rem; margin-inline: auto; padding: clamp(.75rem, 2cqi, 2rem) clamp(1rem, 2.6vw, 2.75rem) var(--gap); container-type: inline-size; }
 /* The nameplate is as wide as the paper lets it be, up to a third of the paper's width in height.
    Only a real bold is used. A face that has none keeps the weight it has */
-h1 { font-size: clamp(2rem, min(95cqi / (var(--wide) * var(--display-set)), max(32cqi, 12rem)), 34rem); line-height: .86; font-weight: 700; font-synthesis: none; letter-spacing: -.03em; text-align: center; text-wrap: wrap; hyphens: auto; }
+h1 { font-size: clamp(2rem, min(95cqi / (var(--wide) * var(--display-set)), max(32cqi, 12rem)), 34rem); line-height: .86; font-weight: 700; font-synthesis: none; letter-spacing: -.03em; text-align: center; text-wrap: wrap; hyphens: auto; padding-block-end: .12em; }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.3; letter-spacing: 0; }
 svg { display: block; inline-size: 100%; block-size: clamp(5rem, 12cqi, 11rem); margin-block-start: clamp(.25rem, 1.2cqi, 1rem); border-block-end: .3rem solid; }
 .dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; padding-block: .55rem; border-block-end: var(--rule) solid; }

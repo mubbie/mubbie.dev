@@ -2,7 +2,7 @@ import { html, raw } from '../html.js';
 import { clock, intro, shot } from '../parts.js';
 
 // Longest word in whole characters, so hero split-flap tiles fill the board width without breaking short names on phone
-const flaps = (name) => Math.max(3, ...name.trim().split(/\s+/).map((w) => [...w].length));
+const flaps = (name) => Math.max(3, ...name.trim().split(/\s+|(?<=\p{L}-)(?=\p{L})/u).map((w) => [...w].length));
 
 // The year stands where a station puts the time, then what it is. A row opens when there's more to say
 function row(item, i) {
@@ -101,12 +101,12 @@ header svg { inline-size: 1.75rem; flex: none; }
   border-block-end: 3px solid var(--slot);
 }
 .board.solo .hero { border-block-end: 0; padding-block-end: 0; }
-/* Hero flaps fill the full board width on both desktop and phone without awkward mid-word wraps */
+/* Hero flaps fill the full board width on both desktop and phone and never drop a letter. A tile is wider than its letter, and the board stops growing before the window does */
 h1 {
-  font-size: clamp(2.25rem, min(80cqi / var(--flaps), 42svh), 17rem);
+  font-size: clamp(1.5rem, min(min(70cqi, 62rem) / var(--flaps), 42svh), 17rem);
   line-height: 1.16; letter-spacing: 0; text-wrap: wrap;
 }
-h1.long { font-size: clamp(1.6rem, min(68cqi / var(--flaps), 12svh), 4.25rem); }
+h1.long { font-size: clamp(1.25rem, min(min(66cqi, 60rem) / var(--flaps), 12svh), 4.25rem); }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { font-size: clamp(3rem, 13cqi, 9.5rem); line-height: 1.25; }
 .notice { display: grid; gap: .75rem; max-inline-size: 46rem; }
 .notice p { font-size: clamp(1.2rem, 2.3cqi, 1.75rem); line-height: 1.3; }

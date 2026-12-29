@@ -86,10 +86,10 @@ h2 { margin-block-end: .9rem; color: var(--soft); font: var(--small-weight) var(
 .lists li + li { margin-block-start: .42em; }
 /* What they're saying no to is crossed out. The line is drawn as a background so the script can draw it across */
 .no li { color: var(--soft); }
-.no span { background: linear-gradient(var(--accent) 0 0) no-repeat 0 54% / 100% max(.09em, 3px); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.no span { background: linear-gradient(var(--accent) 0 0) no-repeat 0 54% / 100% max(.06em, 2px); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .no li:not(.undrawn) span { transition: background-size .5s cubic-bezier(.6, 0, .3, 1); }
 [dir="rtl"] .no span { background-position-x: 100%; }
-.no .undrawn span { background-size: 0 max(.09em, 3px); }
+.no .undrawn span { background-size: 0 max(.06em, 2px); }
 
 footer { margin-block-start: clamp(3rem, 8cqi, 7rem); }
 .ask { max-inline-size: 24em; font-size: clamp(1.5rem, 1rem + 2.3cqi, 2.9rem); line-height: 1.16; letter-spacing: -.012em; text-wrap: balance; }
@@ -99,6 +99,6 @@ footer { margin-block-start: clamp(3rem, 8cqi, 7rem); }
   /* One link to a line, so each address has room to be written out after its name */
   .find { display: block; }
   .find a { display: block; min-block-size: 0; }
-  .no span { background: none; text-decoration: line-through; }
+  .no span { background: none; text-decoration: line-through; text-decoration-thickness: .06em; }
 }`,
 };
