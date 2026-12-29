@@ -1,0 +1,64 @@
+// What people have written, kept in this browser and nowhere else. The words go in localStorage. Photos are
+// far bigger, and a dozen won't fit there, so they go in IndexedDB and the words point to them.
+import { clean, cleanPick } from './answers.js';
+
+export const KEY = 'mubbie-maker';
+const SHELF = 'photos';
+const ids = new Map(); // each photo already on the shelf, and its number there
+let shelf = null;
+
+// Safari can lose hold of it while the page is in the background, so it's opened again when that happens
+const opened = () => (shelf ??= new Promise((done, fail) => {
+  const r = indexedDB.open(KEY, 1);
+  r.onupgradeneeded = () => r.result.createObjectStore(SHELF);
+  r.onsuccess = () => { r.result.onclose = () => { shelf = null; }; done(r.result); };
+  r.onerror = r.onblocked = () => fail(r.error ?? new Error('blocked'));
+}));
+async function on(mode, act, tries = 2) {
+  try {
+    const tx = (await opened()).transaction(SHELF, mode), asked = act(tx.objectStore(SHELF));
+    return await new Promise((done, fail) => { tx.oncomplete = () => done(asked?.result); tx.onerror = tx.onabort = () => fail(tx.error); });
+  } catch (e) { shelf = null; if (tries > 1) return on(mode, act, tries - 1); throw e; }
+}
+
+const mark = (id) => `on the shelf ${id}`;
+const photosIn = (a) => [a.photo, ...Object.values(a).flatMap((v) => (Array.isArray(v) ? v.map((r) => r?.photo) : []))].filter(Boolean);
+const write = (kept, odd = (v) => v) => localStorage.setItem(KEY, JSON.stringify(kept, (k, v) => (k === 'photo' && v ? (ids.has(v) ? mark(ids.get(v)) : odd(v)) : v)));
+
+// Right now, with whatever is on the shelf already. The page may be on its way out
+export function saveNow(kept) {
+  try { write(kept); return 'all'; } catch { /* a photo that isn't on the shelf yet, or storage is off */ }
+  try { write(kept, () => undefined); return 'words'; } catch { return 'nothing'; }
+}
+// Puts new photos on the shelf first. Says how much of it is safe: all, words or nothing
+export async function save(kept) {
+  const how = saveNow(kept), now = photosIn(kept.a);
+  if (how === 'nothing' || now.every((v) => ids.has(v))) return how;
+  try {
+    for (const uri of new Set(now)) if (!ids.has(uri)) { const id = crypto.randomUUID(); await on('readwrite', (s) => s.put(uri, id)); ids.set(uri, id); }
+  } catch { return how; }
+  const after = saveNow(kept);
+  // Photos nobody uses any more come off it
+  if (after === 'all') {
+    const used = new Set(now.map((v) => ids.get(v)));
+    for (const [uri, id] of ids) if (!used.has(id)) { ids.delete(uri); on('readwrite', (s) => s.delete(id)).catch(() => { /* next time */ }); }
+  }
+  return after;
+}
+
+export async function read() {
+  let got = null;
+  try { got = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing, or not ours */ }
+  if (!got?.a || !got.pick) return null;
+  const rows = [got.a, ...Object.values(got.a).flatMap((v) => (Array.isArray(v) ? v : []))].filter((r) => typeof r?.photo === 'string' && r.photo.startsWith(mark('')));
+  await Promise.all(rows.map(async (r) => {
+    const id = r.photo.slice(mark('').length);
+    try { r.photo = await on('readonly', (s) => s.get(id)); if (typeof r.photo === 'string') ids.set(r.photo, id); } catch { delete r.photo; }
+  }));
+  return { a: clean(got.a), pick: cleanPick(got.pick), ...(typeof got.most === 'string' && { most: got.most }) };
+}
+export function forget() {
+  try { localStorage.removeItem(KEY); } catch { /* nothing kept */ }
+  ids.clear();
+  on('readwrite', (s) => s.clear()).catch(() => { /* there was no shelf */ });
+}

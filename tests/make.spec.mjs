@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 
 const PHOTO = fileURLToPath(new URL('../public/img/steal/hills.jpg', import.meta.url));
 const wide = (page) => page.viewportSize().width >= 960;
+const touch = () => /iphone|android/.test(test.info().project.name);
 const pageIn = (page) => page.frameLocator('.st-frame iframe');
 const see = async (page) => { if (!wide(page)) await page.getByRole('button', { name: 'Preview' }).click(); };
 const write = async (page) => { if (!wide(page)) await page.getByRole('button', { name: 'Write' }).click(); };
@@ -224,7 +225,8 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
   await page.locator('#st-gh').fill('not a name');
   await expect(page.locator('.st-hub-steps')).toContainText('doesn’t look like a GitHub name');
   const links = await page.locator('#st-take a').evaluateAll((all) => all.map((a) => a.href));
-  for (const name of ['claude-cli:', 'codex:', 'cursor.com', 'vscode:', 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
+  // A phone has no desktop apps to open
+  for (const name of [...(touch() ? [] : ['claude-cli:', 'codex:', 'cursor.com', 'vscode:']), 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
   expect(links.some((l) => /bake|Kofi/.test(l))).toBe(false);
 });
 
@@ -232,7 +234,7 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
 async function pretend(context, { say = { token: 'ghu_pretend_key' }, taken = [], commit = () => 200 } = {}) {
   const seen = { made: [], files: [], back: 0 }, json = (body, status = 200) => ({ status, json: body });
   await context.route('**/api/github', (r) => r.fulfill(json({ open: true, api: '/pretend' })));
-  await context.route('**/api/github/start*', (r) => r.fulfill({ contentType: 'text/html', body: `<title>Asked</title><button>Answer</button><script>document.querySelector('button').onclick = () => { new BroadcastChannel('make-github').postMessage(${JSON.stringify(say)}); setTimeout(() => window.close(), 200); }</script>` }));
+  await context.route('**/api/github/start*', (r) => r.fulfill({ contentType: 'text/html', body: `<title>Asked</title><button>Answer</button><script>document.querySelector('button').onclick = () => { new BroadcastChannel('make-github').postMessage(${JSON.stringify(say)}); setTimeout(() => window.close(), 200); }; if (location.search.includes('here')) document.querySelector('button').onclick = () => { sessionStorage.setItem('make-github', ${JSON.stringify(JSON.stringify(say))}); location.replace('/make'); }</script>` }));
   await context.route('**/api/github/done', (r) => { seen.back += 1; return r.fulfill(json({ off: true, revoked: true })); });
   await context.route('**/pretend/**', (r) => {
     const { pathname } = new URL(r.request().url()), body = r.request().postDataJSON();
@@ -254,6 +256,13 @@ async function pretend(context, { say = { token: 'ghu_pretend_key' }, taken = []
   return seen;
 }
 const press = async (page, name) => {
+  // On a phone it's all in one tab, there and back
+  if (touch()) {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('button', { name: 'Answer' }).click();
+    await expect(page.locator('.st-room')).toBeVisible();
+    return;
+  }
   const [asked] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('button', { name }).click()]);
   await Promise.all([asked.waitForEvent('close'), asked.getByRole('button', { name: 'Answer' }).click()]);
   await page.bringToFront();
@@ -282,6 +291,15 @@ test('make: save to my GitHub makes one repository, puts only the site in it, an
   expect(Buffer.from(seen.files.find((f) => f.path === 'index.html').contents, 'base64').toString()).toContain('I bake bread.');
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain('ghu_');
   expect((await new AxeBuilder({ page }).include('#st-take').analyze()).violations).toEqual([]);
+  if (!touch()) return;
+  // A phone that dropped the page still knows where their site is, and starting over lets go of it
+  await expect(page.getByRole('link', { name: 'Open it in VS Code' })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'kofi.github.io/my-website' })).toBeVisible();
+  await expect(page.locator('.st-hub')).toContainText('I’ve given my access back.');
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('button', { name: 'Press again to clear everything' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('make-gh-begun'))).toBe(null);
 });
 
 test('make: saying no to GitHub makes nothing, and a failed try carries on where it stopped', async ({ page, context }) => {
@@ -298,6 +316,52 @@ test('make: saying no to GitHub makes nothing, and a failed try carries on where
   await press(page, 'Try again');
   await expect(page.getByRole('link', { name: 'kofi.github.io', exact: true })).toBeVisible();
   expect(seen.made).toEqual(['kofi.github.io']);
+});
+
+test('make: back closes a design and stays here, and a design has its own address', async ({ page }) => {
+  await start(page, 'letter');
+  expect(new URL(page.url()).hash).toBe('#letter');
+  await page.goBack();
+  await expect(page.locator('.st-wall')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('.st-name')).toHaveText('Letter');
+  await page.locator('.st-back').click();
+  await expect(page.locator('.st-wall')).toBeVisible();
+  expect(new URL(page.url()).hash).toBe('');
+  await page.goto('/make#poster');
+  await page.reload();
+  await expect(page.locator('.st-name')).toHaveText('Poster');
+  await expect(page.locator('#st-name')).toHaveValue('Kofi');
+});
+
+test('make: a dozen photos are still there when the browser throws the page away', async ({ page }) => {
+  test.setTimeout(60000);
+  await start(page, 'scrapbook');
+  // Noise doesn't get smaller, so together these are far more than localStorage holds
+  const photos = await page.evaluate(() => Array.from({ length: 12 }, () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 900 }), g = c.getContext('2d'), im = g.createImageData(1200, 900);
+    for (let i = 0; i < im.data.length; i += 4) { im.data[i] = im.data[i + 1] = im.data[i + 2] = Math.random() * 255; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    return c.toDataURL('image/jpeg', 0.9).split(',')[1];
+  }));
+  await page.locator('[data-many="photos"]').setInputFiles(photos.map((p, i) => ({ name: `${i}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(p, 'base64') })));
+  const shown = page.locator('[data-q="photos"] li img');
+  await expect(shown).toHaveCount(12, { timeout: 30_000 });
+  await expect.poll(() => page.evaluate(() => (localStorage['mubbie-maker'].match(/on the shelf/g) ?? []).length), { timeout: 15_000 }).toBe(12);
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.evaluate(() => scrollTo(0, 300));
+  await page.reload();
+  // Back where they were, with everything
+  await expect(page.locator('#st-look')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(300);
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(shown).toHaveCount(12);
+  expect(await shown.evaluateAll((all) => all.every((i) => i.src.startsWith('data:image/jpeg')))).toBe(true);
+  // Starting over empties the shelf as well
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('button', { name: 'Press again to clear everything' }).click();
+  await expect.poll(() => page.evaluate(() => new Promise((done) => { const r = indexedDB.open('mubbie-maker'); r.onsuccess = () => { const n = r.result.transaction('photos').objectStore('photos').count(); n.onsuccess = () => { r.result.close(); done(n.result); }; }; }))).toBe(0);
 });
 
 test('make: with the GitHub button off, the steps are still there', async ({ page, context }) => {

@@ -667,6 +667,7 @@ body.editor-open {
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: var(--bg);
   color: var(--l-ink);
   font: 400 0.875rem/1.5 var(--mono);
@@ -860,7 +861,7 @@ dialog.layers-overlay .layers-title {
   z-index: 1;
   top: 0;
   flex: none;
-  height: clamp(15rem, 46dvh, 25rem);
+  height: clamp(15rem, 58svh, 36rem);
   background: var(--bg);
 }
 .layers-overlay.layers-compact .layers-canvas {

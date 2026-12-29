@@ -1,5 +1,4 @@
 // Made pages, shown in frames. A frame holds no scripts. What moves in it is run from out here
-import { clean, cleanPick } from './answers.js';
 import { pageOf } from './build.js';
 import * as live from './moves.js';
 
@@ -40,8 +39,3 @@ export function refresh(el, made, options) {
   write(doc, made);
   doc.dispatchEvent(new doc.defaultView.Event('redraw'));
 }
-
-// Kept in this browser and nowhere else, so /steal can start what /make finishes
-const KEY = 'mubbie-maker';
-export { KEY };
-export function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.a && s?.pick ? { a: clean(s.a), pick: cleanPick(s.pick), ...(typeof s.most === 'string' && { most: s.most }) } : null; } catch { return null; } }

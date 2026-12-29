@@ -61,6 +61,21 @@ test('github: the key goes to the page that asked and nowhere else', async () =>
   assert.match(await (await back('code=c', () => answer({ access_token: '</script>x' }))).got.text(), /\\u003c\/script>x/);
 });
 
+test('github: on a phone it all happens in one tab', async () => {
+  const to = new URL((await handleGithub(at('/start?here'), env)).headers.get('Location')), state = to.searchParams.get('state');
+  assert.match(state, /-here$/);
+  const { got } = await against(() => answer({ access_token: 'ghu_abcdefghij' }), () => handleGithub(at(`/callback?code=c&state=${state}`, { headers: { Cookie: `gh_state=${state}` } }), env)), page = await got.text();
+  // It waits in that tab's own storage, as text /make can read back, and goes nowhere else
+  const kept = JSON.parse(page.match(/setItem\('make-github', (".*?")\);/)[1]);
+  assert.deepEqual(JSON.parse(kept), { token: 'ghu_abcdefghij' });
+  assert.match(page, /location\.replace\('\/make'\)/);
+  assert.ok(!page.includes('BroadcastChannel'));
+  // Someone else's state gets nothing
+  const wrong = await against(() => null, () => handleGithub(at('/callback?code=c&state=x-here', { headers: { Cookie: `gh_state=${state}` } }), env));
+  assert.match(await wrong.got.text(), /error/);
+  assert.equal(wrong.asked.length, 0);
+});
+
 test('github: the app’s pass is signed, from either wrapping of its key', async () => {
   for (const key of [pem('pkcs1'), pem('pkcs8'), pem('pkcs1').replaceAll('\n', '\\n')]) {
     const [head, body, sign] = (await passFor({ ...env, GITHUB_PRIVATE_KEY: key }, 1000)).split('.');

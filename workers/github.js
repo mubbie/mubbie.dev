@@ -2,7 +2,8 @@
 //
 //   GET  /api/github           is it on, and where GitHub's API is
 //   GET  /api/github/start     off to GitHub, to be asked
-//   GET  /api/github/callback  back from GitHub, with the key handed to the page that asked
+//   GET  /api/github/callback  back from GitHub, with the key handed to the page that asked. With ?here at
+//                              the start, that's the same tab, which goes back to /make
 //   POST /api/github/done      gives the key back, and takes the app off their account
 //
 // This Worker only does what needs the app's secret. The site itself goes from the browser straight to
@@ -35,13 +36,15 @@ export async function handleGithub(request, env) {
 const cookieOf = (url, value, age) => `gh_state=${value}; Path=/api/github; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
 
 function start(url, env) {
-  const state = crypto.randomUUID();
+  const state = `${crypto.randomUUID()}${url.searchParams.has('here') ? HERE : ''}`;
   // Someone who still has the app only needs to say yes. GitHub's install page would show them its settings
   const to = url.searchParams.has('again')
     ? `${hostOf(env)}/login/oauth/authorize?${new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, state })}`
     : `${hostOf(env)}/apps/${encodeURIComponent(env.GITHUB_APP)}/installations/new?${new URLSearchParams({ state })}`;
   return new Response(null, { status: 302, headers: { ...API_HEADERS, Location: to, 'Cache-Control': 'no-store', 'Set-Cookie': cookieOf(url, state, 1800) } });
 }
+
+const HERE = '-here';
 
 async function callback(request, url, env) {
   const kept = request.headers.get('Cookie')?.match(/(?:^|;\s*)gh_state=([\w-]+)/)?.[1], code = url.searchParams.get('code');
@@ -61,9 +64,10 @@ async function callback(request, url, env) {
   }
 }
 
-// A small page that hands the answer to the page that asked, on this site only, and closes itself
+// A small page that hands the answer to the page that asked, on this site only, and closes itself. In the same
+// tab it leaves the answer in that tab's own storage, which /make empties as it reads it
 function back(url, answer) {
-  const nonce = crypto.randomUUID(), note = JSON.stringify(answer).replaceAll('<', '\\u003c');
+  const here = url.searchParams.get('state')?.endsWith(HERE), nonce = crypto.randomUUID(), note = JSON.stringify(answer).replaceAll('<', '\\u003c');
   return new Response(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,12 +78,14 @@ function back(url, answer) {
 <style nonce="${nonce}">:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:1.125rem/1.5 system-ui,sans-serif}p{margin:0;padding:1.5rem;text-align:center}</style>
 </head>
 <body>
-<p>You can close this tab and go back to your site.</p>
+${here ? '<p><a href="/make">Back to your site</a></p>' : '<p>You can close this tab and go back to your site.</p>'}
 <script nonce="${nonce}">
 history.replaceState(null, '', '/api/github/callback');
-const line = new BroadcastChannel('make-github');
+${here ? `try { sessionStorage.setItem('make-github', ${JSON.stringify(note).replaceAll('<', '\\u003c')}); } catch { /* it asks again */ }
+location.replace('/make');`
+    : `const line = new BroadcastChannel('make-github');
 line.postMessage(${note});
-setTimeout(() => { line.close(); window.close(); }, 200);
+setTimeout(() => { line.close(); window.close(); }, 200);`}
 </script>
 </body>
 </html>

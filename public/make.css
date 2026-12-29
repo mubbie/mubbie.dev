@@ -57,6 +57,7 @@
 .st-dealt button:first-of-type { margin-inline-end: 1.25rem; color: var(--accent); font-weight: 600; }
 .st-deck li { margin-top: 0.75rem; }
 .st-friend { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.studio .st-onto { display: block; margin-top: 2rem; }
 /* Pictures you pick between. The real radio sits over each one, so taps and keys just work */
 .studio fieldset label:has([type="radio"]) { position: relative; display: block; cursor: pointer; font-size: 0.875rem; font-weight: 400; line-height: 1.3; }
 .studio [type="radio"] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -80,6 +81,7 @@
 .st-first { display: grid; gap: 0 2.5rem; }
 .st-first .st-q { margin-bottom: 1.5rem; }
 .st-open { margin-top: 0.75rem; }
+.studio .st-first .st-trouble { margin-top: 1rem; }
 .st-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1.5rem; }
 .st-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 2rem 1rem; margin-top: 1.5rem; }
 .st-card button { display: block; width: 100%; text-align: start; transition: var(--press); }
@@ -99,6 +101,15 @@
 .studio :is(.st-swap, .st-tools, .st-who) button { min-height: 2.75rem; padding: 0 min(1rem, 4vw); border-radius: 1.375rem; font-size: 0.9375rem; font-weight: 500; }
 .studio [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .st-two[data-show="write"] .st-see, .st-two[data-show="see"] .st-panel { display: none; }
+/* On a phone the page itself stays in sight while you pick its colors and letters */
+@media (max-width: 59.99rem) and (min-height: 34rem) {
+  .st-two[data-show="write"][data-tab="look"] { display: flex; flex-direction: column; }
+  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; order: -1; position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem 0 1rem; padding: 0.875rem 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .st-two[data-show="write"][data-tab="look"] :is(.st-tools, .st-hers) { display: none; }
+  .st-two[data-show="write"][data-tab="look"] .st-frame { width: 13.5rem; height: min(17rem, 34svh); min-height: 0; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
+  /* Whatever the keyboard lands on comes out from under it */
+  #st-look :is(input, button) { scroll-margin-top: calc(min(17rem, 34svh) + 7.5rem); }
+}
 .st-tabs { display: flex; flex-wrap: wrap; gap: 0 min(1.5rem, 6vw); margin-bottom: 1.5rem; }
 .st-tabs button { white-space: nowrap; border-bottom: 2px solid transparent; color: var(--muted); font-size: 1.0625rem; font-weight: 500; }
 .st-tabs [aria-selected="true"] { border-color: var(--accent); color: var(--ink); }
@@ -149,7 +160,7 @@
 .st-way-out ol { display: grid; gap: 1.125rem; margin: 0.875rem 0 1.25rem; padding-inline-start: 1.375rem; list-style: decimal; }
 .st-way-out li::marker { font-weight: 600; }
 .st-way-out li .st-main { display: block; margin-top: 0.75rem; }
-.st-way-out p a, .st-way-out li a { display: inline; min-height: 0; padding: 0; font: inherit; }
+.studio .st-way-out :is(p, li) a { display: inline; min-height: 0; padding: 0; font: inherit; }
 .st-way-out details { margin-top: 1.25rem; }
 .st-way-out pre { max-width: 100%; margin: 0.75rem 0; padding: 0.875rem 1rem; overflow-x: auto; border-radius: 0.75rem; background: var(--surface); font: 0.875rem/1.6 var(--mono, ui-monospace, monospace); }
 .st-hub b { overflow-wrap: anywhere; }
@@ -174,7 +185,8 @@
 .studio .st-done { font-size: 1.125rem; }
 .studio .st-done a { overflow-wrap: anywhere; font-weight: 600; }
 .st-next { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.st-way-out .st-next a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.studio .st-way-out .st-next a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+span.st-next { margin-block: 0.25rem 0.5rem; }
 .st-agent .st-q { margin-top: 0.75rem; }
 
 .st-hers { margin-top: 0.75rem; }
@@ -184,7 +196,7 @@
 .st-foot > a { margin-inline-start: auto; }
 .st-foot a { font: inherit; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); text-underline-offset: 0.25rem; }
 
-.studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }
+.studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom) + var(--up, 0px)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }
 .studio .st-said:empty { visibility: hidden; }
 @media (max-width: 19em), (max-height: 30em) { .st-bar { position: static; } }
 @media (forced-colors: active) { .studio .st-main { border: 1px solid; } .st-tabs button { border-color: Canvas; } .studio :checked + *, .studio [aria-pressed="true"] { outline: 3px solid Highlight; } .st-chip, .st-sheet, .st-views i { forced-color-adjust: none; } }
@@ -205,7 +217,7 @@
   .make :is(.st-wall, .st-who) { grid-column: 1 / -1; }
   .make .st-who { grid-area: 1 / 1; align-self: end; }
   .st-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .st-swap { display: none; }
+  .st-swap, .studio .st-onto { display: none; }
   .st-bar { position: static; }
   .st-two { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 3rem; align-items: start; }
   .st-two .st-see, .st-two .st-panel { display: block !important; }

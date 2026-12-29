@@ -4,7 +4,8 @@
 import { esc } from './html.js';
 import { WORDS, lines, person, toLink, zoneOk } from './answers.js';
 import { make } from './build.js';
-import { KEY, fill, lightOf, read, refresh } from './frames.js';
+import { fill, lightOf, refresh } from './frames.js';
+import { KEY, forget, read, save } from './keep.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
 import { AGENTS, CHATS, ghName, github } from './onward.js';
 import { hubPanel } from './hub.js';
@@ -34,11 +35,16 @@ const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type:
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
 // Their own day, not Greenwich's
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
+// A phone or a tablet: no folders to drag, no desktop apps to open, and a tab that may be thrown away
+const touch = matchMedia('(pointer: coarse)').matches;
+// Another app's own browser, which often can't save a file
+const INSIDE = [['Instagram', /Instagram/], ['Facebook', /FBA[NV]|FB_IAB/], ['LinkedIn', /LinkedInApp/], ['TikTok', /TikTok|musical_ly|BytedanceWebview/], ['Snapchat', /Snapchat/], ['X', /Twitter for/], ['LINE', /\bLine\//], ['WeChat', /MicroMessenger/]].find(([, is]) => is.test(navigator.userAgent))?.[0];
+const PLACE = 'make-place';
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
 
-export function mountStudio(root) {
-  let { a, pick, most } = { ...fresh(), ...read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
+export async function mountStudio(root) {
+  let { a, pick, most } = { ...fresh(), ...await read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
   const life = Math.floor(Math.random() * LIVES), hand = DECK.map((d) => [Math.random(), d]).sort(([x], [y]) => x - y).map(([, d]) => d);
   root.classList.add('studio');
   root.innerHTML = `
@@ -70,19 +76,25 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   let light = lightOf(), sky; // the sky follows the clock until they press Day or Night
 
   // ── Keeping ──
-  let warned = false, later = 0, touched = false;
-  const store = () => {
-    const kept = { a, pick, most };
+  let warned = false, later = 0, touched = false, safe = 'all';
+  const store = async () => {
     touched = false;
-    try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {
-      try { localStorage.setItem(KEY, JSON.stringify(kept, (k, v) => (k === 'photo' ? undefined : v))); if (!warned) say('Your photos are too big to keep here between visits. Take a copy before you close this.'); } catch { if (!warned) say('This browser won’t keep your answers. Take a copy before you close this.'); }
-      warned = true;
-    }
+    safe = await save({ a, pick, most });
+    if (safe === 'all' || warned) return;
+    warned = true;
+    say(safe === 'words' ? 'Your photos are too big to keep here between visits. Take a copy before you close this.' : 'This browser won’t keep your answers. Take a copy before you close this.');
   };
   const keep = () => { touched = true; clearTimeout(later); later = setTimeout(store, 400); };
-  addEventListener('pagehide', () => { clearTimeout(later); if (touched) store(); });
+  // A phone may drop the page any time it's out of sight, without another word to it
+  const leaving = () => {
+    clearTimeout(later);
+    if (touched) store();
+    try { if (open) sessionStorage.setItem(PLACE, JSON.stringify({ of: pick.template, tab, show: q('.st-two').dataset.show, y: scrollY, repo: hub?.repo })); else sessionStorage.removeItem(PLACE); } catch { /* it opens at the top */ }
+  };
+  addEventListener('pagehide', leaving);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
   // Another tab started over, so this one does too. Another tab changed something, and this one isn't being used
-  addEventListener('storage', (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most } = { ...fresh(), ...read() }); first(); wall(); if (open) enter(pick.template, false); } });
+  addEventListener('storage', async (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most } = { ...fresh(), ...await read() }); first(); wall(); if (open) enter(pick.template, false); } });
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
@@ -100,12 +112,14 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   function first() {
     q('.st-first').innerHTML = `${['name', 'days'].map((id) => field(questionOf(id), 'st0')).join('')}
 <fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
-<p class="st-open">Already started one here? <label class="st-link">Open your file<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>`;
+<p class="st-open">Already started one here? <label class="st-link">Open your file<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
   }
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
   const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } if (open) refresh(frame, page(), how()); } };
   const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '600px' });
+  // Twenty pages at once is a lot for a phone, so the ones far from the screen are let go
+  const far = touch && new IntersectionObserver((es) => es.forEach((e) => { const el = q('iframe', e.target); if (e.isIntersecting || !el.dataset.of) return; const next = el.cloneNode(); next.removeAttribute('srcdoc'); delete next.dataset.of; el.replaceWith(next); e.target.was = null; }), { rootMargin: '2000px' });
   function thumb(card) {
     if (who === 'rosa' && !her) return;
     const el = q('iframe', card), made = who === 'rosa' ? make(her, { template: card.dataset.id }, { fontAt }) : build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
@@ -124,7 +138,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
         const card = document.createElement('div');
         card.setAttribute('role', 'listitem'); card.className = 'st-card'; card.dataset.id = t.id;
         card.innerHTML = `<button type="button"><span class="st-mini" style="background:light-dark(${PALETTES[t.style.palette].light[0]},${PALETTES[t.style.palette].dark[0]})"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span><b>${esc(t.name)}</b><small>${esc(t.says)}</small></button>`;
-        box.append(card); seen.observe(card);
+        box.append(card); seen.observe(card); if (far) far.observe(card);
       }
       const fit = new ResizeObserver((es) => es.forEach((e) => e.target.style.setProperty('--k', e.contentRect.width / (matchMedia('(min-width: 45em)').matches ? 1200 : 390))));
       all('.st-mini', box).forEach((m) => fit.observe(m));
@@ -140,8 +154,8 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     const note = `${qn.note ? `<p id="${id}-note" class="st-note">${qn.note}</p>` : ''}`, by = qn.note ? ` aria-describedby="${id}-note"` : '';
     const head = `<div class="st-q" data-q="${qn.id}">`, ways = qn.ways ? `<button type="button" class="st-way" data-way="${qn.id}">Ask me another way</button>` : '';
     const label = (forId = id) => `<label for="${forId}">${qn.ask}</label>`;
-    const box = (rows) => `<textarea id="${id}" data-a="${qn.id}" rows="${rows}" placeholder="${esc(sample)}"${by}>${esc(v)}</textarea>`;
-    if (qn.kind === 'line' || qn.kind === 'date') return `${head}${label()}${note}<input id="${id}"${qn.kind === 'date' ? ' type="date"' : ''} data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}"${by}><p class="st-nudge" aria-live="polite"></p></div>`;
+    const box = (rows) => `<textarea id="${id}" data-a="${qn.id}" rows="${rows}"${qn.kind === 'links' ? ' autocapitalize="off" autocorrect="off" spellcheck="false"' : ''} placeholder="${esc(sample)}"${by}>${esc(v)}</textarea>`;
+    if (qn.kind === 'line' || qn.kind === 'date') return `${head}${label()}${note}<input id="${id}"${qn.kind === 'date' ? ' type="date"' : ''} data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}" enterkeyhint="done"${qn.id === 'name' ? ' autocapitalize="words"' : ''}${by}><p class="st-nudge" aria-live="polite"></p></div>`;
     if (qn.kind === 'text' || qn.kind === 'lines' || qn.kind === 'long') return `${head}${label()}${note}${box({ text: 2, lines: 3, long: 7 }[qn.kind])}<p class="st-nudge" aria-live="polite"></p>${ways}</div>`;
     if (qn.kind === 'links') return `${head}${label()}${note}${box(3)}<ul class="st-became" aria-live="polite">${became()}</ul></div>`;
     if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).sort((x, y) => zoneName(x).localeCompare(zoneName(y))).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${zoneName(z)}</option>`).join('')}</select></div></div>`;
@@ -169,6 +183,8 @@ ${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" ac
     return `<ol class="st-deck">${held.map((d, i) => `<li><label class="st-small" for="st-deck-${i}">${(DECK.find(([, l]) => l === d.label) ?? DECK.find(([, l]) => l === d.of))?.[0] ?? esc(d.label)}</label><input id="st-deck-${i}" data-r="deck" data-i="${i}" data-k="answer" value="${esc(d.answer ?? '')}">${a.lang && a.lang !== 'en' ? `<label class="st-small" for="st-deck-${i}-label">What the page calls it</label><input id="st-deck-${i}-label" data-r="deck" data-i="${i}" data-k="label" value="${esc(d.label ?? '')}">` : ''}<button type="button" class="st-link" data-row="drop" data-of="deck" data-i="${i}">Take it off</button></li>`).join('')}</ol>
 ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type="button" data-deal="keep">Answer it</button><button type="button" class="st-link" data-deal="next">Deal another</button></div>` : ''}`;
   }
+  // On a phone the tabs are a long way back up
+  const onTo = (id, name) => `<button type="button" class="st-main st-onto" data-onto="${id}">${name}</button>`;
   function wordsTab() {
     const asks = templateOf(pick.template).asks, on = QUESTIONS.filter((qn) => EVERYDAY.includes(qn.id) || asks.includes(qn.id));
     const kept = QUESTIONS.filter((qn) => !on.includes(qn) && some(a[qn.id]) && !['view', 'signature', 'updated'].includes(qn.id));
@@ -176,7 +192,8 @@ ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type
 <form novalidate>${on.map((qn) => field(qn)).join('')}</form>
 ${kept.length ? `<p class="st-note">${templateOf(pick.template).name} doesn’t show ${kept.map((qn) => `“${qn.ask}”`).join(', ')}. Your answers are kept for the designs that do.</p>` : ''}
 ${small()}
-<div class="st-friend"><p>Stuck? People describe their friends better than themselves.</p><button type="button" class="st-link" data-copy-friend>Copy a message to send a friend</button></div>`;
+<div class="st-friend"><p>Stuck? People describe their friends better than themselves.</p><button type="button" class="st-link" data-copy-friend>Copy a message to send a friend</button></div>
+${onTo('look', 'Next, the look')}`;
     all('[data-pad]').forEach((el) => mountPad(el, a.signature, (path) => { a.signature = path; changed(); }));
   }
 
@@ -202,7 +219,8 @@ ${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}"
     };
     q('#st-look').innerHTML = `<div class="st-deal"><button type="button" class="st-main" data-deal-look>Surprise me</button><button type="button" class="st-link" data-undo${past.length ? '' : ' hidden'}>Go back one</button></div>
 ${LOOK.map(([k, title, set]) => `<fieldset class="st-look st-${k}"><legend>${title}</legend><div>${Object.entries(set).map(([id, s]) => `<label><input type="radio" name="${k}" value="${id}"${style[k] === id ? ' checked' : ''}>${inside[k](s)}</label>`).join('')}</div>
-${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? PLAIN : ''}</div>` : ''}</fieldset>`).join('')}`;
+${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? PLAIN : ''}</div>` : ''}</fieldset>`).join('')}
+${onTo('take', 'Next, take it')}`;
   }
   function deal() {
     past.push({ ...pick });
@@ -218,38 +236,51 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     const to = github(hubOf().user, hub.repo);
     if (!to) return hub.user.trim() ? '<p class="st-note">That doesn’t look like a GitHub name. It’s the part after github.com/ on your profile.</p>' : '';
     const out = (href, text) => `<a class="st-link" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
-    return `<ol class="st-steps"><li>${out(to.make, 'Make the repository')}. It opens filled in, so press Create repository.</li><li>On the page that comes up, choose “uploading an existing file”, drop in your index.html and commit it.</li><li>${out(to.pages, 'Turn on Pages')}. Pick “Deploy from a branch”, then main, then Save.</li></ol>
+    return `<ol class="st-steps"><li>${out(to.make, 'Make the repository')}. It opens filled in, so press Create repository.</li><li>On the page that comes up, choose “uploading an existing file”, add your index.html and commit it.</li><li>${out(to.pages, 'Turn on Pages')}. Pick “Deploy from a branch”, then main, then Save.</li></ol>
 <p>Your site will be at <b>${esc(to.address)}</b>. The first time can take ten minutes, and everything in the repository is public.</p>
 <div class="st-cell"><label class="st-small" for="st-repo">Already have a site at ${esc(to.root)}? Call this one something else</label><input id="st-repo" value="${esc(hub.repo)}" placeholder="${esc(to.root)}" autocapitalize="off" spellcheck="false"></div>
 <details><summary>I’d rather type it</summary><p>Unzip the folder below, then run these beside it. They use <a href="https://cli.github.com">gh</a>, GitHub’s own tool.</p><pre tabindex="0" role="region" aria-label="Commands for GitHub">${esc(to.commands)}</pre><button type="button" class="st-link" data-copy-gh>Copy the commands</button></details>`;
   }
   const away = (href, text) => `<a class="st-link" href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
   const listed = (all) => `${all.slice(0, -1).join(', ')} or ${all.at(-1)}`;
+  let hubOn = false;
   const saver = hubPanel({
     siteOf: async () => { const { take, scripts, fonts } = await pack(); return take.filesOf(a, { ...pick, ...styleOf(pick, templateOf(pick.template).style) }, { scripts, fonts }); },
     wanted: () => hub?.repo ?? '',
+    sameTab: touch,
+    // On a phone GitHub opens in this tab and comes back to it. A second tab could find this one thrown away
+    here: async () => { if (!touch) return false; await store(); if (safe !== 'all') return false; leaving(); return true; },
     hear: (words) => { const el = q('.st-hub-hear'); if (el) el.textContent = words; },
   });
   function takeTab() {
     const byHand = `<div class="st-cell"><label class="st-small" for="st-gh">Your GitHub name</label><input id="st-gh" value="${esc(hubOf().user)}" autocapitalize="off" spellcheck="false" autocomplete="off"></div><div class="st-hub-steps">${hubSteps()}</div>`;
+    // Links with room for a thumb
+    const apart = (all) => `<span class="st-next">${all.join('')}</span>`;
+    const site = (name, href) => away(href, name), sites = [site('Cloudflare', 'https://cloudflare.com/drop'), site('Vercel', 'https://vercel.com/drop'), site('Netlify', 'https://app.netlify.com/drop')];
+    const minute = `<div class="st-spot"><h4>In a minute, with no account</h4>
+<ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button>${canSend() ? '<button type="button" class="st-link" data-take="send">Or send the file somewhere</button>' : ''}</li>
+${touch ? `<li>Open one of these and choose that file. It’ll be in your downloads.${apart(sites)}Your site is online right away. A free account, made before the time on the page runs out, keeps it there.</li>`
+      : `<li>Drop that file on ${sites[0]} or ${sites[1]}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${sites[2]} takes the site folder below.</li>`}</ol></div>`;
+    const theirs = `<div class="st-spot st-hub"><h4>On your GitHub</h4>
+<div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
+<details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>`;
+    const chats = CHATS.map(({ name, href }) => away(href, name));
     q('#st-take').innerHTML = `
 <section class="st-way-out"><h3>Put it online</h3>
 <p>Every way here is free. Pick whichever you like.</p>
-<div class="st-spot"><h4>In a minute, with no account</h4>
-<ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button></li>
-<li>Drop that file on ${away('https://cloudflare.com/drop', 'Cloudflare')} or ${away('https://vercel.com/drop', 'Vercel')}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${away('https://app.netlify.com/drop', 'Netlify')} takes the site folder below.</li></ol></div>
-<div class="st-spot st-hub"><h4>On your GitHub</h4>
-<div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
-<details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>
+${touch && hubOn ? theirs + minute : minute + theirs}
 <details class="st-spot"><summary>More places</summary>
-<ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
+<ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
 <li><b>Somewhere you already have.</b> If you pay for web hosting, or have a server, upload what’s in the site folder.</li>
-<li><b>From the terminal.</b> Unzip the folder and run <code>npx vercel site</code> or <code>npx surge site</code>.</li></ul></details></section>
+${touch ? '' : '<li><b>From the terminal.</b> Unzip the folder and run <code>npx vercel site</code> or <code>npx surge site</code>.</li>'}</ul></details></section>
 <section class="st-way-out"><h3>Keep building it</h3>
-<p>The folder has your site in tidy files, your answers in me.md, and a skill that teaches an agent to take it anywhere from here. All twenty designs are in it.</p>
+${touch ? `<p>You can carry on from here. Copy your answers and paste them into one of these.</p>
+<button type="button" class="st-main st-second" data-take="words">Copy my answers</button>${apart(chats)}
+<p>For later, on a computer, there’s a folder. It has your site in tidy files, your answers in me.md, and a skill that teaches ${listed(AGENTS.map(({ name }) => name))} to take it anywhere from here.</p>
+<button type="button" class="st-main st-second" data-take="folder">Download the folder</button>` : `<p>The folder has your site in tidy files, your answers in me.md, and a skill that teaches an agent to take it anywhere from here. All twenty designs are in it.</p>
 <button type="button" class="st-main st-second" data-take="folder">Download the folder</button>
 <p>Then start in ${listed(AGENTS.map(({ name, href }) => away(href, name)))}, or open it in any editor.</p>
-<p>Prefer to chat? <button type="button" class="st-link" data-take="words">Copy my answers</button> and paste them into ${listed(CHATS.map(({ name, href }) => away(href, name)))}.</p>
+<p>Prefer to chat? <button type="button" class="st-link" data-take="words">Copy my answers</button> and paste them into ${listed(chats)}.</p>`}
 <details class="st-agent"><summary>Two more things an agent should know</summary>
 <div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
 <div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details></section>
@@ -260,6 +291,8 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     const press = q('div.st-hub-press');
     saver.ready().then((on) => { if (!press.isConnected) return; if (!on) { q('.st-hub-hand').open = true; return; } all('.st-hub-press').forEach((x) => { x.hidden = false; }); q('.st-hub-hand summary').textContent = 'Or do it step by step'; saver.mount(q('.st-hub-box')); });
   }
+  // Whether this browser can hand a file to Messages, Mail or another app
+  const canSend = () => { try { return touch && navigator.canShare({ files: [new File([''], 'index.html', { type: 'text/html' })] }); } catch { return false; } };
   let packed = null;
   // Fetched as soon as the studio opens, so a download works even if the connection goes
   function pack() {
@@ -272,13 +305,14 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     })().catch((e) => { packed = null; throw e; });
     return packed;
   }
-  const give = (what, name) => { const url = URL.createObjectURL(what instanceof Blob ? what : new Blob([what], { type: 'text/html' })); Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 20000); };
+  const give = (what, name) => { const url = URL.createObjectURL(what instanceof Blob ? what : new Blob([what], { type: 'text/html' })); Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
   async function takeIt(how, button) {
     if (!a.name?.trim()) { say('It needs your name first.'); show('words'); q('#st-name')?.focus(); return; }
     button.disabled = true;
     try {
       const { take, scripts, fonts, skill } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
       if (how === 'file') { const page = take.oneFile(a, whole, { scripts, fonts }); give(page, 'index.html'); say(`That’s your site, a file called index.html. Next, put it online.${take.leftOut(a, whole, page) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
+      if (how === 'send') await navigator.share({ files: [new File([take.oneFile(a, whole, { scripts, fonts })], 'index.html', { type: 'text/html' })] }).catch((e) => { if (e.name !== 'AbortError') throw e; });
       if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST. Only the site folder goes online.'); }
       if (how === 'words') { const { SITE_PROMPT } = await import('../terminal/commands/make.js'); await navigator.clipboard.writeText(take.forAgent(a, whole, SITE_PROMPT)); say('Copied. Paste it to your agent and it’ll start from here.'); }
     } catch (e) { console.warn(e); say(how === 'words' ? 'Your browser didn’t let me copy that.' : 'That didn’t work. Check your connection and try again.'); }
@@ -287,24 +321,47 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 
   // ── Moving around ──
   function show(id) {
-    tab = id;
+    tab = id; q('.st-two').dataset.tab = id;
     all('[role=tab]').forEach((t) => { const on = t.id === `st-tab-${id}`; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
     all('[role=tabpanel]').forEach((p) => { p.hidden = p.id !== `st-${id}`; });
     ({ words: wordsTab, look: lookTab, take: takeTab })[id]();
+    // On a phone the page shows beside its colors and letters, and nowhere else but Preview
+    if (id === 'look' && open && frame.offsetParent) { fit(); refresh(frame, page(), how()); }
   }
   function enter(id, jump = true) {
     pick = { ...pick, template: templateOf(id).id }; open = true; a.updated ||= today();
     q('.st-start').hidden = true; room.hidden = false;
+    history.scrollRestoration = 'manual'; // it goes back to its place by itself
     q('.st-name').textContent = templateOf(id).name;
     show(tab); fit(); fill(frame, page(), how()); keep();
+    saver.ready().then((on) => { hubOn = on; });
     pack().catch(() => { /* tried again when they press download */ });
-    if (jump) { scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
+    if (jump) { wrote = 0; view('write'); scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
+  }
+  // An open design has its own address, so the back button and a swipe back close it and stay here
+  const inside = () => TEMPLATES.find((t) => location.hash === `#${t.id}`)?.id;
+  const step = (id) => { if (inside() !== id) history.pushState({ opened: true }, '', `#${id}`); enter(id); };
+  addEventListener('popstate', () => {
+    const id = inside();
+    if (id && (!open || id !== pick.template)) { if (id !== pick.template) pick = {}; enter(id); } else if (!id && open && !location.hash) leave();
+  });
+  // Writing and looking each keep their place on a phone
+  let wrote = 0;
+  function view(id) {
+    const two = q('.st-two');
+    if (two.dataset.show === 'write' && id === 'see') wrote = scrollY;
+    if (two.dataset.show === id) return;
+    two.dataset.show = id;
+    all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.show === id));
+    fit(); refresh(frame, page(), how());
+    scrollTo({ top: id === 'write' ? wrote : room.offsetTop, behavior: 'instant' });
   }
   function leave() {
     open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall();
+    history.scrollRestoration = 'auto';
     const card = q(`.st-card[data-id="${pick.template}"] button`); card?.scrollIntoView({ block: 'center', behavior: 'instant' }); card?.focus({ preventScroll: true });
   }
-  const empty = () => { ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); };
+  const empty = () => { history.replaceState(null, '', location.pathname); ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); };
   // A desktop page is drawn at its real width and shown smaller. A phone is a phone
   function fit() {
     all('button[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
@@ -318,7 +375,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
   new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   let soon = 0;
-  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, page(), how()); else wall(); }, now ? 0 : 120); };
+  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (!open) wall(); else if (frame.offsetParent) refresh(frame, page(), how()); }, now ? 0 : 120); };
   const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck', emblem: '.emblem', letter: '.letter', signature: '.signature', loves: '.loves', stops: '.stops', photos: '.photos' };
   // Bring the part they're writing into view
   function look(id) {
@@ -328,7 +385,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (r.top < 0 || r.bottom > win.innerHeight) win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 3, behavior: quiet() ? 'instant' : 'smooth' });
   }
 
-  root.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.matches('[data-hub-name]')) saver.name(q('#st-hub-name').value); });
+  root.addEventListener('submit', (e) => { e.preventDefault(); if (touch) document.activeElement?.blur(); if (e.target.matches('[data-hub-name]')) saver.name(q('#st-hub-name').value); });
   root.addEventListener('input', (e) => {
     const { a: id, r, i, k, w } = e.target.dataset;
     if (e.target.type === 'file') return;
@@ -369,12 +426,13 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
       el.value = '';
       if (!got) { say('I couldn’t find a site from here in that. Try your index.html, your me.md or the whole folder.'); return; }
       a = { ...fresh().a, ...got.a }; pick = got.pick; past = []; store();
-      if (got.pick.template) enter(got.pick.template); else { first(); wall(); }
+      if (got.pick.template) step(got.pick.template); else { first(); wall(); }
       say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
       return;
     }
     if (el.dataset.many) {
       const id = el.dataset.many, bad = [], from = a[id]?.length ?? 0;
+      if (el.files.length > 1) say('Getting your photos ready.');
       for (const f of [...el.files].slice(0, 30)) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
       wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : '');
       return;
@@ -386,11 +444,12 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
-    if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; enter(b.parentNode.dataset.id); }
-    else if (b.classList.contains('st-back')) leave();
+    if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; step(b.parentNode.dataset.id); }
+    else if (b.classList.contains('st-back')) { if (history.state?.opened) history.back(); else { history.replaceState(null, '', location.pathname); leave(); } }
+    else if (d.onto) { show(d.onto); scrollTo({ top: room.offsetTop, behavior: 'instant' }); q(`#st-tab-${d.onto}`).focus({ preventScroll: true }); }
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
     else if (d.who) { who = d.who; wall(); }
-    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, page(), how()); }
+    else if (d.show) view(d.show);
     else if (d.size) { size = d.size; fit(); }
     else if (d.light) { sky = d.light; lit(sky); }
     else if (d.take) takeIt(d.take, b);
@@ -413,7 +472,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     } else if (d.copyFriend !== undefined) navigator.clipboard.writeText('I’m making a website about me. What three things would you tell a stranger about me?').then(() => say('Copied. Send it to someone who knows you.'), () => say('Your browser didn’t let me copy that.'));
     else if (d.again !== undefined) {
       if (d.sure === undefined) { d.sure = ''; b.textContent = 'Press again to clear everything'; setTimeout(() => { delete d.sure; b.textContent = 'Start over'; }, 5000); return; }
-      try { localStorage.removeItem(KEY); } catch { /* nothing kept */ }
+      forget(); saver.clear();
       clearTimeout(later); touched = false; empty(); scrollTo({ top: 0, behavior: 'instant' }); q('#st0-name').focus({ preventScroll: true }); say('Cleared.');
     }
   });
@@ -425,5 +484,19 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 
   first(); wall();
   // Someone who was in the middle of it comes back to where they were
-  if (pick.template && a.name) enter(pick.template, false);
+  const at = inside(), place = (() => { try { return JSON.parse(sessionStorage.getItem(PLACE)); } catch { return null; } })();
+  let word = null; // from GitHub, when it was asked in this tab
+  try { word = JSON.parse(sessionStorage.getItem('make-github')); sessionStorage.removeItem('make-github'); } catch { /* nothing asked */ }
+  if (at && at !== pick.template) pick = { template: at };
+  if (at || (pick.template && a.name)) {
+    if (place?.of === pick.template) { tab = ['words', 'look', 'take'].includes(place.tab) ? place.tab : 'words'; if (place.repo) hubOf().repo = String(place.repo); }
+    history.replaceState(history.state, '', `#${pick.template}`);
+    if (word) { hubOn = await saver.ready(); tab = 'take'; }
+    enter(pick.template, false);
+    if (place?.of === pick.template && place.show === 'see') view('see');
+    if (word) { saver.resume(word); q('.st-hub').scrollIntoView({ block: 'center', behavior: 'instant' }); } else if (place?.of === pick.template) scrollTo({ top: +place.y || 0, behavior: 'instant' });
+  }
+  // A message stays above the keyboard
+  const pane = window.visualViewport, lift = () => said.style.setProperty('--up', `${Math.max(0, Math.round(innerHeight - pane.height - pane.offsetTop))}px`);
+  pane?.addEventListener('resize', lift); pane?.addEventListener('scroll', lift);
 }

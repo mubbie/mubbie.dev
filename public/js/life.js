@@ -254,17 +254,18 @@ export function createLife() {
     // Only what moves fast needs every frame. Birds on the wing and lamps look the same at 15 a second
     busy: () => Boolean(hop) || bits.length > 0 || shakes.length > 0 || puffs.length > 0 || flecks.some((q) => !q.lain),
     // Anything a tap at x, y belongs to? true means the time of day stays as it is. The rider comes first
-    tap(x, y, c) {
+    // With the picture pulled apart, `only` is the layer the tap was on
+    tap(x, y, c, only) {
       if (!c.P) return false;
-      const { s, P, L, R, lamps } = c;
+      const { s, P, L, R, lamps } = c, on = (layer) => !only || only === layer;
       const distance = (q) => Math.hypot(x - q.x, y - q.y + 2);
-      const duck = ducks.filter((q) => q.here && q.age >= surface + 5 && distance(q) <= 17 && Math.abs(q.x - c.ferry.x) > 18)
+      const duck = on('water') && ducks.filter((q) => q.here && q.age >= surface + 5 && distance(q) <= 17 && Math.abs(q.x - c.ferry.x) > 18)
         .sort((a, b) => distance(a) - distance(b))[0];
       // On a small phone a duck may be just clear of the back wheel.
       const reach = duck && distance(duck) <= 7 ? 14 : hop ? 26 : 21;
-      if (c.ride !== null && Math.abs(x - c.ride) <= reach && y >= (hop ? 70 : 84)) { crew = s.outing.friends; if (hop && hop.t < down()) hop.again = true; else leap(); return true; }
+      if (on('path') && c.ride !== null && Math.abs(x - c.ride) <= reach && y >= (hop ? 70 : 84)) { crew = s.outing.friends; if (hop && hop.t < down()) hop.again = true; else leap(); return true; }
       const needle = y < 31 ? 1.5 : y < 34 ? 4 : y < 42 ? 10 : 2 + Math.abs(62 - y) / 5;
-      if (y >= 19 && y < 82 && Math.abs(x - 299.5) <= needle) {
+      if (on('land') && y >= 19 && y < 82 && Math.abs(x - 299.5) <= needle) {
         if (P.night <= .5) return false;
         lift = 0;
         return true;
@@ -275,14 +276,14 @@ export function createLife() {
       const birds = [...gulls.filter((q) => q.on >= 1 && !q.lift), ...(heron.on >= 1 && !heron.lift ? [heron] : [])];
       // The ferry keeps its own deck when a gull sits in front of it
       const deck = Math.abs(x - c.ferry.x) <= 28;
-      const near = birds.find((q) => Math.abs(x - q.x) <= (q === heron ? 15 : 14) && y >= (q === heron ? 86 : deck ? 97 : 90) && y < 120);
+      const near = on('path') && birds.find((q) => Math.abs(x - q.x) <= (q === heron ? 15 : 14) && y >= (q === heron ? 86 : deck ? 97 : 90) && y < 120);
       if (near) {
         for (const q of birds) { const far = Math.abs(q.x - near.x); if (far < 90) q.lift = grounded(s) ? { t: -far / 6, T: 12, shrug: true } : { t: -far / 5, T: q === heron ? 150 : 92 + 14 * h(q.x), dir: q.x < x ? -1 : 1 }; }
         return true;
       }
-      const lamp = lamps.findIndex((lx) => Math.abs(x - lx) <= (y < 96 ? 16 : 10) && y >= 60);
+      const lamp = lamps.findIndex((lx) => on('path') && Math.abs(x - lx) <= (y < 96 ? 16 : 10) && y >= 60);
       if (lamp >= 0) { lampAt[lamp] ??= { t: 0, lit: P.lamps > .45 }; return true; }
-      const leafy = stand(c).find((q) => x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3 && q.x + q.w > L + 6 && q.x < R - 6);
+      const leafy = on('trees') && stand(c).find((q) => x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3 && q.x + q.w > L + 6 && q.x < R - 6);
       if (leafy) {
         const got = carried(leafy, c), key = 'g' + leafy.x, q = shakes.find((v) => v.key === key) ?? { key, grove: true, x0: got.x0, w: got.w, top: leafy.y, base: leafy.y + leafy.h + 8, amp: 2 };
         if (got.there) {
@@ -295,7 +296,7 @@ export function createLife() {
           return true;
         }
       }
-      const fir = (c.trees ?? []).findLast((v) => y >= v.y - 3 && y < 112 && Math.abs(x - v.x - v.c.width / 2) <= 5 + (y - v.y) * .22);
+      const fir = on('trees') && (c.trees ?? []).findLast((v) => y >= v.y - 3 && y < 112 && Math.abs(x - v.x - v.c.width / 2) <= 5 + (y - v.y) * .22);
       if (fir) {
         const key = 'f' + fir.x, q = shakes.find((v) => v.key === key) ?? { key, fir: fir.x, amp: 2.4 };
         if (!shakes.includes(q)) shakes.push(q);
@@ -304,9 +305,9 @@ export function createLife() {
         if (fir.c !== fir.bare) { shake(q, c, spots, 'snow', 7); shake(q, c, spots, 'dust', 7); } else if (wetTree(s)) shake(q, c, spots, 'drop', 7);
         return true;
       }
-      if (y >= 84 && y < 112 && Math.abs(x - c.ferry.x) <= 28 && c.ferry.x > L + 8 && c.ferry.x < R - 8) { if (puffs.length < 2) puffs.push({ t: 0, x: c.ferry.x, go: c.ferry.go }); return true; }
-      if (Math.abs(x - 319) <= 17 && y >= 61 && y < 94) { wheel ??= { t: 0 }; return true; }
-      if (y >= 88 && y < 112) {
+      if (on('water') && y >= 84 && y < 112 && Math.abs(x - c.ferry.x) <= 28 && c.ferry.x > L + 8 && c.ferry.x < R - 8) { if (puffs.length < 2) puffs.push({ t: 0, x: c.ferry.x, go: c.ferry.go }); return true; }
+      if (on('land') && Math.abs(x - 319) <= 17 && y >= 61 && y < 94) { wheel ??= { t: 0 }; return true; }
+      if (on('water') && y >= 88 && y < 112) {
         const wy = clamp(Math.round(y), 91, 106);
         if (rings.length > 3) rings.shift();
         rings.push({ t: 0, x: Math.round(x), y: wy });

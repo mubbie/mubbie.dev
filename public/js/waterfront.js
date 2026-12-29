@@ -957,16 +957,17 @@ export function createBay(canvas) {
     size,
     busy: () => life.busy?.() || air.busy?.() || sea.busy?.(),
     // x and y in the picture's own pixels, from its top left. true if something there answered
-    tap(x, y) {
+    // and `only` keeps it to one layer, when they're apart
+    tap(x, y, only) {
       x += L;
-      const tower = towerAt(Math.floor(x), Math.floor(y));
-      const lamp = y >= 71 && Math.abs(x - scene.lamps?.[1]) < (y < 73 ? 2 : 5);
+      const tower = (!only || only === 'land') && towerAt(Math.floor(x), Math.floor(y));
+      const lamp = !only && y >= 71 && Math.abs(x - scene.lamps?.[1]) < (y < 73 ? 2 : 5);
       if (tower && !lamp) {
         if (!P || P.night <= .5) return false;
         knock(homes, tower, y);
         return true;
       }
-      return [life, sea, air].some((q) => q.tap?.(x, y, scene));
+      return [life, sea, air].some((q) => q.tap?.(x, y, scene, only));
     },
     orca: () => {
       // Wherever there's open water, away from the ferry and the rider

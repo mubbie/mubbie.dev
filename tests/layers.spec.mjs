@@ -74,8 +74,67 @@ test('layers: Seattle’s light and weather keep going while it’s open', async
   await expect(page.locator('.layers-meta')).toContainText('sunset');
 });
 
-test('layers: stacked again, it’s the same picture the home page draws', async ({ page }, info) => {
-  test.skip(['iphone', 'android'].includes(info.project.name), 'on a phone, home shows a narrower stretch of the shore');
+// Where the rider is on the screen, going by the orange of the jersey and the bike, and how high up
+const rider = (page) => page.locator('.layers-canvas').evaluate((c) => {
+  const { data, width } = c.getContext('2d').getImageData(0, 0, c.width, c.height), k = c.width / c.clientWidth, box = c.getBoundingClientRect();
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] > 225 && data[i + 1] > 70 && data[i + 1] < 175 && data[i + 2] < 80 && data[i + 3] > 200) { n++; x += (i / 4) % width; y += Math.floor(i / 4 / width); }
+  return { x: box.left + x / n / k, y: box.top + y / n / k, n };
+});
+const press = (page, at) => (test.info().project.use.hasTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+const pressed = (page) => page.locator('.layers-label[aria-pressed="true"]');
+
+for (const stacked of [false, true]) {
+  test(`layers: the rider hops when tapped, ${stacked ? 'stacked' : 'pulled apart'}`, async ({ page }) => {
+    await open(page);
+    await settle(page);
+    if (stacked) { await page.getByRole('button', { name: 'Stack' }).click(); await settle(page); }
+    const before = await rider(page);
+    expect(before.n).toBeGreaterThan(20);
+    await press(page, before);
+    let top = before.y;
+    for (let i = 0; i < 14; i++) { await page.clock.runFor(70); top = Math.min(top, (await rider(page)).y); }
+    expect(before.y - top).toBeGreaterThan(3);
+    // It was for the rider, so no layer was picked out and the day stayed where it was
+    await expect(pressed(page)).toHaveCount(0);
+    await expect(page.locator('.layers-meta')).toContainText('daytime');
+  });
+}
+
+test('layers: a tap on the open sky runs the day on, and it goes back to Seattle’s by itself', async ({ page }) => {
+  await open(page);
+  await settle(page);
+  await page.getByRole('button', { name: 'Stack' }).click();
+  await settle(page);
+  const box = await page.locator('.layers-canvas').boundingBox(), meta = page.locator('.layers-meta'), light = page.locator('.layers-item[data-layer="0"] .layers-note');
+  await press(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 - 48 });
+  await expect(meta).toContainText('sunset');
+  await page.clock.runFor(4000);
+  await expect(light).toContainText('2.00');
+  // It stays that way pulled apart
+  await page.getByRole('button', { name: 'Pull apart' }).click();
+  await settle(page);
+  await expect(meta).toContainText('sunset');
+  await page.mouse.move(5, 5);
+  await page.clock.runFor(24000);
+  await expect(meta).toContainText('daytime');
+  // The same from the keyboard, and with less motion
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.keyboard.press('t');
+  await expect(meta).toContainText('sunset');
+  await expect(light).toContainText('2.00');
+});
+
+test('layers: a tap where nothing lives still picks the layer', async ({ page }) => {
+  await open(page);
+  await settle(page);
+  // The path's plate is empty over the rider's head
+  const at = await rider(page);
+  await press(page, { x: at.x + 60, y: at.y - 34 });
+  await expect(page.locator('.layers-label[data-index="5"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('layers: stacked again, it’s the same picture the home page draws', async ({ page }) => {
   for (const weather of [SUN, FOG]) {
     await open(page, { weather, still: true });
     await expect(page.locator('.layers-meta')).toContainText(weather === FOG ? 'foggy' : 'clear');
@@ -83,18 +142,19 @@ test('layers: stacked again, it’s the same picture the home page draws', async
     // The plate's picture, taken back to the size home's is drawn at, against the same stretch of home's.
     // The trees stand at the edges, which are further apart at home, so this is the middle
     const apart = await page.evaluate(() => {
-      const plate = document.querySelector('.layers-canvas'), home = document.querySelector('#skyline');
-      const dpr = plate.width / plate.clientWidth, raw = Math.min((plate.clientWidth - 96) / 520, (plate.clientHeight - 64) / 128, 2);
-      const phone = document.querySelector('.layers-compact') ? Math.min((plate.clientWidth - 24) / 520, (plate.clientHeight - 64) / 128, 1.15) : raw;
-      const scale = (phone >= 1 ? Math.floor(phone * dpr) / dpr : phone) * dpr;
-      const small = Object.assign(document.createElement('canvas'), { width: 520, height: 128 }), ctx = small.getContext('2d', { willReadFrequently: true });
+      const plate = document.querySelector('.layers-canvas'), home = document.querySelector('#skyline'), dpr = plate.width / plate.clientWidth;
+      const upright = document.querySelector('.layers-compact') && plate.clientWidth < 480 && innerHeight > innerWidth;
+      // A phone gets as much of the shore as home gives it, at the same size
+      const unit = Math.min(Math.floor(plate.width / 240), Math.round(1.5 * dpr)), wide = upright ? home.width : 520;
+      const fits = Math.min((plate.clientWidth - 96) / 520, (plate.clientHeight - 64) / 128, 4), scale = upright ? unit : Math.floor(fits * dpr);
+      const small = Object.assign(document.createElement('canvas'), { width: wide, height: 128 }), ctx = small.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(plate, plate.width / 2 - 260 * scale, plate.height / 2 - 64 * scale, 520 * scale, 128 * scale, 0, 0, 520, 128);
-      const mine = ctx.getImageData(0, 0, 520, 128).data;
-      const theirs = home.getContext('2d').getImageData(home.width / 2 - 260, 0, 520, 128).data;
+      ctx.drawImage(plate, plate.width / 2 - wide / 2 * scale, plate.height / 2 - 64 * scale, wide * scale, 128 * scale, 0, 0, wide, 128);
+      const mine = ctx.getImageData(0, 0, wide, 128).data, theirs = home.getContext('2d').getImageData(home.width / 2 - wide / 2, 0, wide, 128).data;
+      const half = Math.min(130, wide / 2 - 30);
       let off = 0;
-      for (let i = 0; i < mine.length; i += 4) if (Math.abs((i / 4) % 520 - 260) < 130 && ([0, 1, 2, 3].some((k) => Math.abs(mine[i + k] - theirs[i + k]) > 24))) off++;
-      return off / (260 * 128);
+      for (let i = 0; i < mine.length; i += 4) if (Math.abs((i / 4) % wide - wide / 2) < half && ([0, 1, 2, 3].some((k) => Math.abs(mine[i + k] - theirs[i + k]) > 24))) off++;
+      return off / (half * 2 * 128);
     });
     expect(apart).toBeLessThan(0.04);
     await page.keyboard.press('Escape');
