@@ -1,19 +1,39 @@
-// A pen lifts between strokes. Longer strokes take more of the time.
 export function letter(doc) {
-  const win = doc.defaultView;
-  doc.addEventListener('click', (event) => {
-    const signature = event.target.closest('.signature');
-    if (!signature || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const paths = [...signature.querySelectorAll('path')];
-    const lengths = paths.map((path) => path.getTotalLength());
-    const total = lengths.reduce((sum, length) => sum + length, 0);
-    if (!total) return;
-    let delay = 0;
-    paths.forEach((path, i) => {
-      const duration = 950 * lengths[i] / total;
-      path.getAnimations().forEach((a) => a.cancel());
-      path.animate({ strokeDasharray: ['1', '1'], strokeDashoffset: [1, 0] }, { duration, delay, fill: 'backwards' });
-      delay += duration;
-    });
+  const view = doc.defaultView;
+  doc.addEventListener('click', event => {
+    const button = event.target.closest('.letter h1 button');
+    if (!button || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const paths = [...button.querySelectorAll('path')];
+    button.getAnimations({subtree:true}).forEach(a => a.cancel());
+
+    if (paths.length) {
+      const lengths = paths.map(p=>p.getTotalLength());
+      const speed = 1450 / Math.max(1,lengths.reduce((a,b)=>a+b,0));
+      let delay = 0;
+
+      paths.forEach((path,i)=>{
+        const length = lengths[i];
+        const duration = speed*length;
+        path.animate(
+          {
+            strokeDasharray:[length,length],
+            strokeDashoffset:[length,0]
+          },
+          {duration,delay,fill:'backwards'}
+        );
+        delay += duration;
+      });
+    } else {
+      const target = button.querySelector('span');
+      const edge = view.getComputedStyle(target).direction === 'rtl'
+        ? '0 0 0 100%'
+        : '0 100% 0 0';
+
+      target.animate(
+        {clipPath:[`inset(${edge})`,'inset(-20%)']},
+        {duration:1100,easing:'ease-in-out'}
+      );
+    }
   });
 }

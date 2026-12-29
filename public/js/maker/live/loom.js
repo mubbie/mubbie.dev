@@ -1,16 +1,26 @@
 export function loom(doc) {
-  doc.addEventListener('click', (event) => {
-    const button = event.target.closest('button');
+  doc.addEventListener('click',event => {
+    const button = event.target.closest('.loom button');
     if (!button) return;
-    const cloth = button.querySelector('.cloth');
-    const next = (+cloth.getAttribute('fill').match(/\d/)[0] + 1) % 3;
-    const old = cloth.cloneNode();
-    cloth.parentNode.querySelectorAll('.previous').forEach((layer) => layer.remove());
-    old.setAttribute('class', 'previous');
-    cloth.setAttribute('fill', 'url(#cloth-' + next + ')');
+
+    const drafts = [...button.querySelectorAll('.weft')];
+    const old = drafts.findIndex(g=>g.getAttribute('opacity')==='1');
+    const next = (old+1)%drafts.length;
+
+    drafts.forEach((g,i)=>{
+      g.getAnimations().forEach(a=>a.cancel());
+      g.setAttribute('opacity',i===next?'1':'0');
+    });
+
     if (doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    cloth.after(old);
-    old.animate({ clipPath: ['inset(0)', 'inset(100% 0 0)'] }, { duration: 620, easing: 'steps(36)', fill: 'forwards' })
-      .finished.then(() => old.remove());
+
+    drafts[old].animate({
+      opacity:[1,1],
+      clipPath:['inset(0)','inset(0 0 100% 0)']
+    },740);
+
+    drafts[next].animate({
+      clipPath:['inset(100% 0 0 0)','inset(0)']
+    },740);
   });
 }

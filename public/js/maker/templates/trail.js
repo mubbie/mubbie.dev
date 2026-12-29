@@ -1,154 +1,119 @@
 import { html } from '../html.js';
-import { find, intro } from '../parts.js';
+import { find, intro, wide } from '../parts.js';
 
-// Draw the contours once, then reuse the same little square of countryside for each stretch.
-function terrain() {
-  const hills = [[67, 78, 110, 80, 5], [505, 252, 135, 102, 6], [117, 417, 74, 99, 4],
-    [355, 530, 133, 80, 3.5], [301, 11, 85, 105, 2.5], [-30, 309, 145, 94, 3.1]];
-  function height(x, y) {
-    const land = hills.reduce((z, [a, b, w, h, peak]) =>
-      z + peak * Math.exp(-(((x - a) / w) ** 2 + ((y - b) / h) ** 2) / 2), 0);
-    return 4 * (land + .14 * Math.sin(.049 * x + .025 * y) + .3 * Math.cos(.045 * y + .01 * x)
-      + .04 * Math.sin(.124 * y + .042 * x) + .036 * Math.cos(.136 * x - .01 * y));
+function map(me) {
+  let seed = 17;
+  for (const c of me.name) seed = (seed*43+c.codePointAt(0))>>>0;
+  const next = max => (seed = seed*16807%2147483647)%max;
+  const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+  const a = next(240), b = next(320);
+  const sin = Math.sin;
+  // Bend the whole sheet together so neighboring contours never cross.
+  function warp(x,y) {
+    x += 43*sin((y+a)/79)+14*sin((y+b)/27);
+    y += 54*sin((x+b)/94)+11*sin((x+a)/23);
+    x += 26*sin((y+b)/52);
+    return `${Math.round(x)} ${Math.round(y)}`;
   }
-  // On a grid, join up the two edges where the ground crosses each level.
-  const lines = ['', ''];
-  const grid = Array.from({ length: 57 }, (_, x) =>
-    Array.from({ length: 59 }, (_, y) => height(x * 10, y * 10)));
-  for (let x = 0; x < 560; x += 10) {
-    for (let y = 0; y < 580; y += 10) {
-      const corners = [[x, y], [x + 10, y], [x + 10, y + 10], [x, y + 10]];
-      const z = corners.map(([a, b]) => grid[a / 10][b / 10]);
-      for (let level = Math.ceil(Math.min(...z)); level <= Math.max(...z); level++) {
-        const crossings = [];
-        corners.forEach(([a, b], i) => {
-          const j = (i + 1) % 4;
-          if ((z[i] < level) === (z[j] < level)) return;
-          const t = (level - z[i]) / (z[j] - z[i]);
-          const px = a + t * (corners[j][0] - a), py = b + t * (corners[j][1] - b);
-          crossings.push(+px.toFixed(1) + ' ' + +py.toFixed(1));
-        });
-        while (crossings.length >= 2) lines[level % 5 ? 0 : 1] += 'M' + crossings.splice(0, 2).join('L');
-      }
-    }
-  }
-  return html`<g id="terrain" opacity=".8" stroke="var(--line)" stroke-linecap="round">
-<path d="${lines[0]}"/>
-<path stroke-width="2" d="${lines[1]}"/>
-</g>`;
-}
-let contours;
-const number = (n) => String(n).padStart(2, '0');
-const points = [[65, 488], [285, 352], [209, 171], [443, 80], [488, 246], [404, 437]];
-const paths = [
-  'M65 488C176 537 221 423 155 401S165 281 285 352',
-  'M285 352C366 402 466 333 382 285S185 277 209 171',
-  'M209 171C216 115 266 68 316 117S393 83 443 80',
-  'M443 80C500 77 523 101 487 142S445 219 488 246',
-  'M488 246C550 284 466 317 474 360S490 456 404 437',
-];
-
-function map(start, count) {
-  const steps = paths.slice(0, Math.max(0, count - 1)), pins = count > 1 ? points.slice(0, count) : [[280, 290]];
-  return html`<figure>
-<svg viewBox="0 0 560 580" fill="none" aria-hidden="true">
-${start ? html`<use href="#terrain"/>` : (contours ??= terrain())}
-${steps.length > 0 && html`<path d="${steps.join(' ')}" stroke="var(--paper)" stroke-width="11"/>
-<path d="${steps.join(' ')}" stroke="var(--ink)" stroke-dasharray="5 9" stroke-linecap="round" stroke-width="3.5"/>
-${steps.map((d) => html`<path class="track" stroke="var(--accent)" stroke-linecap="round" stroke-dasharray="1" pathLength="1" stroke-width="6" d="${d}"/>\n`)}`}
-${pins.map(([x, y], i) => html`<g class="pin" transform="translate(${x} ${y})">
-<circle r="26" stroke="var(--ink)" stroke-width="3" fill="var(--paper)"/>
-${count ? html`<text fill="var(--ink)" font-size="22" text-anchor="middle" y="8">${number(start + i + 1)}</text>` : html`<circle r="15" fill="var(--accent)"/>`}
-</g>
-`)}
-<g transform="translate(502 508)" fill="var(--ink)">
-<path d="M0 -36L13 10 0 0 -13 10Z"/>
-<path d="M0 -36L0 0 13 10Z" fill="var(--paper)" stroke="var(--ink)"/>
-<path d="M-5 35V21L5 35V21" fill="none" stroke="var(--ink)" stroke-width="2"/>
-</g>
-</svg>
-</figure>`;
+  const hills = repeat(4,i=>{
+    const cx = i*330 - 40, cy = 100+next(290);
+    return repeat(14,j=>{
+      const r = 12+11*j;
+      const points = repeat(76,k=>{
+        const t = k*Math.PI/38;
+        return warp(cx+r*Math.cos(t),cy+r*1.46*sin(t));
+      });
+      return html`<path d="M${points.join(' ')}Z" stroke-width="${j%5?1.3:3}"/>`;
+    });
+  });
+  const stops = me.stops.length;
+  const count = stops>1 ? 1+(stops-1)*Math.ceil(5/(stops-1)) : 6;
+  const points = repeat(count,i=>[Math.round(85+i*830/(count-1)),Math.round(362-210*i/(count-1))+next(156)-78]);
+  const legs = points.slice(1).map(([x,y],i)=>{
+    const [px,py] = points[i];
+    const dx = x-px, mid = Math.round((py+y)/2)+(i%2?-54:54);
+    return `M${px} ${py}C${px+dx*.35} ${py} ${px+dx*.15} ${mid} ${px+dx*.5} ${mid}S${x-dx*.42} ${y} ${x} ${y}`;
+  });
+  return html`<svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true" fill="none">
+    <g stroke="var(--line)" stroke-linejoin="round">
+      ${hills}
+      ${repeat(18,i=>html`<path d="M${repeat(126,j=>warp(9*j-64,i<9?-99+i*12:500+(i-9)*12)).join(' ')}"/>`)}
+    </g>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="${legs.join('')}" stroke="var(--paper)" stroke-width="21"/>
+      <path d="${legs.join('')}" stroke="var(--soft)" stroke-width="4" stroke-dasharray="3 11"/>
+      ${legs.map(d=>html`<path class="leg" d="${d}" pathLength="1" stroke="var(--accent)" stroke-width="10" stroke-dasharray="1"/>`)}
+    </g>
+    ${points.map(([x,y],i)=>{
+      const pin = stops>1 ? i%((count-1)/(stops-1))===0 : i===count-1 || (!stops && !i);
+      return pin && html`<g transform="translate(${x} ${y})">
+        <g class="pin">
+        <circle r="21" fill="var(--paper)" stroke="var(--ink)" stroke-width="7"/>
+        <circle r="10" fill="var(--accent)"/>
+        </g>
+      </g>`;
+    })}
+    <g transform="translate(108 92)">
+    <g class="compass" stroke="var(--ink)" stroke-width="3" fill="var(--paper)">
+      <circle r="45"/>
+      <circle r="36" stroke-dasharray="1 6"/>
+      <path d="M0 -65L13 -12L55 0L13 12L0 65L-13 12L-55 0L-13 -12Z"/>
+      <path d="M0 -65V65L13 12L0 0L-13 -12Z" fill="var(--ink)"/>
+    </g>
+    </g>
+  </svg>`;
 }
 
 export default {
-  id: 'trail', name: 'Trail', says: 'A line on a map traces the places you’ve lived.',
-  asks: ['stops'],
-  style: { palette: 'lichen', type: 'survey', shape: 'cut', space: 'regular', paper: 'plain' },
-  live: ['trail'],
-  page: (me) => html`
-<main>
-${Array.from({ length: Math.ceil(me.stops.length / 6) || 1 }, (_, row) => {
-    const start = row * 6, stops = me.stops.slice(start, start + 6);
-    return html`<div class="stage">
-${map(start, stops.length)}
-<div class="journal">
-${!row && html`<header>
-<h1 class="${me.name.length > 20 ? 'long' : 'name'}">${me.name}</h1>
-${intro(me)}
-</header>`}
-${stops.length > 0 && html`<ol aria-label="${me.words.stops}">
-${stops.map((s, i) => html`<li>
-<button type="button" aria-expanded="${i === Math.min(1, stops.length - 1)}" aria-controls="stop-${start + i}">
-<small>${number(start + i + 1)}</small>
-<span>${s.name}</span>
-${s.year && html`<small>${s.year}</small>`}
-</button>
-<div id="stop-${start + i}">
-${s.what && html`<p>${s.what}</p>`}
-</div>
-</li>
-`)}
-</ol>`}
-${start + stops.length === me.stops.length && (me.ask || me.links.length > 0) && html`<footer>
-${me.ask && html`<p>${me.ask}</p>`}
-${find(me)}
-</footer>`}
-</div>
-</div>
-`;
-  })}
-</main>`,
-  css: `
-main { margin-inline: auto; max-inline-size: 82rem; padding: var(--gap) max(var(--gutter), 5%); display: grid; min-block-size: 100svh; align-content: center; gap: var(--gap); container-type: inline-size; }
-.stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6%; align-items: center; }
-.journal { display: grid; gap: calc(.65 * var(--gap)); }
-.stage figure { outline: var(--rule) solid var(--line); border-radius: var(--corner); overflow: hidden; }
-svg { display: block; inline-size: 100%; }
-text { font-family: var(--small); letter-spacing: 0; }
-.track { stroke-dashoffset: 1; transition: stroke-dashoffset .55s cubic-bezier(.2,.7,.2,1); }
-.track.on { stroke-dashoffset: 0; }
-.pin.on circle { fill: var(--accent); stroke: var(--accent); }
-.pin.on text { fill: var(--paper); }
-header { align-self: end; }
-h1 { font-size: min(var(--display-size), 6rem); }
-h1.long { font-size: min(3.25rem, var(--display-size)); }
-header p { max-inline-size: 34ch; margin-block-start: .7em; }
-ol { align-self: center; border-block-end: var(--rule) solid var(--line); }
-li { border-block-start: var(--rule) solid var(--line); break-inside: avoid; }
-button { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) fit-content(28%); gap: 1rem; inline-size: 100%; min-block-size: 2.75rem; padding-block: var(--row); font: var(--display-weight) min(1.6rem, var(--text-size) * 1.2)/1.25 var(--display); letter-spacing: calc(var(--display-track) / 2); overflow-wrap: anywhere; }
-small, footer { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-button[aria-expanded=true], footer { color: var(--accent); }
-li p { margin-block-end: var(--row); margin-inline-start: 2.25rem; color: var(--soft); max-inline-size: 34ch; }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
-.find a { max-inline-size: 100%; min-inline-size: 2.75rem; }
-@media screen {
-  .ready button[aria-expanded=false] + div { display: none; }
-}
-@container (max-width: 47rem) {
-  .stage { display: flex; flex-direction: column; gap: 1.65rem; }
-  .journal { display: contents; }
-  header { order: -1; }
-  .stage figure { align-self: center; inline-size: min(100%, 23rem); }
-  header, ol { align-self: stretch; }
-  button { gap: .6rem; }
-  li p { margin-inline-start: 1.7rem; }
-}
-@media print {
-  main, .stage, .journal { display: block; padding: 0; min-block-size: auto; }
-  button { padding-block: .5rem; }
-  footer { margin-block-start: 1rem; }
-  .stage figure { float: inline-end; inline-size: 11rem; margin: 1rem; }
-  ol { clear: both; }
-  .find a { display: block; }
-}`,
+  id:'trail', name:'Trail', says: 'A line across a map stops at each place you’ve lived.',
+  asks:['stops'],
+  style:{palette:'glacier',type:'survey',shape:'cut',space:'open',paper:'plain'},
+  live:['trail'],
+  page: me => html`<main class="trail">
+    <h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+    <figure data-bleed>
+      ${map(me)}
+      ${!!me.stops.length && html`<figcaption class="stops">
+        ${me.words.stops && html`<h2>${me.words.stops}</h2>`}
+        <ol>
+          ${me.stops.map((row,i)=>html`<li>
+            <button type="button" aria-pressed="${String(i===me.stops.length-1)}">
+              ${row.year && html`<time>${row.year}</time>`}
+              ${row.name}
+            </button>
+            ${row.what && html`<p>${row.what}</p>`}
+          </li>`)}
+        </ol>
+      </figcaption>`}
+    </figure>
+    <article>
+      ${intro(me)}
+      ${me.ask && html`<p class="ask">${me.ask}</p>`}
+      ${find(me)}
+    </article>
+  </main>`,
+  css:`
+  .trail{padding-block:var(--gap);overflow-wrap:anywhere}
+  .trail h1{margin:0 var(--gutter);font-size:clamp(2.25rem,min(90vw / (var(--wide) * var(--display-set)),26vw),18rem);line-height:.93;letter-spacing:-.065em}
+  .trail:dir(rtl) h1{letter-spacing:normal;line-height:1.25}
+  .trail figure{margin:var(--row) 0;overflow:clip}
+  .trail svg{display:block;inline-size:100%;block-size:clamp(25rem,46vw,45rem)}
+  .trail:dir(rtl) svg{scale:-1 1}
+  .trail figcaption{padding:var(--gap) var(--gutter)}
+  .trail h2{margin:0 0 var(--row);font-size:1.25rem}
+  .trail ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:var(--gap);margin:0;padding:0}
+  .trail li{unicode-bidi:normal}
+  .trail button{font:var(--display-weight) clamp(1.75rem,3vw,3.25rem)/1.1 var(--display);letter-spacing:var(--display-track);text-align:start;min-block-size:2.75rem;min-inline-size:2.75rem;max-inline-size:100%;overflow-wrap:anywhere}
+  .trail time{display:block;font:var(--small-size)/1.4 var(--small);letter-spacing:normal}
+  .trail button[aria-pressed=true]{color:var(--accent);text-decoration:underline}
+  .trail p{margin:.6em 0 0;font-size:clamp(1.125rem,var(--text-size),1.375rem)}
+  .trail article{margin-inline:var(--gutter);max-inline-size:46rem}
+  .trail article p:first-child,.trail .ask{font-size:clamp(2rem,3vw,3.75rem);line-height:1.2}
+  .trail .ask{margin-block-start:var(--gap)}
+  .trail .find{display:flex;flex-wrap:wrap;gap:0 1.25rem;margin-block-start:var(--row)}
+  .trail a{max-inline-size:100%}
+  .trail .pin,.trail .compass{--mark:max(1,calc(32rem / 100vw));scale:var(--mark) calc(var(--mark) * 50vw / clamp(25rem,46vw,45rem))}
+  @media(max-width:38rem){.trail .leg{stroke-width:15}.trail h1{font-size:clamp(2.25rem,min(88vw / (var(--wide) * var(--display-set)),44vw),14rem)}}
+  @media print{.trail .leg{stroke-dashoffset:0}.trail li{break-inside:avoid}.trail figure{overflow:visible}}
+  `
 };

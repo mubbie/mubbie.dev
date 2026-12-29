@@ -1,17 +1,30 @@
-// Each row has its own reading space. With the script off all the notes stay in the page.
 export function shelf(doc) {
-  function open(book, toggle = false) {
-    const row = book.closest('section');
-    const selected = toggle && book.getAttribute('aria-expanded') === 'true' ? null : book;
-    row.querySelectorAll('button').forEach((button) => button.setAttribute('aria-expanded', button === selected));
-    row.querySelectorAll('article').forEach((note) => note.classList.toggle('open', note.id === selected?.getAttribute('aria-controls')));
-    row.classList.add('ready');
+  function set(book, open) {
+    book.classList.toggle('out',open);
+    book.querySelector('button').setAttribute('aria-expanded',String(open));
   }
-  const arrange = () => doc.querySelectorAll('.books [aria-expanded=true]').forEach((book) => open(book));
-  arrange();
-  doc.addEventListener('redraw', arrange);
-  doc.addEventListener('click', (event) => {
-    const book = event.target.closest('.books button');
-    if (book) open(book, true);
+
+  function setup() {
+    const main = doc.querySelector('.shelf');
+    if (!main) return;
+    main.querySelectorAll('.book button').forEach(button => {
+      set(button.closest('.book'),false);
+    });
+    main.classList.add('ready');
+  }
+
+  doc.addEventListener('redraw',setup);
+  setup();
+
+  doc.addEventListener('click',event => {
+    const button = event.target.closest('.shelf .book button');
+    if (!button) return;
+
+    const book = button.closest('.book');
+    const open = !book.classList.contains('out');
+    doc.querySelectorAll('.shelf .out').forEach(other => set(other,false));
+    set(book,open);
+
+    if (open) book.querySelector('.note').scrollIntoView({block:'nearest'});
   });
 }

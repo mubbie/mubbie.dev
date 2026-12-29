@@ -1,92 +1,167 @@
-import { html } from '../html.js';
-import { clock, find, prose } from '../parts.js';
+import { html, raw } from '../html.js';
+import { find, prose, wide } from '../parts.js';
 
-// A lighthouse in two inks, with a postmark over the perforations.
-const stamp = html`<svg class="stamp" aria-hidden="true" viewBox="0 0 205 152">
-<g transform="translate(98 9) rotate(8 48 63)">
-<rect width="95" height="125" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-dasharray="5 3"/>
-<g fill="none" stroke="var(--paper)">
-<rect x="4" y="4" width="87" height="117" stroke-width="1.3"/>
-<path d="M8 29H87M8 101H87M10 111H38M57 111H85M44 111l4-4 4 4-4 4Z"/>
-<circle cx="63" cy="54" r="15" fill="var(--paper)"/>
-${Array.from({ length: 11 }, (_, i) => html`<path d="M8 ${67 + i * 3}q9 -3 19 0t19 0t20 0t21 0"/>\n`)}
-<path d="M7 78L25 69 30 63 49 66 58 71 69 74 87 84V91H7Z" fill="currentColor"/>
-<path d="M32 64L35 40H42L46 66Z M34 40V34L38 31L43 34V40Z" fill="var(--paper)"/>
-<path d="M32 55L44 53M34 48L43 46M37 37H40" stroke="currentColor" stroke-width="3"/>
-<path d="M12 47l5 2 5-4M18 39l4 2 4-3M76 37l3 2 5-3"/>
-<path d="M31 9H64V24H31ZM31 9L48 19 64 9M31 24L42 16M64 24L54 16"/>
-</g>
-</g>
-<g fill="none" stroke="var(--ink)" opacity=".78" transform="rotate(-9 85 80)">
-${Array.from({ length: 5 }, (_, i) => html`<path d="M6 ${77 + i * 6}q15 -7 29 0t29 0t29 0t30 0" stroke-width="1.5"/>\n`)}
-<circle cx="64" cy="87" r="42" stroke-width="2"/>
-<circle cx="64" cy="87" r="37"/>
-<path d="M34 86a30 30 0 0 1 60 0M41 106q23 23 46 0" stroke-dasharray="2 3" stroke-width="4"/>
-</g>
-</svg>`;
+function postage(name) {
+  let n = 19;
+  for (const c of name) n = (n * 31 + c.codePointAt(0)) >>> 0;
+  const next = max => (n = n * 16807 % 2147483647) % max;
+  const repeat = (count, draw) => Array.from({length: count}, (_, i) => draw(i));
+  const sun = 62 + next(140);
+  const ridge = y => `M0 ${y} ` + repeat(15, i => `L${20*i} ${y-next(42)}`).join(' ') + ' V332 H0Z';
 
-const sign = (me) => html`<button class="signature" type="button" aria-label="${me.words.replay}">
-<svg viewBox="-2 -2 148 68" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
-${me.signature.split(/(?=M)/).map((stroke) => html`<path d="${stroke}" pathLength="1"/>\n`)}
-</svg>
-</button>`;
+  return html`<svg viewBox="0 0 600 470" aria-hidden="true">
+    <g class="stamp" transform="translate(272 65) rotate(8 139 166)" fill="var(--accent)">
+      <path d="M0 0H278V332H0Z"/>
+      <path d="M0 0H278V332H0Z" fill="none" stroke="var(--paper)" stroke-width="10" stroke-linecap="round" stroke-dasharray=".1 13.8"/>
+      <svg x="15" y="15" width="248" height="302" viewBox="0 0 248 302" overflow="hidden">
+        <path fill="var(--paper)" d="M0 0H248V302H0Z"/>
+        ${repeat(39,i=>html`<path d="M0 ${i*6}h248" stroke="var(--accent)" stroke-width="${3.8-i*.08}"/>`)}
+        <circle cx="${sun}" cy="92" r="${43+next(27)}" stroke="var(--paper)" stroke-width="6"/>
+        ${[237,258,282].map(y=>html`<path d="${ridge(y)}" stroke="var(--paper)" stroke-width="4"/>`)}
+        <g transform="rotate(${next(34)-17} 124 142)" fill="var(--ink)" stroke="var(--paper)" stroke-linejoin="round" stroke-width="3">
+          <path d="M20 204Q62 159 85 124Q62 70 11 28Q82 44 120 108Q135 103 148 116L169 123L147 129Q144 136 137 141Q188 127 245 68Q229 139 149 157Q103 163 41 239L74 174Z"/>
+          <path d="M49 57L94 108M67 62L105 108M169 145L221 107M188 132L223 98M76 164L110 138" fill="none" stroke-width="2"/>
+          <circle cx="139" cy="121" r="2"/>
+        </g>
+      </svg>
+    </g>
+    <g class="cancel" transform="translate(225 294) rotate(-12)" fill="none" stroke="var(--ink)" stroke-width="4">
+      ${repeat(5,i=>html`<path d="M-218 ${i*18-36}q27 -15 54 0t54 0t54 0t54 0t54 0t54 0t54 0"/>`)}
+      <circle r="97"/>
+      <circle r="87" stroke-width="2"/>
+      <path d="M-32 -56h64M-32 56h64"/>
+      ${[-66,66].map(y=>html`<path transform="translate(0 ${y})" fill="var(--ink)" stroke="none" d="M0 -16L4 -4L16 0L4 4L0 16L-4 4L-16 0L-4 -4Z"/>`)}
+    </g>
+  </svg>`;
+}
 
 export default {
-  id: 'letter', name: 'Letter', says: 'Your letter ends with a signature in type or your own handwriting.',
-  asks: ['to', 'letter', 'bye', 'signature', 'ps'],
-  style: { palette: 'postmark', type: 'dispatch', shape: 'cut', space: 'regular', paper: 'fleck' },
-  live: ['letter'],
-  page(me) {
-    // Keep a closing invitation just once if it's already in the letter.
-    const extra = (line) => line && !me.letter.includes(line);
-    const body = [...[me.days, me.own].filter(extra), ...me.letter];
-    if (extra(me.ask)) body.push(me.ask);
-    const credit = me.to && me.signature && !me.full.includes(me.name) ? me.name : me.full;
-    const signed = me.to && me.signature || me.full !== me.name;
-    return html`
-<main>
-<header>
-${clock(me)}
-${stamp}
-</header>
-${me.to && html`<h1 class="${me.to.length > 35 ? 'long' : 'to'}">${me.words.dear.replace('{to}', () => me.to)}</h1>`}
-${prose(body)}
-<div class="closing">
-${me.bye && html`<p>${me.bye}</p>`}
-${me.signature && sign(me)}
-${!me.to ? html`<h1>${me.name}</h1>` : !me.signature && html`<p class="signed">${me.name}</p>`}
-</div>
-${me.ps && html`<p class="ps"><i>${me.words.ps}</i> ${me.ps}</p>`}
-${(me.links.length > 0 || signed) && html`<footer>
-${signed && html`<span>${credit}</span>`}
-${find(me)}
-</footer>`}
-</main>`;
+  id:'letter',
+  name:'Letter',
+  says: 'The whole page is a letter to one reader, signed by you.',
+  asks:['letter','to','bye','signature','ps'],
+  style:{
+    palette:'postmark',
+    type:'margins',
+    shape:'cut',
+    space:'open',
+    paper:'plain'
   },
-  css: `
-main { max-inline-size: 35rem; margin-inline: auto; padding: var(--gap) var(--gutter); }
-header, footer, .find { display: flex; justify-content: space-between; align-items: center; gap: 0 1rem; color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-header { margin-block-end: var(--gap); }
-.stamp { inline-size: min(10.75rem, 48%); flex: none; margin-inline-start: auto; color: var(--accent); }
-h1, .signed { color: var(--accent); font-style: italic; font-size: min(var(--display-size), 4.5rem); }
-h1.long { font-size: min(2.75rem, var(--display-size)); }
-main > p, .closing { line-height: max(1.4, var(--text-lead)); margin-block-start: calc(.55em + var(--row) / 2); }
-.closing { break-inside: avoid; }
-.signed { font-family: var(--display); font-size: 1.65em; }
-.signature { display: block; inline-size: min(10rem, 100%); min-block-size: 2.75rem; color: var(--accent); }
-.signature svg { display: block; inline-size: 100%; }
-.signature + h1 { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.ps { font-size: .93em; }
-.ps i { color: var(--accent); }
-footer, .find { flex-wrap: wrap; overflow-wrap: anywhere; }
-footer { border-block-start: var(--rule) solid var(--line); margin-block-start: var(--gap); padding-block-start: .6rem; }
-.find { flex: auto; color: var(--accent); }
-footer span + .find { flex: initial; }
-.find a { max-inline-size: 100%; min-inline-size: 2.75rem; }
-@media print {
-  main { padding: 0; font-size: 1.12rem; }
-  header, footer { margin-block: 1rem; }
-  .stamp { inline-size: 8.5rem; }
-  .find a { display: block; }
-}`,
+  live:['letter'],
+  page(me) {
+    // What they said about their days opens the letter, and the invitation closes it, unless it's said already
+    const extra = (line) => line && !me.letter.includes(line);
+    const body = [...[me.days, me.own].filter(extra), ...me.letter, ...[me.ask].filter(extra)];
+    return html`<main class="letter">
+    <figure>
+      ${postage(me.name)}
+    </figure>
+    <article${me.letter.length === 0 && raw(' class="short"')}>
+      ${me.to && html`<p class="dear">${me.words.dear.replace('{to}', () => me.to)}</p>`}
+      ${prose(body)}
+      ${me.bye && html`<p class="bye">${me.bye}</p>`}
+      <h1 style="--wide: ${wide(me.name)}">
+        <button class="signature" type="button" aria-label="${me.name}. ${me.words.replay}">
+          ${me.signature && html`<svg viewBox="0 0 144 64" aria-hidden="true">
+            ${me.signature.split(/(?=M)/).filter(Boolean).map(d=>html`<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`)}
+          </svg>`}
+          <span>${me.name}</span>
+        </button>
+      </h1>
+      ${me.ps && html`<p>${me.words.ps} ${me.ps}</p>`}
+      ${find(me)}
+    </article>
+  </main>`;
+  },
+  css:`
+  .letter{
+    display:grid;
+    align-items:center;
+    min-block-size:96svh;
+    padding:var(--gutter);
+    overflow-wrap:anywhere;
+  }
+  .letter figure{margin:0;align-self:center}
+  .letter figure>svg,.letter button svg{
+    display:block;
+    inline-size:100%;
+    overflow:visible;
+  }
+  .letter article{
+    min-inline-size:0;
+    max-inline-size:min(31em,100%);
+    font-size:clamp(1.125rem,var(--text-size),1.375rem);
+    line-height:1.5;
+  }
+  .letter .short{font-size:clamp(1.375rem,2.1vw,2.125rem);line-height:1.4}
+  .letter p{margin:0 0 var(--row)}
+  .letter .dear{
+    font:var(--display-weight) clamp(2rem,3.3vw,4rem)/1.3 var(--display);
+    margin-block-end:var(--gap);
+  }
+  .letter .bye{margin-block:var(--gap) 0}
+  .letter h1{
+    margin:0;
+    font-size:clamp(2.5rem,min(86vw / (var(--wide) * var(--display-set)),30vw),12rem);
+    line-height:1.22;
+  }
+  .letter button{
+    display:block;
+    max-inline-size:100%;
+    min-inline-size:2.75rem;
+    text-align:start;
+    overflow-wrap:anywhere;
+    letter-spacing:inherit;
+  }
+  .letter button svg{
+    inline-size:min(100%,21rem);
+    color:var(--accent);
+  }
+  .letter span{display:block}
+  .letter svg+span{
+    font:var(--text-size)/1.4 var(--text);
+    letter-spacing:normal;
+  }
+  .letter h1+p,.letter .find{margin-block-start:var(--gap)}
+  .letter .find{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0 1.25rem;
+    font-size:1.125rem;
+  }
+  .letter .find a{max-inline-size:100%}
+  @media(min-width:48rem){
+    .letter{grid-template-columns:42% 55%;justify-content:space-between}
+    .letter figure{
+      grid-area:1/2;
+      position:sticky;
+      inset-block-start:8svh;
+      align-self:start;
+    }
+    .letter article{grid-area:1/1}
+    .letter h1{font-size:clamp(2.5rem,min(38vw / (var(--wide) * var(--display-set)),15vw),13rem)}
+  }
+  @media(max-width:47.99rem){
+    .letter{align-content:center;gap:var(--row)}
+    .letter figure{
+      margin-inline:calc(-.65 * var(--gutter));
+      padding-block:18vw 16vw;
+    }
+    .letter .stamp{
+      transform:translate(151px,-12px) scale(1.44) rotate(8deg);
+      transform-origin:139px 166px;
+    }
+    .letter .cancel{
+      transform:translate(278px,407px) rotate(-12deg) scale(1.22);
+    }
+  }
+  @media print{
+    .letter{display:block;min-block-size:0}
+    .letter figure{
+      position:static;
+      inline-size:42%;
+      margin-inline-start:auto;
+    }
+  }
+  `
 };

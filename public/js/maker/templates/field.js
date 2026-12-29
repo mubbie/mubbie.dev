@@ -1,198 +1,122 @@
 import { html } from '../html.js';
-import { find, intro, named } from '../parts.js';
+import { find, intro, named, wide } from '../parts.js';
 
-// An engraved sprig for each entry without a photograph. Its shape comes from the
-// letters in the title. The little lines are veins, drawn once and reused.
-const veins = Array.from({ length: 13 }, (_, i) => {
-  const y = 7 + i * 4, w = Math.round(Math.sin(Math.PI * (i + 2) / 16) * 14);
-  return html`<path d="M0 -${y}q${w / 2} -2 ${w} -11M0 -${y}q-${w / 2} -2 -${w} -11"/>\n`;
-});
-
-function specimen(text, n) {
-  const seed = [...text].reduce((s, c) => (s * 31 + c.codePointAt(0)) % 99991, 17);
-  const petals = [5, 8, 13, 19][seed % 4], lean = seed % 27 - 13;
-  const leaves = 5 + seed % 4, width = [.65, 1, 1.1][seed % 3];
-  const id = 'sprig-' + n;
-  const kind = n === 'cover' ? 0 : 1 + n % 5;
-  const leavesOn = (count, draw) => Array.from({ length: count }, (_, i) => draw(i));
-  const plants = [
-    () => html`<path d="M138 301Q173 192 150 68M141 301Q176 192 150 68M149 263Q161 190 81 147M157 195Q150 141 209 111"/>
-${Array.from({ length: leaves }, (_, i) => {
-    const y = 275 - Math.round(i * 166 / leaves);
-    const side = i % 2 ? -1 : 1;
-    return html`<use href="#${id}" transform="translate(${i ? 157 : 147} ${y}) rotate(${side * (61 - i * 2)}) scale(${width} ${(1.38 - i * .09).toFixed(2)})"/>\n`;
-  })}
-<use href="#${id}" transform="translate(126 185) rotate(-75) scale(.78 .81)"/>
-<use href="#${id}" transform="translate(172 145) rotate(14) scale(.65 .72)"/>
-<use href="#${id}-flower" transform="translate(80 143) rotate(-32) scale(.57)"/>
-<use href="#${id}-flower" transform="translate(211 109) rotate(15) scale(.72)"/>
-<use href="#${id}-flower" transform="translate(150 69)"/>
-`,
-    // A fern, with pairs of smaller leaves toward the tip.
-    () => html`<path d="M114 305Q177 164 151 52" stroke-width="3"/>
-${leavesOn(15, (i) => {
-    const t = i / 16, x = Math.round(114 + 126 * t - 89 * t * t), y = Math.round(305 - 282 * t + 29 * t * t);
-    return [-1, 1].map((side) => html`<use href="#${id}" transform="translate(${x} ${y}) rotate(${side * (71 - 2 * i) + 14 - i * 2}) scale(.44 ${(1.28 - t).toFixed(2)})"/>\n`);
-  })}
-<use href="#${id}" transform="translate(151 65) rotate(-12) scale(.38 .65)"/>`,
-    // A single bloom.
-    () => html`<path d="M155 304Q180 236 150 101L151 101Q186 233 159 304Z"/>
-<use href="#${id}" transform="translate(166 251) rotate(-51) scale(1.4 1.72)"/>
-<use href="#${id}" transform="translate(168 225) rotate(52) scale(1.1 1.36)"/>
-<use href="#${id}-flower" transform="translate(150 106) scale(1.6)"/>`,
-    // A branch of berries.
-    () => html`<path d="M95 299Q177 213 162 51M146 213Q117 129 64 115M152 187Q210 159 223 87" stroke-width="3"/>
-${leavesOn(6, (i) => html`<use href="#${id}" transform="translate(${119 + i * 9} ${273 - i * 39}) rotate(${i % 2 ? -57 : 64}) scale(1.32 1.02)"/>\n`)}
-${[[167,65], [85,120], [218,96]].map(([x, y]) => html`<g transform="translate(${x} ${y})">
-${leavesOn(9, (i) => html`<g transform="rotate(${137 * i}) translate(0 ${9 * Math.sqrt(i)})">
-<circle r="9" fill="var(--accent)"/>
-<path d="M-5 0Q-4 -6 1 -5" stroke="var(--paper)" stroke-width="2"/>
-</g>
-`)}
-</g>
-`)}`,
-    // Grass heads.
-    () => [[140, 290, -18], [147, 302, 5], [148, 288, 24]].map(([x, y, angle], i) => html`<g transform="translate(${x} ${y}) rotate(${angle}) scale(${i === 1 ? 1 : .8})">
-<path d="M0 0V-230" stroke-width="2"/>
-<use href="#${id}" transform="translate(0 -36) rotate(-23) scale(.45 1.7)"/>
-${leavesOn(18, (j) => html`<g transform="translate(0 ${-150 - j * 5}) rotate(${(j % 2 ? -1 : 1) * (45 - j)})">
-<ellipse cy="-15" rx="4" ry="15" fill="var(--paper)"/>
-<path d="M0 -4V-43" stroke="var(--accent)"/>
-</g>
-`)}
-</g>
-`),
-    // Broad leaves on long stems.
-    () => leavesOn(5, (i) => html`<g transform="translate(150 303) rotate(${(i - 2) * 19})">
-<path d="M0 0V-${95 - 13 * Math.abs(i - 2)}" stroke-width="3"/>
-<use href="#${id}" transform="translate(0 ${-92 + 13 * Math.abs(i - 2)}) scale(1.85 ${(2.5 - Math.abs(i - 2) * .48).toFixed(2)})"/>
-</g>
-`),
-  ];
-  return html`<svg viewBox="0 0 300 320" stroke="currentColor" stroke-width="1.4" fill="none" aria-hidden="true">
-<defs>
-<g id="${id}">
-<path d="M0 0Q-35 -25 0 -76Q35 -25 0 0Z" fill="var(--paper)"/>
-<path d="M0 0Q-35 -25 0 -76Z" fill="currentColor" opacity=".21"/>
-<path d="M0 0V-75"/>
-<g stroke-width=".65">
-${veins}
-</g>
-</g>
-${(kind === 0 || kind === 2) && html`<g id="${id}-flower">
-${Array.from({ length: petals }, (_, i) => html`<g transform="rotate(${(360 * i / petals).toFixed(2)}) scale(${(7 / petals).toFixed(2)} 1)">
-<path d="M0 -6Q-29 -47 -9 -55Q-3 -58 0 -55Q5 -59 11 -54Q25 -46 0 -6Z" fill="var(--paper)"/>
-<path d="M0 -6Q-29 -47 -9 -55Q-3 -58 0 -55Q5 -59 11 -54Q25 -46 0 -6Z" fill="var(--accent)" opacity=".22"/>
-<path d="M0 -9Q-10 -33 -9 -50M0 -10Q10 -33 9 -51M0 -8V-48M0 -19Q-6 -36 -5 -52M1 -20Q5 -39 5 -53" stroke-width=".9"/>
-</g>
-`)}
-<circle r="14" fill="var(--accent)"/>
-<circle r="10" stroke="var(--paper)" stroke-dasharray="1 3" stroke-width="3"/>
-<circle r="5" fill="var(--paper)"/>
-</g>`}
-</defs>
-<g transform="rotate(${lean} 150 160)">
-${plants[kind]()}
-</g>
-</svg>`;
-}
-
-function plate(me, r, i) {
-  const label = me.words.plate + ' ' + String(i + 1).padStart(2, '0');
-  const title = r.name || r.alt || me.words.made;
-  return html`<figure>
-<button type="button" aria-haspopup="dialog" aria-label="${me.words.inspect} · ${label} · ${title}">
-${r.photo ? html`<img src="${r.photo}" loading="lazy" alt="${r.alt}">` : specimen(title, i)}
-</button>
-<figcaption>
-<small>${label}${r.year && html` · ${r.year}`}</small>
-<h3>${named({ ...r, name: title })}</h3>
-${(r.about || r.why) && html`<p>${r.about || r.why}</p>`}
-</figcaption>
-</figure>
-`;
+function specimen(name) {
+  let seed = 11;
+  for (const c of name) seed = (seed*97 + c.codePointAt(0))>>>0;
+  const pick = n => (seed = seed*48271%2147483647)%n;
+  const repeat = (n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+  // Three kinds of flower: broad and notched, pointed like a star, or long and thin like a daisy
+  const kind = pick(3);
+  const petals = [5+pick(4),6+pick(5),15+pick(7)][kind];
+  const breadth = 17+pick(21);
+  const bend = pick(91)-45;
+  const green = 'color-mix(in srgb,var(--accent) 64%,var(--paper))';
+  const pale = 'color-mix(in srgb,var(--accent) 21%,var(--paper))';
+  function leaf(x,y,angle,size) {
+    const w = breadth+pick(15);
+    return html`<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size})">
+      <path d="M0 0Q${-w*1.8} -69 5 -154Q${w*1.6} -49 0 0" fill="${green}"/>
+      <path d="M0 0Q-12 -65 5 -154Q${w*1.6} -49 0 0" fill="var(--accent)"/>
+      <g fill="none" stroke="var(--paper)" stroke-width="1.25">
+        <path d="M0 0Q-12 -65 5 -154"/>
+        ${repeat(10,i=>{
+          const y = -10-i*12;
+          const r = Math.sin((i+1)*.25);
+          return html`<path d="M-4 ${y}q${-w*r*.45} -7 ${-w*r*.68} -21M-4 ${y}q${w*r*.43} -4 ${w*r*.72} -22"/>`;
+        })}
+      </g>
+    </g>`;
+  }
+  function bloom(x,y,scale) {
+    const width = 134/petals;
+    const petal = [
+      `M0 0C${-width} -30 ${-2*width} -97 0 -87C${2*width} -97 ${width} -30 0 0`,
+      `M0 0C${-width*1.5} -30 ${-width*1.4} -58 0 -90C${width*1.4} -58 ${width*1.5} -30 0 0`,
+      `M0 0C${-width*.5} -30 ${-width*1.9} -86 0 -89C${width*1.9} -86 ${width*.5} -30 0 0`,
+    ][kind];
+    return html`<g transform="translate(${x} ${y}) scale(${scale}) rotate(${pick(60)})">
+      ${repeat(petals,i=>html`<g transform="rotate(${360*i/petals}) scale(1 ${.89+pick(23)/100})">
+        <path d="${petal}" fill="${pale}"/>
+        ${repeat(kind===2?0:5,j=>html`<path d="M0 -10Q${(j-2)*width*.6} -44 ${(j-2)*width*.29} ${-62-pick(17)}" stroke-width="1" fill="none"/>`)}
+      </g>`)}
+      <circle r="23" fill="var(--ink)"/>
+      ${repeat(28,i=>html`<circle transform="rotate(${i*137.5})" cy="${Math.sqrt(i)*3.9}" r="2.1" fill="var(--paper)" stroke="none"/>`)}
+    </g>`;
+  }
+  const x = 250+bend;
+  return html`<svg viewBox="0 0 500 690" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-linecap="round" stroke-width="1.7">
+    <g stroke="var(--accent)" stroke-width="5">
+      <path d="M249 596Q${x} 475 242 340Q${x} 226 ${x} 121"/>
+      <path d="M${246+bend*.32} 393Q358 310 382 213M${243+bend*.12} 326Q161 315 102 243" stroke-width="3.5"/>
+    </g>
+    ${repeat(15,i=>html`<path d="M249 588q${pick(60)-30} 32 ${pick(100)-50} ${45+pick(48)}" stroke-width="${.7+pick(16)/10}"/>`)}
+    ${repeat(7,i=>{
+      const t = (44+i*46)/256;
+      const root = t<1 ? 249*(1-t)**2+2*x*t*(1-t)+242*t*t : x+(242-x)*((552-i*46-121)/219)**2;
+      return leaf(root,552-i*46,(i%2?1:-1)*(38+pick(48)),1.12-i*.055);
+    })}
+    ${leaf(353+bend*.04,279,62,.77)}
+    ${leaf(174,300,-78,.74)}
+    ${leaf(x+(242-x)*.28,237,30,.69)}
+    ${bloom(102,243,.77)}
+    ${bloom(382,213,.91)}
+    ${bloom(x,121,1.17)}
+  </svg>`;
 }
 
 export default {
-  id: 'field', name: 'Field guide', says: 'Numbered plates pair your projects and favorites with photos or drawings.',
-  asks: ['made', 'loves'],
-  style: { palette: 'bindery', type: 'dispatch', shape: 'cut', space: 'regular', paper: 'fleck' },
-  live: ['field'],
-  page(me) {
-    const section = (key, start) => me[key].length > 0 && html`<section class="${key}">
-<h2>${me.words[key]}</h2>
-<div class="plates">
-${me[key].map((r, i) => plate(me, r, start + i))}
-</div>
-</section>`;
-    return html`
-<main>
-<header>
-<div>
-<small>${me.words.guide}</small>
-<h1 class="${me.name.length > 16 ? 'long' : 'name'}">${me.name}</h1>
-${intro(me)}
-</div>
-<button type="button" aria-haspopup="dialog" aria-label="${me.words.inspect} · ${me.name}">
-${specimen(me.name, 'cover')}
-</button>
-</header>
-${section('made', 0)}
-${section('loves', me.made.length)}
-${(me.ask || me.links.length > 0) && html`<footer>
-${me.ask && html`<p class="ask">${me.ask}</p>`}
-${find(me)}
-</footer>`}
-<dialog aria-label="${me.words.inspect}">
-<form method="dialog">
-<button type="submit" aria-label="${me.words.close}" autofocus>×</button>
-</form>
-<figure></figure>
-</dialog>
-</main>`;
-  },
-  css: `
-main { max-inline-size: 62rem; margin-inline: auto; padding: var(--gap) var(--gutter); container-type: inline-size; overflow-wrap: anywhere; }
-header { display: grid; grid-template-columns: minmax(0, 1fr) 36%; align-items: center; gap: 4%; }
-header:not(:has(~ section, ~ footer)) { min-block-size: 70svh; }
-small, footer { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-small { color: var(--accent); text-transform: uppercase; letter-spacing: .12em; }
-h1 { font-size: clamp(3rem, 10cqi, 6.5rem); font-style: italic; margin-block: .25rem 1rem; }
-h1.long { font-size: clamp(2rem, 6cqi, 3.75rem); }
-header p { max-inline-size: 34ch; }
-header p + p { margin-block-start: .5rem; color: var(--soft); }
-header button { cursor: zoom-in; min-block-size: 2.75rem; }
-header svg { display: block; inline-size: 100%; }
-section, footer { margin-block-start: var(--gap); }
-h2 { display: flex; align-items: center; gap: 1rem; text-align: center; font: italic var(--display-weight) 1.5rem/1.25 var(--display); }
-h2::before, h2::after { content: ""; flex: 1; border-block-start: var(--rule) solid var(--line); }
-.plates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap) 6%; margin-block-start: var(--gap); }
-figure { text-align: center; break-inside: avoid; }
-figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.plates button { display: grid; place-items: center; min-block-size: 2.75rem; inline-size: 100%; cursor: zoom-in; }
-.plates svg, .plates img { display: block; inline-size: 100%; block-size: min(32cqi, 18rem); object-fit: contain; border-radius: var(--corner); transition: scale .25s; }
-.plates button:hover > *, .plates button:focus-visible > * { scale: 1.04; }
-figcaption { max-inline-size: 30ch; margin: 1.25rem auto 0; font-size: min(1.16rem, var(--text-size)); }
-h3 { font: italic var(--display-weight) 1.6rem/1.22 var(--display); letter-spacing: var(--display-track); margin-block: .3rem; }
-h3 a { display: inline-block; min-block-size: 2.75rem; }
-footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1rem; justify-content: space-between; padding-block-start: var(--row); border-block-start: var(--rule) solid var(--line); }
-.find { display: flex; flex-wrap: wrap; gap: 0 1rem; color: var(--accent); }
-dialog { color: var(--ink); background: var(--paper); border: var(--rule) solid var(--line); padding: 0 var(--gutter) 1.5rem; inline-size: min(45rem, 95%); border-radius: var(--corner); }
-dialog::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
-dialog button { display: block; text-align: center; font-size: 1.8rem; inline-size: 2.75rem; min-block-size: 2.75rem; margin-inline-start: auto; outline-offset: -.2rem; }
-dialog svg, dialog img { inline-size: 100%; block-size: 60svh; object-fit: contain; }
-@container (max-width: 35rem) {
-  header { display: flex; flex-direction: column-reverse; gap: 1.5rem; justify-content: center; text-align: center; }
-  header button { inline-size: min(64%, 14rem); }
-  .plates { grid-template-columns: minmax(0, 1fr); }
-  .plates svg, .plates img { block-size: min(75cqi, 17rem); }
-}
-@media print {
-  main { padding: 0; font-size: 1rem; }
-  header:not(:has(~ section, ~ footer)) { min-block-size: 0; }
-  .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
-  .plates svg, .plates img { block-size: 10rem; }
-  .find a { display: block; }
-  dialog[open] { display: none; }
-}`,
+  id:'field', name:'Field', says: 'Your name grows a flower of its own, over plates of what you’ve made.',
+  asks:['made'],
+  style:{palette:'lichen',type:'almanac',shape:'cut',space:'open',paper:'plain'},
+  live:['field'],
+  page: me => html`<main class="field">
+    <figure>
+      <button type="button" aria-label="${me.words.inspect}" aria-pressed="false">${specimen(me.name)}</button>
+      <figcaption>
+        ${me.words.guide && html`<span>${me.words.guide}</span>`}
+        <h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+        ${intro(me)}
+      </figcaption>
+    </figure>
+    ${!!me.made.length && html`<ol class="made">
+      ${me.made.map((row,i)=>html`<li>
+        <span>${me.words.plate} ${i+1}</span>
+        ${row.photo && html`<img src="${row.photo}" alt="${row.alt}" loading="lazy">`}
+        <h2>${named(row)}</h2>
+        ${row.about && html`<p>${row.about}</p>`}
+        ${row.year && html`<time>${row.year}</time>`}
+      </li>`)}
+    </ol>`}
+    ${(me.ask || me.links.length > 0) && html`<footer>
+      ${me.ask && html`<p class="ask">${me.ask}</p>`}
+      ${find(me)}
+    </footer>`}
+  </main>`,
+  css:`
+  .field{padding:var(--gap) var(--gutter);overflow-wrap:anywhere}
+  .field figure{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:var(--row);margin:0}
+  .field button{display:block;overflow:clip;cursor:zoom-in;inline-size:100%}
+  .field svg{display:block;inline-size:100%;max-block-size:94svh;transform-origin:50% 18%;transition:scale .65s}
+  .field button[aria-pressed=true]{cursor:zoom-out}
+  .field [aria-pressed=true] svg{scale:2.15}
+  .field h1{font-size:clamp(2.25rem,88vw / (var(--wide) * var(--display-set)),15rem);line-height:1;margin:.12em 0 .24em}
+  .field span,.field time{font:var(--small-weight) max(1rem,var(--small-size))/1.4 var(--small);color:var(--accent)}
+  .field p{font-size:clamp(1.125rem,var(--text-size),1.375rem)}
+  .field figcaption p{font-size:clamp(1.1875rem,1.75vw,1.75rem);max-inline-size:22em}
+  .field p{max-inline-size:26em;margin:0}
+  .field p+p{margin-block-start:1em}
+  .field ol{margin:calc(2 * var(--gap)) 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));gap:var(--gap)}
+  .field li{unicode-bidi:normal}
+  .field img{display:block;inline-size:100%;margin-block-start:var(--row)}
+  .field h2{font:var(--display-weight) clamp(2rem,3.4vw,4rem)/1.05 var(--display);margin:.4em 0}
+  .field time{display:block;margin-block-start:.75rem}
+  .field a{display:inline-flex;min-block-size:2.75rem;align-items:center;max-inline-size:100%}
+  .field footer{margin-block-start:var(--gap);padding-block:var(--gap);max-inline-size:48rem;margin-inline-start:auto}
+  .field footer p{font-size:clamp(2rem,3.4vw,4rem);line-height:1.12}
+  .field .find{display:flex;gap:0 1.25rem;flex-wrap:wrap;margin-block-start:var(--row)}
+  @media(min-width:46rem){.field figure{grid-template-columns:55% minmax(0,1fr)}.field h1{font-size:clamp(3rem,38vw / (var(--wide) * var(--display-set)),15rem)}}
+  @media(prefers-reduced-motion:reduce){.field svg{transition:none}}
+  @media print{.field svg{scale:1!important;max-block-size:30rem}.field li{break-inside:avoid}}
+  `
 };

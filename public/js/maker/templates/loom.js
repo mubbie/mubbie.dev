@@ -1,118 +1,149 @@
 import { html } from '../html.js';
-import { find, intro } from '../parts.js';
+import { find, intro, wide } from '../parts.js';
 
-// A small repeat in three threads. Mirror one corner across both axes to
-// make a whole star. Each letter in the name changes the stitches.
-function band(me) {
-  const seed = [...me.name].reduce((s, ch) => (s * 37 + ch.codePointAt(0)) % 104729, 11);
-  function pattern(n) {
-    const size = 18, paths = ['', '', ''];
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const a = 17 - x, b = 17 - y;
-        const r = Math.max(a, b), d = a + b;
-        const spoke = Math.abs(a - b);
-        const star = Math.min(2 * r + spoke, 2 * r + Math.min(a, b));
-        const ring = [star, d * 2, 3 * r - spoke][n];
-        let thread = ring < 8 ? 1 : ring < 13 ? 2 : ring < 23 ? 0 : ring < 28 ? 2 : 1;
-        if (ring < 23 && ring > 14 && (spoke < 2 || !a || !b)) thread = 1;
-        if (d > 23) thread = (d + seed + n) % 5 < 2 ? 0 : 2;
-        if (r === 17 && d < 22) thread = 0;
-        if (ring < 4 || ((seed >> (d % 13)) & 1) && ring === 10) thread = 0;
-        if (r > 9 && d < 22 && (seed >> (r - 10) & 1) && spoke < 5) thread = 2;
-        paths[thread] += 'M' + x + ' ' + y + 'h1v1h-1z';
+function cloth(name) {
+  const letters = Array.from(name,c=>c.codePointAt(0));
+  const seed = letters.reduce((n,c)=>(n*31+c)>>>0,17);
+  const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i));
+  const colors = ['var(--accent)','var(--paper)','var(--ink)','var(--paper)'];
+
+  function draft(k) {
+    const step = 2 + (seed+k)%4;
+    const width = 7 + (seed+3*k)%7;
+
+    // Fold a quarter of the draft over both axes.
+    const paths = ['', '', ''];
+
+    for (let y=0;y<19;y++) {
+      let start = 0;
+      let previous;
+      for (let x=0;x<=35;x++) {
+        const d = Math.abs(width - x%(2*width));
+        const thread = letters[(x+y+k)%letters.length];
+        const band = Math.floor((d + y + k*Math.abs(d-y))/step);
+        const color = y<2 ? y : (y===4 || (y+d)%width===0) ? 2 :
+          (thread%5 === y%5 && d%3===0) ? 0 : (band + (seed%3))%4;
+
+        if (color!==previous || x===35) {
+          if (x>0 && previous%2===0) {
+            paths[previous] += `M${start*10} ${y*10}H${x*10}v10H${start*10}Z`;
+          }
+          start = x;
+          previous = color;
+        }
       }
     }
-    return html`<pattern id="cloth-${n}" patternUnits="userSpaceOnUse" width="36" height="36">
-<g id="quarter-${n}">
-${paths.map((d, i) => html`<path fill="${['var(--ink)', 'var(--accent)', 'var(--paper)'][i]}" d="${d}"/>\n`)}
-</g>
-<use href="#quarter-${n}" transform="translate(36 0) scale(-1 1)"/>
-<use href="#quarter-${n}" transform="translate(0 36) scale(1 -1)"/>
-<use href="#quarter-${n}" transform="translate(36 36) scale(-1 -1)"/>
-</pattern>
-`;
+
+    return html`<path fill="var(--paper)" d="M0 0H350V190H0Z"/>
+      ${[0,2].map(i=>html`<path fill="${colors[i]}" d="${paths[i]}"/>`)}`;
   }
-  return html`<button type="button" aria-label="${me.words.weave}">
-<svg viewBox="0 0 252 60" aria-hidden="true" shape-rendering="crispEdges">
-<defs>
-${[0, 1, 2].map(pattern)}
-<pattern id="hem" patternUnits="userSpaceOnUse" width="8" height="8">
-<path fill="var(--ink)" d="M0 3h1V2h1V1h1V0h2v1h1v1h1v1h1v2H7v1H6v1H5v1H3V7H2V6H1V5H0Z"/>
-<path fill="var(--accent)" d="M3 2h2v1h1v2H5v1H3V5H2V3h1Z"/>
-</pattern>
-<pattern id="threads" patternUnits="userSpaceOnUse" width="1" height="1">
-<path fill="var(--ink)" opacity=".2" d="M0 0h1v.25H0Z"/>
-<path fill="var(--paper)" opacity=".26" d="M0 0h.25v1H0Z"/>
-</pattern>
-<g id="border">
-<rect width="252" height="2" fill="var(--accent)"/>
-<rect y="3" width="252" height="6" fill="url(#hem)"/>
-<rect y="10" width="252" height="1" fill="var(--ink)"/>
-</g>
-</defs>
-<use href="#border"/>
-<use href="#border" transform="translate(0 60) scale(1 -1)"/>
-<svg y="12" width="252" height="36">
-<rect class="cloth" width="252" height="36" fill="url(#cloth-${seed % 3})"/>
-</svg>
-<rect width="252" height="60" fill="url(#threads)"/>
-</svg>
-</button>`;
+
+  return html`<svg viewBox="-30 -37 760 499" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M-26 -19H726" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/>
+    ${repeat(20,i=>html`<path d="M${i*35+5} 1v-21q0 -10 10 -10h5q10 0 10 10v21" fill="${colors[(seed+i)%3]}" stroke="var(--ink)" stroke-width="2"/>`)}
+    <defs>
+      <pattern id="yarn" width="6" height="6" patternUnits="userSpaceOnUse">
+        <path d="M0 1h3M3 4h3" stroke="var(--ink)" stroke-opacity=".36" stroke-width="1.5"/>
+        <path d="M1 3v3M4 0v3" stroke="var(--paper)" stroke-opacity=".5"/>
+      </pattern>
+      ${repeat(3,i=>html`<g id="draft${i}">${draft(i)}</g>`)}
+    </defs>
+    ${repeat(3,i=>html`<g class="weft" opacity="${i===0?1:0}">
+      <use href="#draft${i}"/>
+      <use href="#draft${i}" transform="translate(700 0) scale(-1 1)"/>
+      <use href="#draft${i}" transform="translate(0 380) scale(1 -1)"/>
+      <use href="#draft${i}" transform="translate(700 380) scale(-1 -1)"/>
+    </g>`)}
+    <path d="M0 0H700V380H0Z" fill="url(#yarn)"/>
+    ${repeat(35,i=>{
+      const len = 36 + (letters[i%letters.length]+i*7)%29;
+      return html`<g transform="translate(${10+i*20} 380)" stroke="${colors[i%3?2:0]}" fill="none">
+        <path d="M-7 0L0 13L7 0M0 10v${len}M0 14l-6 ${len}M0 14l6 ${len}" stroke-width="3"/>
+        <path d="M-4 14h8" stroke-width="5"/>
+      </g>`;
+    })}
+  </svg>`;
 }
 
 export default {
-  id: 'loom', name: 'Loom', says: 'Your name sets the pattern on a woven hanging you can change.',
-  asks: ['line'],
-  style: { palette: 'rosewood', type: 'almanac', shape: 'cut', space: 'regular', paper: 'plain' },
-  live: ['loom'],
-  page: (me) => html`
-<main>
-<div class="rod" aria-hidden="true"></div>
-<article>
-${band(me)}
-<div class="label">
-${me.line && html`<p class="line">${me.line}</p>`}
-<h1 class="${me.name.length > 14 ? 'long' : 'name'}">${me.name}</h1>
-${intro(me)}
-${me.ask && html`<p class="ask">${me.ask}</p>`}
-${find(me)}
-</div>
-<div class="hem" aria-hidden="true"></div>
-</article>
-<svg class="fringe" viewBox="0 0 600 54" aria-hidden="true" stroke="currentColor" fill="none">
-${Array.from({ length: 30 }, (_, i) => html`<g transform="translate(${i * 20 + 10} 0)">
-<path d="M-7 0L0 11L7 0M-4 0L0 10L4 0M0 0V10"/>
-<path d="M-3 9H3M-3 11H3M-3 13H3" stroke-width="2"/>
-${Array.from({ length: 9 }, (_, j) => html`<path d="M${(j - 4) / 2} 13q${i % 3 - 1} 15 ${j - 4} ${27 + (j * 17 + i * 5) % 9}"/>\n`)}
-</g>
-`)}
-</svg>
-</main>`,
-  css: `
-body { display: grid; min-block-size: 100svh; align-items: center; }
-main { inline-size: min(100% - 2 * var(--gutter), 38rem); margin: var(--gap) auto; text-align: center; container-type: inline-size; }
-.rod { block-size: .8rem; margin-inline: -4%; background: var(--ink); border-radius: .5rem; box-shadow: inset 0 .2rem var(--soft); }
-article { margin-block-start: -.9rem; padding-block-start: 1.4rem; border-inline: var(--rule) dashed var(--line); background-color: var(--paper); background-image: repeating-linear-gradient(90deg, transparent 0 .15rem, color-mix(in srgb, var(--ink) 4%, transparent) .15rem .2rem); box-shadow: 0 1rem 2rem -.6rem color-mix(in srgb, var(--ink) 20%, transparent); }
-button, svg { display: block; inline-size: 100%; }
-button { min-block-size: 2.75rem; }
-.label { padding: var(--gap) min(8%, var(--gap)); overflow-wrap: anywhere; }
-h1 { font-size: clamp(2.75rem, 18cqi, 6.75rem); line-height: 1.07; }
-h1.long { font-size: clamp(1.8rem, 9cqi, 3.5rem); }
-.line, .find { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--accent); letter-spacing: .08em; }
-.line { text-transform: uppercase; margin-block-end: var(--row); }
-p { margin-inline: auto; max-inline-size: 34ch; line-height: max(1.35, var(--text-lead)); }
-h1 + p, .find { margin-block-start: 1.25rem; }
-p + p { margin-block-start: .5rem; }
-.ask { font-style: italic; margin-block-start: 1.5rem; }
-.find { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; }
-.find a { max-inline-size: 100%; }
-.hem { border-block: .25rem double var(--accent); block-size: 1.4rem; background: repeating-linear-gradient(115deg, var(--ink) 0 .2rem, transparent .2rem .4rem, var(--accent) .4rem .6rem, transparent .6rem .8rem) center / 100% 45% no-repeat; }
-.fringe { color: var(--accent); }
-@media print {
-  body { display: block; }
-  main { margin: 0 auto; max-inline-size: 30rem; }
-  article { box-shadow: none; }
-  .find a { display: block; }
-}`,
+  id:'loom',
+  name:'Loom',
+  says: 'The letters of your name set the pattern of a woven hanging.',
+  asks:[],
+  style:{
+    palette:'blueprint',
+    type:'daily',
+    shape:'cut',
+    space:'open',
+    paper:'plain'
+  },
+  live:['loom'],
+  page: me => html`<main class="loom">
+    <figure>
+      <button type="button" aria-label="${me.words.weave}">
+        ${cloth(me.name)}
+      </button>
+    </figure>
+    <article>
+      <h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+      ${intro(me)}
+      ${me.ask && html`<p class="ask">${me.ask}</p>`}
+      ${find(me)}
+    </article>
+  </main>`,
+  css:`
+  .loom{
+    padding:var(--gap) var(--gutter);
+    overflow-wrap:anywhere;
+  }
+  .loom figure{
+    margin:0 auto;
+    max-inline-size:min(72rem,105svh);
+  }
+  .loom button,.loom svg{
+    display:block;
+    inline-size:100%;
+  }
+  .loom svg{aspect-ratio:760/499}
+  .loom article{
+    display:grid;
+    gap:var(--row);
+    margin-block-start:var(--row);
+    grid-template-columns:minmax(0,1fr);
+  }
+  .loom h1{
+    margin:0;
+    font-size:clamp(2.25rem,88vw / (var(--wide) * var(--display-set)),14rem);
+    line-height:1;
+  }
+  .loom p{
+    max-inline-size:27em;
+    margin:0;
+    font-size:clamp(1.1875rem,1.75vw,1.75rem);
+  }
+  .loom .ask{
+    font:var(--display-weight) clamp(1.625rem,3vw,3rem)/1.18 var(--display);
+    margin-block-start:var(--gap);
+    color:var(--accent);
+  }
+  .loom .find{
+    display:flex;
+    flex-wrap:wrap;
+    gap:0 1.25rem;
+  }
+  .loom a{max-inline-size:100%}
+  @media(min-width:46rem){
+    .loom article{
+      grid-template-columns:1fr 1fr;
+      align-items:start;
+      column-gap:var(--gap);
+    }
+    .loom h1{grid-row:1/6;font-size:clamp(3rem,46vw / (var(--wide) * var(--display-set)),15rem)}
+    .loom article>:not(h1){grid-column:2}
+  }
+  @media(max-width:35rem){
+    .loom figure{margin-inline:calc(var(--gutter)*-.7)}
+    .loom svg{aspect-ratio:1/1.16}
+  }
+  `
 };
