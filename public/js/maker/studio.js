@@ -27,6 +27,8 @@ const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi',
 // Each language by its own name
 const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
+// Their own day, not Greenwich's
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
 
@@ -78,7 +80,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
-  const build = (template) => make(a.name?.trim() ? a : { ...a, name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
+  const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
   const how = () => ({ light, onLight: () => lit(light === 'dark' ? 'light' : 'dark') });
 
   // ── The start, and every template with you in it ──
@@ -126,7 +128,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     const head = `<div class="st-q" data-q="${qn.id}">`, ways = qn.ways ? `<button type="button" class="st-way" data-way="${qn.id}">Ask me another way</button>` : '';
     const label = (forId = id) => `<label for="${forId}">${qn.ask}</label>`;
     const box = (rows) => `<textarea id="${id}" data-a="${qn.id}" rows="${rows}" placeholder="${esc(sample)}"${by}>${esc(v)}</textarea>`;
-    if (qn.kind === 'line') return `${head}${label()}${note}<input id="${id}" data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}"${by}><p class="st-nudge" aria-live="polite"></p></div>`;
+    if (qn.kind === 'line' || qn.kind === 'date') return `${head}${label()}${note}<input id="${id}"${qn.kind === 'date' ? ' type="date"' : ''} data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}"${by}><p class="st-nudge" aria-live="polite"></p></div>`;
     if (qn.kind === 'text' || qn.kind === 'lines' || qn.kind === 'long') return `${head}${label()}${note}${box({ text: 2, lines: 3, long: 7 }[qn.kind])}<p class="st-nudge" aria-live="polite"></p>${ways}</div>`;
     if (qn.kind === 'links') return `${head}${label()}${note}${box(3)}<ul class="st-became" aria-live="polite">${became()}</ul></div>`;
     if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${z.replaceAll('_', ' ').replace('/', ', ')}</option>`).join('')}</select></div></div>`;
@@ -156,7 +158,7 @@ ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type
   }
   function wordsTab() {
     const asks = templateOf(pick.template).asks, on = QUESTIONS.filter((qn) => EVERYDAY.includes(qn.id) || asks.includes(qn.id));
-    const kept = QUESTIONS.filter((qn) => !on.includes(qn) && some(a[qn.id]) && !['view', 'signature'].includes(qn.id));
+    const kept = QUESTIONS.filter((qn) => !on.includes(qn) && some(a[qn.id]) && !['view', 'signature', 'updated'].includes(qn.id));
     q('#st-words').innerHTML = `<p class="st-note">Only your name is needed. Answer badly. You can fix it later, and three answers make a page.</p>
 <form novalidate>${on.map((qn) => field(qn)).join('')}</form>
 ${kept.length ? `<p class="st-note">${templateOf(pick.template).name} doesn’t show ${kept.map((qn) => `“${qn.ask}”`).join(', ')}. Your answers are kept for the designs that do.</p>` : ''}
@@ -240,7 +242,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     ({ words: wordsTab, look: lookTab, take: takeTab })[id]();
   }
   function enter(id, jump = true) {
-    pick = { ...pick, template: templateOf(id).id }; open = true;
+    pick = { ...pick, template: templateOf(id).id }; open = true; a.updated ||= today();
     q('.st-start').hidden = true; room.hidden = false;
     q('.st-name').textContent = templateOf(id).name;
     show(tab); fit(); fill(frame, build(pick.template), how()); keep();

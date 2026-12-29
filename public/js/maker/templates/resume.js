@@ -83,11 +83,11 @@ main { --side: 9.5rem; box-sizing: content-box; max-inline-size: 42rem; aspect-r
 header { display: grid; grid-template: "me who print" auto "reach reach reach" auto / auto minmax(0, 1fr) auto; align-items: center; row-gap: var(--row); padding-block-end: var(--row); border-block-end: max(var(--rule), 2px) solid var(--ink); }
 .who { grid-area: who; }
 /* A name on a résumé is a heading, not a poster, so it stops growing sooner than on other pages */
-h1 { font-size: min(var(--display-size), clamp(2rem, 1.25rem + 3.5vw, 3.5rem)); }
+h1 { font-size: min(var(--display-size), clamp(2rem, 1.25rem + 3.5vw, 3.5rem), 15vw); }
 h1.long { font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem); }
 h1.longest { font-size: clamp(1.25rem, 0.9rem + 1.5vw, 1.75rem); }
 .line { margin-block-start: 0.375rem; color: var(--soft); font-size: 1.15em; }
-.me { grid-area: me; margin-inline-end: 1.25rem; inline-size: clamp(4rem, 14vw, 5.5rem); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
+.me { grid-area: me; margin-inline-end: min(1.25rem, 5vw); inline-size: min(clamp(4rem, 14vw, 5.5rem), 20vw); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
 .reach, .print, h2, .when, dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 .reach { grid-area: reach; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
 .reach li { display: flex; align-items: center; min-block-size: 2.75rem; }

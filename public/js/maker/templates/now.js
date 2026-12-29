@@ -15,7 +15,7 @@ const step = (name) => { const longest = Math.max(...name.split(/\s+/).map((word
 
 export default {
   id: 'now', name: 'Now', says: 'What you’re up to this month, and what you’re saying no to.',
-  asks: ['lately', 'no', 'updated', 'city', 'hellos'],
+  asks: ['lately', 'no', 'updated', 'hellos'],
   style: { palette: 'pollen', type: 'signal', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['now'],
   // Things made, photos and the deck are left out. This page is only about this month

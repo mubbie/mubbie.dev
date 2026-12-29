@@ -19,7 +19,7 @@ const pulled = (deck) => {
 
 export default {
   id: 'interview', name: 'Interview', says: 'Your answers as an interview, with the questions left in.',
-  asks: ['deck', 'made', 'lately', 'photo', 'hellos', 'city'],
+  asks: ['deck', 'made', 'lately', 'photo', 'hellos'],
   style: { palette: 'blueprint', type: 'folio', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['interview'],
   page: (me) => {

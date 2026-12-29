@@ -96,6 +96,7 @@ main { --scrap: light-dark(var(--paper), color-mix(in srgb, var(--paper) 94%, va
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2rem; }
 .label { flex: 0 1 26rem; min-inline-size: 0; padding: clamp(1.5rem, 5vw, 2.5rem); rotate: -1.2deg; border-block-start: 0.5rem solid var(--accent); }
 .hi { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+h1 { font-size: min(var(--display-size), 20vw); }
 h1.long { font-size: calc(var(--display-size) * 0.72); }
 h1.longest { font-size: calc(var(--display-size) * 0.5); }
 .label p { margin-block-start: 0.75rem; }
