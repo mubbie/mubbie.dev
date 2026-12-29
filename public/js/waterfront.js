@@ -14,7 +14,7 @@
 // seed, so trees, windows and clouds stay the same ones as the light changes.
 
 import { createAir } from './air.js';
-import { createSea } from './sea.js';
+import { createSea, TOWERS, EXTRA_BLDG } from './sea.js';
 import { createLife } from './life.js';
 import { ME, FRIENDS, INK, LAMP, PEARL, alpha, clamp, drawMoon, h, light, mix, MOODS, palette, pens, rgb, rider, seeded, smooth, wrap } from './pixels.js';
 
@@ -38,9 +38,53 @@ function moonAt(p, high) {
   return { x: 201, y: top + Math.max(0, 96 - top) * k };
 }
 
-// Downtown: x, top, width and kind
-// deno-fmt-ignore
-const TOWERS = [[311, 61, 9, 1], [322, 52, 11, 2], [335, 46, 12, 1], [345, 35, 9, 3], [353, 39, 6, 3], [363, 49, 11, 2], [379, 59, 10, 1], [396, 64, 9, 2]];
+// The nearer roofs and the wheel stand in front of some of the windows.
+const downtown = [...TOWERS, ...EXTRA_BLDG];
+function towerAt(x, y) {
+  if (y >= 82 || Math.hypot(x - 319, y - 77) < 9) return;
+  if (x >= 323 && x < 332 && y >= 50 - Math.floor((x - 323) / 2) && y < 52) return TOWERS[1];
+  if (x >= 347 && x < 352 && y >= 32 && y < 35) return TOWERS[3];
+  if (Math.abs(x - 378) <= 1 + (y - 62) / 3 && y >= 62 && y < 73) return EXTRA_BLDG[2];
+  return downtown.findLast(([left, top, w]) => x >= left && x < left + w && (y >= top || (y >= top - 2 && x > left && x < left + w - 3)));
+}
+
+// Neighbours often come home together. The floor nearest the touch goes first.
+function knock(homes, tower, y) {
+  const [x, top, w] = tower, last = homes.get(x);
+  const on = !last?.on, rooms = last?.rooms ?? [];
+  if (!last) {
+    for (let j = top + 2; j < 82; j += 3) {
+      for (let i = x + 2; i < x + w - 1; i += 3) {
+        if (towerAt(i, j) === tower) rooms.push({ i, j, state: 0 });
+      }
+    }
+  }
+  for (const q of rooms) {
+    const floor = Math.abs(y - q.j);
+    q.wait = Math.min(20, floor * .55) + (floor <= 1.5 ? 0 : 2 + h(q.j * 11 + x) * 8) + h(q.i * 9 + q.j) * 3;
+    q.back = 155 + h(q.j * 7 + x) * 62 + h(q.i + q.j) * 8;
+  }
+  const first = Math.min(...rooms.map((q) => q.wait));
+  for (const q of rooms) q.wait -= first;
+  homes.set(x, { rooms, on, t: 0, y: top, w, shine: last?.shine ?? 0 });
+}
+
+function lights(homes, dt, P) {
+  let changed = false;
+  for (const [x, home] of homes) {
+    home.t += dt;
+    let sum = 0;
+    for (const q of home.rooms) {
+      const next = P.night <= .5 || home.t >= q.back ? 0 : home.t < q.wait ? q.state : home.on ? 1 : -1;
+      if (next !== q.state) changed = true;
+      q.state = next;
+      sum += next;
+    }
+    home.shine = sum / home.rooms.length;
+    if (P.night <= .5 || home.t >= 225) homes.delete(x);
+  }
+  return changed;
+}
 
 // ── What stands still, drawn once for each light ──
 // The water gets the sky's color and glow but not the sun or moon itself: their light path says it better
@@ -92,7 +136,7 @@ function paintSky(c, L, s, P, water = false) {
 }
 
 const FLOOR = 88;
-function paintLand(c, L, s, P) {
+function paintLand(c, L, s, P, homes) {
   const W = c.width, R = L + W, g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, 128);
@@ -231,13 +275,17 @@ function paintLand(c, L, s, P) {
     box(x, y, Math.floor(w * 0.4), 88 - y, stripe);
     box(x, y, 1, 88 - y, kind === 0 ? glass : edge);
     if (kind !== 0) box(x + 1, y - 2, w - 4, 2, face);
+    const rooms = kind ? homes.get(x)?.rooms : null;
     for (let j = y + 2; j < 87; j += 3) {
       for (let i = x + 2; i < x + w - 1; i += 3) {
         // Each window has its own moment to come on, so the city lights up a few at a time
         const n = rnd(),
           hue = h(i * 31 + j * 7),
-          color = n < P.lit ? (hue < 0.58 ? lamp : hue < 0.86 ? '#ff9d59' : '#acf2fa') : n < 0.74 ? glass : side;
-        if (n < 0.88) box(i, j, kind === 3 ? 1 : 2, 1, color);
+          state = rooms?.find((q) => q.i === i && q.j === j)?.state,
+          warm = hue < 0.58 ? lamp : hue < 0.86 ? '#ff9d59' : '#acf2fa',
+          color = state > 0 ? (hue < .34 ? PEARL : warm) : state < 0 ? side : n < P.lit ? warm : n < .74 ? glass : side;
+        // A second bank of windows lies just inside the tall tower's upright.
+        if (n < .88 || (state > 0 && w < 10)) box(i === 347 && state > 0 ? i + 1 : i, j, kind === 3 ? 1 : 2, 1, color);
       }
     }
   }
@@ -257,9 +305,7 @@ function paintLand(c, L, s, P) {
     box(x, y, 1, 5, wall);
     dot(x, y, side);
   }
-  building(334, 64, 9, 2);
-  building(357, 57, 9, 1);
-  building(374, 73, 7, 1);
+  for (const b of EXTRA_BLDG) building(...b);
   ridge([[374, 71], [377, 62], [378, 62], [381, 71]], 73, side);
   // Space Needle
   const nx = 299,
@@ -815,6 +861,7 @@ export function createBay(canvas) {
   const g = canvas.getContext('2d');
   let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], forms = null, layers = null, treeKey = '';
   let drops = [], paintedDay = 0;
+  const homes = new Map();
   const air = createAir(), sea = createSea(), life = createLife(), scene = {}, call = (what, ...a) => { for (const q of what === 'water' || what === 'behind' ? [sea, air, life] : [air, sea, life]) q[what]?.(...a); };
   let ferryX = 0,
     ferryGo = 1,
@@ -859,11 +906,12 @@ export function createBay(canvas) {
     ride = 254;
     rest = 0;
   }
-  function relight(s) {
+  function relight(s, dt) {
     const q = (v, n = 32) => Math.round(v * n) / n;
     const next = [q(s.p, 48), q(s.cover), q(s.snow, 8), snowed(s), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16)].join();
     const day = Math.round(s.day);
-    if (next === key && day === paintedDay) return;
+    const same = next === key && day === paintedDay;
+    if (same && !homes.size) return;
     paintedDay = day;
     if (next !== key) {
       key = next;
@@ -880,7 +928,10 @@ export function createBay(canvas) {
         trees = forms.map((t) => ({ ...t, c: white ? snowOn(t, P, white) : t.bare }));
       }
     }
-    paintLand(layers.land, L, s, P);
+    const changed = lights(homes, dt, P);
+    if (same && !changed) return;
+    paintLand(layers.land, L, s, P, homes);
+    if (changed) layers.windows = (layers.windows ?? 0) + 1;
     const m = layers.mirror.getContext('2d');
     m.clearRect(0, 0, W, 128);
     paintSky(layers.mirror, L, s, P, true);
@@ -895,6 +946,7 @@ export function createBay(canvas) {
       m.setTransform(1, 0, 0, 1, 0, 0);
     }
     m.drawImage(layers.land, 0, 0);
+    if (same) return;
     const lamps = narrow ? [L + 31, R - 33] : [138, 382];
     paintPath(layers.path, L, s, P, lamps);
     drops = paintGrove(layers.grove, layers.path, L, s, P, lamps);
@@ -905,7 +957,17 @@ export function createBay(canvas) {
     size,
     busy: () => life.busy?.() || air.busy?.() || sea.busy?.(),
     // x and y in the picture's own pixels, from its top left. true if something there answered
-    tap: (x, y) => [life, sea, air].some((q) => q.tap?.(x + L, y, scene)),
+    tap(x, y) {
+      x += L;
+      const tower = towerAt(Math.floor(x), Math.floor(y));
+      const lamp = y >= 71 && Math.abs(x - scene.lamps?.[1]) < (y < 73 ? 2 : 5);
+      if (tower && !lamp) {
+        if (!P || P.night <= .5) return false;
+        knock(homes, tower, y);
+        return true;
+      }
+      return [life, sea, air].some((q) => q.tap?.(x, y, scene));
+    },
     orca: () => {
       // Wherever there's open water, away from the ferry and the rider
       const clear = (x) => Math.min(Math.abs(x + 14 - ferryX), Math.abs(x - 6 - ride), 60);
@@ -915,8 +977,8 @@ export function createBay(canvas) {
       shooting = { t: 0, x: L + W * (0.12 + 0.3 * Math.random()), y: 18 + 8 * Math.random() };
     },
     draw(s, t, dt) {
-      relight(s);
-      Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
+      relight(s, dt);
+      Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, homes, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
       scene.trees = trees;
       carry(s, t, dt);
       call('step', dt, scene);
