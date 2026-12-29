@@ -81,6 +81,16 @@ const rider = (page) => page.locator('.layers-canvas').evaluate((c) => {
   for (let i = 0; i < data.length; i += 4) if (data[i] > 225 && data[i + 1] > 70 && data[i + 1] < 175 && data[i + 2] < 80 && data[i + 3] > 200) { n++; x += (i / 4) % width; y += Math.floor(i / 4 / width); }
   return { x: box.left + x / n / k, y: box.top + y / n / k, n };
 });
+// They ride in from one side and out the other, so wait until they're well in view
+const riding = async (page) => {
+  const { x, width } = await page.locator('.layers-canvas').boundingBox();
+  for (let i = 0; i < 120; i++) {
+    const at = await rider(page), along = (at.x - x) / width;
+    if (at.n > 20 && along > 0.42 && along < 0.58) return at;
+    await page.clock.runFor(500);
+  }
+  throw new Error('the rider never came by');
+};
 const press = (page, at) => (test.info().project.use.hasTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
 const pressed = (page) => page.locator('.layers-label[aria-pressed="true"]');
 
@@ -89,8 +99,7 @@ for (const stacked of [false, true]) {
     await open(page);
     await settle(page);
     if (stacked) { await page.getByRole('button', { name: 'Stack' }).click(); await settle(page); }
-    const before = await rider(page);
-    expect(before.n).toBeGreaterThan(20);
+    const before = await riding(page);
     await press(page, before);
     let top = before.y;
     for (let i = 0; i < 14; i++) { await page.clock.runFor(70); top = Math.min(top, (await rider(page)).y); }
@@ -129,8 +138,8 @@ test('layers: a tap where nothing lives still picks the layer', async ({ page })
   await open(page);
   await settle(page);
   // The path's plate is empty over the rider's head
-  const at = await rider(page);
-  await press(page, { x: at.x + 60, y: at.y - 34 });
+  const at = await riding(page);
+  await press(page, { x: at.x + 34, y: at.y - 24 });
   await expect(page.locator('.layers-label[data-index="5"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
