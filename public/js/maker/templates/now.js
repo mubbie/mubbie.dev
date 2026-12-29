@@ -1,5 +1,5 @@
 import { html } from '../html.js';
-import { clock, find, hello, list, section } from '../parts.js';
+import { clock, find, hello, list, section, wide } from '../parts.js';
 
 // The day this was last true. Noon keeps the date the same everywhere, and a date that can't be is left out
 const when = (me) => { const day = new Date(`${me.updated}T12:00:00Z`); return me.updated && !isNaN(day) ? day : null; };
@@ -9,9 +9,6 @@ const updated = (me) => {
   const [before, after = ''] = me.words.updated.split('{date}');
   return html`<p>${before}<time datetime="${me.updated}">${say(me, { day: 'numeric', month: 'long', year: 'numeric' })}</time>${after}</p>`;
 };
-// How wide a word is, in ems, so the month or the name can be set as wide as the page
-const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? .98 : /[ijltfrI1.,'’-]/.test(c) ? .4 : /\p{Lu}/u.test(c) ? .72 : .6);
-const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].reduce((sum, c) => sum + em(c), 0))).toFixed(2);
 // One mark for each day of that month. The days gone by hang long, the day itself longest and in color, the rest wait
 const days = (me) => {
   const day = when(me).getUTCDate(), last = new Date(Date.UTC(when(me).getUTCFullYear(), when(me).getUTCMonth() + 1, 0)).getUTCDate();
@@ -55,7 +52,7 @@ ${find(me)}
   css: `
 main { inline-size: min(100% - 2 * var(--gutter), 96rem); margin-inline: auto; padding-block: clamp(1rem, 2.5vw, 2rem) clamp(3rem, 8vw, 6rem); container-type: inline-size; }
 /* --big is the size at which one word fills the page from side to side, held back so it never fills the window top to bottom */
-.month, h1 { --big: clamp(2.5rem, min(var(--fit, 97cqi) / (var(--wide) * var(--display-set, 1)), 62vh), 40rem); font-family: var(--display); font-weight: var(--display-weight); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
+.month, h1 { --big: clamp(2.5rem, min(var(--fit, 97cqi) / (var(--wide) * var(--display-set)), 62vh), 40rem); font-family: var(--display); font-weight: var(--display-weight); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
 /* Joined-up scripts run wider and taller than the guess, so they're given more room */
 :is(.month, h1):is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { --fit: 62cqi; letter-spacing: 0; line-height: 1.25; }
 

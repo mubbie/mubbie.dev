@@ -1,11 +1,7 @@
 import { html } from '../html.js';
-import { clock, deck, find, intro, named, photo } from '../parts.js';
+import { clock, deck, find, intro, named, photo, wide } from '../parts.js';
 
 const year = (s) => s.match(/\d{4}/g)?.at(-1) ?? '';
-// How wide the longest word of a name is, in ems, so the name can be set as wide as the page
-const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? .98 : /[ijltfrI1.,'’-]/.test(c) ? .4 : /\p{Lu}/u.test(c) ? .72 : .6);
-const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].reduce((sum, c) => sum + em(c), 0))).toFixed(2);
-
 // Everything they've done goes into one list, the newest first
 function gather(me) {
   const rows = [];
@@ -23,7 +19,7 @@ function gather(me) {
 export default {
   id: 'index', name: 'Index', says: 'Your work and writing run like a timetable, sorted by year or kind.',
   asks: ['work', 'made', 'writing', 'jobs', 'photo', 'deck'],
-  style: { palette: 'blueprint', type: 'broadside', shape: 'cut', space: 'tight', paper: 'plain' },
+  style: { palette: 'tomato', type: 'broadside', shape: 'cut', space: 'tight', paper: 'plain' },
   live: ['index'],
   page(me) {
     const rows = gather(me), kinds = [...new Set(rows.map((r) => r.kind))];
@@ -79,7 +75,7 @@ header > * { grid-column: 1 / -1; }
 header:only-child { border: 0; }
 .clock { text-align: end; color: var(--soft); }
 /* The name is as wide as the page, held back so the list still starts on the first screen */
-h1 { margin-block: .08em .18em; margin-inline-start: max(-.05em, -.5rem); font-size: clamp(3rem, min(97cqi / (var(--wide) * var(--display-set, 1)), 44vh), 40rem); line-height: .8; }
+h1 { margin-block: .08em .18em; margin-inline-start: max(-.05em, -.5rem); font-size: clamp(3rem, min(97cqi / (var(--wide) * var(--display-set)), 44vh), 40rem); line-height: .8; }
 h1:is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { font-size: clamp(3rem, min(62cqi / var(--wide), 30vh), 40rem); line-height: 1.25; letter-spacing: 0; }
 .bio { font: var(--text-weight) clamp(1.35rem, 1rem + 1.5cqi, 2.1rem)/1.12 var(--text); letter-spacing: var(--text-track); text-wrap: balance; }
 .bio p + p { margin-block-start: .5em; color: var(--soft); }
@@ -146,8 +142,6 @@ dd { font-family: var(--display); font-weight: var(--display-weight); }
 /* The rows slide to their new places when the list is sorted */
 ::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
 @media print {
-  /* This sheet is white on blue, and white on white can't be read, so the paper is printed too */
-  body { background: var(--paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tools:not([hidden]) { display: none; }
   li[hidden] { display: grid; }
   .note { display: block; }

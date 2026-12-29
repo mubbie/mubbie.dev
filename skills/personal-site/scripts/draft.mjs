@@ -484,10 +484,10 @@ function tidy(markup, depth = 0) {
     const text = line.trim();
     if (!text) continue;
     const tags = text.match(/<!--.*?-->|<\/?[a-z][^>]*>/gi) ?? [];
-    const step4 = tags.reduce((n2, t) => n2 + (t.startsWith("</") ? -1 : t.startsWith("<!--") || VOID.test(t) ? 0 : 1), 0);
+    const step = tags.reduce((n2, t) => n2 + (t.startsWith("</") ? -1 : t.startsWith("<!--") || VOID.test(t) ? 0 : 1), 0);
     const first = text.startsWith("</") ? 1 : 0;
     out.push("  ".repeat(Math.max(0, depth - first)) + text);
-    depth = Math.max(0, depth + step4);
+    depth = Math.max(0, depth + step);
     keep2 = text.includes("<pre") && !text.includes("</pre>");
   }
   return out.join("\n");
@@ -560,6 +560,10 @@ var colorsOf = (style) => {
   const p = PALETTES[style.palette], own = (set) => style.accent ? [...set.slice(0, 4), readable(style.accent, set[0], set[1])] : set;
   return { light: own(p.light), dark: own(p.dark) };
 };
+var printed = (style) => {
+  const [paper, ink, , , accent] = colorsOf(style).light, dark = light(ink) < light(paper) ? ink : paper;
+  return ["#ffffff", dark, mix(dark, "#ffffff", 0.25), mix(dark, "#ffffff", 0.7), readable(accent, "#ffffff", dark)];
+};
 var round = (n2) => +n2.toFixed(4);
 var size = ([, min, max]) => min === max ? `${round(min / 16)}rem` : `clamp(${round(min / 16)}rem, ${round((min - (max - min) / 3) / 16)}rem + ${round((max - min) / 9.6)}vw, ${round(max / 16)}rem)`;
 var facesOf = (style) => [...new Set(["display", "text", "small"].map((k) => TYPES[style.type][k][0]))].filter((f) => f.name);
@@ -587,6 +591,11 @@ ${letters2.join("\n")}
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+@media print {
+  :root, :root[data-theme] {
+${["paper", "ink", "soft", "line", "accent"].map((name, i) => `    --${name}: ${printed(style)[i]};`).join("\n")}
+  }
+}
 ${paper ? `body { background: ${paper}; }
 ` : ""}`;
 }
@@ -1192,46 +1201,69 @@ var field_default = {
 };
 
 // public/js/maker/templates/gazette.js
-var engraving = html`<svg viewBox="-108 -57 216 85" fill="none" stroke="currentColor" aria-hidden="true">
-<path d="M-99 0H99M-91 5H91M-76 10H76M-48 15H48M-27 20H27" stroke-width="2"/>
-<path d="M-30 0A30 30 0 0 1 30 0Z" fill="currentColor"/>
-${Array.from({ length: 39 }, (_, i) => html`<path transform="rotate(${(i - 19) * 4.5})" d="M0 -33V-${i % 2 ? 42 : 53}" stroke-width="${i % 2 ? 1 : 2}"/>\n`)}
-<path d="M-92 -20Q-81 -20 -77 -12Q-74 -21 -66 -22M64 -12Q69 -11 72 -7Q74 -14 81 -13M72 -27Q78 -26 81 -22Q85 -30 93 -30" stroke-width="2"/>
-<path d="M-28 -3H28M-26 -7H26M-23 -11H23M-18 -15H18" stroke="var(--paper)" stroke-width="1.5"/>
-</svg>`;
+var dice = (name) => {
+  let n2 = [...name].reduce((sum, c) => sum * 31 + c.codePointAt(0) >>> 0, 7);
+  return () => (n2 = n2 * 1664525 + 1013904223 >>> 0) / 2 ** 32;
+};
+var LAND = { hills: [52, 0], mountains: [88, 1], city: [56, 2], sea: [3, 0], fields: [18, 0], desert: [46, 1] };
+function engraving(me) {
+  const roll = dice(me.name), [tall, kind] = LAND[me.view] ?? LAND.hills, sun = 600 + (roll() - 0.5) * 420, r = 40 + roll() * 16, rays = 20 + Math.floor(roll() * 5) * 2;
+  const range = (k) => {
+    const base = 96 + k * 24, high = tall * (1 - k * 0.28), [a2, b, c, d] = [roll() * 6, roll() * 6, 420 + roll() * 380, 150 + roll() * 150];
+    let y = 0, until = 0, d0 = "";
+    for (let x = 0; x <= 1200; x += kind === 2 ? 1 : 15) {
+      if (kind === 2) {
+        if (x < until) continue;
+        until = x + 12 + roll() * 46;
+        y = base - high * roll() ** 1.6;
+        d0 += `${d0 ? "V" : "M0 "}${y.toFixed()}H${Math.min(1200, until).toFixed()}`;
+        continue;
+      }
+      const wave = kind === 1 ? (1 - Math.abs(Math.sin(x / c * 3 + a2))) * (0.55 + 0.45 * Math.sin(x / d + b)) : 0.5 + 0.3 * Math.sin(x / c * 6.3 + a2) + 0.2 * Math.sin(x / d * 6.3 + b);
+      d0 += `${x ? "L" : "M"}${x} ${(base - high * wave).toFixed()}`;
+    }
+    return html`<pattern id="cut-${k}" width="${7 - k * 1.5}" height="${7 - k * 1.5}" patternUnits="userSpaceOnUse" patternTransform="rotate(${[0, -32, 38][k]})"><path d="M0 1H7" stroke-width="${1 + k * 0.55}"/></pattern>
+<path d="${d0}V170H0Z" fill="var(--paper)" stroke="none"/>
+<path d="${d0}V170H0Z" fill="url(#cut-${k})" stroke-width="2.5"/>
+`;
+  };
+  return html`<svg viewBox="0 0 1200 164" preserveAspectRatio="xMidYMax slice" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+${Array.from({ length: 9 }, (_, i) => html`<path d="M0 ${10 + i * 9}H1200" stroke-dasharray="${[0, 1, 2, 3].map(() => (30 + roll() * 240).toFixed()).join(" ")}"/>\n`)}
+<circle cx="${sun.toFixed()}" cy="92" r="${(r + 40).toFixed()}" fill="var(--paper)" stroke="none"/>
+${Array.from({ length: rays + 1 }, (_, i) => html`<path transform="translate(${sun.toFixed()} 92) rotate(${(-90 + i * 180 / rays).toFixed(1)})" d="M0 -${(r + 7).toFixed()}V-${(r + (i % 2 ? 20 : 34)).toFixed()}" stroke-width="${i % 2 ? 1.2 : 2.2}"/>\n`)}
+<circle cx="${sun.toFixed()}" cy="92" r="${r.toFixed()}" stroke-width="2.5"/>
+${Array.from({ length: 2 + Math.floor(roll() * 4) }, () => {
+    const [x, y] = [sun + (roll() < 0.5 ? -1 : 1) * (90 + roll() * 200), 18 + roll() * 34];
+    return html`<path d="M${x.toFixed()} ${y.toFixed()}q5 -7 10 0q5 -7 10 0" stroke-width="2"/>\n`;
+  })}
+${[0, 1, 2].map(range)}</svg>`;
+}
 var gazette_default = {
   id: "gazette",
   name: "Gazette",
   says: "Your name tops the front page and your day makes the headline.",
-  asks: ["lately", "photo", "deck"],
-  style: { palette: "carbon", type: "dispatch", shape: "cut", space: "regular", paper: "fleck" },
+  asks: ["lately", "photo", "deck", "view"],
+  style: { palette: "carbon", type: "folio", shape: "cut", space: "regular", paper: "plain" },
   page(me) {
-    const lead = me.days || me.own;
+    const lead = me.days || me.own, size2 = lead.length > 190 ? "longest" : lead.length > 95 ? "long" : "";
     return html`
 <main>
 <header>
-${engraving}
-<h1 class="${me.name.length > 13 ? "long" : "short"}">${me.name}</h1>
+<h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+${engraving(me)}
 <div class="dateline">
 <p>${me.words.gazette}</p>
 ${clock(me)}
 </div>
 </header>
 <div class="fold">
-${(lead || me.photo || me.lately.length > 0) && html`<div class="cover">
-${lead && html`<article>
-<p class="headline${lead.length > 120 ? " long" : ""}">${lead}</p>
-${me.days && me.own && html`<p class="subhead">${me.own}</p>`}
-</article>`}
+${lead && html`<p class="headline ${size2}">${lead}</p>`}
+${me.days && me.own && html`<p class="second">${me.own}</p>`}
 ${me.photo && html`<figure>
 ${photo(me)}
 ${me.alt && html`<figcaption>${me.alt}</figcaption>`}
 </figure>`}
-${me.lately.length > 0 && html`<section>
-<h2>${me.words.lately}</h2>
-${list(me.lately, "lately")}
-</section>`}
-</div>`}
+${section(me.words.lately, list(me.lately), "briefs")}
 ${deck(me)}
 ${(me.ask || me.links.length > 0) && html`<footer>
 <h2>${me.words.classified}</h2>
@@ -1242,69 +1274,79 @@ ${find(me)}
 </main>`;
   },
   css: `
-main { max-inline-size: 76rem; margin-inline: auto; padding: min(var(--gap), 4%) var(--gutter); container-type: inline-size; overflow-wrap: anywhere; }
-header { text-align: center; }
-svg { display: block; inline-size: clamp(6rem, 14cqi, 10rem); margin-inline: auto; color: var(--accent); }
-h1 { font-size: min(clamp(3.25rem, 16cqi, 10rem), 24cqi); line-height: 1.05; font-weight: 700; letter-spacing: min(var(--display-track), -.055em); }
-h1.long { font-size: clamp(2.2rem, 7cqi, 5rem); }
-.dateline, footer, .find { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
-.dateline, h2, figcaption, .find { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.dateline { margin-block-start: var(--row); padding-block: .45rem; justify-content: center; border-block-start: calc(.24rem + var(--rule)) double; border-block-end: var(--rule) solid; text-transform: uppercase; }
-.dateline:has(.clock) { justify-content: space-between; }
-.dateline p:first-child { letter-spacing: .16em; }
-.fold { transform-origin: center top; animation: unfold .48s cubic-bezier(.18,.68,.28,1); }
+/* The paper runs from one edge of the window to the other. Sizes in cqi follow its width, and --room is
+   the space between one story and the next */
+main { --room: clamp(1.1rem, 2.4cqi, 2.4rem); max-inline-size: 110rem; margin-inline: auto; padding: clamp(.75rem, 2cqi, 2rem) clamp(1rem, 2.6vw, 2.75rem) var(--gap); container-type: inline-size; }
+/* The nameplate is as wide as the paper lets it be, up to a third of the paper's width in height.
+   Only a real bold is used. A face that has none keeps the weight it has */
+h1 { font-size: clamp(2rem, min(95cqi / (var(--wide) * var(--display-set)), max(32cqi, 12rem)), 34rem); line-height: .86; font-weight: 700; font-synthesis: none; letter-spacing: -.03em; text-align: center; text-wrap: wrap; hyphens: auto; }
+h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.3; letter-spacing: 0; }
+svg { display: block; inline-size: 100%; block-size: clamp(5rem, 12cqi, 11rem); margin-block-start: clamp(.25rem, 1.2cqi, 1rem); border-block-end: .3rem solid; }
+.dateline { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; padding-block: .55rem; border-block-end: var(--rule) solid; }
+.dateline, figcaption, dt, footer h2 { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+
+/* Below the nameplate the paper opens once, the way a folded one does */
+.fold { display: grid; gap: var(--room) 0; padding-block-start: calc(var(--room) * 1.2); transform-origin: center top; animation: unfold .5s cubic-bezier(.18,.68,.28,1); }
+.fold > * { grid-column: 1 / -1; min-inline-size: 0; margin: 0; }
 @keyframes unfold { from { transform: perspective(90rem) rotateX(-23deg); opacity: .4; } }
-.cover, .deck { display: flex; margin: 0; padding-block: calc(var(--gap) * .65); border-block-end: var(--rule) solid; }
-.cover > *, .deck > div { flex: 1; min-inline-size: 0; padding-inline: 2.1%; }
-.cover > :first-child, .deck > :first-child { padding-inline-start: 0; }
-.cover > :last-child, .deck > :last-child { padding-inline-end: 0; }
-.cover > * + *, .deck > div + div { border-inline-start: var(--rule) solid var(--line); }
-.cover article { flex: 2.1; }
-.headline { font: 600 clamp(2rem, 4.65cqi, 3.75rem)/1.04 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
-.headline.long { font-size: 1.65em; line-height: 1.18; }
-article:only-child { text-align: center; padding-block: var(--gap); }
-article:only-child .headline:not(.long) { font-size: clamp(2.1rem, 7cqi, 5.25rem); }
-.subhead { margin-block-start: 1rem; font-style: italic; line-height: 1.25; }
-.cover figure { flex: 1.3; }
-.me { inline-size: 100%; max-block-size: 28rem; object-fit: contain; filter: grayscale(1) contrast(1.12); border-radius: var(--corner); }
-figcaption { color: var(--soft); margin-block-start: .4rem; }
-h2 { text-align: center; text-transform: uppercase; letter-spacing: .09em; color: var(--accent); }
-section h2 { padding-block: .5rem; border-block: var(--rule) solid; }
-li { padding-block: var(--row); font-weight: 600; line-height: 1.25; }
-li + li { border-block-start: var(--rule) solid var(--line); }
-.deck > div { font-size: .95em; line-height: 1.35; }
-.deck dt { font-weight: 700; color: var(--ink); }
-footer { padding-block: var(--row); border-block-end: calc(.24rem + var(--rule)) double; }
-footer h2 { border: calc(.24rem + var(--rule)) double; padding: .5rem .75rem; }
-.ask { flex: 1 1 18rem; line-height: 1.25; font-style: italic; }
-.find { margin-inline-start: auto; gap: 0 1rem; }
-.find a { max-inline-size: 100%; }
-@container (max-width: 51rem) {
-  .cover, .deck { flex-wrap: wrap; }
-  .cover section { flex-basis: 100%; border: 0; padding: 0; }
-  .cover section:not(:first-child) { margin-block-start: 1.25rem; }
-  .cover figure { padding-inline-end: 0; }
-  .find { margin-inline-start: 0; }
-}
-@container (max-width: 34rem) {
-  .cover, .deck { display: block; }
-  .cover > *, .deck > div { padding: 0; }
-  .cover > * + *, .deck > div + div { border: 0; margin-block-start: 1rem; }
-  .deck > div + div { padding-block-start: var(--row); border-block-start: var(--rule) solid var(--line); }
-  .dateline:has(.clock) { justify-content: center; }
-  .me { max-block-size: none; }
+
+/* The headline is their day, set across every column, with the second line of the story under it */
+.headline { font: var(--display-weight) clamp(2.5rem, 8.4cqi, 11rem)/.98 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
+.headline.long { font-size: clamp(2.1rem, 5.6cqi, 7.5rem); line-height: 1.02; }
+.headline.longest { font-size: clamp(1.6rem, 3.3cqi, 4.5rem); line-height: 1.1; }
+.headline:only-child { font-size: clamp(3rem, 10.4cqi, 13rem); }
+.headline:lang(ar), .headline:lang(fa), .headline:lang(ur), .headline:lang(he) { line-height: 1.3; letter-spacing: 0; }
+.second { max-inline-size: 34em; margin-block-start: calc(var(--room) * -.4); font-size: clamp(1.3rem, 2.5cqi, 2.4rem); line-height: 1.2; }
+
+/* The short stories: what they're into lately, and each answer from the deck under its question */
+.briefs, .deck { padding-block-start: var(--room); border-block-start: var(--rule) solid; }
+.briefs h2, dd { margin: 0; font: var(--display-weight) clamp(1.5rem, 2.5cqi, 2.4rem)/1.08 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
+.briefs li { padding-block-start: .9rem; line-height: 1.3; }
+.deck dt { margin-block-end: .4rem; color: var(--soft); }
+.deck > :first-child dd { font-size: clamp(1.9rem, 4.4cqi, 4.25rem); line-height: 1; }
+/* A short dash between one and the next */
+.briefs li + li::before, .deck > div + div::before { content: ""; display: block; inline-size: 1.75rem; margin-block: .9rem; border-block-start: var(--rule) solid; }
+.briefs li + li { padding-block-start: 0; }
+.me { inline-size: 100%; filter: grayscale(1) contrast(1.1); }
+figcaption { margin-block-start: .5rem; color: var(--soft); }
+
+/* The last word is an advertisement, the way the back of a paper is */
+footer { padding: clamp(1.25rem, 3.2cqi, 3rem); background: var(--ink); color: var(--paper); text-align: center; }
+.ask { max-inline-size: 24em; margin: .5rem auto; font: var(--display-weight) clamp(1.75rem, 4.6cqi, 4.5rem)/1.04 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
+.find { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.75rem; }
+.find a { max-inline-size: 100%; text-decoration-color: currentColor; }
+footer :focus-visible { outline-color: var(--paper); }
+@media (hover: hover) { footer a:hover { color: var(--paper); text-decoration-thickness: .25em; } }
+
+/* On a wide paper the stories stand in columns with a rule between */
+@container (min-width: 46rem) {
+  /* With a picture: the picture takes the wide column and the short stories the narrow one beside it */
+  .fold:has(figure) { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; }
+  .fold > figure { grid-column: 1; grid-row: span 3; padding-block-start: var(--room); border-block-start: var(--rule) solid; }
+  figure:has(~ :is(.briefs, .deck)) { padding-inline-end: var(--room); border-inline-end: var(--rule) solid; }
+  .fold:has(figure) > :is(.briefs, .deck) { grid-column: 2; padding-inline-start: var(--room); }
+  .fold:has(figure) > .briefs + .deck { padding-block-start: 0; border: 0; }
+  .fold:has(figure) > .briefs + .deck::before { content: ""; display: block; inline-size: 1.75rem; margin-block-end: var(--room); border-block-start: var(--rule) solid; }
+  .fold:has(figure) .deck > :first-child dd { font-size: clamp(1.9rem, 3.4cqi, 3.4rem); }
+  /* Without one: the briefs run in columns of their own, and the answers stand side by side */
+  .fold:not(:has(figure)) .briefs ul { columns: 3 15rem; column-gap: calc(var(--room) * 2); column-rule: var(--rule) solid; }
+  .fold:not(:has(figure)) .briefs li { break-inside: avoid; padding-block: .5rem; }
+  .fold:not(:has(figure)) :is(.briefs li, .deck > div)::before { content: none; }
+  .fold:not(:has(figure)) .deck { display: flex; }
+  .fold:not(:has(figure)) .deck > div { flex: 1; min-inline-size: 0; padding-inline: var(--room); }
+  .fold:not(:has(figure)) .deck > div + div { border-inline-start: var(--rule) solid; }
+  .fold:not(:has(figure)) .deck > :first-child { flex: 2; padding-inline-start: 0; }
 }
 @media print {
-  main { padding: 0; font-size: 1rem; }
-  h1 { font-size: min(5rem, 24cqi); }
+  main { padding: 0; }
   .fold { animation: none; }
+  footer { background: none; color: inherit; border: .2rem solid; }
   .find a { display: block; }
 }`
 };
 
 // public/js/maker/templates/directory.js
 var year = (s) => s.match(/\d{4}/g)?.at(-1) ?? "";
-var pad = (n2) => String(n2).padStart(2, "0");
 function gather(me) {
   const rows2 = [];
   const add = (kind, r, when2, note) => rows2.push({
@@ -1314,22 +1356,22 @@ function gather(me) {
     href: r.href,
     note,
     when: when2,
-    order: Number(year(when2)),
+    year: year(when2),
     photo: r.photo,
     alt: r.alt
   });
   for (const r of me.work) add("work", r, r.year, [r.about, r.did, r.after].filter(Boolean).join(" "));
   for (const r of me.made) add("made", r, r.year, r.about);
-  for (const r of me.writing) add("writing", r, year(r.date), r.text.join("\n\n"));
+  for (const r of me.writing) add("writing", r, year(r.date), r.text[0]);
   for (const r of me.jobs) add("jobs", { name: [r.name, r.where].filter(Boolean).join(", ") }, r.years, r.better);
-  return rows2.sort((a2, b) => b.order - a2.order);
+  return rows2.sort((a2, b) => b.year - a2.year);
 }
 var directory_default = {
   id: "index",
   name: "Index",
-  says: "A numbered list of your work and writing sorts by year or kind.",
+  says: "Your work and writing run like a timetable, sorted by year or kind.",
   asks: ["work", "made", "writing", "jobs", "photo", "deck"],
-  style: { palette: "blueprint", type: "ledger", shape: "cut", space: "tight", paper: "plain" },
+  style: { palette: "tomato", type: "broadside", shape: "cut", space: "tight", paper: "plain" },
   live: ["index"],
   page(me) {
     const rows2 = gather(me), kinds = [...new Set(rows2.map((r) => r.kind))];
@@ -1337,17 +1379,13 @@ var directory_default = {
     return html`
 <main>
 <header>
-<h1 class="${me.name.length > 20 ? "long" : "name"}">${me.name}</h1>
-${photo(me)}
-${rows2.length > 0 && (me.days || me.own) && html`<div class="bio">
+${clock(me)}
+<h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+${(me.days || me.own) && html`<div class="bio">
 ${intro(me)}
 </div>`}
+${photo(me)}
 </header>
-${!rows2.length && [me.days, me.own].filter(Boolean).map((line, i) => html`<p class="row">
-<span class="num">${pad(i + 1)}</span>
-<span>${line}</span>
-</p>
-`)}
 ${kinds.length > 1 && html`<div class="tools" hidden>
 <div class="filters">
 ${filters.map((k) => html`<button type="button" data-filter="${k}" aria-pressed="${k === "all"}">${me.words[k]}</button>\n`)}
@@ -1361,189 +1399,223 @@ ${filters.map((k) => html`<option value="${k}">${me.words[k]}</option>\n`)}
 </div>
 </div>`}
 ${rows2.length > 0 && html`<ol>
-${rows2.map((r, i) => html`<li class="row" data-order="${i}" data-kind="${r.kind}">
-<span class="num" aria-hidden="true">${pad(i + 1)}</span>
-<div class="entry">
-${r.photo && html`<img src="${r.photo}" alt="${r.alt}" loading="lazy">`}
+${rows2.map((r, i) => html`<li${r.year === rows2[i - 1]?.year && html` class="same"`} data-order="${i}" data-kind="${r.kind}" data-year="${r.year}" style="view-transition-name: row-${i}">
+<span class="year">${r.year}</span>
 <h2>${named(r)}</h2>
-${r.note && html`<p>${r.note}</p>`}
-</div>
-<span class="kind">${r.label}</span>
-<span class="year">${r.when}</span>
+${r.note && html`<p class="note">${r.note}</p>`}
+<p class="kind">${r.label}${r.when !== r.year && html` <span>${r.when}</span>`}</p>
+${r.photo && html`<img src="${r.photo}" alt="${r.alt}" loading="lazy">`}
 </li>
 `)}
 </ol>`}
-${(me.deck.length > 0 || me.ask || me.links.length > 0 || me.city) && html`<footer>
+${(me.deck.length > 0 || me.ask || me.links.length > 0) && html`<footer>
 ${deck(me)}
 ${me.ask && html`<p class="ask">${me.ask}</p>`}
 ${find(me)}
-${clock(me)}
 </footer>`}
 </main>`;
   },
   css: `
-main { max-inline-size: 72rem; margin-inline: auto; padding: var(--gap) var(--gutter); container-type: inline-size; overflow-wrap: anywhere; }
-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding-block: var(--gap); border-block-start: .25rem solid var(--accent); border-block-end: var(--rule) solid var(--ink); }
-h1 { font-size: min(5rem, var(--display-size) * 1.3); }
-h1.long { font-size: clamp(1.7rem, 5cqi, 3rem); line-height: 1.12; }
-.me { inline-size: min(19cqi, 5.5rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--corner); }
-.bio { grid-column: 1 / -1; max-inline-size: 38rem; }
-.bio p + p { color: var(--soft); margin-block-start: .375rem; }
-.tools, .num, .kind, .year, .clock, dt, .find { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); font-variant-numeric: tabular-nums; }
-.tools:not([hidden]), .sort, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.2rem; }
-.filters { flex: 1 1 35rem; }
-.tools { justify-content: space-between; padding-block: .45rem; border-block-end: var(--rule) solid var(--ink); }
-.tools button { min-block-size: 2.75rem; min-inline-size: 2.75rem; overflow-wrap: anywhere; color: var(--soft); }
-.filters button[aria-pressed=true] { color: var(--accent); }
-.filters button[aria-pressed=true]::before { content: "● "; }
-.sort button[aria-pressed=true] { color: var(--ink); text-decoration: underline var(--accent) .125rem; text-underline-offset: .4rem; }
+/* A timetable: one enormous name, then small exact rows that all keep to the same columns.
+   --cols is those columns: the year, the name, what it was, and what kind of thing it is */
+main { --fine: max(var(--small-size), 1.0625rem); max-inline-size: 100rem; margin-inline: auto; padding: clamp(.75rem, 2vw, 1.5rem) var(--gutter) clamp(3rem, 8vw, 6rem); container-type: inline-size; overflow-wrap: anywhere; font: var(--small-weight) var(--fine)/1.3 var(--small); letter-spacing: var(--small-track); font-variant-numeric: tabular-nums; }
+header, li, .deck div { --cols: 3.6rem minmax(0, 1fr); display: grid; grid-template-columns: var(--cols); column-gap: clamp(.75rem, 2cqi, 2rem); }
+
+header { padding-block-end: clamp(1.25rem, 3cqi, 2.5rem); border-block-end: .3rem solid var(--ink); }
+header > * { grid-column: 1 / -1; }
+/* With nothing to list yet, there's nothing for a rule to hold up */
+header:only-child { border: 0; }
+.clock { text-align: end; color: var(--soft); }
+/* The name is as wide as the page, held back so the list still starts on the first screen */
+h1 { margin-block: .08em .18em; margin-inline-start: max(-.05em, -.5rem); font-size: clamp(3rem, min(97cqi / (var(--wide) * var(--display-set)), 44vh), 40rem); line-height: .8; }
+h1:is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { font-size: clamp(3rem, min(62cqi / var(--wide), 30vh), 40rem); line-height: 1.25; letter-spacing: 0; }
+.bio { font: var(--text-weight) clamp(1.35rem, 1rem + 1.5cqi, 2.1rem)/1.12 var(--text); letter-spacing: var(--text-track); text-wrap: balance; }
+.bio p + p { margin-block-start: .5em; color: var(--soft); }
+.me { margin-block-start: 1.25rem; }
+
+/* What to show and in what order. The one in use is printed in reverse, like the tab of a file */
+.tools:not([hidden]), .sort, .filters { display: flex; flex-wrap: wrap; align-items: center; }
+.filters { flex: 1; }
+.tools button { min-block-size: 2.75rem; min-inline-size: 2.75rem; padding-inline: .7rem; color: var(--soft); }
+.tools button:hover { color: var(--ink); }
+.tools button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
 select { display: none; }
-.row:not([hidden]) { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) fit-content(36%); align-items: baseline; gap: .3rem .5rem; padding-block: calc(var(--row) + .35rem); border-block-end: var(--rule) solid var(--line); break-inside: avoid; }
-.num, .year, .clock, .entry p { color: var(--soft); }
-.year { text-align: end; }
-.kind { color: var(--accent); }
-.entry { grid-column: 2 / -1; grid-row: 2; }
-.entry img { float: inline-end; inline-size: min(22%, 4rem); margin-inline-start: .75rem; border-radius: var(--corner); }
-h2 { font: 600 1em/1.35 var(--text); letter-spacing: var(--text-track); }
-.entry p { white-space: pre-line; margin-block-start: .15rem; }
-.entry a::after { content: ""; position: absolute; inset: 0; }
-li::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: calc(-1 * var(--rule)); block-size: .125rem; background: var(--accent); transform: scaleX(0); transform-origin: 0% 50%; transition: transform 160ms ease; }
-li:dir(rtl)::before { transform-origin: 100% 50%; }
-li:focus-within::before, li:hover::before { transform: scaleX(1); }
-.tools button:hover { color: var(--accent); }
-footer { margin-block-start: var(--gap); display: grid; gap: 1rem; }
-.deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin: 0; }
-.ask { max-inline-size: 40rem; font-size: 1.2em; }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-@container (min-width: 46rem) {
-  header { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 0 2rem; }
-  .me { grid-column: 3; grid-row: 1; }
-  .bio { grid-column: 2; grid-row: 1; }
-  .row:not([hidden]) { grid-template-columns: 2.75rem minmax(0, 1fr) 19% 14%; gap: 1rem; }
-  .entry { grid-column: 2; grid-row: 1; }
+
+/* A year is printed once, the way a timetable prints the hour, and a rule is drawn only where the year changes */
+li { position: relative; align-items: baseline; padding-block: .32rem; }
+li[hidden] { display: none; }
+li:not([hidden], .same) { margin-block-start: .5rem; padding-block-start: .45rem; border-block-start: max(var(--rule), 2px) solid var(--ink); }
+/* Straight under the header's heavy rule, the first row needs none of its own */
+header + ol > li:first-child { margin-block-start: 0; border: 0; }
+li > * { grid-column: 2; }
+.year { grid-column: 1; grid-row: 1 / span 3; font: var(--display-weight) 1.5rem/1 var(--display); letter-spacing: -.04em; }
+.same .year { opacity: 0; }
+h2 { font: var(--display-weight) 1em/1.3 var(--display); letter-spacing: var(--small-track); }
+h2 a { text-decoration-thickness: .09em; text-underline-offset: .16em; }
+/* The whole row is the link */
+h2 a::after { content: ""; position: absolute; inset: 0; }
+.note, .kind { color: var(--soft); }
+/* An index points at things, so a long note is cut off after four lines */
+.note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.kind span { display: block; }
+li img { inline-size: 6rem; margin-block: .4rem; }
+
+footer { margin-block-start: clamp(2.5rem, 7cqi, 6rem); padding-block-start: .6rem; border-block-start: .3rem solid var(--ink); }
+/* With no rows between them, the header's rule is enough */
+header + footer { margin-block-start: 0; padding-block-start: clamp(1.25rem, 3cqi, 2.5rem); border: 0; }
+/* Their answers keep to the same columns as the rows above */
+.deck { margin: 0 0 clamp(2rem, 5cqi, 4rem); }
+.deck div { padding-block: .32rem; }
+.deck :is(dt, dd) { grid-column: 2; margin: 0; }
+dt { color: var(--soft); }
+dd { font-family: var(--display); font-weight: var(--display-weight); }
+.ask { max-inline-size: 18em; font: var(--display-weight) clamp(1.9rem, 1rem + 4.2cqi, 5rem)/.95 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
+.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-block-start: 1rem; }
+
+/* With room, a row is one line across: year, name, what it was, kind, and its picture at the end */
+@container (min-width: 52rem) {
+  header, li, .deck div { --cols: 6.5rem minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, .62fr); }
+  main:has(li img) :is(header, li, .deck div) { --cols: 6.5rem minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, .62fr) 4.5rem; }
+  .bio { grid-column: 1 / 3; }
+  .me { grid-column: 3 / -1; grid-row: 3; margin: 0; justify-self: end; inline-size: auto; max-block-size: 17rem; }
+  .bio:has(+ .me) { align-self: end; }
+  li > * { grid-row: 1; }
+  .year { font-size: 1.9rem; }
+  .note { grid-column: 3; }
+  .kind { grid-column: 4; }
+  li img { grid-column: 5; align-self: start; inline-size: 100%; margin: 0; }
+  .deck dd { grid-column: 2 / 4; }
+  .deck dt { grid-column: 4 / -1; grid-row: 1; }
 }
-@container (max-width: 58rem) {
+@container (max-width: 51.99rem) {
   .filters { display: none; }
-  select { display: block; min-inline-size: 0; inline-size: 100%; min-block-size: 2.75rem; field-sizing: content; font: inherit; border: 0; color: var(--accent); background: var(--paper); }
-  .sort { gap: 0 .75rem; }
-  .tools:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  select { display: block; flex: 1; min-inline-size: 0; min-block-size: 2.75rem; field-sizing: content; font: inherit; border: 0; color: var(--ink); background: var(--paper); }
 }
-@container (max-width: 26rem) {
-  .tools:not([hidden]) { display: flex; }
-  .sort { inline-size: 100%; justify-content: space-between; }
-}
-@container (max-width: 16rem) {
-  header { gap: .5rem; }
-  h1, h1.long { font-size: 1.65rem; }
-  .row:not([hidden]) { grid-template-columns: minmax(0, 1fr) fit-content(35%); }
-  .num { display: none; }
-  .entry { grid-column: 1 / -1; }
-}
+/* The rows slide to their new places when the list is sorted */
+::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.3, .8, .2, 1); }
 @media print {
   .tools:not([hidden]) { display: none; }
-  .row[hidden] { display: grid; grid-template-columns: 2rem 1fr; padding-block: .75rem; }
-  .num { display: none; }
-  .row:not([hidden]), .row[hidden] { display: block; }
-  .kind { margin-inline-end: 1rem; }
+  li[hidden] { display: grid; }
+  .note { display: block; }
+  li { break-inside: avoid; }
+  ol > li:first-child { margin-block-start: 0; border: 0; }
   .find a { display: block; }
 }`
 };
 
 // public/js/maker/templates/interview.js
 var cls2 = (name) => name && html` class="${name}"`;
-var step = (name) => {
-  const longest = Math.max(...name.split(/\s+/).map((word2) => [...word2].length));
-  return longest > 20 ? "longest" : longest > 11 ? "long" : "";
-};
-var asked = (question, answer, name) => answer && html`<div${cls2(name)}>
+var length = (text) => [...text].length > 170 ? "longest" : [...text].length > 85 ? "long" : "";
+var asked = (question, answer, name, holds = -1) => answer && html`<div${cls2(name)}${holds > -1 && html` data-holds="${holds}"`}>
 <dt><bdi>${question}</bdi></dt>
 <dd>${answer}</dd>
 </div>
 `;
-var pulled = (deck2) => {
-  const inside = html`<span class="said">${deck2[0].answer}</span> <span class="about">${deck2[0].label}</span>`;
-  return deck2.length > 1 ? html`<button class="pull" type="button" data-pulls="${JSON.stringify(deck2.map((d) => [d.answer, d.label]))}">${inside}</button>` : html`<p class="pull">${inside}</p>`;
+var pulled = (lift) => {
+  const inside = html`<span class="about">${lift[0].label}</span> <span class="said">${lift[0].answer}</span>`;
+  return lift.length > 1 ? html`<button class="pull" type="button" data-pulls="${JSON.stringify(lift.map((d) => [d.answer, d.label]))}">${inside}</button>` : html`<p class="pull">${inside}</p>`;
 };
 var interview_default = {
   id: "interview",
   name: "Interview",
-  says: "Your answers as an interview, with the questions left in.",
+  says: "Your answers run as an interview, with the questions left in.",
   asks: ["deck", "made", "lately", "photo", "hellos"],
-  style: { palette: "blueprint", type: "folio", shape: "cut", space: "regular", paper: "plain" },
+  style: { palette: "pool", type: "folio", shape: "cut", space: "regular", paper: "plain" },
   live: ["interview"],
   page: (me) => {
     const deck2 = me.deck.filter((d) => d.answer && d.label);
     const lift = deck2.filter((d) => [...d.answer].length <= 60);
+    const [first, second] = me.days ? [[me.words.qdays, me.days], [me.words.qown, me.own]] : [[me.words.qown, me.own], []];
     return html`
 <main>
 <header>
-${photo(me)}
 <div>
 ${me.hellos.length > 0 && html`<p class="hi">${hello(me)}</p>`}
-<h1${cls2(step(me.name))}>${me.name}</h1>
+<h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
 </div>
-</header>
-${(me.days || me.own) && html`<dl>
-${asked(me.words.qdays, me.days, "first")}${asked(me.words.qown, me.own)}</dl>`}
-${lift.length > 0 && pulled(lift)}
-${(me.made.length > 0 || me.lately.length > 0 || deck2.length > 0 || me.ask) && html`<dl>
-${asked(me.words.made, me.made.length > 0 && html`<ul>
-${me.made.map((t) => html`<li><b>${named(t)}</b>${t.about && html` <span>${t.about}</span>`}</li>\n`)}</ul>`)}${asked(me.words.lately, me.lately.length > 0 && html`<ul>
-${me.lately.map((l) => html`<li>${l}</li>\n`)}</ul>`)}${deck2.map((d) => asked(d.label, d.answer))}${asked(me.words.qask, me.ask, "last")}</dl>`}
-${(me.links.length > 0 || me.city) && html`<footer>
-${find(me)}
 ${clock(me)}
-</footer>`}
+</header>
+${first[1] && html`<dl class="opening ${length(first[1])}">
+${asked(...first)}</dl>`}
+${(me.photo || second[1] || me.made.length > 0 || me.lately.length > 0) && html`<div class="spread">
+${me.photo && html`<figure>
+${photo(me)}
+</figure>`}
+<dl>
+${asked(...second)}${asked(me.words.made, me.made.length > 0 && html`<ul>
+${me.made.map((t) => html`<li>${t.href ? html`<a href="${t.href}">${t.name || t.alt || me.words.made}</a>` : t.name || t.alt || me.words.made}${t.about && html` <span>${t.about}</span>`}</li>\n`)}</ul>`)}${asked(me.words.lately, me.lately.length > 0 && html`<ul>
+${me.lately.map((l) => html`<li>${l}</li>\n`)}</ul>`)}</dl>
+</div>`}
+${lift.length > 0 && pulled(lift)}
+${(deck2.length > (lift.length ? 1 : 0) || me.ask || me.links.length > 0) && html`<div class="spread">
+<dl>
+${deck2.filter((d) => d !== lift[0]).map((d) => asked(d.label, d.answer, "", lift.indexOf(d)))}${asked(me.words.qask, me.ask, "last")}</dl>
+${find(me)}
+</div>`}
 </main>`;
   },
   css: `
-/* Questions run down a narrow column on the left and the answers down a wide one beside it.
-   --side is how wide the questions' column is */
-main { --side: 13rem; inline-size: min(100% - 2 * var(--gutter), 58rem); margin-inline: auto; padding-block: clamp(2.5rem, 8vw, 6rem); }
-header { display: flex; flex-wrap: wrap; align-items: end; gap: 1.25rem 2rem; padding-block-end: var(--gap); border-block-end: max(var(--rule), 2px) solid var(--ink); }
-/* With a name and nothing else yet, there's nothing for the rule to sit above */
-header:only-child { border: 0; }
-header > div { flex: 1 1 14rem; min-inline-size: 0; }
-.me { inline-size: clamp(6rem, 22vw, 9.5rem); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
-.hi, dt, .about, .clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-h1.long { font-size: calc(var(--display-size) * 0.72); }
-h1.longest { font-size: calc(var(--display-size) * 0.5); }
+/* A magazine spread. The words keep to a column on the far side of the page, a picture takes the near
+   side, and the two largest answers run across both. --edge is the room at the sides */
+main { --edge: clamp(1.25rem, 5vw, 5rem); --gutter: clamp(2rem, 6cqi, 6rem); max-inline-size: 100rem; margin-inline: auto; padding: clamp(1.25rem, 3.5vw, 3rem) var(--edge) clamp(3rem, 8vw, 7rem); container-type: inline-size; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; }
+h1 { font-size: clamp(2rem, 4.2cqi, 3.75rem); line-height: 1; }
+.hi, .clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+/* A name with nothing after it yet is the whole page */
+header:only-child { display: block; }
+header:only-child h1 { font-size: clamp(3rem, min(92cqi / (var(--wide) * var(--display-set)), 44cqi), 32rem); line-height: .9; }
 
-dl { margin: 0; }
-dl > div { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: 2rem; padding-block: calc(var(--row) * 1.5); border-block-end: var(--rule) solid var(--line); }
-dt { padding-block-start: 0.35em; color: var(--accent); }
-dd { margin: 0; font-size: 1.15em; line-height: max(var(--text-lead), 1.4); }
-/* The first answer is the opening of the piece, so it's the largest thing they say */
-.first dd { font: var(--display-weight) clamp(1.5rem, 1.1rem + 1.9vw, 2.375rem)/1.15 var(--display); letter-spacing: calc(var(--display-track) / 2); }
-.first dt { padding-block-start: 0.7em; }
-.last dd { font-size: 1.35em; }
-dd li + li { margin-block-start: 0.375rem; }
-dd li span { color: var(--soft); }
-dd li b { margin-inline-end: 0.375rem; font-weight: 600; }
-dd li a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+dl, dd, figure { margin: 0; }
+/* Two voices at one size. The questions are in the plain letters and the accent color, the answers in the display letters and ink */
+dt, dd, .about { font: var(--display-weight) clamp(1.5rem, 2.7cqi, 2.4rem)/1.14 var(--display); letter-spacing: calc(var(--display-track) / 2); }
+dt, .about { color: var(--accent); font: var(--text-weight) clamp(1.26rem, 2.27cqi, 2rem)/1.2 var(--text); letter-spacing: var(--text-track); }
+dt { margin-block-end: .3em; }
+/* The opening answer, enormous, in their own quotation marks. The first mark hangs outside the edge of the words */
+.opening { margin-block-start: clamp(2.5rem, 9cqi, 8rem); }
+.opening dd, .said { font: var(--display-weight) clamp(3rem, 9.8cqi, 12.5rem)/.98 var(--display); letter-spacing: var(--display-track); text-wrap: balance; quotes: auto; text-indent: -.42em; padding-inline-start: .42em; margin-inline-start: -.42em; }
+.opening dd::before, .said::before { content: open-quote; }
+.opening dd::after, .said::after { content: close-quote; }
+.opening.long dd { font-size: clamp(2.1rem, 6cqi, 8rem); line-height: 1.02; }
+.opening.longest dd { font-size: clamp(1.6rem, 3.6cqi, 5rem); line-height: 1.1; }
+:is(.opening dd, .said, h1):is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { line-height: 1.35; letter-spacing: 0; }
 
-/* The line lifted out. It keeps the column the answers are in */
-.pull { display: block; inline-size: 100%; padding-block: var(--gap); padding-inline-start: calc(var(--side) + 2rem); border-block-end: var(--rule) solid var(--line); color: var(--accent); text-align: start; }
-.said { display: block; font: var(--display-weight) clamp(2rem, 1.2rem + 4vw, 4rem)/1.05 var(--display); letter-spacing: var(--display-track); text-wrap: balance; overflow-wrap: anywhere; }
-.about { display: block; margin-block-start: 0.875rem; color: var(--soft); }
-.pull span { transition: opacity 0.2s, translate 0.2s; }
+/* The rest of the talk, each question over its answer */
+.spread { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--gutter); align-items: start; margin-block-start: clamp(3rem, 9cqi, 8rem); }
+.spread > * { grid-column: 2; }
+.spread > figure { grid-column: 1; grid-row: 1 / span 2; position: sticky; inset-block-start: 1.5rem; }
+/* The picture runs off the near edge of the page */
+.me { inline-size: calc(100% + var(--edge)); max-inline-size: none; margin-inline-start: calc(-1 * var(--edge)); }
+.spread div + div { margin-block-start: clamp(2rem, 4cqi, 3.5rem); }
+dd li + li { margin-block-start: .6rem; }
+dd li span { display: block; margin-block-start: .15rem; color: var(--soft); font: var(--text-weight) var(--text-size)/var(--text-lead) var(--text); letter-spacing: var(--text-track); }
+dd a { text-decoration-thickness: .06em; }
+.last dd { font-size: clamp(2rem, 5cqi, 4.75rem); line-height: 1.02; letter-spacing: var(--display-track); text-wrap: balance; }
+/* Where to find them comes straight after the last answer, in the same voice */
+.find { display: flex; flex-wrap: wrap; gap: 0 2rem; margin-block-start: clamp(1rem, 2cqi, 1.75rem); font: var(--display-weight) clamp(1.3rem, 2.2cqi, 1.9rem)/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); }
+
+/* The line lifted out, across the whole spread */
+.pull { display: block; inline-size: 100%; margin-block-start: clamp(3rem, 9cqi, 8rem); color: var(--accent); text-align: start; }
+.about, .said { display: block; }
+.about { margin-block-end: .3em; color: var(--ink); }
+.said { font-size: clamp(2.4rem, 8cqi, 10.5rem); overflow-wrap: anywhere; }
+.pull span { transition: opacity .2s, translate .2s; }
 /* The script fades one line out before it swaps in the next */
-.pull.leaving span { opacity: 0; translate: 0 0.5rem; }
+.pull.leaving span { opacity: 0; translate: 0 .5rem; }
 
-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 2rem; padding-block-start: var(--row); padding-inline-start: calc(var(--side) + 2rem); }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.clock { color: var(--soft); }
-
-/* On a narrow screen each question sits on top of its answer */
-@media (max-width: 44rem) {
-  dl > div { display: block; }
-  dt, .first dt { padding-block: 0 0.375rem; }
-  .pull, footer { padding-inline-start: 0; }
+/* On a narrow page everything takes the full width, and the picture runs off both edges */
+@container (max-width: 44rem) {
+  .spread { display: block; }
+  .spread > figure { position: static; margin-block-end: 2.5rem; }
+  .me { inline-size: calc(100% + 2 * var(--edge)); }
 }
 @media print {
-  dl > div { break-inside: avoid; }
+  main { padding: 0; }
+  /* Nothing hangs past the edge of a sheet of paper */
+  .opening dd, .said { margin-inline-start: 0; }
+  .spread > figure { position: static; }
+  .spread div { break-inside: avoid; }
   /* One link to a line, so each address has room to be written out after its name */
-  .find { display: block; }
+  .find { display: block; font-size: 1rem; }
   .find a { display: block; min-block-size: 0; }
 }`
 };
@@ -1718,7 +1790,7 @@ function cloth(name) {
   const repeat = (n2, fn) => Array.from({ length: n2 }, (_, i) => fn(i));
   const colors = ["var(--accent)", "var(--paper)", "var(--ink)", "var(--paper)"];
   function draft(k) {
-    const step4 = 2 + (seed + k) % 4;
+    const step = 2 + (seed + k) % 4;
     const width = 7 + (seed + 3 * k) % 7;
     const paths = ["", "", ""];
     for (let y = 0; y < 19; y++) {
@@ -1727,7 +1799,7 @@ function cloth(name) {
       for (let x = 0; x <= 35; x++) {
         const d = Math.abs(width - x % (2 * width));
         const thread = letters2[(x + y + k) % letters2.length];
-        const band = Math.floor((d + y + k * Math.abs(d - y)) / step4);
+        const band = Math.floor((d + y + k * Math.abs(d - y)) / step);
         const color = y < 2 ? y : y === 4 || (y + d) % width === 0 ? 2 : thread % 5 === y % 5 && d % 3 === 0 ? 0 : (band + seed % 3) % 4;
         if (color !== previous || x === 35) {
           if (x > 0 && previous % 2 === 0) {
@@ -1853,121 +1925,141 @@ var loom_default = {
 // public/js/maker/templates/notebook.js
 var dated = (me, date) => {
   const when2 = /^\d{4}-\d\d-\d\d$/.test(date) ? /* @__PURE__ */ new Date(`${date}T12:00:00Z`) : NaN;
-  if (isNaN(when2)) return date && html`<p class="date">${date}</p>`;
-  return html`<p class="date"><time datetime="${date}">${when2.toLocaleDateString(me.lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>`;
+  if (isNaN(when2)) return date && html`<p class="note">${date}</p>`;
+  return html`<p class="note"><time datetime="${date}">${when2.toLocaleDateString(me.lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time></p>`;
 };
-var address = (href) => decodeURI(href).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-var step2 = (name) => {
-  const longest = Math.max(...name.split(/\s+/).map((word2) => [...word2].length));
-  return longest > 20 ? "longest" : longest > 11 ? "long" : "";
+var address = (href) => {
+  let said = href;
+  try {
+    said = decodeURI(href);
+  } catch {
+  }
+  return said.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 };
 var cls3 = (name) => name && html` class="${name}"`;
 var entry = (me, w, i) => html`<article id="piece-${me.writing.length - i}">
 ${dated(me, w.date)}
 ${w.text.length > 0 && w.name ? html`<details${i === 0 && html` open`}>
-<summary><h3>${w.name}</h3></summary>
+<summary><h2>${w.name}</h2></summary>
 ${prose(w.text)}
 ${w.href && html`<p class="from"><a href="${w.href}">${address(w.href)}</a></p>`}
-</details>` : html`${w.name && html`<h3>${w.href ? html`<a href="${w.href}">${w.name}</a>` : w.name}</h3>`}
-${prose(w.text)}`}
+</details>` : html`<div>
+${w.name && html`<h2>${w.href ? html`<a href="${w.href}">${w.name}</a>` : w.name}</h2>`}
+${prose(w.text)}
+</div>`}
 </article>
 `;
 var notebook_default = {
   id: "notebook",
   name: "Notebook",
-  says: "Your writing with its dates, read where it is, and a ribbon to keep the place.",
+  says: "Your writing opens on the page, dated, with a ribbon to keep your place.",
   asks: ["writing", "hellos", "lately", "deck", "photo"],
   style: { palette: "rosewood", type: "almanac", shape: "cut", space: "regular", paper: "plain" },
   live: ["notebook"],
   // Things made are left out here. In a notebook the writing is what was made
   page: (me) => html`
-<main${cls3(!me.writing.length && "unwritten")}>
-<header>
-${me.hellos.length > 0 && html`<p class="hi">${hello(me)}</p>`}
-<h1${cls3(step2(me.name))}>${me.name}</h1>
-${me.days && html`<p class="days">${me.days}</p>`}
-${me.own && html`<p class="own">${me.own}</p>`}
+<main>
+<header style="--wide: ${wide(me.name)}">
+${me.hellos.length > 0 && html`<p class="note">${hello(me)}</p>`}
+<div>
+<h1>${me.name}</h1>
+${me.days && html`<p class="opening">${me.days}</p>`}
+${me.own && html`<p${cls3(!me.days && "opening")}>${me.own}</p>`}
+</div>
 </header>
-${me.writing.length > 0 && html`<section class="writing">
-<h2>${me.words.writing}</h2>
+${me.writing.length > 0 && html`<section aria-label="${me.words.writing}">
 ${me.writing.map((w, i) => entry(me, w, i))}</section>`}
-${section(me.words.lately, list(me.lately), "lately")}
-${deck(me)}
+${me.lately.length > 0 && html`<section class="aside">
+<h2 class="note">${me.words.lately}</h2>
+<ul>
+${me.lately.map((l) => html`<li>${l}</li>\n`)}</ul>
+</section>`}
+${me.deck.length > 0 && html`<dl>
+${me.deck.map((d) => html`<div class="aside">\n<dt class="note">${d.label}</dt>\n<dd>${d.answer}</dd>\n</div>\n`)}</dl>`}
 ${(me.photo || me.ask || me.links.length > 0 || me.city) && html`<footer>
 ${photo(me)}
-<div>
 ${me.ask && html`<p class="ask">${me.ask}</p>`}
 ${find(me)}
 ${clock(me)}
-</div>
 </footer>`}
 </main>`,
   css: `
-/* The page is one column of words beside a ruled margin. --margin is how wide the margin is,
-   --inset is the room between the rule and the words */
-main { --margin: 0rem; --inset: min(1.25rem, 5vw); position: relative; box-sizing: content-box; max-inline-size: calc(34em + var(--margin) + var(--inset)); min-block-size: 100vh; min-block-size: 100dvh; margin-inline: auto; padding-inline: min(var(--gutter), 5vw); }
-main > * { margin-inline-start: calc(var(--margin) + var(--inset)); }
-/* The rule, from the top of the page to the bottom */
-main::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(min(var(--gutter), 5vw) + var(--margin)); border-inline-start: var(--rule) solid var(--line); }
-/* The ribbon. It hangs from the top until the script lays it beside a piece of writing, by setting --place */
-main::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(min(var(--gutter), 5vw) + var(--margin) + var(--rule) / 2 - 0.375rem); inline-size: 0.75rem; block-size: 3.5rem; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.4375rem), 0 100%); translate: 0 var(--place, 0); transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), block-size 0.5s; }
-main[style*="--place"]::after { block-size: 2.25rem; }
+/* A page for reading. The words keep to one column, with a margin beside it for dates and other small notes.
+   --margin is how wide the margin is, and --between is the room between it and the words, where the ribbon lies */
+main { --margin: 0rem; --between: 0rem; --read: max(var(--text-size), 1.25rem); position: relative; box-sizing: content-box; max-inline-size: calc(var(--margin) + var(--between) + 34 * var(--read)); min-block-size: 100vh; min-block-size: 100dvh; margin-inline: auto; padding-inline: 2.75rem min(var(--gutter), 5vw); font-size: var(--read); line-height: max(var(--text-lead), 1.55); font-variant-numeric: oldstyle-nums; }
+/* The ribbon. It hangs from the top of the page until the script lays it down to a piece of writing, by setting --place */
+main::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(max(2.75rem, var(--margin) + var(--between) / 2 + min(var(--gutter), 5vw)) - 1.9rem); inline-size: 1.05rem; block-size: calc(var(--place, 5.5rem) + 3.1rem); background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - .55rem), 0 100%); transition: block-size .7s cubic-bezier(.2, .9, .25, 1); }
 
-header { padding-block: clamp(4rem, 12vw, 7.5rem) var(--gap); }
-.hi { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-h1.long { font-size: calc(var(--display-size) * 0.72); }
-h1.longest { font-size: calc(var(--display-size) * 0.5); }
-.days { margin-block-start: 1.25rem; font-size: 1.25em; line-height: max(var(--text-lead), 1.35); }
-.own { margin-block-start: 0.5rem; color: var(--soft); }
-/* Before there's any writing, the one sentence is the writing */
-.unwritten .days { font: var(--display-weight) 1.6em/1.2 var(--display); letter-spacing: var(--display-track); }
-.unwritten .own { margin-block-start: 1rem; }
+/* Every part of the page is laid out the same way: small notes in the margin, words in the column */
+header, article, .aside, footer { display: grid; grid-template-columns: var(--margin) minmax(0, 1fr); column-gap: var(--between); }
+header > *, article > *, .aside > *, footer > * { grid-column: 2; min-inline-size: 0; }
+.note, .clock, .from { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); font-variant-numeric: normal; }
 
-h2 { margin-block-end: var(--row); color: var(--accent); }
-section, .deck, footer { margin-block-end: var(--gap); }
-article { padding-block: var(--row); border-block-start: var(--rule) solid var(--line); }
-.date { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-h3 { font: var(--display-weight) 1.5em/1.15 var(--display); letter-spacing: var(--display-track); }
-h3 a { text-decoration-thickness: 1px; }
-/* The title is what you press. The cross beside it turns when the piece is open */
-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 2.75rem; padding-block: 0.25rem; list-style: none; cursor: pointer; }
+header { --most: clamp(3.5rem, 1.6rem + 8vw, 7.75rem); --name: max(1.75rem, min(var(--most), min(100vw - 4.25rem, 34 * var(--read)) / (var(--wide) * var(--display-set)))); padding-block: clamp(4.5rem, 13vw, 8.5rem) clamp(2.5rem, 7vw, 4.5rem); }
+h1 { margin-inline-start: -.04em; font-size: var(--name); line-height: .96; overflow-wrap: break-word; hyphens: auto; }
+/* A notebook with nothing written in it yet is still a first page: the name and the sentence sit low on it */
+header:only-child { --most: clamp(4.5rem, 1.5rem + 14vw, 12rem); box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; align-content: end; padding-block-end: clamp(4rem, 16vh, 9rem); }
+header p:not(.note) { margin-block-start: .9rem; }
+/* Their first sentence opens the notebook the way a chapter opens, with its first letter three lines tall */
+.opening { margin-block-start: 1.75rem; font-size: 1.5em; line-height: 1.34; text-wrap: pretty; }
+/* A short sentence is given the height of its letter, so the next one starts under it and not beside it */
+.opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { min-block-size: 4.02em; }
+.opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { -webkit-initial-letter: 3; initial-letter: 3; margin-inline-end: .1em; color: var(--accent); font-family: var(--display); font-weight: var(--display-weight); }
+/* Where the browser can't size a first letter by lines, it's floated at about the same height */
+@supports not ((initial-letter: 3) or (-webkit-initial-letter: 3)) { .opening:not(:lang(ar), :lang(fa), :lang(ur), :lang(he))::first-letter { float: inline-start; padding-inline-end: .1em; font-size: 4.3em; line-height: .78; } }
+
+article { padding-block: 1.1rem; }
+/* The title is what you press, and it's larger while its piece is open. The cross beside it turns into a bar */
+h2:not(.note) { font: var(--display-weight) clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem)/1.12 var(--display); letter-spacing: var(--display-track); transition: font-size .3s; }
+[open] h2 { font-size: clamp(2.1rem, 1.3rem + 3.4vw, 3.6rem); line-height: 1.04; }
+h2 a { text-decoration-thickness: .06em; }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-block-size: 2.75rem; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-summary::after { content: ""; flex: none; inline-size: 0.8125rem; block-size: 0.8125rem; color: var(--soft); background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat, linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat; transition: rotate 0.3s; }
-details[open] > summary::after { rotate: 135deg; }
-/* Long reading wants room between the lines, whatever the letters */
-article p:not(.date) { margin-block-start: 0.75em; line-height: max(var(--text-lead), 1.5); }
-article h3 + p:not(.date), summary + p { margin-block-start: 0.375em; }
-article .from { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+summary::after { content: ""; flex: none; inline-size: 1rem; block-size: 1rem; color: var(--accent); background: linear-gradient(currentColor 0 0) center / 100% .125rem no-repeat, linear-gradient(currentColor 0 0) center / .125rem 100% no-repeat; transition: rotate .3s; }
+[open] > summary { margin-block: 1rem 1.5rem; }
+[open] > summary::after { rotate: 180deg; background-size: 100% .125rem, .125rem 0; }
+/* Set the way a book is: the first paragraph starts at the edge, and each one after it starts a little way in */
+article p:not(.note, .from) { text-wrap: pretty; hyphens: auto; }
+article p:not(.note, .from) + p:not(.from) { text-indent: 1.6em; }
+article div p { margin-block-start: .5rem; text-indent: 0; }
+.from { margin-block-start: 1rem; }
 .from a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
 /* Where the browser can, a piece opens smoothly */
 @supports (interpolate-size: allow-keywords) {
   main { interpolate-size: allow-keywords; }
-  details::details-content { block-size: 0; overflow: clip; transition: block-size 0.35s, content-visibility 0.35s allow-discrete; }
+  details::details-content { block-size: 0; overflow: clip; transition: block-size .4s, content-visibility .4s allow-discrete; }
   details[open]::details-content { block-size: auto; }
 }
 
-.lately li { padding-block: 0.1875rem; }
-.deck { display: grid; gap: var(--row); }
-.deck dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding-block: var(--gap); border-block-start: var(--rule) solid var(--line); margin-block-end: 0; }
-footer > div { flex: 1 1 14rem; min-inline-size: 0; }
-.me { inline-size: 5.5rem; aspect-ratio: 1; object-fit: cover; border-radius: var(--corner); }
-.ask { font-size: 1.2em; }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-.clock { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+/* After the writing: what they're into, their answers, a picture, and the last word */
+section + section, dl { margin-block: clamp(2.5rem, 7vw, 4.5rem) 0; }
+dd { margin: 0; }
+.aside + .aside { margin-block-start: 1.5rem; }
+.aside :is(li, dd) { font: var(--display-weight) 1.35em/1.25 var(--display); letter-spacing: calc(var(--display-track) / 2); }
+.aside li + li { margin-block-start: .35rem; }
+footer { padding-block: clamp(2.5rem, 7vw, 4.5rem) clamp(3rem, 9vw, 6rem); }
+.me { inline-size: 100%; margin-block-end: clamp(2rem, 5vw, 3rem); }
+.ask { font: var(--display-weight) clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem)/1.1 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
+.find { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-block-start: .75rem; }
+.clock { margin-block-start: .5rem; }
 
-/* With room to spare the dates move out into the margin, and stay in view while their piece is read */
-@media (min-width: 52rem) {
-  main { --margin: 11.5rem; --inset: 2rem; }
-  article, .deck div { display: grid; grid-template-columns: calc(var(--margin) - 1.5rem) minmax(0, 1fr); column-gap: calc(var(--inset) + 1.5rem); margin-inline-start: calc(-1 * (var(--margin) + var(--inset))); }
-  article > *, .deck dd { grid-column: 2; }
-  .deck dt { grid-column: 1; padding-block-start: 0.25em; text-align: end; }
-  article > .date { grid-column: 1; grid-row: 1 / span 9; align-self: start; position: sticky; inset-block-start: 1rem; padding-block-start: 0.875rem; text-align: end; }
+/* On a narrow page the notes sit over what they belong to. With room they move out into the margin,
+   and a date stays in view while its piece is read */
+@media (max-width: 53.99rem) { .note { margin-block-end: .25rem; } }
+@media (min-width: 54rem) {
+  main { --margin: 11rem; --between: 4.5rem; padding-inline-start: min(var(--gutter), 5vw); }
+  .note { grid-column: 1; grid-row: 1 / span 9; align-self: start; padding-block-start: .5em; text-align: end; }
+  article > .note { position: sticky; inset-block-start: 1rem; padding-block-start: .85rem; }
+  article:has([open]) > .note { padding-block-start: 2.6rem; }
+  header > .note { padding-block-start: calc(var(--name) * .6); }
+  /* The picture takes the margin as well as the column */
+  .me { grid-column: 1 / -1; }
 }
 @media print {
   main { min-block-size: 0; }
   main::after, summary::after { display: none; }
-  details::details-content { content-visibility: visible; block-size: auto; }
+  /* The script opens every piece for the printer, and they must be open at once, not on their way */
+  details::details-content { transition: none; }
   article { break-inside: avoid-page; }
   .from a::after { content: none; }
   /* One link to a line, so each address has room to be written out after its name */
@@ -1977,34 +2069,40 @@ footer > div { flex: 1 1 14rem; min-inline-size: 0; }
 };
 
 // public/js/maker/templates/now.js
-var when = (me) => me.updated ? /* @__PURE__ */ new Date(`${me.updated}T12:00:00Z`) : null;
+var when = (me) => {
+  const day = /* @__PURE__ */ new Date(`${me.updated}T12:00:00Z`);
+  return me.updated && !isNaN(day) ? day : null;
+};
 var say = (me, parts) => when(me).toLocaleDateString(me.lang, { ...parts, timeZone: "UTC" });
 var updated = (me) => {
   const [before, after = ""] = me.words.updated.split("{date}");
   return html`<p>${before}<time datetime="${me.updated}">${say(me, { day: "numeric", month: "long", year: "numeric" })}</time>${after}</p>`;
 };
-var cls4 = (name) => name && html` class="${name}"`;
-var step3 = (name) => {
-  const longest = Math.max(...name.split(/\s+/).map((word2) => [...word2].length));
-  return longest > 20 ? "longest" : longest > 11 ? "long" : "";
+var days = (me) => {
+  const day = when(me).getUTCDate(), last = new Date(Date.UTC(when(me).getUTCFullYear(), when(me).getUTCMonth() + 1, 0)).getUTCDate();
+  return html`<svg class="days" viewBox="0 0 ${last * 10 - 7} 20" preserveAspectRatio="none" aria-hidden="true">
+${Array.from({ length: last }, (_, i) => html`<rect${i + 1 === day && html` class="today"`} x="${i * 10}" width="3" height="${i + 1 === day ? 20 : i + 1 < day ? 14 : 5}"/>\n`)}</svg>`;
 };
 var now_default = {
   id: "now",
   name: "Now",
-  says: "What you’re up to this month, and what you’re saying no to.",
+  says: "A dated page says what you’re up to and what you’re saying no to.",
   asks: ["lately", "no", "updated", "hellos"],
-  style: { palette: "pollen", type: "signal", shape: "cut", space: "regular", paper: "plain" },
+  style: { palette: "pollen", type: "survey", shape: "cut", space: "regular", paper: "plain" },
   live: ["now"],
   // Things made, photos and the deck are left out. This page is only about this month
   page: (me) => html`
-<main${cls4(when(me) && "dated")}>
+<main>
 <header>
-<h1${cls4(step3(me.name))}>${hello(me)} ${me.name}</h1>
-${when(me) && html`<p class="month"><time datetime="${me.updated.slice(0, 7)}">${say(me, { month: "long" })} <small>${say(me, { year: "numeric" })}</small></time></p>`}
-${(when(me) || me.city) && html`<div class="facts">
-${when(me) && updated(me)}
+<div class="top">
+<h1 style="--wide: ${wide(me.name)}">${hello(me)} ${me.name}</h1>
 ${clock(me)}
-</div>`}
+</div>
+${when(me) && html`<p class="month" style="--wide: ${wide(say(me, { month: "long" }))}">
+${days(me)}
+<time datetime="${me.updated.slice(0, 7)}">${say(me, { month: "long" })}</time>
+</p>
+${updated(me)}`}
 </header>
 ${(me.days || me.own) && html`<div class="intro">
 ${me.days && html`<p>${me.days}</p>`}
@@ -2021,37 +2119,50 @@ ${find(me)}
 </footer>`}
 </main>`,
   css: `
-main { inline-size: min(100% - 2 * var(--gutter), 62rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 5rem); container-type: inline-size; }
-h1.long { font-size: calc(var(--display-size) * 0.72); }
-h1.longest { font-size: calc(var(--display-size) * 0.5); }
-h1 .hello { margin-inline-end: 0.2em; }
+main { inline-size: min(100% - 2 * var(--gutter), 96rem); margin-inline: auto; padding-block: clamp(1rem, 2.5vw, 2rem) clamp(3rem, 8vw, 6rem); container-type: inline-size; }
+/* --big is the size at which one word fills the page from side to side, held back so it never fills the window top to bottom */
+.month, h1 { --big: clamp(2.5rem, min(var(--fit, 97cqi) / (var(--wide) * var(--display-set)), 62vh), 40rem); font-family: var(--display); font-weight: var(--display-weight); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
+/* Joined-up scripts run wider and taller than the guess, so they're given more room */
+:is(.month, h1):is(:lang(ar), :lang(fa), :lang(ur), :lang(he)) { --fit: 62cqi; letter-spacing: 0; line-height: 1.25; }
 
-/* With a date, the month is the headline and the name steps back to sit above it */
-.dated h1 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); line-height: 1.15; }
-.dated h1.longest { font-size: 1.25rem; }
-/* The month is as large as the page lets it be. 16cqi is about a sixth of the page's width for each letter's height */
-.month { margin-block: 0.05em 0; margin-inline-start: -0.04em; color: var(--accent); font: var(--display-weight) min(16cqi, calc(var(--display-size) * 2.4))/0.95 var(--display); letter-spacing: var(--display-track); overflow-wrap: anywhere; }
-.month small { font: var(--small-weight) var(--small-size)/1 var(--small); letter-spacing: var(--small-track); color: var(--soft); white-space: nowrap; }
-header { padding-block-end: 1.25rem; border-block-end: max(var(--rule), 2px) solid var(--ink); }
-header:has(.facts) { padding: 0; border: 0; }
-.facts { display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; margin-block-start: 1.25rem; padding-block-start: 0.875rem; border-block-start: max(var(--rule), 2px) solid var(--ink); color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+/* The top line: who this is, and what time it is where they are */
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 2rem; }
+h1 { flex: 100%; margin-inline-start: max(-.04em, -.5rem); font-size: var(--big); line-height: .86; }
+/* Without a date the name is the picture, with the greeting as a small line over it and the clock under it */
+.hello { display: block; margin-block-end: 1.2rem; font: var(--small-weight) clamp(1.15rem, 1rem + .6vw, 1.5rem)/1.3 var(--small); letter-spacing: var(--small-track); }
+.top .clock { margin-block-start: clamp(.75rem, 2cqi, 1.5rem); }
+.clock, header > p:last-child { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 
-.intro { max-inline-size: 36rem; margin-block-start: var(--gap); font-size: 1.3em; line-height: max(var(--text-lead), 1.3); }
-.intro p + p { margin-block-start: 0.5rem; color: var(--soft); font-size: 0.8em; line-height: max(var(--text-lead), 1.4); }
-.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--gap) 3rem; margin-block-start: var(--gap); }
-h2 { margin-block-end: 0.5rem; padding-block-end: 0.5rem; border-block-end: var(--rule) solid var(--line); color: var(--accent); }
-.lists li { padding-block: calc(var(--row) / 2); font-size: 1.1em; }
+/* With a date, the month is the picture and the name steps back to the top line */
+header:has(.month) h1 { flex: 1; margin: 0; font: var(--small-weight) clamp(1.15rem, 1rem + .6vw, 1.5rem)/1.3 var(--small); letter-spacing: var(--small-track); }
+header:has(.month) .hello { display: inline; margin-inline-end: .2em; color: var(--soft); font: inherit; }
+header:has(.month) .clock { margin: 0; }
+.month { display: table; margin-block-start: clamp(.75rem, 2cqi, 1.75rem); padding-block-end: .13em; color: var(--accent); font-size: var(--big); line-height: .8; }
+.month time { display: block; margin-inline-start: max(-.05em, -.5rem); }
+/* The days hang over the month like the marks on a ruler, exactly as wide as the word under them */
+.days { display: block; inline-size: 0; min-inline-size: 100%; block-size: .2em; margin-block-end: .1em; fill: var(--ink); }
+.days .today { fill: var(--accent); }
+[dir="rtl"] .days { scale: -1 1; }
 
+/* What they do, at a size that holds its own under the month */
+.intro { max-inline-size: 24em; margin-block-start: clamp(2.5rem, 7cqi, 6rem); font-size: clamp(1.5rem, 1rem + 2.3cqi, 2.9rem); line-height: 1.16; letter-spacing: -.012em; text-wrap: balance; }
+.intro p + p { max-inline-size: 30em; margin-block-start: 1em; font-size: max(.5em, var(--text-size)); line-height: var(--text-lead); letter-spacing: 0; }
+
+/* Two lists side by side: yes on one side, no on the other */
+.lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--gap) clamp(2rem, 6cqi, 6rem); margin-block-start: clamp(3rem, 8cqi, 7rem); }
+h2 { margin-block-end: .9rem; color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+.lists li { font: var(--display-weight) clamp(1.6rem, 1.05rem + 2cqi, 2.75rem)/1.08 var(--display); letter-spacing: calc(var(--display-track) * .7); text-wrap: balance; }
+.lists li + li { margin-block-start: .42em; }
 /* What they're saying no to is crossed out. The line is drawn as a background so the script can draw it across */
 .no li { color: var(--soft); }
-.no span { background: linear-gradient(var(--accent) 0 0) no-repeat 0 56% / 100% max(0.08em, 2px); }
-.no li:not(.undrawn) span { transition: background-size 0.5s cubic-bezier(0.6, 0, 0.3, 1); }
+.no span { background: linear-gradient(var(--accent) 0 0) no-repeat 0 54% / 100% max(.09em, 3px); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.no li:not(.undrawn) span { transition: background-size .5s cubic-bezier(.6, 0, .3, 1); }
 [dir="rtl"] .no span { background-position-x: 100%; }
-.no .undrawn span { background-size: 0 max(0.08em, 2px); }
+.no .undrawn span { background-size: 0 max(.09em, 3px); }
 
-footer { margin-block-start: var(--gap); }
-.ask { max-inline-size: 36rem; font-size: 1.3em; line-height: max(var(--text-lead), 1.3); }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-block-start: 0.5rem; }
+footer { margin-block-start: clamp(3rem, 8cqi, 7rem); }
+.ask { max-inline-size: 24em; font-size: clamp(1.5rem, 1rem + 2.3cqi, 2.9rem); line-height: 1.16; letter-spacing: -.012em; text-wrap: balance; }
+.find { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-block-start: .75rem; }
 
 @media print {
   /* One link to a line, so each address has room to be written out after its name */
@@ -2402,8 +2513,8 @@ main.sheet .print { visibility: hidden; }
 };
 
 // public/js/maker/templates/scrapbook.js
-var cls5 = (name) => name && html` class="${name}"`;
-var print = (p, name) => html`<figure${cls5(name)}>
+var cls4 = (name) => name && html` class="${name}"`;
+var print = (p, name) => html`<figure${cls4(name)}>
 ${p.alt ? html`<details>
 <summary><img src="${p.photo}" alt="${p.alt}"></summary>
 <p class="back">${p.alt}</p>
@@ -2802,17 +2913,13 @@ var shelf_default = {
   @media(prefers-reduced-motion:reduce){
     .volume{transition:none}
   }
+  /* On paper the books are open already, so each one is its note */
   @media print{
     .shelf ul{display:block}
+    .shelf ul::after{display:none}
     .book{display:block;break-inside:avoid}
-    .shelf .volume{
-      max-inline-size:none;
-      background:none;
-      color:var(--ink);
-    }
-    .binding{flex-direction:row;min-block-size:0}
-    .binding span{writing-mode:horizontal-tb;max-block-size:none}
-    .binding i{inline-size:10%}
+    .book:has(.note) .volume{display:none}
+    .shelf .note{position:static;display:block;opacity:1;margin:0 0 1.5rem;padding:0;text-align:start;background:none;color:var(--ink)}
   }
   `
 };
@@ -3725,6 +3832,7 @@ button.hello { min-height: 2.75rem; }
 @media (forced-colors: active) { button { border: 1px solid; } }
 @media print {
   :root, :root[data-theme] { color-scheme: light; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: none; }
   canvas, button[data-light] { display: none !important; }
   .find a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.35em; }
@@ -4086,7 +4194,7 @@ export function card(doc) {
     }
   });
 }
-`, departures: "export function departures(doc) {\n  const win = doc.defaultView;\n  function flip(row) {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    for (const tile of row.querySelectorAll('.tile')) {\n      const glyph = tile.querySelector('.glyph');\n      const face = glyph ? glyph.textContent : tile.textContent;\n      tile.dataset.face = face;\n      const leaf = doc.createElement('span');\n      leaf.className = 'leaf';\n      leaf.setAttribute('aria-hidden', 'true');\n      leaf.dataset.face = face;\n      tile.append(leaf);\n    }\n    row.classList.add('flip');\n    win.setTimeout(() => {\n      row.classList.remove('flip');\n      row.querySelectorAll('.tile').forEach((tile) => { delete tile.dataset.face; });\n      row.querySelectorAll('.leaf').forEach((leaf) => leaf.remove());\n    }, 560);\n  }\n  function arrange(event) {\n    const letters = new Intl.Segmenter(doc.documentElement.lang);\n    let count = 0;\n    for (const line of doc.querySelectorAll('.split')) {\n      const text = line.textContent;\n      if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;\n      const cased = !line.closest('.find'); // an address keeps its own capitals\n      const parts = text.split(' ').map((word) => {\n        const group = doc.createElement('span');\n        group.className = 'word';\n        group.setAttribute('aria-hidden', 'true');\n        const split = /^[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{M}\\p{N}\\p{P}]+$/u.test(word);\n        if (split) group.dir = 'ltr';\n        else group.classList.add('whole');\n        const faces = split ? [...letters.segment(word)].map((s) => s.segment) : [word];\n        for (const face of faces) {\n          const tile = doc.createElement('span');\n          tile.className = 'tile';\n          const glyph = doc.createElement('span');\n          glyph.className = 'glyph';\n          glyph.textContent = cased && split ? face.toLocaleUpperCase(doc.documentElement.lang) : face;\n          tile.append(glyph);\n          tile.style.setProperty('--wait', (count++ % 14) * 18 + 'ms');\n          group.append(tile);\n        }\n        return group;\n      });\n      // Keep the real text readable in one breath for screen readers, never spelled out letter by letter.\n      const nodes = parts.flatMap((word, i) => (i ? [' ', word] : [word]));\n      const hidden = doc.createElement('span');\n      hidden.className = 'sr-only';\n      hidden.textContent = text;\n      line.replaceChildren(hidden, ...nodes);\n      if (!event && count < 300) flip(line);\n    }\n  }\n  arrange();\n  doc.addEventListener('redraw', arrange);\n  doc.addEventListener('toggle', (e) => {\n    if (e.target.matches('details[open]:not([data-print])')) flip(e.target.querySelector('summary'));\n  }, true);\n  win.addEventListener('beforeprint', () => {\n    for (const row of doc.querySelectorAll('details:not([open])')) { row.dataset.print = ''; row.open = true; }\n  });\n  win.addEventListener('afterprint', () => {\n    for (const row of doc.querySelectorAll('details[data-print]')) { row.open = false; delete row.dataset.print; }\n  });\n}\n", everyday: "// The small things every site can do. Each looks for its own part of the page and leaves the rest alone.\nexport function everyday(doc) {\n  const win = doc.defaultView, root = doc.documentElement;\n\n  // The time where you are. Set data-clock to a time zone such as Europe/Lisbon\n  const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {\n    const say = (timeZone) => new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone });\n    try { el.textContent = say(el.dataset.clock || undefined); } catch { el.textContent = say(); }\n  });\n  clock();\n  win.setInterval(clock, 5000);\n  doc.addEventListener('redraw', clock);\n\n  // Light or dark. It follows the computer until someone picks\n  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };\n  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();\n\n  doc.addEventListener('click', async (e) => {\n    // Your hello. Each press says it another way\n    const hello = e.target.closest('[data-ways]');\n    if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }\n\n    if (e.target.closest('[data-light]')) {\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }\n      doc.dispatchEvent(new win.Event('redraw'));\n    }\n\n    // Copy an email address, and say so on the button for a moment\n    const copy = e.target.closest('[data-copy]');\n    if (copy && !copy.dataset.was) {\n      copy.dataset.was = copy.textContent;\n      try { await win.navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = copy.dataset.done; } catch { copy.textContent = copy.dataset.copy; }\n      win.setTimeout(() => { copy.textContent = copy.dataset.was; delete copy.dataset.was; }, 1600);\n    }\n  });\n}\n", field: "export function field(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.field button');\n    if (!button) return;\n    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", index: "// Both filter controls follow the same choice as the page changes width.\nexport function index(doc) {\n  function enable() {\n    const tools = doc.querySelector('.tools');\n    if (tools) tools.hidden = false;\n  }\n  function arrange() {\n    const kind = doc.querySelector('select').value;\n    const list = doc.querySelector('ol'), rows = [...list.children];\n    const sort = doc.querySelector('[data-sort][aria-pressed=true]').dataset.sort;\n    doc.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === kind));\n    const order = ['work', 'made', 'writing', 'jobs'];\n    rows.sort((a, b) => {\n      const group = order.indexOf(a.dataset.kind) - order.indexOf(b.dataset.kind);\n      return (sort === 'kind' && group) || a.dataset.order - b.dataset.order;\n    });\n    let n = 0;\n    for (const row of rows) {\n      row.hidden = kind !== 'all' && kind !== row.dataset.kind;\n      if (!row.hidden) row.querySelector('.num').textContent = String(++n).padStart(2, '0');\n      list.append(row);\n    }\n  }\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('change', (e) => { if (e.target.matches('.tools select')) arrange(); });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('.tools button');\n    if (!button) return;\n    if (button.dataset.filter) doc.querySelector('select').value = button.dataset.filter;\n    else doc.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', b === button));\n    arrange();\n  });\n}\n", interview: "// The line lifted out of the interview. Each press swaps in another of their answers.\nexport function interview(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const pull = e.target.closest('[data-pulls]');\n    if (!pull || pull.classList.contains('leaving')) return;\n    const all = JSON.parse(pull.dataset.pulls), said = pull.querySelector('.said'), about = pull.querySelector('.about');\n    const [answer, label] = all[(all.findIndex(([a]) => a === said.textContent) + 1) % all.length];\n    const swap = () => { said.textContent = answer; about.textContent = label; pull.classList.remove('leaving'); };\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();\n    // Out, then in: the old line fades and drops a little, and the new one rises into its place\n    pull.classList.add('leaving');\n    win.setTimeout(swap, 200);\n  });\n}\n", letter: "export function letter(doc) {\n  const view = doc.defaultView;\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.letter h1 button');\n    if (!button || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const paths = [...button.querySelectorAll('path')];\n    button.getAnimations({subtree:true}).forEach(a => a.cancel());\n\n    if (paths.length) {\n      const lengths = paths.map(p=>p.getTotalLength());\n      const speed = 1450 / Math.max(1,lengths.reduce((a,b)=>a+b,0));\n      let delay = 0;\n\n      paths.forEach((path,i)=>{\n        const length = lengths[i];\n        const duration = speed*length;\n        path.animate(\n          {\n            strokeDasharray:[length,length],\n            strokeDashoffset:[length,0]\n          },\n          {duration,delay,fill:'backwards'}\n        );\n        delay += duration;\n      });\n    } else {\n      const target = button.querySelector('span');\n      const edge = view.getComputedStyle(target).direction === 'rtl'\n        ? '0 0 0 100%'\n        : '0 100% 0 0';\n\n      target.animate(\n        {clipPath:[`inset(${edge})`,'inset(-20%)']},\n        {duration:1100,easing:'ease-in-out'}\n      );\n    }\n  });\n}\n", loom: "export function loom(doc) {\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.loom button');\n    if (!button) return;\n\n    const drafts = [...button.querySelectorAll('.weft')];\n    const old = drafts.findIndex(g=>g.getAttribute('opacity')==='1');\n    const next = (old+1)%drafts.length;\n\n    drafts.forEach((g,i)=>{\n      g.getAnimations().forEach(a=>a.cancel());\n      g.setAttribute('opacity',i===next?'1':'0');\n    });\n\n    if (doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    drafts[old].animate({\n      opacity:[1,1],\n      clipPath:['inset(0)','inset(0 0 100% 0)']\n    },740);\n\n    drafts[next].animate({\n      clipPath:['inset(100% 0 0 0)','inset(0)']\n    },740);\n  });\n}\n", notebook: "// The ribbon in the margin keeps your place. It slides to the piece of writing you open, and it's\n// still there when you come back another day.\nexport function notebook(doc) {\n  const win = doc.defaultView;\n  const kept = () => { try { return win.localStorage.getItem('place'); } catch { return null; } };\n  const keep = (id) => { try { win.localStorage.setItem('place', id); } catch { /* it lasts until the page closes */ } };\n  let at = kept();\n\n  // Lay the ribbon beside the piece it's keeping, or the first one\n  const lay = () => {\n    const main = doc.querySelector('main'), piece = (at && doc.getElementById(at)) || doc.querySelector('.writing article');\n    if (main && piece) main.style.setProperty('--place', `${piece.offsetTop}px`);\n  };\n  // Pieces opening and closing move everything under them, and the ribbon has to follow\n  const follow = new win.ResizeObserver(lay);\n  const arrive = () => {\n    const piece = at && doc.getElementById(at)?.querySelector('details');\n    if (piece) piece.open = true;\n    follow.disconnect();\n    if (doc.querySelector('main')) follow.observe(doc.querySelector('main'));\n    lay();\n  };\n  arrive();\n  doc.addEventListener('redraw', arrive);\n\n  doc.addEventListener('click', (e) => {\n    const piece = e.target.closest('.writing summary')?.closest('article');\n    if (!piece || piece.querySelector('details').open) return;\n    at = piece.id;\n    keep(at);\n    lay();\n  });\n\n  // Paper can't be pressed, so every piece is opened for the printer and closed again after\n  win.addEventListener('beforeprint', () => doc.querySelectorAll('.writing details:not([open])').forEach((d) => { d.open = true; d.dataset.shut = ''; }));\n  win.addEventListener('afterprint', () => doc.querySelectorAll('.writing details[data-shut]').forEach((d) => { d.open = false; delete d.dataset.shut; }));\n}\n", now: "// On arrival, the things being said no to are crossed out one after another, the way a pen would do it.\nexport function now(doc) {\n  const win = doc.defaultView;\n  if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n  const lines = [...doc.querySelectorAll('.no li')];\n  // Each line starts out clean, then loses that a little after the one before it\n  lines.forEach((line) => line.classList.add('undrawn'));\n  lines.forEach((line, i) => win.setTimeout(() => line.classList.remove('undrawn'), 500 + i * 380));\n}\n", poster: "export function poster(doc) {\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.poster button');\n    if (!button || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const mark = button.querySelector('svg');\n    mark.getAnimations().forEach(a => a.cancel());\n    mark.animate(\n      {transform:['rotate(0)','rotate(1turn)']},\n      {duration:1150,easing:'cubic-bezier(.22,.78,.2,1)'}\n    );\n  });\n}\n", resume: "// The Print button. One press lifts the page into a crisp sheet and prints; rapid presses never queue duplicates.\nexport function resume(doc) {\n  const win = doc.defaultView;\n  let busy = false;\n\n  const show = () => doc.querySelectorAll('[data-print]').forEach((button) => { button.hidden = false; });\n  show();\n  doc.addEventListener('redraw', show);\n\n  const back = () => {\n    busy = false;\n    doc.querySelector('main.sheet')?.classList.remove('sheet');\n  };\n  win.addEventListener('afterprint', back);\n\n  doc.addEventListener('click', (e) => {\n    if (!e.target.closest('[data-print]')) return back();\n    if (busy) return;\n    busy = true;\n    const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    doc.querySelector('main')?.classList.add('sheet');\n    win.setTimeout(() => { win.print(); win.setTimeout(back, 400); }, still ? 0 : 520);\n  });\n}\n", scrapbook: "// Prints turn over on their own, because each is a <details> and the style sheet animates it opening.\n// A <details> shuts in an instant though, so turning a print back to its photo is done here.\nexport function scrapbook(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const print = e.target.closest('figure summary')?.closest('figure'), back = print?.querySelector('details');\n    if (!back?.open || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    e.preventDefault();\n    if (print.classList.contains('turning')) return;\n    print.classList.add('turning');\n    back.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });\n  });\n}\n", shelf: "export function shelf(doc) {\n  function set(book, open) {\n    book.classList.toggle('out',open);\n    book.querySelector('button').setAttribute('aria-expanded',String(open));\n  }\n\n  function setup() {\n    const main = doc.querySelector('.shelf');\n    if (!main) return;\n    main.querySelectorAll('.book button').forEach(button => {\n      set(button.closest('.book'),false);\n    });\n    main.classList.add('ready');\n  }\n\n  doc.addEventListener('redraw',setup);\n  setup();\n\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.shelf .book button');\n    if (!button) return;\n\n    const book = button.closest('.book');\n    const open = !book.classList.contains('out');\n    doc.querySelectorAll('.shelf .out').forEach(other => set(other,false));\n    set(book,open);\n\n    if (open) book.querySelector('.note').scrollIntoView({block:'nearest'});\n  });\n}\n", sleeve: "export function sleeve(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.sleeve button');\n    if (button) button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", terminal: "// Buttons and typed commands use the same prompt. Nothing leaves the page.\nexport function terminal(doc) {\n  const win = doc.defaultView;\n  let history = [], at = 0, draft = '';\n  function scanIn() {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');\n    for (const cell of cells) {\n      const col = Number(cell.dataset.col || 0);\n      cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });\n    }\n  }\n  function enable(event) {\n    const prompt = doc.querySelector('.console');\n    if (!prompt || !prompt.hidden) return;\n    prompt.hidden = false;\n    const hello = doc.querySelector('[data-hellos]');\n    if (hello) hello.hidden = true;\n    doc.querySelectorAll('[data-command]').forEach((section) => { section.hidden = true; });\n    history = [];\n    at = 0;\n    if (!event) scanIn();\n  }\n  function run(value) {\n    const typed = value.trim();\n    if (!typed) return;\n    const main = doc.querySelector('main'), input = doc.querySelector('#cmd');\n    const echo = doc.querySelector('.echo'), answer = doc.querySelector('.answer');\n    const commands = [...doc.querySelectorAll('[data-run]')];\n    const key = typed.toLowerCase();\n    const cmd = new Map([['ls', 'help'], ['?', 'help'], ['about', 'whoami'], ['cls', 'clear'], ['deck', 'notes']]).get(key) || key;\n    history.push(typed);\n    at = history.length;\n    input.value = draft = '';\n    echo.hidden = cmd === 'clear';\n    echo.textContent = '~ $ ' + typed;\n    answer.textContent = '';\n    const sections = [...doc.querySelectorAll('[data-command]')];\n    const selected = sections.find((section) => section.dataset.command === cmd);\n    sections.forEach((section) => { section.hidden = section !== selected; });\n    commands.forEach((button) => button.setAttribute('aria-pressed', button.dataset.run === cmd));\n    let result = selected;\n    const addresses = doc.querySelector('.addresses'), hello = doc.querySelector('[data-hellos]');\n    addresses.replaceChildren();\n    if (cmd === 'links' && doc.querySelector('.find')) {\n      for (const link of doc.querySelectorAll('.find a')) {\n        const address = link.cloneNode();\n        address.textContent = link.getAttribute('href');\n        addresses.append(address);\n      }\n      result = addresses;\n    } else if (cmd === 'hello' && hello) {\n      const ways = JSON.parse(hello.dataset.hellos);\n      const index = Number(hello.dataset.index || 0);\n      answer.textContent = ways[index];\n      hello.dataset.index = (index + 1) % ways.length;\n    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent.trim();\n    else if (cmd === 'time' && doc.querySelector('.clock')) answer.textContent = doc.querySelector('.clock').textContent;\n    else if (cmd === 'theme') {\n      const root = doc.documentElement;\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      answer.textContent = root.dataset.theme;\n    } else if (!selected && cmd !== 'clear') {\n      if (main.dataset.secret.toLowerCase() === key && main.dataset.says) answer.textContent = main.dataset.says;\n      else {\n        const words = ['whoami', ...commands.map((b) => b.dataset.run), doc.querySelector('.clock') && 'time', 'theme', 'clear'];\n        answer.textContent = (cmd === 'help' ? '' : '? ') + words.filter(Boolean).join('  ');\n      }\n    }\n    answer.hidden = !answer.textContent;\n    result ||= answer;\n    if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {\n      result.getAnimations().forEach((a) => a.cancel());\n      result.animate({ opacity: [.15, 1], translate: ['0 .4rem', '0 0'] }, { duration: 170, easing: 'ease-out' });\n    }\n  }\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('submit', (e) => {\n    e.preventDefault();\n    run(doc.querySelector('#cmd').value);\n  });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('[data-run]');\n    if (button) run(button.dataset.run);\n  });\n  doc.addEventListener('keydown', (e) => {\n    if (!e.target.matches('#cmd') || e.isComposing) return;\n    if (e.key === 'Escape') e.target.value = '';\n    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;\n    e.preventDefault();\n    if (at === history.length) draft = e.target.value;\n    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));\n    e.target.value = history[at] ?? draft;\n  });\n}\n", trail: "export function trail(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.trail button');\n    if (!button) return;\n    const figure = button.closest('figure');\n    const stops = [...figure.querySelectorAll('button')];\n    const selected = stops.indexOf(button);\n    stops.forEach(stop=>stop.setAttribute('aria-pressed',String(stop===button)));\n    const legs = figure.querySelectorAll('.leg');\n    const end = stops.length===1 ? legs.length : Math.round(selected*legs.length/(stops.length-1));\n    const still = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    legs.forEach((leg,i)=>{\n      leg.getAnimations().forEach(a=>a.cancel());\n      leg.setAttribute('visibility',i<end?'visible':'hidden');\n      if (i<end && !still) {\n        const duration = 940/end;\n        leg.animate({strokeDashoffset:[1,0]},{duration,delay:i*duration,fill:'backwards'});\n      }\n    });\n    figure.querySelectorAll('.pin').forEach((pin,i)=>{\n      pin.lastElementChild.setAttribute('r',i===selected?'16':'7');\n    });\n    figure.querySelector('svg').scrollIntoView({block:'nearest'});\n  });\n}\n", view: "// The view out your window, drawn one square at a time. The sky follows the clock where you are.\nexport function view(doc) {\n  const win = doc.defaultView, still = win.matchMedia('(prefers-reduced-motion: reduce)');\n\n  // Hours since midnight there, 13.5 for half past one\n  const hourThere = (zone) => {\n    const at = (timeZone) => new win.Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).split(':');\n    let [h, m] = at();\n    try { [h, m] = at(zone || undefined); } catch { /* not a real time zone, so the computer's own will do */ }\n    return h % 24 + m / 60;\n  };\n\n  // The sky at each hour, from the top down to the horizon. The hours between are a mix\n  const SKY = [\n    [0, '#0b1030', '#161f4a', '#2b3768'], [5, '#10163c', '#2b3064', '#5b4f82'], [6.5, '#48589a', '#d58fa0', '#ffd6a3'], [8.5, '#58a6e4', '#93cdf4', '#e3f3fb'],\n    [16.5, '#4d9ade', '#92c8ee', '#f3ecd6'], [18.8, '#4a3f86', '#dd6f7c', '#ffb768'], [20.5, '#141a42', '#2d3166', '#59497c'], [24, '#0b1030', '#161f4a', '#2b3768'],\n  ];\n  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));\n  const mix = (a, b, t) => {\n    const end = rgb(b);\n    return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * t).toString(16).padStart(2, '0')).join('');\n  };\n  const clamp = (v) => Math.max(0, Math.min(1, v));\n  const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));\n  // The same \"random\" number for the same n, so trees and windows stay where they are\n  const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };\n  // A rolling line, for hills and ridges\n  const roll = (x, size, seed) => {\n    const i = Math.floor(x / size), t = smooth(x / size - i);\n    return rand(i + seed) * (1 - t) + rand(i + 1 + seed) * t;\n  };\n  // How much of the page counts as bright, 0 to 1, to pick letters that can be read on it\n  const bright = (c) => rgb(c).map((v) => (v / 255) ** 2.2).reduce((n, v, i) => n + v * [.21, .72, .07][i], 0);\n  // The land is always this many squares tall. The sky takes the rest of the window\n  const H = 96;\n\n  // Two sheets, the sky behind the name and the land in front of it\n  function paint(outside, hour, t) {\n    const [back, front] = outside.querySelectorAll('canvas'), { width, height } = outside.getBoundingClientRect();\n    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale), up = Math.max(0, Math.ceil(height / scale) - H);\n    for (const [sheet, tall] of [[back, H + up], [front, H]]) {\n      if (sheet.width !== W || sheet.height !== tall) { sheet.width = W; sheet.height = tall; }\n      sheet.style.blockSize = `${tall * scale}px`;\n      sheet.getContext('2d').clearRect(0, 0, W, tall);\n    }\n    let g = back.getContext('2d');\n    const mid = W >> 1;\n    const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };\n    g.setTransform(1, 0, 0, 1, 0, up);\n\n    const next = SKY.findIndex(([at]) => at > hour), a = SKY[next - 1], b = SKY[next], k = (hour - a[0]) / (b[0] - a[0]);\n    const [top, middle, low] = [1, 2, 3].map((i) => mix(a[i], b[i], k));\n    const night = hour < 12 ? 1 - smooth((hour - 5) / 2.5) : smooth((hour - 17.8) / 2.6);\n    // Things on the ground go dark at night, and pale with distance\n    const colors = new Map();\n    function lit(c, far = 0) {\n      const key = c + far;\n      if (!colors.has(key)) colors.set(key, mix(mix(c, low, far), '#0c1230', night * .67));\n      return colors.get(key);\n    }\n    const LAMP = '#ffd98a', horizon = 66;\n\n    const letters = (behind) => (bright(behind) > .184 ? '#05070f' : '#ffffff');\n    outside.style.setProperty('--on-top', letters(top));\n    outside.style.setProperty('--on-sky', letters(middle));\n\n    // Sky in soft bands\n    const bands = Array.from({ length: 23 }, (_, n) => n < 12 ? mix(top, middle, n / 12) : mix(middle, low, (n - 12) / 10));\n    for (let y = -up; y < H; y++) {\n      const v = Math.min(1, (y + up) / (horizon + up)), band = Math.floor(v * 22), at = v * 22 - band;\n      box(0, y, W, 1, bands[band]);\n      if (at > 0.5) for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, bands[band + 1]);\n    }\n    for (let i = 0; i < W * (H + up) / 380; i++) {\n      const glow = night * (0.35 + 0.65 * rand(i * 3)) * (Math.sin(t / 900 + i * 7) > -0.92 ? 1 : 0.3);\n      if (glow > 0.3) {\n        const x = rand(i) * W, y = 3 - up + rand(i + 500) * (up + 49);\n        if (glow > .89) {\n          box(x - 1, y, 3, 1, '#818bc1');\n          box(x, y - 1, 1, 3, '#818bc1');\n        }\n        box(x, y, 1, 1, mix(middle, '#ffffff', glow * .9));\n      }\n    }\n    // The sun crosses by day and the moon by night\n    const day = (hour - 6) / 13.4, dark = ((hour + 24 - 19.4) % 24) / 10.6;\n    const orb = (p, r, c, halo) => {\n      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * (48 + up * .72);\n      for (const [grow, amount] of [[8, 0.12], [3, 0.28], [0, 1]]) {\n        for (let j = -r - grow; j <= r + grow; j++) {\n          const half = Math.floor(Math.sqrt((r + grow + 0.4) ** 2 - j * j));\n          g.globalAlpha = amount * (grow ? halo : 1); box(x - half, y + j, half * 2 + 1, 1, c);\n        }\n      }\n      g.globalAlpha = 1;\n      return x;\n    };\n    let light = null;\n    if (day > 0 && day < 1) light = orb(day, 9, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);\n    else if (dark > 0 && dark < 1) light = orb(dark, 7, '#f3efdd', 0.35);\n    // A few low banks of cloud. Leave a patch of clear sky around the sun.\n    for (let i = 0; i < Math.ceil(W / 80) + 1; i++) {\n      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 30 - rand(i + 9) * (8 + up * .8);\n      const opacity = light === null ? 1 : smooth((Math.abs(x + wide / 2 - light) - wide / 2) / 11);\n      g.globalAlpha = opacity;\n      const c = mix(middle, mix('#ffffff', '#5a6496', night), .72 - night * .5);\n      box(x, y, wide, 2, c);\n      box(x + 4, y - 2, wide * 0.5 | 0, 2, c);\n      box(x + wide * 0.3, y - 3, wide * 0.3 | 0, 1, c);\n      box(x - 5, y + 2, wide + 3, 1, mix(c, middle, 0.45));\n    }\n\n    g.globalAlpha = 1;\n    if (night < .6) {\n      for (let i = 0; i < 3; i++) {\n        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (up * .45 | 0) - (i === 1 ? 4 : 0);\n        const wing = lit('#384974', .25);\n        box(x, y, 1, 1, wing);\n        box(x - 2, y - 1, 2, 1, wing);\n        box(x + 1, y - 1, 2, 1, wing);\n      }\n    }\n\n    // From here on it's the land, on the sheet in front of the name\n    g = front.getContext('2d');\n\n    // Things that grow in more than one view.\n    const fir = (x, y, h, c) => {\n      for (let j = 0; j < h; j++) {\n        const half = Math.floor((j % 4) * 0.5 + j * 0.24);\n        box(x - half, y - h + j, half * 2 + 1, 1, c);\n      }\n      box(x, y, 1, 2, lit('#4a3327'));\n    };\n    const tree = (x, y, r, c) => {\n      for (let j = -r; j <= r; j++) {\n        const half = Math.round(Math.sqrt(r * r - j * j) + rand(x + j) * 1.4);\n        box(x - half, y - r + j, half * 2, 1, j < -r * 0.2 ? mix(c, low, 0.22) : c);\n      }\n      box(x, y, 1, 4, lit('#5a3d2b'));\n    };\n    const ground = (height, colour) => {\n      for (let x = 0; x < W; x++) {\n        const y = Math.round(height(x));\n        box(x, y, 1, H - y, colour);\n      }\n    };\n    const house = (x, y, wall, roof, i) => {\n      box(x, y - 5, 8, 5, lit(wall));\n      for (let j = 0; j < 4; j++) box(x - 1 + j, y - 6 - j, 10 - j * 2, 1, lit(roof));\n      box(x + 2, y - 4, 2, 2, night > 0.25 && rand(i) > 0.2 ? LAMP : lit('#51606e'));\n      box(x + 5, y - 3, 2, 3, lit('#5b4333'));\n    };\n\n    const scenes = {\n      mountains() {\n        ground((x) => 62 - roll(x, 26, 3) * 14 - roll(x, 9, 7) * 4, lit('#6f86a3', 0.42));\n        const peak = (cx, tall, wide, far) => {\n          for (let x = cx - wide; x <= cx + wide; x++) {\n            const y = Math.round(70 - tall * (1 - Math.abs(x - cx) / wide) ** 1.15 - roll(x, 5, cx) * 3), snow = Math.round(tall * 0.36 - Math.abs(x - cx) * 0.34 + roll(x, 3, 60) * 7);\n            box(x, y, 1, H - y, lit(x < cx + roll(x, 4, 9) * 5 ? '#7489a4' : '#4f627f', far));\n            if (snow > 0) box(x, y, 1, snow, lit(x < cx + roll(x, 3, 2) * 4 ? '#ffffff' : '#c3d2e6', far * 0.4));\n          }\n        };\n        peak(mid - 74, 30, 54, .26);\n        peak(mid + 92, 26, 50, .3);\n        peak(mid + 24, 44, 73, .08);\n        ground((x) => 76 - roll(x, 30, 21) * 6, lit('#4d7a5c', 0.12));\n        for (let i = 0; i < W / 5; i++) fir(i * 5 + rand(i) * 4, 82 + rand(i + 3) * 3, 9 + (rand(i + 70) * 8 | 0), lit('#2f6150', 0.06));\n        // A tarn, with ripples catching the last light.\n        box(0, 84, W, 12, lit('#52849a'));\n        for (let i = 0; i < W / 2; i++) box(rand(i) * W, 84 + rand(i + 3) * 11, 4, 1, lit('#a8c6cd'));\n        ground((x) => 97 - Math.abs(x - mid) / 9 - roll(x, 40, 33) * 3, lit('#3c5f43'));\n        for (let i = 0; i < W / 9; i++) if (Math.abs(i * 9 - mid) > 34) fir(i * 9 + rand(i + 20) * 7, 93, 15 + (rand(i + 7) * 16 | 0), lit('#1f4238'));\n      },\n      city() {\n        const block = (x, w, h, c, far, i) => {\n          const y = 82 - h;\n          box(x, y, w, h + 14, lit(c, far));\n          box(x + w - 2, y, 2, h + 14, lit(mix(c, '#1b2340', 0.35), far));\n          if (rand(i + 5) > 0.6) box(x + (w >> 1), y - 5, 1, 5, lit('#4b5872', far));\n          const pane = night > .2 ? mix(lit(c, far), LAMP, .35 + .65 * night) : lit('#dcebf5', far);\n          for (let wy = y + 3; wy < 80; wy += 4) {\n            for (let wx = x + 2; wx < x + w - 3; wx += 3) {\n              if (rand(wx * 3.1 + wy * 7 + i) < .25 + night * .34) box(wx, wy, 1, 2, pane);\n            }\n          }\n        };\n        for (let i = 0, x = -4; x < W; i++) {\n          const w = 9 + (rand(i) * 9 | 0);\n          block(x, w, 14 + rand(i + 30) * 26 + 10 * Math.max(0, 1 - Math.abs(x - mid) / 80), '#8ea2bd', 0.46, i);\n          x += w + 1;\n        }\n        for (let i = 0, x = -9; x < W; i++) {\n          const w = 12 + (rand(i + 90) * 12 | 0), tall = 14 + rand(i + 130) * 22 + 22 * Math.max(0, 1 - Math.abs(x + 6 - mid) / 70);\n          block(x, w, tall, ['#5f7391', '#7d6f7f', '#4c617f', '#8a7468'][i % 4], 0.08, i + 400);\n          x += w + (rand(i + 8) * 9 | 0);\n        }\n        box(0, 84, W, 12, lit('#49525f')); box(0, 84, W, 1, lit('#8d95a0'));\n        for (let i = 0; i < W / 26 + 1; i++) {\n          tree(i * 26 + 7, 83, 4, lit('#3f7350'));\n          box(i * 26 + 18, 75, 1, 10, lit('#2a303c'));\n          box(i * 26 + 17, 74, 3, 1, night > 0.2 ? LAMP : lit('#c9ced6'));\n        }\n        for (let x = 0; x < W; x += 12) box(x, 90, 6, 1, lit('#c9c3a4'));\n        const bus = Math.round((W * .25 + hour * (W + 28) / 24) % (W + 28)) - 26;\n        box(bus, 78, 24, 10, lit('#ca4738'));\n        box(bus, 79, 24, 1, lit('#ffeac3'));\n        for (let x = 1; x < 24; x += 4) box(bus + x, 81, 3, 3, night > .35 ? LAMP : '#4e6574');\n        for (const x of [3, 18]) box(bus + x, 87, 3, 3, '#12192d');\n        box(bus + 23, 85, 1, 2, LAMP);\n      },\n      sea() {\n        ground((x) => 68 - (x > mid + 30 ? roll(x, 30, 5) * 12 * smooth((x - mid - 30) / 60) : 0) - (x < mid - 70 ? roll(x, 24, 8) * 8 * smooth((mid - 70 - x) / 50) : 0), lit('#6f8a97', 0.4));\n        for (let y = 67; y < H; y++) box(0, y, W, 1, mix(mix(low, '#2e6f97', 0.42 + (y - 67) / 60), '#0c1a3c', night * 0.62));\n        const foam = mix(low, night > .5 ? '#33538a' : '#ffffff', .28);\n        for (let i = 0; i < W * 1.1; i++) {\n          const y = 68 + rand(i + 800) ** 1.5 * 27;\n          box((rand(i) * (W + 20) + t / 1800 * (0.4 + y / 90)) % (W + 10) - 5, y, 2 + ((y - 66) / 7 | 0), 1, foam);\n        }\n        if (light !== null) for (let y = 67; y < H; y++) {\n          const w = 1 + rand(y * 3 + (t / 700 | 0)) * (2 + (y - 66) / 3);\n          if (rand(y * 5 + (t / 900 | 0)) > 0.25) box(light - w + (rand(y + (t / 800 | 0)) - 0.5) * 5, y, w * 2 | 0 || 1, 1, night > 0.5 ? '#cfd6ea' : '#fff0c4');\n        }\n        const boat = W * .26 + t / 600, bob = Math.sin(t / 1100) > 0 ? 1 : 0;\n        for (let j = 0; j < 13; j++) {\n          box(boat + 1, 63 + j + bob, 1 + (j * 0.55 | 0), 1, lit('#fbf6ea'));\n          if (j > 3) box(boat - (j * 0.34 | 0), 63 + j + bob, j * 0.34 | 0, 1, lit('#e2684a'));\n        }\n        box(boat - 6, 77 + bob, 15, 1, lit('#7b4a30')); box(boat - 5, 78 + bob, 12, 1, lit('#5b3423'));\n        // The lighthouse stands on the headland.\n        const lx = mid + Math.min(96, mid - 20);\n        for (let x = lx - 26; x < W; x++) {\n          const y = 82 - Math.round(8 * smooth((x - lx + 26) / 20) + roll(x, 6, 4) * 3);\n          box(x, y, 1, H - y, lit('#64594f'));\n          box(x, y, 1, 2, lit('#6d9360'));\n        }\n        for (let j = 0; j < 27; j++) box(lx - 2 - (j / 9 | 0) * 0.5, 45 + j, 5 + (j / 13 | 0), 1, lit((j / 6 | 0) % 2 ? '#d4503f' : '#f7f1e4'));\n        box(lx - 3, 44, 7, 1, lit('#2c3342'));\n        box(lx - 1, 40, 3, 4, night > 0.2 ? '#fff0b8' : lit('#b9cbd6'));\n        box(lx - 2, 39, 5, 1, lit('#c0402f'));\n        if (night > 0.2) {\n          const turn = Math.cos(t / 2600);\n          g.globalAlpha = 0.17 * night;\n          for (let i = 3; i < 90; i++) {\n            const w = 1 + i * 0.13;\n            box(lx + i * turn, 42 - w / 2, 1, w, '#fff0b8');\n          }\n          g.globalAlpha = 1;\n        }\n      },\n      fields() {\n        ground((x) => 65 - roll(x, 40, 2) * 6, lit('#7f9a86', 0.36));\n        for (let i = 0; i < W / 7; i++) if (rand(i + 60) > 0.35) tree(i * 7 + rand(i) * 5, 66, 2 + (rand(i + 4) * 3 | 0), lit('#5c8a63', 0.22));\n        ground((x) => 69 + roll(x, 60, 12) * 2, lit('#d6ae55'));\n        for (let i = -40; i < 40; i++) for (let y = 71; y < H; y++) box(mid + i * (3 + (y - 66) * 0.52), y, 1 + ((y - 66) / 10 | 0), 1, lit(i % 2 ? '#b98a3b' : '#ecca78'));\n        // The white fence, barn and silo.\n        const bx = Math.max(8, mid - 46);\n        for (let x = 0; x < W; x += 9) {\n          box(x, 73, 1, 5, lit('#6d503a'));\n          box(x, 74, 9, 1, lit('#e9dab1'));\n        }\n        box(bx, 58, 18, 13, lit('#ad3a2f'));\n        for (let j = 0; j < 7; j++) box(bx - 1 + j, 57 - j, 20 - j * 2, 1, lit(j > 3 ? '#54404a' : '#6b5058'));\n        box(bx + 6, 64, 6, 7, lit('#5c2420'));\n        box(bx + 7, 54, 4, 3, night > 0.25 ? LAMP : lit('#f5ead6'));\n        box(bx + 21, 51, 6, 20, lit('#d3dade'));\n        box(bx + 25, 51, 2, 20, lit('#98a5b0'));\n        box(bx + 22, 49, 4, 2, lit('#6d7c8c'));\n        house(mid + 52, 71, '#f3ead8', '#5b6b80', 3);\n        tree(mid + 66, 68, 6, lit('#4a7d4e'));\n        tree(mid + 44, 69, 4, lit('#568b55'));\n        for (let i = 0; i < W / 3; i++) {\n          const x = i * 3 + rand(i) * 2, h = 5 + rand(i + 50) * 7 | 0;\n          box(x, H - h, 1, h, lit('#5f8f4a'));\n          if (rand(i + 80) > 0.72) box(x - 1, H - h - 1, 3, 2, lit(['#f2c230', '#e2574c', '#f6f0e2'][i % 3]));\n        }\n      },\n      desert() {\n        ground((x) => 64 - roll(x, 34, 6) * 5, lit('#b98a8d', 0.42));\n        const mesa = (x, w, h, far) => {\n          for (let j = 0; j < h + 12; j++) {\n            const slope = j > h * 0.5 ? (j - h * 0.5) * 0.9 : 0, c = (j / 4 | 0) % 2 ? '#c06a45' : '#a95638';\n            box(x - slope, 72 - h + j, w + slope * 2 | 0, 1, lit(c, far));\n            box(x + w * 0.66 + slope * 0.5, 72 - h + j, w * 0.34 + slope * 0.5 | 0, 1, lit(mix(c, '#5c2c30', 0.36), far));\n          }\n        };\n        mesa(mid - 100, 38, 24, 0.24);\n        mesa(mid + 46, 26, 31, 0.16);\n        mesa(mid + 82, 11, 22, 0.16);\n        mesa(mid - 34, 13, 16, 0.3);\n        ground((x) => 75 - roll(x, 50, 14) * 5, lit('#dc9c63'));\n        ground((x) => 85 - roll(x, 44, 24) * 6, lit('#e8b277'));\n        const cactus = (x, y, h) => {\n          const c = lit('#3f7d57'), s = lit('#2c5f45');\n          box(x, y - h, 3, h, c);\n          box(x + 2, y - h, 1, h, s);\n          box(x - 4, y - h * 0.6, 4, 2, c);\n          box(x - 4, y - h * 0.85, 2, h * 0.27 | 0, c);\n          box(x + 3, y - h * 0.46, 4, 2, c);\n          box(x + 5, y - h * 0.75, 2, h * 0.3 | 0, s);\n        };\n        for (let i = 0; i < W; i++) {\n          const x = rand(i + 23) * W, y = 82 + rand(i) * 14;\n          box(x, y, 2, 1, lit(i % 3 ? '#d99962' : '#f4c585'));\n        }\n        cactus(mid - 62, 90, 24); cactus(mid + 22, 84, 13); cactus(mid + 112, 92, 28); cactus(mid - 128, 85, 15);\n        for (let i = 0; i < W / 11; i++) {\n          const x = rand(i + 31) * W, y = 84 + rand(i + 77) * 11;\n          box(x, y, 3, 1, lit('#7f8f56'));\n          box(x + 1, y - 1, 1, 1, lit('#a3ac6a'));\n        }\n      },\n      hills() {\n        ground((x) => 64 - roll(x, 44, 9) * 12, lit('#83a48f', 0.4));\n        ground((x) => 73 - roll(x, 52, 19) * 13, lit('#6d9f68', 0.18));\n        const near = (x) => 84 - roll(x, 60, 28) * 13;\n        for (let i = 0; i < W / 9; i++) if (rand(i + 14) > 0.4) tree(i * 9 + 3, 72 - roll(i * 9 + 3, 52, 19) * 13, 3 + (rand(i) * 2 | 0), lit('#4b8056', 0.12));\n        ground(near, lit('#5c9450'));\n        for (let i = 0; i < W / 34; i++) {\n          const x = i * 34 + 6 + (rand(i + 2) * 14 | 0), y = Math.round(Math.max(near(x), near(x + 8)));\n          house(x, y + 1, ['#f4ead7', '#e9c9a8', '#dfe5e6', '#f0d9c8'][i % 4], ['#b5523c', '#56697f', '#8a4a3a'][i % 3], i + 9);\n          if (i % 3 === 0) for (let j = 0; j < 6; j++) {\n            g.globalAlpha = 0.5 - j * 0.07;\n            box(x + 7 + Math.round(Math.sin(t / 1300 + j) + j * 0.7), y - 11 - j * 2, 2, 1, mix(low, '#ffffff', 0.5));\n          }\n          g.globalAlpha = 1;\n        }\n        ground((x) => 92 - roll(x, 30, 44) * 3, lit('#44773f'));\n        for (let i = 0; i < W; i += 3) box(i, 92 + rand(i) * 4, 1, 1, lit(i % 2 ? '#aab849' : '#91ae67'));\n        for (let i = 0; i < W / 22; i++) if (rand(i + 41) > 0.25) tree(i * 22 + 12, 90, 6 + (rand(i + 6) * 3 | 0), lit('#35663f'));\n      },\n    };\n    const scene = outside.dataset.view;\n    if (Object.hasOwn(scenes, scene)) scenes[scene]();\n    else scenes.hills();\n  }\n\n  // A quiet view costs one painting a minute. Only a press needs animation frames.\n  let frame = 0, back = 0;\n  function show(hours = 0) {\n    const outside = doc.querySelector('.outside');\n    if (!outside) return;\n    outside.classList.add('ready');\n    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);\n    outside.querySelector('.day').hidden = false;\n  }\n  function reset() {\n    win.cancelAnimationFrame(frame);\n    win.clearTimeout(back);\n    frame = back = 0;\n    show();\n  }\n  doc.addEventListener('click', (event) => {\n    if (!event.target.closest('.day') || frame) return;\n    if (still.matches) {\n      show(6);\n      win.clearTimeout(back);\n      back = win.setTimeout(reset, 4000);\n      return;\n    }\n    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);\n    const start = win.performance.now();\n    function day(now) {\n      const progress = (now - start) / 4000;\n      if (progress >= 1 || !outside.isConnected || still.matches) return reset();\n      const elapsed = smooth(progress);\n      paint(outside, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));\n      frame = win.requestAnimationFrame(day);\n    }\n    frame = win.requestAnimationFrame(day);\n  });\n  doc.addEventListener('redraw', reset);\n  win.addEventListener('resize', reset);\n  win.setInterval(() => { if (!frame && !back) show(); }, 60000);\n  show();\n}\n", wall: "// The browser looks after Escape, keeping focus inside and returning it to the print.\nexport function wall(doc) {\n  const win = doc.defaultView;\n\n  // A wide photo gets more of its row than a tall one, which is how they all end up the same height\n  const fit = () => doc.querySelectorAll('.prints img').forEach((img) => {\n    const shape = () => img.naturalHeight && img.closest('figure').style.setProperty('--shape', (img.naturalWidth / img.naturalHeight).toFixed(3));\n    img.loading = 'eager';\n    if (img.complete) shape(); else img.addEventListener('load', shape, { once: true });\n  });\n  fit();\n  doc.addEventListener('redraw', fit);\n\n  const prints = () => [...doc.querySelectorAll('.prints figure')];\n  let at = 0;\n  function hang(i) {\n    at = (i + prints().length) % prints().length;\n    const image = prints()[at].querySelector('img').cloneNode(), words = prints()[at].querySelector('figcaption');\n    image.className = '';\n    doc.querySelector('dialog figure').replaceChildren(image, ...(words ? [words.cloneNode(true)] : []));\n  }\n  doc.addEventListener('click', (event) => {\n    const print = event.target.closest('.prints button'), frame = doc.querySelector('dialog');\n    if (print) {\n      hang(prints().indexOf(print.closest('figure')));\n      frame.showModal();\n      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });\n    } else if (event.target.closest('dialog figure')) frame.close();\n  });\n  // Left and right go along the wall, the way the page reads\n  doc.addEventListener('keydown', (event) => {\n    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];\n    if (!step || !doc.querySelector('dialog')?.open) return;\n    event.preventDefault();\n    hang(at + (doc.documentElement.dir === 'rtl' ? -step : step));\n  });\n}\n", work: "// Switch the full-page project study with clicks or arrow keys, keeping the study in view even with many projects.\nexport function work(doc) {\n  const win = doc.defaultView;\n\n  const stage = () => {\n    doc.querySelectorAll('.board').forEach((board) => {\n      if (board.dataset.staged) return;\n      board.dataset.staged = '1';\n    });\n  };\n\n  const show = (board, index, fromUser) => {\n    const picks = [...board.querySelectorAll('.pick')];\n    const studies = [...board.querySelectorAll('.study')];\n    if (!picks.length) return;\n    const at = Math.max(0, Math.min(index, picks.length - 1));\n    picks.forEach((p, i) => {\n      if (i === at) p.setAttribute('aria-current', 'true');\n      else p.removeAttribute('aria-current');\n    });\n    studies.forEach((s, i) => s.classList.toggle('is-on', i === at));\n    if (fromUser) {\n      const box = board.querySelector('.stage')?.getBoundingClientRect();\n      if (box && (box.top < 0 || box.top > win.innerHeight * 0.65)) {\n        const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n        board.querySelector('.stage').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });\n      }\n    }\n  };\n\n  stage();\n  doc.addEventListener('redraw', stage);\n\n  doc.addEventListener('click', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    e.preventDefault();\n    show(pick.closest('.board'), Number(pick.dataset.pick), true);\n  });\n\n  doc.addEventListener('keydown', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    const board = pick.closest('.board'), picks = [...board.querySelectorAll('.pick')];\n    const i = picks.indexOf(pick), rtl = doc.documentElement.dir === 'rtl';\n    const next = {\n      ArrowRight: i + (rtl ? -1 : 1),\n      ArrowLeft: i + (rtl ? 1 : -1),\n      ArrowDown: i + 1,\n      ArrowUp: i - 1,\n      Home: 0,\n      End: picks.length - 1,\n    }[e.key];\n    if (next == null) return;\n    e.preventDefault();\n    const clamped = (next + picks.length) % picks.length;\n    picks[clamped].focus();\n    show(board, clamped, true);\n  });\n}\n" };
+`, departures: "export function departures(doc) {\n  const win = doc.defaultView;\n  function flip(row) {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    for (const tile of row.querySelectorAll('.tile')) {\n      const glyph = tile.querySelector('.glyph');\n      const face = glyph ? glyph.textContent : tile.textContent;\n      tile.dataset.face = face;\n      const leaf = doc.createElement('span');\n      leaf.className = 'leaf';\n      leaf.setAttribute('aria-hidden', 'true');\n      leaf.dataset.face = face;\n      tile.append(leaf);\n    }\n    row.classList.add('flip');\n    win.setTimeout(() => {\n      row.classList.remove('flip');\n      row.querySelectorAll('.tile').forEach((tile) => { delete tile.dataset.face; });\n      row.querySelectorAll('.leaf').forEach((leaf) => leaf.remove());\n    }, 560);\n  }\n  function arrange(event) {\n    const letters = new Intl.Segmenter(doc.documentElement.lang);\n    let count = 0;\n    for (const line of doc.querySelectorAll('.split')) {\n      const text = line.textContent;\n      if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;\n      const cased = !line.closest('.find'); // an address keeps its own capitals\n      const parts = text.split(' ').map((word) => {\n        const group = doc.createElement('span');\n        group.className = 'word';\n        group.setAttribute('aria-hidden', 'true');\n        const split = /^[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{M}\\p{N}\\p{P}]+$/u.test(word);\n        if (split) group.dir = 'ltr';\n        else group.classList.add('whole');\n        const faces = split ? [...letters.segment(word)].map((s) => s.segment) : [word];\n        for (const face of faces) {\n          const tile = doc.createElement('span');\n          tile.className = 'tile';\n          const glyph = doc.createElement('span');\n          glyph.className = 'glyph';\n          glyph.textContent = cased && split ? face.toLocaleUpperCase(doc.documentElement.lang) : face;\n          tile.append(glyph);\n          tile.style.setProperty('--wait', (count++ % 14) * 18 + 'ms');\n          group.append(tile);\n        }\n        return group;\n      });\n      // Keep the real text readable in one breath for screen readers, never spelled out letter by letter.\n      const nodes = parts.flatMap((word, i) => (i ? [' ', word] : [word]));\n      const hidden = doc.createElement('span');\n      hidden.className = 'sr-only';\n      hidden.textContent = text;\n      line.replaceChildren(hidden, ...nodes);\n      if (!event && count < 300) flip(line);\n    }\n  }\n  arrange();\n  doc.addEventListener('redraw', arrange);\n  doc.addEventListener('toggle', (e) => {\n    if (e.target.matches('details[open]:not([data-print])')) flip(e.target.querySelector('summary'));\n  }, true);\n  win.addEventListener('beforeprint', () => {\n    for (const row of doc.querySelectorAll('details:not([open])')) { row.dataset.print = ''; row.open = true; }\n  });\n  win.addEventListener('afterprint', () => {\n    for (const row of doc.querySelectorAll('details[data-print]')) { row.open = false; delete row.dataset.print; }\n  });\n}\n", everyday: "// The small things every site can do. Each looks for its own part of the page and leaves the rest alone.\nexport function everyday(doc) {\n  const win = doc.defaultView, root = doc.documentElement;\n\n  // The time where you are. Set data-clock to a time zone such as Europe/Lisbon\n  const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {\n    const say = (timeZone) => new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone });\n    try { el.textContent = say(el.dataset.clock || undefined); } catch { el.textContent = say(); }\n  });\n  clock();\n  win.setInterval(clock, 5000);\n  doc.addEventListener('redraw', clock);\n\n  // Light or dark. It follows the computer until someone picks\n  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };\n  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();\n\n  doc.addEventListener('click', async (e) => {\n    // Your hello. Each press says it another way\n    const hello = e.target.closest('[data-ways]');\n    if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }\n\n    if (e.target.closest('[data-light]')) {\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }\n      doc.dispatchEvent(new win.Event('redraw'));\n    }\n\n    // Copy an email address, and say so on the button for a moment\n    const copy = e.target.closest('[data-copy]');\n    if (copy && !copy.dataset.was) {\n      copy.dataset.was = copy.textContent;\n      try { await win.navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = copy.dataset.done; } catch { copy.textContent = copy.dataset.copy; }\n      win.setTimeout(() => { copy.textContent = copy.dataset.was; delete copy.dataset.was; }, 1600);\n    }\n  });\n}\n", field: "export function field(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.field button');\n    if (!button) return;\n    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", index: "// The list can be cut down to one kind of thing, and sorted by year or by kind. Both ways of choosing a kind\n// (the buttons on a wide page, the menu on a narrow one) follow the same choice.\nexport function index(doc) {\n  const win = doc.defaultView;\n  function enable() {\n    const tools = doc.querySelector('.tools');\n    if (tools) tools.hidden = false;\n  }\n  function arrange() {\n    const kind = doc.querySelector('select').value;\n    const list = doc.querySelector('ol'), rows = [...list.children];\n    const sort = doc.querySelector('[data-sort][aria-pressed=true]').dataset.sort;\n    doc.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === kind));\n    const order = ['work', 'made', 'writing', 'jobs'];\n    rows.sort((a, b) => {\n      const group = order.indexOf(a.dataset.kind) - order.indexOf(b.dataset.kind);\n      return (sort === 'kind' && group) || a.dataset.order - b.dataset.order;\n    });\n    // A year is printed once, so each row has to know whether the row above it already said it\n    let above;\n    for (const row of rows) {\n      row.hidden = kind !== 'all' && kind !== row.dataset.kind;\n      if (!row.hidden) {\n        row.classList.toggle('same', above?.dataset.year === row.dataset.year && (sort === 'year' || above.dataset.kind === row.dataset.kind));\n        above = row;\n      }\n      list.append(row);\n    }\n  }\n  // Where the browser can, the rows slide to their new places\n  const slide = () => (doc.startViewTransition && !win.matchMedia('(prefers-reduced-motion: reduce)').matches ? doc.startViewTransition(arrange) : arrange());\n\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('change', (e) => { if (e.target.matches('.tools select')) slide(); });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('.tools button');\n    if (!button) return;\n    if (button.dataset.filter) doc.querySelector('select').value = button.dataset.filter;\n    else doc.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', b === button));\n    slide();\n  });\n}\n", interview: "// The line lifted out of the interview. Each press swaps in another of their answers,\n// and the one it replaces goes back into the list.\nexport function interview(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const pull = e.target.closest('[data-pulls]');\n    if (!pull || pull.classList.contains('leaving')) return;\n    // data-at counts which answer is showing, so two answers that read the same can't trap it\n    const all = JSON.parse(pull.dataset.pulls), was = Number(pull.dataset.at ?? 0), at = (was + 1) % all.length;\n    const swap = () => {\n      // The answer coming up leaves its row in the list below, and the one going back takes that row\n      const row = doc.querySelector(`[data-holds=\"${at}\"]`);\n      if (row) {\n        row.dataset.holds = was;\n        row.querySelector('bdi').textContent = all[was][1];\n        row.querySelector('dd').textContent = all[was][0];\n      }\n      pull.dataset.at = at;\n      pull.querySelector('.said').textContent = all[at][0];\n      pull.querySelector('.about').textContent = all[at][1];\n      pull.classList.remove('leaving');\n    };\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();\n    // Out, then in: the old line fades and drops a little, and the new one rises into its place\n    pull.classList.add('leaving');\n    win.setTimeout(swap, 200);\n  });\n}\n", letter: "export function letter(doc) {\n  const view = doc.defaultView;\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.letter h1 button');\n    if (!button || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const paths = [...button.querySelectorAll('path')];\n    button.getAnimations({subtree:true}).forEach(a => a.cancel());\n\n    if (paths.length) {\n      const lengths = paths.map(p=>p.getTotalLength());\n      const speed = 1450 / Math.max(1,lengths.reduce((a,b)=>a+b,0));\n      let delay = 0;\n\n      paths.forEach((path,i)=>{\n        const length = lengths[i];\n        const duration = speed*length;\n        path.animate(\n          {\n            strokeDasharray:[length,length],\n            strokeDashoffset:[length,0]\n          },\n          {duration,delay,fill:'backwards'}\n        );\n        delay += duration;\n      });\n    } else {\n      const target = button.querySelector('span');\n      const edge = view.getComputedStyle(target).direction === 'rtl'\n        ? '0 0 0 100%'\n        : '0 100% 0 0';\n\n      target.animate(\n        {clipPath:[`inset(${edge})`,'inset(-20%)']},\n        {duration:1100,easing:'ease-in-out'}\n      );\n    }\n  });\n}\n", loom: "export function loom(doc) {\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.loom button');\n    if (!button) return;\n\n    const drafts = [...button.querySelectorAll('.weft')];\n    const old = drafts.findIndex(g=>g.getAttribute('opacity')==='1');\n    const next = (old+1)%drafts.length;\n\n    drafts.forEach((g,i)=>{\n      g.getAnimations().forEach(a=>a.cancel());\n      g.setAttribute('opacity',i===next?'1':'0');\n    });\n\n    if (doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    drafts[old].animate({\n      opacity:[1,1],\n      clipPath:['inset(0)','inset(0 0 100% 0)']\n    },740);\n\n    drafts[next].animate({\n      clipPath:['inset(100% 0 0 0)','inset(0)']\n    },740);\n  });\n}\n", notebook: "// The ribbon keeps your place. It lies down the page as far as the piece of writing you open, and it's\n// still there when you come back another day.\nexport function notebook(doc) {\n  const win = doc.defaultView;\n  const kept = () => { try { return win.localStorage.getItem('place'); } catch { return null; } };\n  const keep = (id) => { try { win.localStorage.setItem('place', id); } catch { /* it lasts until the page closes */ } };\n  let at = kept();\n\n  // Lay the ribbon down to the piece it's keeping, or the first one\n  const lay = () => {\n    const main = doc.querySelector('main'), piece = (at && doc.getElementById(at)) || doc.querySelector('article');\n    if (main && piece) main.style.setProperty('--place', `${piece.offsetTop}px`);\n  };\n  // Pieces opening and closing move everything under them, and the ribbon has to follow\n  const follow = new win.ResizeObserver(lay);\n  const arrive = () => {\n    const piece = at && doc.getElementById(at)?.querySelector('details');\n    if (piece) piece.open = true;\n    follow.disconnect();\n    if (doc.querySelector('main')) follow.observe(doc.querySelector('main'));\n    lay();\n  };\n  arrive();\n  doc.addEventListener('redraw', arrive);\n\n  doc.addEventListener('click', (e) => {\n    const piece = e.target.closest('summary')?.closest('article');\n    if (!piece || piece.querySelector('details').open) return;\n    at = piece.id;\n    keep(at);\n    lay();\n  });\n\n  // Paper can't be pressed, so every piece is opened for the printer and closed again after\n  win.addEventListener('beforeprint', () => doc.querySelectorAll('details:not([open])').forEach((d) => { d.open = true; d.dataset.shut = ''; }));\n  win.addEventListener('afterprint', () => doc.querySelectorAll('details[data-shut]').forEach((d) => { d.open = false; delete d.dataset.shut; }));\n}\n", now: "// On arrival, the things being said no to are crossed out one after another, the way a pen would do it.\nexport function now(doc) {\n  const win = doc.defaultView;\n  let waiting = [];\n\n  const cross = () => {\n    waiting.forEach((timer) => win.clearTimeout(timer));\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const lines = [...doc.querySelectorAll('.no li')];\n    // Each line starts out clean, then loses that a little after the one before it\n    lines.forEach((line) => line.classList.add('undrawn'));\n    waiting = lines.map((line, i) => win.setTimeout(() => line.classList.remove('undrawn'), 500 + i * 380));\n  };\n  cross();\n  doc.addEventListener('redraw', cross);\n}\n", poster: "export function poster(doc) {\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.poster button');\n    if (!button || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const mark = button.querySelector('svg');\n    mark.getAnimations().forEach(a => a.cancel());\n    mark.animate(\n      {transform:['rotate(0)','rotate(1turn)']},\n      {duration:1150,easing:'cubic-bezier(.22,.78,.2,1)'}\n    );\n  });\n}\n", resume: "// The Print button. One press lifts the page into a crisp sheet and prints; rapid presses never queue duplicates.\nexport function resume(doc) {\n  const win = doc.defaultView;\n  let busy = false;\n\n  const show = () => doc.querySelectorAll('[data-print]').forEach((button) => { button.hidden = false; });\n  show();\n  doc.addEventListener('redraw', show);\n\n  const back = () => {\n    busy = false;\n    doc.querySelector('main.sheet')?.classList.remove('sheet');\n  };\n  win.addEventListener('afterprint', back);\n\n  doc.addEventListener('click', (e) => {\n    if (!e.target.closest('[data-print]')) return back();\n    if (busy) return;\n    busy = true;\n    const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    doc.querySelector('main')?.classList.add('sheet');\n    win.setTimeout(() => { win.print(); win.setTimeout(back, 400); }, still ? 0 : 520);\n  });\n}\n", scrapbook: "// Prints turn over on their own, because each is a <details> and the style sheet animates it opening.\n// A <details> shuts in an instant though, so turning a print back to its photo is done here.\nexport function scrapbook(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const print = e.target.closest('figure summary')?.closest('figure'), back = print?.querySelector('details');\n    if (!back?.open || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    e.preventDefault();\n    if (print.classList.contains('turning')) return;\n    print.classList.add('turning');\n    back.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });\n  });\n}\n", shelf: "export function shelf(doc) {\n  function set(book, open) {\n    book.classList.toggle('out',open);\n    book.querySelector('button').setAttribute('aria-expanded',String(open));\n  }\n\n  function setup() {\n    const main = doc.querySelector('.shelf');\n    if (!main) return;\n    main.querySelectorAll('.book button').forEach(button => {\n      set(button.closest('.book'),false);\n    });\n    main.classList.add('ready');\n  }\n\n  doc.addEventListener('redraw',setup);\n  setup();\n\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.shelf .book button');\n    if (!button) return;\n\n    const book = button.closest('.book');\n    const open = !book.classList.contains('out');\n    doc.querySelectorAll('.shelf .out').forEach(other => set(other,false));\n    set(book,open);\n\n    if (open) book.querySelector('.note').scrollIntoView({block:'nearest'});\n  });\n}\n", sleeve: "export function sleeve(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.sleeve button');\n    if (button) button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", terminal: "// Buttons and typed commands use the same prompt. Nothing leaves the page.\nexport function terminal(doc) {\n  const win = doc.defaultView;\n  let history = [], at = 0, draft = '';\n  function scanIn() {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');\n    for (const cell of cells) {\n      const col = Number(cell.dataset.col || 0);\n      cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });\n    }\n  }\n  function enable(event) {\n    const prompt = doc.querySelector('.console');\n    if (!prompt || !prompt.hidden) return;\n    prompt.hidden = false;\n    const hello = doc.querySelector('[data-hellos]');\n    if (hello) hello.hidden = true;\n    doc.querySelectorAll('[data-command]').forEach((section) => { section.hidden = true; });\n    history = [];\n    at = 0;\n    if (!event) scanIn();\n  }\n  function run(value) {\n    const typed = value.trim();\n    if (!typed) return;\n    const main = doc.querySelector('main'), input = doc.querySelector('#cmd');\n    const echo = doc.querySelector('.echo'), answer = doc.querySelector('.answer');\n    const commands = [...doc.querySelectorAll('[data-run]')];\n    const key = typed.toLowerCase();\n    const cmd = new Map([['ls', 'help'], ['?', 'help'], ['about', 'whoami'], ['cls', 'clear'], ['deck', 'notes']]).get(key) || key;\n    history.push(typed);\n    at = history.length;\n    input.value = draft = '';\n    echo.hidden = cmd === 'clear';\n    echo.textContent = '~ $ ' + typed;\n    answer.textContent = '';\n    const sections = [...doc.querySelectorAll('[data-command]')];\n    const selected = sections.find((section) => section.dataset.command === cmd);\n    sections.forEach((section) => { section.hidden = section !== selected; });\n    commands.forEach((button) => button.setAttribute('aria-pressed', button.dataset.run === cmd));\n    let result = selected;\n    const addresses = doc.querySelector('.addresses'), hello = doc.querySelector('[data-hellos]');\n    addresses.replaceChildren();\n    if (cmd === 'links' && doc.querySelector('.find')) {\n      for (const link of doc.querySelectorAll('.find a')) {\n        const address = link.cloneNode();\n        address.textContent = link.getAttribute('href');\n        addresses.append(address);\n      }\n      result = addresses;\n    } else if (cmd === 'hello' && hello) {\n      const ways = JSON.parse(hello.dataset.hellos);\n      const index = Number(hello.dataset.index || 0);\n      answer.textContent = ways[index];\n      hello.dataset.index = (index + 1) % ways.length;\n    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent.trim();\n    else if (cmd === 'time' && doc.querySelector('.clock')) answer.textContent = doc.querySelector('.clock').textContent;\n    else if (cmd === 'theme') {\n      const root = doc.documentElement;\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      answer.textContent = root.dataset.theme;\n    } else if (!selected && cmd !== 'clear') {\n      if (main.dataset.secret.toLowerCase() === key && main.dataset.says) answer.textContent = main.dataset.says;\n      else {\n        const words = ['whoami', ...commands.map((b) => b.dataset.run), doc.querySelector('.clock') && 'time', 'theme', 'clear'];\n        answer.textContent = (cmd === 'help' ? '' : '? ') + words.filter(Boolean).join('  ');\n      }\n    }\n    answer.hidden = !answer.textContent;\n    result ||= answer;\n    if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {\n      result.getAnimations().forEach((a) => a.cancel());\n      result.animate({ opacity: [.15, 1], translate: ['0 .4rem', '0 0'] }, { duration: 170, easing: 'ease-out' });\n    }\n  }\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('submit', (e) => {\n    e.preventDefault();\n    run(doc.querySelector('#cmd').value);\n  });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('[data-run]');\n    if (button) run(button.dataset.run);\n  });\n  doc.addEventListener('keydown', (e) => {\n    if (!e.target.matches('#cmd') || e.isComposing) return;\n    if (e.key === 'Escape') e.target.value = '';\n    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;\n    e.preventDefault();\n    if (at === history.length) draft = e.target.value;\n    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));\n    e.target.value = history[at] ?? draft;\n  });\n}\n", trail: "export function trail(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.trail button');\n    if (!button) return;\n    const figure = button.closest('figure');\n    const stops = [...figure.querySelectorAll('button')];\n    const selected = stops.indexOf(button);\n    stops.forEach(stop=>stop.setAttribute('aria-pressed',String(stop===button)));\n    const legs = figure.querySelectorAll('.leg');\n    const end = stops.length===1 ? legs.length : Math.round(selected*legs.length/(stops.length-1));\n    const still = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    legs.forEach((leg,i)=>{\n      leg.getAnimations().forEach(a=>a.cancel());\n      leg.setAttribute('visibility',i<end?'visible':'hidden');\n      if (i<end && !still) {\n        const duration = 940/end;\n        leg.animate({strokeDashoffset:[1,0]},{duration,delay:i*duration,fill:'backwards'});\n      }\n    });\n    figure.querySelectorAll('.pin').forEach((pin,i)=>{\n      pin.lastElementChild.setAttribute('r',i===selected?'16':'7');\n    });\n    figure.querySelector('svg').scrollIntoView({block:'nearest'});\n  });\n}\n", view: "// The view out your window, drawn one square at a time. The sky follows the clock where you are.\nexport function view(doc) {\n  const win = doc.defaultView, still = win.matchMedia('(prefers-reduced-motion: reduce)');\n\n  // Hours since midnight there, 13.5 for half past one\n  const hourThere = (zone) => {\n    const at = (timeZone) => new win.Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).split(':');\n    let [h, m] = at();\n    try { [h, m] = at(zone || undefined); } catch { /* not a real time zone, so the computer's own will do */ }\n    return h % 24 + m / 60;\n  };\n\n  // The sky at each hour, from the top down to the horizon. The hours between are a mix\n  const SKY = [\n    [0, '#0b1030', '#161f4a', '#2b3768'], [5, '#10163c', '#2b3064', '#5b4f82'], [6.5, '#48589a', '#d58fa0', '#ffd6a3'], [8.5, '#58a6e4', '#93cdf4', '#e3f3fb'],\n    [16.5, '#4d9ade', '#92c8ee', '#f3ecd6'], [18.8, '#4a3f86', '#dd6f7c', '#ffb768'], [20.5, '#141a42', '#2d3166', '#59497c'], [24, '#0b1030', '#161f4a', '#2b3768'],\n  ];\n  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));\n  const mix = (a, b, t) => {\n    const end = rgb(b);\n    return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * t).toString(16).padStart(2, '0')).join('');\n  };\n  const clamp = (v) => Math.max(0, Math.min(1, v));\n  const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));\n  // The same \"random\" number for the same n, so trees and windows stay where they are\n  const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };\n  // A rolling line, for hills and ridges\n  const roll = (x, size, seed) => {\n    const i = Math.floor(x / size), t = smooth(x / size - i);\n    return rand(i + seed) * (1 - t) + rand(i + 1 + seed) * t;\n  };\n  // How much of the page counts as bright, 0 to 1, to pick letters that can be read on it\n  const bright = (c) => rgb(c).map((v) => (v / 255) ** 2.2).reduce((n, v, i) => n + v * [.21, .72, .07][i], 0);\n  // The land is always this many squares tall. The sky takes the rest of the window\n  const H = 96;\n\n  // Two sheets, the sky behind the name and the land in front of it\n  function paint(outside, hour, t) {\n    const [back, front] = outside.querySelectorAll('canvas'), { width, height } = outside.getBoundingClientRect();\n    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale), up = Math.max(0, Math.ceil(height / scale) - H);\n    for (const [sheet, tall] of [[back, H + up], [front, H]]) {\n      if (sheet.width !== W || sheet.height !== tall) { sheet.width = W; sheet.height = tall; }\n      sheet.style.blockSize = `${tall * scale}px`;\n      sheet.getContext('2d').clearRect(0, 0, W, tall);\n    }\n    let g = back.getContext('2d');\n    const mid = W >> 1;\n    const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };\n    g.setTransform(1, 0, 0, 1, 0, up);\n\n    const next = SKY.findIndex(([at]) => at > hour), a = SKY[next - 1], b = SKY[next], k = (hour - a[0]) / (b[0] - a[0]);\n    const [top, middle, low] = [1, 2, 3].map((i) => mix(a[i], b[i], k));\n    const night = hour < 12 ? 1 - smooth((hour - 5) / 2.5) : smooth((hour - 17.8) / 2.6);\n    // Things on the ground go dark at night, and pale with distance\n    const colors = new Map();\n    function lit(c, far = 0) {\n      const key = c + far;\n      if (!colors.has(key)) colors.set(key, mix(mix(c, low, far), '#0c1230', night * .67));\n      return colors.get(key);\n    }\n    const LAMP = '#ffd98a', horizon = 66;\n\n    const letters = (behind) => (bright(behind) > .184 ? '#05070f' : '#ffffff');\n    outside.style.setProperty('--on-top', letters(top));\n    outside.style.setProperty('--on-sky', letters(middle));\n\n    // Sky in soft bands\n    const bands = Array.from({ length: 23 }, (_, n) => n < 12 ? mix(top, middle, n / 12) : mix(middle, low, (n - 12) / 10));\n    for (let y = -up; y < H; y++) {\n      const v = Math.min(1, (y + up) / (horizon + up)), band = Math.floor(v * 22), at = v * 22 - band;\n      box(0, y, W, 1, bands[band]);\n      if (at > 0.5) for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, bands[band + 1]);\n    }\n    for (let i = 0; i < W * (H + up) / 380; i++) {\n      const glow = night * (0.35 + 0.65 * rand(i * 3)) * (Math.sin(t / 900 + i * 7) > -0.92 ? 1 : 0.3);\n      if (glow > 0.3) {\n        const x = rand(i) * W, y = 3 - up + rand(i + 500) * (up + 49);\n        if (glow > .89) {\n          box(x - 1, y, 3, 1, '#818bc1');\n          box(x, y - 1, 1, 3, '#818bc1');\n        }\n        box(x, y, 1, 1, mix(middle, '#ffffff', glow * .9));\n      }\n    }\n    // The sun crosses by day and the moon by night\n    const day = (hour - 6) / 13.4, dark = ((hour + 24 - 19.4) % 24) / 10.6;\n    const orb = (p, r, c, halo) => {\n      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * (48 + up * .72);\n      for (const [grow, amount] of [[8, 0.12], [3, 0.28], [0, 1]]) {\n        for (let j = -r - grow; j <= r + grow; j++) {\n          const half = Math.floor(Math.sqrt((r + grow + 0.4) ** 2 - j * j));\n          g.globalAlpha = amount * (grow ? halo : 1); box(x - half, y + j, half * 2 + 1, 1, c);\n        }\n      }\n      g.globalAlpha = 1;\n      return x;\n    };\n    let light = null;\n    if (day > 0 && day < 1) light = orb(day, 9, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);\n    else if (dark > 0 && dark < 1) light = orb(dark, 7, '#f3efdd', 0.35);\n    // A few low banks of cloud. Leave a patch of clear sky around the sun.\n    for (let i = 0; i < Math.ceil(W / 80) + 1; i++) {\n      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 30 - rand(i + 9) * (8 + up * .8);\n      const opacity = light === null ? 1 : smooth((Math.abs(x + wide / 2 - light) - wide / 2) / 11);\n      g.globalAlpha = opacity;\n      const c = mix(middle, mix('#ffffff', '#5a6496', night), .72 - night * .5);\n      box(x, y, wide, 2, c);\n      box(x + 4, y - 2, wide * 0.5 | 0, 2, c);\n      box(x + wide * 0.3, y - 3, wide * 0.3 | 0, 1, c);\n      box(x - 5, y + 2, wide + 3, 1, mix(c, middle, 0.45));\n    }\n\n    g.globalAlpha = 1;\n    if (night < .6) {\n      for (let i = 0; i < 3; i++) {\n        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (up * .45 | 0) - (i === 1 ? 4 : 0);\n        const wing = lit('#384974', .25);\n        box(x, y, 1, 1, wing);\n        box(x - 2, y - 1, 2, 1, wing);\n        box(x + 1, y - 1, 2, 1, wing);\n      }\n    }\n\n    // From here on it's the land, on the sheet in front of the name\n    g = front.getContext('2d');\n\n    // Things that grow in more than one view.\n    const fir = (x, y, h, c) => {\n      for (let j = 0; j < h; j++) {\n        const half = Math.floor((j % 4) * 0.5 + j * 0.24);\n        box(x - half, y - h + j, half * 2 + 1, 1, c);\n      }\n      box(x, y, 1, 2, lit('#4a3327'));\n    };\n    const tree = (x, y, r, c) => {\n      for (let j = -r; j <= r; j++) {\n        const half = Math.round(Math.sqrt(r * r - j * j) + rand(x + j) * 1.4);\n        box(x - half, y - r + j, half * 2, 1, j < -r * 0.2 ? mix(c, low, 0.22) : c);\n      }\n      box(x, y, 1, 4, lit('#5a3d2b'));\n    };\n    const ground = (height, colour) => {\n      for (let x = 0; x < W; x++) {\n        const y = Math.round(height(x));\n        box(x, y, 1, H - y, colour);\n      }\n    };\n    const house = (x, y, wall, roof, i) => {\n      box(x, y - 5, 8, 5, lit(wall));\n      for (let j = 0; j < 4; j++) box(x - 1 + j, y - 6 - j, 10 - j * 2, 1, lit(roof));\n      box(x + 2, y - 4, 2, 2, night > 0.25 && rand(i) > 0.2 ? LAMP : lit('#51606e'));\n      box(x + 5, y - 3, 2, 3, lit('#5b4333'));\n    };\n\n    const scenes = {\n      mountains() {\n        ground((x) => 62 - roll(x, 26, 3) * 14 - roll(x, 9, 7) * 4, lit('#6f86a3', 0.42));\n        const peak = (cx, tall, wide, far) => {\n          for (let x = cx - wide; x <= cx + wide; x++) {\n            const y = Math.round(70 - tall * (1 - Math.abs(x - cx) / wide) ** 1.15 - roll(x, 5, cx) * 3), snow = Math.round(tall * 0.36 - Math.abs(x - cx) * 0.34 + roll(x, 3, 60) * 7);\n            box(x, y, 1, H - y, lit(x < cx + roll(x, 4, 9) * 5 ? '#7489a4' : '#4f627f', far));\n            if (snow > 0) box(x, y, 1, snow, lit(x < cx + roll(x, 3, 2) * 4 ? '#ffffff' : '#c3d2e6', far * 0.4));\n          }\n        };\n        peak(mid - 74, 30, 54, .26);\n        peak(mid + 92, 26, 50, .3);\n        peak(mid + 24, 44, 73, .08);\n        ground((x) => 76 - roll(x, 30, 21) * 6, lit('#4d7a5c', 0.12));\n        for (let i = 0; i < W / 5; i++) fir(i * 5 + rand(i) * 4, 82 + rand(i + 3) * 3, 9 + (rand(i + 70) * 8 | 0), lit('#2f6150', 0.06));\n        // A tarn, with ripples catching the last light.\n        box(0, 84, W, 12, lit('#52849a'));\n        for (let i = 0; i < W / 2; i++) box(rand(i) * W, 84 + rand(i + 3) * 11, 4, 1, lit('#a8c6cd'));\n        ground((x) => 97 - Math.abs(x - mid) / 9 - roll(x, 40, 33) * 3, lit('#3c5f43'));\n        for (let i = 0; i < W / 9; i++) if (Math.abs(i * 9 - mid) > 34) fir(i * 9 + rand(i + 20) * 7, 93, 15 + (rand(i + 7) * 16 | 0), lit('#1f4238'));\n      },\n      city() {\n        const block = (x, w, h, c, far, i) => {\n          const y = 82 - h;\n          box(x, y, w, h + 14, lit(c, far));\n          box(x + w - 2, y, 2, h + 14, lit(mix(c, '#1b2340', 0.35), far));\n          if (rand(i + 5) > 0.6) box(x + (w >> 1), y - 5, 1, 5, lit('#4b5872', far));\n          const pane = night > .2 ? mix(lit(c, far), LAMP, .35 + .65 * night) : lit('#dcebf5', far);\n          for (let wy = y + 3; wy < 80; wy += 4) {\n            for (let wx = x + 2; wx < x + w - 3; wx += 3) {\n              if (rand(wx * 3.1 + wy * 7 + i) < .25 + night * .34) box(wx, wy, 1, 2, pane);\n            }\n          }\n        };\n        for (let i = 0, x = -4; x < W; i++) {\n          const w = 9 + (rand(i) * 9 | 0);\n          block(x, w, 14 + rand(i + 30) * 26 + 10 * Math.max(0, 1 - Math.abs(x - mid) / 80), '#8ea2bd', 0.46, i);\n          x += w + 1;\n        }\n        for (let i = 0, x = -9; x < W; i++) {\n          const w = 12 + (rand(i + 90) * 12 | 0), tall = 14 + rand(i + 130) * 22 + 22 * Math.max(0, 1 - Math.abs(x + 6 - mid) / 70);\n          block(x, w, tall, ['#5f7391', '#7d6f7f', '#4c617f', '#8a7468'][i % 4], 0.08, i + 400);\n          x += w + (rand(i + 8) * 9 | 0);\n        }\n        box(0, 84, W, 12, lit('#49525f')); box(0, 84, W, 1, lit('#8d95a0'));\n        for (let i = 0; i < W / 26 + 1; i++) {\n          tree(i * 26 + 7, 83, 4, lit('#3f7350'));\n          box(i * 26 + 18, 75, 1, 10, lit('#2a303c'));\n          box(i * 26 + 17, 74, 3, 1, night > 0.2 ? LAMP : lit('#c9ced6'));\n        }\n        for (let x = 0; x < W; x += 12) box(x, 90, 6, 1, lit('#c9c3a4'));\n        const bus = Math.round((W * .25 + hour * (W + 28) / 24) % (W + 28)) - 26;\n        box(bus, 78, 24, 10, lit('#ca4738'));\n        box(bus, 79, 24, 1, lit('#ffeac3'));\n        for (let x = 1; x < 24; x += 4) box(bus + x, 81, 3, 3, night > .35 ? LAMP : '#4e6574');\n        for (const x of [3, 18]) box(bus + x, 87, 3, 3, '#12192d');\n        box(bus + 23, 85, 1, 2, LAMP);\n      },\n      sea() {\n        ground((x) => 68 - (x > mid + 30 ? roll(x, 30, 5) * 12 * smooth((x - mid - 30) / 60) : 0) - (x < mid - 70 ? roll(x, 24, 8) * 8 * smooth((mid - 70 - x) / 50) : 0), lit('#6f8a97', 0.4));\n        for (let y = 67; y < H; y++) box(0, y, W, 1, mix(mix(low, '#2e6f97', 0.42 + (y - 67) / 60), '#0c1a3c', night * 0.62));\n        const foam = mix(low, night > .5 ? '#33538a' : '#ffffff', .28);\n        for (let i = 0; i < W * 1.1; i++) {\n          const y = 68 + rand(i + 800) ** 1.5 * 27;\n          box((rand(i) * (W + 20) + t / 1800 * (0.4 + y / 90)) % (W + 10) - 5, y, 2 + ((y - 66) / 7 | 0), 1, foam);\n        }\n        if (light !== null) for (let y = 67; y < H; y++) {\n          const w = 1 + rand(y * 3 + (t / 700 | 0)) * (2 + (y - 66) / 3);\n          if (rand(y * 5 + (t / 900 | 0)) > 0.25) box(light - w + (rand(y + (t / 800 | 0)) - 0.5) * 5, y, w * 2 | 0 || 1, 1, night > 0.5 ? '#cfd6ea' : '#fff0c4');\n        }\n        const boat = W * .26 + t / 600, bob = Math.sin(t / 1100) > 0 ? 1 : 0;\n        for (let j = 0; j < 13; j++) {\n          box(boat + 1, 63 + j + bob, 1 + (j * 0.55 | 0), 1, lit('#fbf6ea'));\n          if (j > 3) box(boat - (j * 0.34 | 0), 63 + j + bob, j * 0.34 | 0, 1, lit('#e2684a'));\n        }\n        box(boat - 6, 77 + bob, 15, 1, lit('#7b4a30')); box(boat - 5, 78 + bob, 12, 1, lit('#5b3423'));\n        // The lighthouse stands on the headland.\n        const lx = mid + Math.min(96, mid - 20);\n        for (let x = lx - 26; x < W; x++) {\n          const y = 82 - Math.round(8 * smooth((x - lx + 26) / 20) + roll(x, 6, 4) * 3);\n          box(x, y, 1, H - y, lit('#64594f'));\n          box(x, y, 1, 2, lit('#6d9360'));\n        }\n        for (let j = 0; j < 27; j++) box(lx - 2 - (j / 9 | 0) * 0.5, 45 + j, 5 + (j / 13 | 0), 1, lit((j / 6 | 0) % 2 ? '#d4503f' : '#f7f1e4'));\n        box(lx - 3, 44, 7, 1, lit('#2c3342'));\n        box(lx - 1, 40, 3, 4, night > 0.2 ? '#fff0b8' : lit('#b9cbd6'));\n        box(lx - 2, 39, 5, 1, lit('#c0402f'));\n        if (night > 0.2) {\n          const turn = Math.cos(t / 2600);\n          g.globalAlpha = 0.17 * night;\n          for (let i = 3; i < 90; i++) {\n            const w = 1 + i * 0.13;\n            box(lx + i * turn, 42 - w / 2, 1, w, '#fff0b8');\n          }\n          g.globalAlpha = 1;\n        }\n      },\n      fields() {\n        ground((x) => 65 - roll(x, 40, 2) * 6, lit('#7f9a86', 0.36));\n        for (let i = 0; i < W / 7; i++) if (rand(i + 60) > 0.35) tree(i * 7 + rand(i) * 5, 66, 2 + (rand(i + 4) * 3 | 0), lit('#5c8a63', 0.22));\n        ground((x) => 69 + roll(x, 60, 12) * 2, lit('#d6ae55'));\n        for (let i = -40; i < 40; i++) for (let y = 71; y < H; y++) box(mid + i * (3 + (y - 66) * 0.52), y, 1 + ((y - 66) / 10 | 0), 1, lit(i % 2 ? '#b98a3b' : '#ecca78'));\n        // The white fence, barn and silo.\n        const bx = Math.max(8, mid - 46);\n        for (let x = 0; x < W; x += 9) {\n          box(x, 73, 1, 5, lit('#6d503a'));\n          box(x, 74, 9, 1, lit('#e9dab1'));\n        }\n        box(bx, 58, 18, 13, lit('#ad3a2f'));\n        for (let j = 0; j < 7; j++) box(bx - 1 + j, 57 - j, 20 - j * 2, 1, lit(j > 3 ? '#54404a' : '#6b5058'));\n        box(bx + 6, 64, 6, 7, lit('#5c2420'));\n        box(bx + 7, 54, 4, 3, night > 0.25 ? LAMP : lit('#f5ead6'));\n        box(bx + 21, 51, 6, 20, lit('#d3dade'));\n        box(bx + 25, 51, 2, 20, lit('#98a5b0'));\n        box(bx + 22, 49, 4, 2, lit('#6d7c8c'));\n        house(mid + 52, 71, '#f3ead8', '#5b6b80', 3);\n        tree(mid + 66, 68, 6, lit('#4a7d4e'));\n        tree(mid + 44, 69, 4, lit('#568b55'));\n        for (let i = 0; i < W / 3; i++) {\n          const x = i * 3 + rand(i) * 2, h = 5 + rand(i + 50) * 7 | 0;\n          box(x, H - h, 1, h, lit('#5f8f4a'));\n          if (rand(i + 80) > 0.72) box(x - 1, H - h - 1, 3, 2, lit(['#f2c230', '#e2574c', '#f6f0e2'][i % 3]));\n        }\n      },\n      desert() {\n        ground((x) => 64 - roll(x, 34, 6) * 5, lit('#b98a8d', 0.42));\n        const mesa = (x, w, h, far) => {\n          for (let j = 0; j < h + 12; j++) {\n            const slope = j > h * 0.5 ? (j - h * 0.5) * 0.9 : 0, c = (j / 4 | 0) % 2 ? '#c06a45' : '#a95638';\n            box(x - slope, 72 - h + j, w + slope * 2 | 0, 1, lit(c, far));\n            box(x + w * 0.66 + slope * 0.5, 72 - h + j, w * 0.34 + slope * 0.5 | 0, 1, lit(mix(c, '#5c2c30', 0.36), far));\n          }\n        };\n        mesa(mid - 100, 38, 24, 0.24);\n        mesa(mid + 46, 26, 31, 0.16);\n        mesa(mid + 82, 11, 22, 0.16);\n        mesa(mid - 34, 13, 16, 0.3);\n        ground((x) => 75 - roll(x, 50, 14) * 5, lit('#dc9c63'));\n        ground((x) => 85 - roll(x, 44, 24) * 6, lit('#e8b277'));\n        const cactus = (x, y, h) => {\n          const c = lit('#3f7d57'), s = lit('#2c5f45');\n          box(x, y - h, 3, h, c);\n          box(x + 2, y - h, 1, h, s);\n          box(x - 4, y - h * 0.6, 4, 2, c);\n          box(x - 4, y - h * 0.85, 2, h * 0.27 | 0, c);\n          box(x + 3, y - h * 0.46, 4, 2, c);\n          box(x + 5, y - h * 0.75, 2, h * 0.3 | 0, s);\n        };\n        for (let i = 0; i < W; i++) {\n          const x = rand(i + 23) * W, y = 82 + rand(i) * 14;\n          box(x, y, 2, 1, lit(i % 3 ? '#d99962' : '#f4c585'));\n        }\n        cactus(mid - 62, 90, 24); cactus(mid + 22, 84, 13); cactus(mid + 112, 92, 28); cactus(mid - 128, 85, 15);\n        for (let i = 0; i < W / 11; i++) {\n          const x = rand(i + 31) * W, y = 84 + rand(i + 77) * 11;\n          box(x, y, 3, 1, lit('#7f8f56'));\n          box(x + 1, y - 1, 1, 1, lit('#a3ac6a'));\n        }\n      },\n      hills() {\n        ground((x) => 64 - roll(x, 44, 9) * 12, lit('#83a48f', 0.4));\n        ground((x) => 73 - roll(x, 52, 19) * 13, lit('#6d9f68', 0.18));\n        const near = (x) => 84 - roll(x, 60, 28) * 13;\n        for (let i = 0; i < W / 9; i++) if (rand(i + 14) > 0.4) tree(i * 9 + 3, 72 - roll(i * 9 + 3, 52, 19) * 13, 3 + (rand(i) * 2 | 0), lit('#4b8056', 0.12));\n        ground(near, lit('#5c9450'));\n        for (let i = 0; i < W / 34; i++) {\n          const x = i * 34 + 6 + (rand(i + 2) * 14 | 0), y = Math.round(Math.max(near(x), near(x + 8)));\n          house(x, y + 1, ['#f4ead7', '#e9c9a8', '#dfe5e6', '#f0d9c8'][i % 4], ['#b5523c', '#56697f', '#8a4a3a'][i % 3], i + 9);\n          if (i % 3 === 0) for (let j = 0; j < 6; j++) {\n            g.globalAlpha = 0.5 - j * 0.07;\n            box(x + 7 + Math.round(Math.sin(t / 1300 + j) + j * 0.7), y - 11 - j * 2, 2, 1, mix(low, '#ffffff', 0.5));\n          }\n          g.globalAlpha = 1;\n        }\n        ground((x) => 92 - roll(x, 30, 44) * 3, lit('#44773f'));\n        for (let i = 0; i < W; i += 3) box(i, 92 + rand(i) * 4, 1, 1, lit(i % 2 ? '#aab849' : '#91ae67'));\n        for (let i = 0; i < W / 22; i++) if (rand(i + 41) > 0.25) tree(i * 22 + 12, 90, 6 + (rand(i + 6) * 3 | 0), lit('#35663f'));\n      },\n    };\n    const scene = outside.dataset.view;\n    if (Object.hasOwn(scenes, scene)) scenes[scene]();\n    else scenes.hills();\n  }\n\n  // A quiet view costs one painting a minute. Only a press needs animation frames.\n  let frame = 0, back = 0;\n  function show(hours = 0) {\n    const outside = doc.querySelector('.outside');\n    if (!outside) return;\n    outside.classList.add('ready');\n    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);\n    outside.querySelector('.day').hidden = false;\n  }\n  function reset() {\n    win.cancelAnimationFrame(frame);\n    win.clearTimeout(back);\n    frame = back = 0;\n    show();\n  }\n  doc.addEventListener('click', (event) => {\n    if (!event.target.closest('.day') || frame) return;\n    if (still.matches) {\n      show(6);\n      win.clearTimeout(back);\n      back = win.setTimeout(reset, 4000);\n      return;\n    }\n    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);\n    const start = win.performance.now();\n    function day(now) {\n      const progress = (now - start) / 4000;\n      if (progress >= 1 || !outside.isConnected || still.matches) return reset();\n      const elapsed = smooth(progress);\n      paint(outside, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));\n      frame = win.requestAnimationFrame(day);\n    }\n    frame = win.requestAnimationFrame(day);\n  });\n  doc.addEventListener('redraw', reset);\n  win.addEventListener('resize', reset);\n  win.setInterval(() => { if (!frame && !back) show(); }, 60000);\n  show();\n}\n", wall: "// The browser looks after Escape, keeping focus inside and returning it to the print.\nexport function wall(doc) {\n  const win = doc.defaultView;\n\n  // A wide photo gets more of its row than a tall one, which is how they all end up the same height\n  const fit = () => doc.querySelectorAll('.prints img').forEach((img) => {\n    const shape = () => img.naturalHeight && img.closest('figure').style.setProperty('--shape', (img.naturalWidth / img.naturalHeight).toFixed(3));\n    img.loading = 'eager';\n    if (img.complete) shape(); else img.addEventListener('load', shape, { once: true });\n  });\n  fit();\n  doc.addEventListener('redraw', fit);\n\n  const prints = () => [...doc.querySelectorAll('.prints figure')];\n  let at = 0;\n  function hang(i) {\n    at = (i + prints().length) % prints().length;\n    const image = prints()[at].querySelector('img').cloneNode(), words = prints()[at].querySelector('figcaption');\n    image.className = '';\n    doc.querySelector('dialog figure').replaceChildren(image, ...(words ? [words.cloneNode(true)] : []));\n  }\n  doc.addEventListener('click', (event) => {\n    const print = event.target.closest('.prints button'), frame = doc.querySelector('dialog');\n    if (print) {\n      hang(prints().indexOf(print.closest('figure')));\n      frame.showModal();\n      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });\n    } else if (event.target.closest('dialog figure')) frame.close();\n  });\n  // Left and right go along the wall, the way the page reads\n  doc.addEventListener('keydown', (event) => {\n    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];\n    if (!step || !doc.querySelector('dialog')?.open) return;\n    event.preventDefault();\n    hang(at + (doc.documentElement.dir === 'rtl' ? -step : step));\n  });\n}\n", work: "// Switch the full-page project study with clicks or arrow keys, keeping the study in view even with many projects.\nexport function work(doc) {\n  const win = doc.defaultView;\n\n  const stage = () => {\n    doc.querySelectorAll('.board').forEach((board) => {\n      if (board.dataset.staged) return;\n      board.dataset.staged = '1';\n    });\n  };\n\n  const show = (board, index, fromUser) => {\n    const picks = [...board.querySelectorAll('.pick')];\n    const studies = [...board.querySelectorAll('.study')];\n    if (!picks.length) return;\n    const at = Math.max(0, Math.min(index, picks.length - 1));\n    picks.forEach((p, i) => {\n      if (i === at) p.setAttribute('aria-current', 'true');\n      else p.removeAttribute('aria-current');\n    });\n    studies.forEach((s, i) => s.classList.toggle('is-on', i === at));\n    if (fromUser) {\n      const box = board.querySelector('.stage')?.getBoundingClientRect();\n      if (box && (box.top < 0 || box.top > win.innerHeight * 0.65)) {\n        const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n        board.querySelector('.stage').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });\n      }\n    }\n  };\n\n  stage();\n  doc.addEventListener('redraw', stage);\n\n  doc.addEventListener('click', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    e.preventDefault();\n    show(pick.closest('.board'), Number(pick.dataset.pick), true);\n  });\n\n  doc.addEventListener('keydown', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    const board = pick.closest('.board'), picks = [...board.querySelectorAll('.pick')];\n    const i = picks.indexOf(pick), rtl = doc.documentElement.dir === 'rtl';\n    const next = {\n      ArrowRight: i + (rtl ? -1 : 1),\n      ArrowLeft: i + (rtl ? 1 : -1),\n      ArrowDown: i + 1,\n      ArrowUp: i - 1,\n      Home: 0,\n      End: picks.length - 1,\n    }[e.key];\n    if (next == null) return;\n    e.preventDefault();\n    const clamped = (next + picks.length) % picks.length;\n    picks[clamped].focus();\n    show(board, clamped, true);\n  });\n}\n" };
 
 // scripts/skill/draft.js
 var HELP = `Set up a personal site from a me.md, in any of twenty designs.

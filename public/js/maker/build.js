@@ -33,6 +33,7 @@ button.hello { min-height: 2.75rem; }
 @media (forced-colors: active) { button { border: 1px solid; } }
 @media print {
   :root, :root[data-theme] { color-scheme: light; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: none; }
   canvas, button[data-light] { display: none !important; }
   .find a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.35em; }

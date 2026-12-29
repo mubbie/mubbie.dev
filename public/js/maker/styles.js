@@ -71,6 +71,12 @@ export const colorsOf = (style) => {
   return { light: own(p.light), dark: own(p.dark) };
 };
 
+// On paper the page is white, so whichever of the two is darker does the writing
+export const printed = (style) => {
+  const [paper, ink, , , accent] = colorsOf(style).light, dark = light(ink) < light(paper) ? ink : paper;
+  return ['#ffffff', dark, mix(dark, '#ffffff', 0.25), mix(dark, '#ffffff', 0.7), readable(accent, '#ffffff', dark)];
+};
+
 const round = (n) => +n.toFixed(4);
 const size = ([, min, max]) => (min === max ? `${round(min / 16)}rem` : `clamp(${round(min / 16)}rem, ${round((min - (max - min) / 3) / 16)}rem + ${round((max - min) / 9.6)}vw, ${round(max / 16)}rem)`);
 export const facesOf = (style) => [...new Set(['display', 'text', 'small'].map((k) => TYPES[style.type][k][0]))].filter((f) => f.name);
@@ -98,5 +104,10 @@ ${letters.join('\n')}
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+@media print {
+  :root, :root[data-theme] {
+${['paper', 'ink', 'soft', 'line', 'accent'].map((name, i) => `    --${name}: ${printed(style)[i]};`).join('\n')}
+  }
+}
 ${paper ? `body { background: ${paper}; }\n` : ''}`;
 }

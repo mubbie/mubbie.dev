@@ -1,5 +1,5 @@
 import { html } from '../html.js';
-import { clock, find, hello, photo, prose } from '../parts.js';
+import { clock, find, hello, photo, prose, wide } from '../parts.js';
 
 // "2 October 2026" in their language. A date typed any other way is shown the way they typed it
 const dated = (me, date) => {
@@ -9,9 +9,6 @@ const dated = (me, date) => {
 };
 // Where a piece was first printed, said as its address so it also reads on paper
 const address = (href) => { let said = href; try { said = decodeURI(href); } catch { /* shown as it came */ } return said.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''); };
-// How wide the longest word of a name is, in ems, so a very long one can be set small enough to stay in one piece
-const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? .98 : /[ijltfrI1.,'’-]/.test(c) ? .4 : /\p{Lu}/u.test(c) ? .72 : .6);
-const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].reduce((sum, c) => sum + em(c), 0))).toFixed(2);
 const cls = (name) => name && html` class="${name}"`;
 
 // One piece of writing. With its words pasted in it opens and closes where it is, the newest one open.
@@ -73,7 +70,7 @@ header, article, .aside, footer { display: grid; grid-template-columns: var(--ma
 header > *, article > *, .aside > *, footer > * { grid-column: 2; min-inline-size: 0; }
 .note, .clock, .from { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); font-variant-numeric: normal; }
 
-header { --most: clamp(3.5rem, 1.6rem + 8vw, 7.75rem); --name: max(1.75rem, min(var(--most), min(100vw - 4.25rem, 34 * var(--read)) / (var(--wide) * var(--display-set, 1)))); padding-block: clamp(4.5rem, 13vw, 8.5rem) clamp(2.5rem, 7vw, 4.5rem); }
+header { --most: clamp(3.5rem, 1.6rem + 8vw, 7.75rem); --name: max(1.75rem, min(var(--most), min(100vw - 4.25rem, 34 * var(--read)) / (var(--wide) * var(--display-set)))); padding-block: clamp(4.5rem, 13vw, 8.5rem) clamp(2.5rem, 7vw, 4.5rem); }
 h1 { margin-inline-start: -.04em; font-size: var(--name); line-height: .96; overflow-wrap: break-word; hyphens: auto; }
 /* A notebook with nothing written in it yet is still a first page: the name and the sentence sit low on it */
 header:only-child { --most: clamp(4.5rem, 1.5rem + 14vw, 12rem); box-sizing: border-box; min-block-size: 100vh; min-block-size: 100dvh; align-content: end; padding-block-end: clamp(4rem, 16vh, 9rem); }

@@ -1,10 +1,7 @@
 import { html } from '../html.js';
-import { clock, find, hello, photo } from '../parts.js';
+import { clock, find, hello, photo, wide } from '../parts.js';
 
 const cls = (name) => name && html` class="${name}"`;
-// How wide the longest word of a name is, in ems. A name with nothing after it is set as big as the page allows
-const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? .98 : /[ijltfrI1.,'’-]/.test(c) ? .4 : /\p{Lu}/u.test(c) ? .72 : .6);
-const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].reduce((sum, c) => sum + em(c), 0))).toFixed(2);
 // The longer an answer, the smaller it's set, so the biggest one never fills more than a screen
 const length = (text) => ([...text].length > 170 ? 'longest' : [...text].length > 85 ? 'long' : '');
 // One question and what they said to it. <bdi> lets a question in another language than the page keep its own direction
@@ -69,7 +66,7 @@ h1 { font-size: clamp(2rem, 4.2cqi, 3.75rem); line-height: 1; }
 .hi, .clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 /* A name with nothing after it yet is the whole page */
 header:only-child { display: block; }
-header:only-child h1 { font-size: clamp(3rem, min(92cqi / (var(--wide) * var(--display-set, 1)), 44cqi), 32rem); line-height: .9; }
+header:only-child h1 { font-size: clamp(3rem, min(92cqi / (var(--wide) * var(--display-set)), 44cqi), 32rem); line-height: .9; }
 
 dl, dd, figure { margin: 0; }
 /* Two voices at one size. The questions are in the plain letters and the accent color, the answers in the display letters and ink */

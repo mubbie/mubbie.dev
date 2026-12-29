@@ -230,17 +230,14 @@ export default {
   @media(prefers-reduced-motion:reduce){
     .volume{transition:none}
   }
+  /* On paper the books are open already, so each one is its note */
   @media print{
     .shelf ul{display:block}
+    .shelf ul::after{display:none}
     .book{display:block;break-inside:avoid}
-    .shelf .volume{
-      max-inline-size:none;
-      background:none;
-      color:var(--ink);
-    }
-    .binding{flex-direction:row;min-block-size:0}
-    .binding span{writing-mode:horizontal-tb;max-block-size:none}
-    .binding i{inline-size:10%}
+    .book:has(.note) .volume{display:none}
+    .shelf .note{position:static;display:block;opacity:1;margin:0 0 1.5rem;padding:0;text-align:start;background:none;color:var(--ink)}
+    .shelf .note > *{margin:0;padding:0}
   }
   `
 };
