@@ -48,7 +48,7 @@ const BARNS = [
 
 // Pasture herds: dairy cows in Skagit & Whatcom, horses in Whatcom pasture
 const HERDS = [
-  { id: 'h0', day: 1, kind: 'cow', animals: [{ mile: 64.1, y: 95, dir: 1, coat: 0 }, { mile: 65.0, y: 96, dir: -1, coat: 1 }, { mile: 65.8, y: 95, dir: 1, coat: 0 }] },
+  { id: 'h0', day: 1, kind: 'cow', animals: [{ mile: 62.9, y: 95, dir: 1, coat: 0 }, { mile: 65.0, y: 96, dir: -1, coat: 1 }, { mile: 65.8, y: 95, dir: 1, coat: 0 }] },
   { id: 'h1', day: 1, kind: 'cow', animals: [{ mile: 76.9, y: 95, dir: -1, coat: 1 }, { mile: 77.6, y: 96, dir: 1, coat: 0 }] },
   { id: 'h2', day: 2, kind: 'horse', animals: [{ mile: 123.2, y: 95, dir: 1, coat: 0 }, { mile: 124.4, y: 96, dir: -1, coat: 1 }] },
   { id: 'h3', day: 2, kind: 'cow', animals: [{ mile: 128.4, y: 95, dir: 1, coat: 0 }, { mile: 129.4, y: 96, dir: -1, coat: 1 }] },
@@ -513,6 +513,7 @@ export function createRideLife() {
             // Head: grazing low (y-2) -> lifted curious (y-6)
             const hy = Math.round(y - 2 - alert * 3.5);
             const hx = x + d * (alert > 0.5 ? 4 : 5);
+            if (alert <= 0.5) b.box(x + d * 4, y - 3, 1, 2, body); // neck, down to the grass
             b.box(hx - (d < 0 ? 1 : 0), hy, 2, 2, body);
             b.dot(hx + d, hy, patch);
             if (alert > 0.45) b.dot(hx, hy - 1, leg); // perked ear

@@ -43,7 +43,7 @@ const KIND = {
     side: ['...mmmm...', '.mmMNMMM..', 'MMMNNMMMM.', 'MMMNMMeMM.', 'MMMMMMMMMM', 'MMMMMMMMnn', '.MMMMMMMnn', '.KMMMMMMnK', '..KKKM....', '...KK.....'],
     face: ['N.........N', 'NN.MMMMM.NN', '.NMMMMMMMN.', '..MMMMMMM..', '..eMMMMMe..', '..MMMMMMM..', '...MMnMM...', '...MnnnM...', '....KKK....', '.....K.....'] },
   calf: { top: [4, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 2, 3], low: [6, 7, 8, 8, 8, 7, 7, 7, 7, 8, 8, 8, 7, 6],
-    cape: 99, tall: 14, hind: 2, fore: 10, step: 2.5, thick: [2, 2], thin: 1, tail: 4, at: [11, -1],
+    cape: 99, tall: 14, hind: 2, fore: 10, step: 2.5, thick: [2, 2], thin: 1, tail: 4, at: [11, -1], nose: [7, 6],
     side: ['.KM...', 'MMMM..', 'MMeMM.', 'MMMMMn', '.MMMn.', '..M...'] },
 };
 // Where the coat is lit, mid or in shade, kept as runs of one tone so a bison is a few dozen squares
@@ -68,17 +68,18 @@ const PACE = 13, HERD = [
   { kind: 'cow', lead: 1.9, wide: -118, tight: -118, from: 104 },
 ];
 function along(q, tau, room) {
-  let d = (tau - q.lead) * PACE, still = 0, trot = 0;
+  let d = (tau - q.lead) * PACE, still = 0, trot = 0, rest = -1;
   if (q.wait) {
     const [at, till, fast, far] = q.wait, t0 = q.lead + at / PACE, t1 = till + (far - at) / fast;
     if (tau > t0) {
+      rest = tau - t0;
       d = tau < till ? at : tau < t1 ? at + (tau - till) * fast : far + (tau - t1) * PACE;
       still = smooth((tau - t0) / .35) * (1 - smooth((tau - till + .2) / .2));
       trot = far > at ? smooth((tau - till) / .12) * smooth((t1 - tau) / .25) : 0;
     }
   }
   const off = q.tight + (q.wide - q.tight) * room, low = q.low ?? 0, [from, to] = d < 0 ? [[-330, q.from], [-88, 107 + low]] : [[-88, 107 + low], [-32, 158 + low]], len = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  return { x: off - 88 + (to[0] - from[0]) / len * d, y: 107 + low + (to[1] - from[1]) / len * d, walk: d, still, trot };
+  return { x: off - 88 + (to[0] - from[0]) / len * d, y: 107 + low + (to[1] - from[1]) / len * d, walk: d, still, trot, rest };
 }
 const limb = (box, x0, y0, x1, y1, w, c) => { const n = Math.max(1, Math.round(y1 - y0)); for (let k = 0; k <= n; k++) box(Math.round(x0 + (x1 - x0) * k / n - (w - 1) / 2), Math.round(y0) + k, w, 1, c); };
 // q: where its feet are (x in the middle), how far it has walked, and how it holds itself
@@ -111,7 +112,8 @@ function bison(pen, K, tone, q) {
   for (const [i, j, w, c] of face ? K.face : K.side) box(hx + i, hy + j, w, 1, tone[c]);
   if (tone.frost) for (let i = 3; i < 8; i += 2) box(hx + i, hy, 1, 1, tone.frost);
   // Where its breath leaves it
-  return [hx + (face ? 6 : K.side.at(-1)[0] + 8), hy + (face ? 9 : 7)];
+  const [nx, ny] = face ? [6, 9] : K.nose ?? [K.side.at(-1)[0] + 8, 7];
+  return [hx + nx, hy + ny];
 }
 
 export function createDriveLife({ date, season } = {}) {
@@ -161,6 +163,8 @@ export function createDriveLife({ date, season } = {}) {
       const [bx, by] = bison(pen, q.K, q.kind === 'calf' ? young : grown, q);
       if (deep) g.restore();
       if (cold && q.kind !== 'calf' && !q.front) { const a = (S.s / RATE + q.i * .9) % 2.6; if (a < 1) pen.disc(bx + a * 5, by - a * 2, Math.round(1 + a * 2), alpha(T('#f4f7fa'), .4 * (1 - a))); }
+      // The calf lets out one small breath while it stands in the road
+      if (cold && q.kind === 'calf') { const a = (q.rest - .3) / 1.1; if (a > 0 && a < 1) pen.disc(bx + a * 5, by + Math.round(q.hop) - a, a < .3 ? 1 : 2, alpha(T('#f4f7fa'), .8 * (1 - a))); }
     }
   }
 
