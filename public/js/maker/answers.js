@@ -87,7 +87,7 @@ export const WORDS = {
   before: 'Before', did: 'What I did', after: 'After', all: 'All', byYear: 'By year', byKind: 'By kind',
   departures: 'Departures', service: 'Service', status: 'Status', now: 'Now', command: 'Type a command', run: 'Run',
   gazette: 'The Gazette', classified: 'Classifieds', guide: 'Field guide', plate: 'Plate', inspect: 'Look closer', weave: 'Weave another pattern',
-  sideA: 'Side A', sideB: 'Side B', pull: 'Slide out record',
+  sideA: 'Side A', sideB: 'Side B', flip: 'Turn the card over', pull: 'Slide out record',
   print: 'Print', qdays: 'What do you do all day?', qown: 'And when the day is yours?', qask: 'And if someone likes this page?',
 };
 

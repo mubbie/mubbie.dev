@@ -49,6 +49,7 @@ var TONGUES = {
     guide: "Guía de campo",
     plate: "Lámina",
     inspect: "Ver de cerca",
+    flip: "Dar la vuelta a la tarjeta",
     weave: "Tejer otro patrón",
     departures: "Salidas",
     service: "Servicio",
@@ -99,6 +100,7 @@ var TONGUES = {
     guide: "Guide de terrain",
     plate: "Planche",
     inspect: "Voir de près",
+    flip: "Retourner la carte",
     weave: "Tisser un autre motif",
     departures: "Départs",
     service: "Service",
@@ -149,6 +151,7 @@ var TONGUES = {
     guide: "Guia de campo",
     plate: "Prancha",
     inspect: "Ver de perto",
+    flip: "Virar o cartão",
     weave: "Tecer outro padrão",
     departures: "Partidas",
     service: "Serviço",
@@ -199,6 +202,7 @@ var TONGUES = {
     guide: "Naturführer",
     plate: "Tafel",
     inspect: "Genauer ansehen",
+    flip: "Karte umdrehen",
     weave: "Ein anderes Muster weben",
     departures: "Abfahrt",
     service: "Verbindung",
@@ -249,6 +253,7 @@ var TONGUES = {
     guide: "Guida da campo",
     plate: "Tavola",
     inspect: "Guarda da vicino",
+    flip: "Gira il biglietto",
     weave: "Tessi un altro motivo",
     departures: "Partenze",
     service: "Servizio",
@@ -421,6 +426,7 @@ var WORDS = {
   weave: "Weave another pattern",
   sideA: "Side A",
   sideB: "Side B",
+  flip: "Turn the card over",
   pull: "Slide out record",
   print: "Print",
   qdays: "What do you do all day?",
@@ -470,7 +476,7 @@ var SAFE = /* @__PURE__ */ Symbol("safe");
 var esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 var raw = (text) => ({ [SAFE]: String(text) });
 var put = (v) => v == null || v === false || v === "" ? "" : Array.isArray(v) ? v.map(put).join("") : v[SAFE] ?? esc(v);
-var html = (parts, ...values) => raw(parts.reduce((out, part2, i) => out + put(values[i - 1]) + part2));
+var html = (parts, ...values) => raw(parts.reduce((out, part, i) => out + put(values[i - 1]) + part));
 var VOID = /^<(area|br|col|hr|img|input|link|meta|source|wbr|path|circle|rect|line|polyline|polygon|ellipse|use)\b|\/>$/;
 function tidy(markup, depth = 0) {
   const out = [];
@@ -616,6 +622,7 @@ var clock = (me) => {
 };
 var find = (me, name = "find") => me.links.length > 0 && html`<nav${cls(name)} aria-label="${me.words.find}">
 ${me.links.map((l) => html`<a href="${l.href}"${l.kind === "web" && raw(' rel="me"')}>${l.name}</a>\n`)}</nav>`;
+var copyMail = (me) => me.mail && html`<button class="copy" type="button" data-copy="${me.mail}" data-done="${me.words.copied}">${me.words.copy}</button>`;
 var named = (r) => r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name;
 var shot = (r) => r.photo && html`<img src="${r.photo}" alt="${r.alt}" loading="lazy">`;
 var list = (items2, name) => items2.length > 0 && html`<ul${cls(name)}>\n${items2.map((l) => html`<li>${l}</li>\n`)}</ul>`;
@@ -628,247 +635,134 @@ var em = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.
 var wide = (name) => Math.max(...name.split(/\s+/).map((word2) => [...word2].reduce((sum, c) => sum + em(c), 0))).toFixed(2);
 
 // public/js/maker/templates/card.js
-var em2 = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : new RegExp("\\p{Lu}", "u").test(c) ? 0.72 : 0.6;
-var wide2 = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n2, c) => n2 + em2(c), 0))).toFixed(2);
-var hashOf = (s) => [...s.toLowerCase()].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
-function initials(me) {
-  const parts = me.full.trim().split(/\s+/).filter(Boolean);
-  const seg = new Intl.Segmenter(me.lang);
-  const first = (w) => [...seg.segment(w)][0]?.segment ?? "";
-  const a2 = first(parts[0] || me.name), b = parts.length > 1 ? first(parts.at(-1)) : "";
-  return `${a2}${b}`;
+function moth(name) {
+  let seed = 79;
+  for (const c of name) seed = seed * 89 + c.codePointAt(0) >>> 0;
+  const pick2 = (n2) => (seed = seed * 48271 % 2147483647) % n2;
+  const repeat = (n2, fn) => Array.from({ length: n2 }, (_, i) => fn(i));
+  const ink = "var(--ink)", rose = "var(--accent)", paper = "var(--paper)";
+  const tip = 110 + pick2(86), tail = 128 + pick2(102), eye = 21 + pick2(17);
+  const tilt = pick2(21) - 10, bands = 5 + pick2(5);
+  const crescent = pick2(2);
+  function spot(x, y, r) {
+    return html`<g transform="translate(${x} ${y}) rotate(-28) scale(${r / 30} 1)">
+      <ellipse rx="39" ry="32" fill="${ink}" stroke="${paper}" stroke-width="2"/>
+      <ellipse rx="31" ry="26" fill="${rose}"/>
+      <ellipse rx="21" ry="19" fill="${paper}"/>
+      ${crescent ? html`<ellipse cx="6" cy="-2" rx="18" ry="18"/>` : html`<ellipse cx="-3" cy="3" rx="15" ry="14"/>
+        <path d="M-12 0Q-4 -13 11 -5L1 -2Z" fill="${paper}"/>`}
+    </g>`;
+  }
+  const wing = html`<g fill="${ink}">
+    <path d="M4 2Q182 -33 176 84Q174 121 139 132Q91 139 105 ${tail}
+      C68 ${tail - 6} 101 147 63 133Q8 110 4 2Z"/>
+    <path d="M13 13Q179 -19 163 85Q142 121 98 119Q44 129 13 13Z" fill="${rose}"/>
+    ${repeat(9, (i) => html`<path transform="rotate(${i * 8} 12 4)" d="M14 6Q70 24 ${149 - i * 6} 19Q89 30 14 6" />`)}
+    ${repeat(9, (i) => html`<ellipse cx="${46 + i * 14}" cy="${95 + 30 * Math.sin(i * 0.45) - i * 2}" rx="3" ry="${4 + pick2(6)}" transform="rotate(-18 ${46 + i * 14} 105)" fill="${paper}"/>`)}
+    ${spot(98, 66, eye)}
+    <g transform="rotate(${tilt} 8 0)">
+      <path d="M4 15C7 -58 126 ${-tip} 225 ${-tip}
+        Q252 ${-tip + 9} 209 -34Q197 12 166 17Q126 41 4 15Z"/>
+      <path d="M15 5Q88 ${-tip * 0.83} 211 ${-tip + 14}
+        Q204 -12 152 0Q61 26 15 5Z" fill="${rose}"/>
+      ${repeat(bands, (i) => {
+    const y = -tip + 24 + i * (tip - 43) / bands;
+    const x = 198 - 27 * (i / bands) ** 3;
+    return html`<path d="M9 5Q112 ${y * 0.87} ${x} ${y}Q132 ${y * 0.96 + 12} 9 5"/>`;
+  })}
+      <path d="M84 12Q157 -20 174 ${-tip + 22}Q191 -47 118 10Z" fill="${paper}"/>
+      ${repeat(11, (i) => {
+    const t = i / 10;
+    const x = 220 - 46 * t * t, y = -tip + 18 + t * (tip - 18);
+    return html`<path d="M${x} ${y}q-17 -8 -13 4q6 6 13 -4" fill="${paper}"/>`;
+  })}
+      ${spot(106, -tip * 0.35, eye * 0.8)}
+    </g>
+    <path d="M3 -29Q26 -101 71 -104Q28 -89 3 -29"/>
+    ${repeat(14, (i) => html`<path d="M${10 + 1.7 * i + 0.15 * i * i} ${-48 - 7 * i + 0.23 * i * i}l${-2 + i * 0.65} -15 5 11Z"/>`)}
+  </g>`;
+  return html`<svg viewBox="-260 -240 520 490" aria-hidden="true" fill="${ink}">
+    <g id="moth-wing">${wing}</g>
+    <use href="#moth-wing" transform="scale(-1 1)"/>
+    <ellipse cy="36" rx="14" ry="84"/>
+    ${repeat(8, (i) => html`<path d="M-12 ${27 + i * 11}q12 9 24 0q-12 15 -24 0" fill="${paper}"/>`)}
+    <ellipse cy="-5" rx="20" ry="34" stroke="${paper}" stroke-width="3"/>
+    <circle cy="-38" r="12"/>
+    <path d="M-12 -20L0 4 12 -20 0 -11Z" fill="${paper}"/>
+  </svg>`;
 }
-function seal(me, big = false) {
-  const mark = initials(me);
-  const kind = hashOf(me.full || me.name) % 4;
-  const frame = [
-    '<polygon points="30,6 90,6 114,30 114,90 90,114 30,114 6,90 6,30" fill="none" stroke="currentColor" stroke-width="2.5"/><polygon points="34,14 86,14 106,34 106,86 86,106 34,106 14,86 14,34" fill="none" stroke="currentColor" stroke-width="1"/>',
-    '<rect x="8" y="8" width="104" height="104" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="16" y="16" width="88" height="88" fill="none" stroke="currentColor" stroke-width="1"/><path d="M60,2 V12 M60,108 V118 M2,60 H12 M108,60 H118" stroke="currentColor" stroke-width="1.5"/>',
-    '<circle cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="60" cy="60" r="45" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="60" cy="11" r="2.2" fill="currentColor"/><circle cx="60" cy="109" r="2.2" fill="currentColor"/>',
-    '<polygon points="60,5 115,60 60,115 5,60" fill="none" stroke="currentColor" stroke-width="2.5"/><polygon points="60,16 104,60 60,104 16,60" fill="none" stroke="currentColor" stroke-width="1"/>'
-  ][kind];
-  return html`<span class="seal${big ? " big" : ""}" aria-hidden="true">
-<svg viewBox="0 0 120 120" aria-hidden="true">${raw(frame)}</svg>
-<span class="monogram">${mark}</span>
-</span>`;
-}
-var turnIcon = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" aria-hidden="true"><path d="M5 12h14"/><path d="M14 7l5 5-5 5"/><path d="M5 7v10"/></svg>');
 var card_default = {
   id: "card",
   name: "Card",
-  says: "A heavy duplex calling card that turns over when pressed.",
+  says: "Your name and a moth in two inks. Turn the card over for the other side.",
   asks: ["links"],
-  style: { palette: "bindery", type: "folio", shape: "cut", space: "regular", paper: "plain" },
+  style: { palette: "rosewood", type: "folio", shape: "block", space: "regular", paper: "plain" },
   live: ["card"],
   page: (me) => {
-    const hasFoot = !!(me.ask || me.links.length > 0);
-    return html`
-<main>
-<div class="stage">
-<div class="card">
-<article class="face front${!hasFoot ? " solo" : ""}">
-<header>
-${seal(me)}
-<div class="top-end">
-${clock(me)}
-<button class="flip" type="button" data-flip aria-label="${me.words.sideB}" aria-pressed="false" hidden>${turnIcon}</button>
-</div>
-</header>
-<div class="center">
-<h1${me.name.length > 16 && raw(' class="long"')} style="--wide: ${wide2(me.name)}">${me.name}</h1>
-${(me.days || me.own) && html`<div class="lines">
-${intro(me)}
-</div>`}
-</div>
-${hasFoot && html`<footer>
-${me.ask && html`<p class="ask">${me.ask}</p>`}
-<div class="reach">
-${find(me)}
-${me.mail && html`<button class="copy" type="button" data-address="${me.mail}" data-done="${me.words.copied}" aria-live="polite" hidden>
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-<path d="M9 9H21V21H9ZM15 6V3H3V15H6"/>
-<path d="M3 12L9 18L21 5"/>
-</svg>
-<span>${me.words.copy}</span>
-</button>`}
-</div>
-</footer>`}
-</article>
-<article class="face back">
-<div class="back-top">
-${me.city ? html`<span class="back-city">${me.city}</span>` : html`<span></span>`}
-<button class="flip" type="button" data-flip aria-label="${me.words.sideA}" aria-pressed="true" hidden>${turnIcon}</button>
-</div>
-<div class="back-mark">
-${seal(me, true)}
-<p class="back-name">${me.full}</p>
-${me.own && html`<p class="back-own">${me.own}</p>`}
-</div>
-${(me.mail || me.links.length > 0) && html`<div class="back-foot">
-${me.mail && html`<a class="back-mail" href="mailto:${me.mail}">${me.mail}</a>`}
-${me.mail && html`<button class="copy" type="button" data-address="${me.mail}" data-done="${me.words.copied}" aria-live="polite" hidden>
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-<path d="M9 9H21V21H9ZM15 6V3H3V15H6"/>
-<path d="M3 12L9 18L21 5"/>
-</svg>
-<span>${me.words.copy}</span>
-</button>`}
-</div>`}
-</article>
-</div>
-</div>
-</main>`;
+    const back = me.own || me.ask || me.mail || me.links.length > 0;
+    return html`<main class="card">
+      <div class="stock">
+        <button type="button" class="turn" aria-pressed="false" aria-label="${me.words.flip}">
+          <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+            <path d="M6 17H31A10 10 0 0 1 31 37H19M16 6L5 17L16 28"/>
+          </svg>
+        </button>
+        <div class="face">
+          <h1 style="--wide:${wide(me.name)}">${me.name}</h1>
+          <figure>${moth(me.name)}</figure>
+          ${me.days && html`<p>${me.days}</p>`}
+        </div>
+        <div class="reverse">
+          ${prose([me.own, me.ask].filter(Boolean))}
+          ${find(me)}
+          ${copyMail(me)}
+          ${!back && html`<figure data-bleed>
+            <svg viewBox="12 -134 188 156" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#moth-wing"/></svg>
+          </figure>`}
+        </div>
+      </div>
+    </main>`;
   },
   css: `
-/* Heavy 600gsm cotton duplex calling card: isometric flat painted edge thickness, foil crest, turns over on press */
-main {
-  min-block-size: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center;
-  padding: min(clamp(1rem, 3.5vw, 2.75rem), 4vw);
-  background-color: color-mix(in srgb, var(--paper) 82%, var(--ink));
-  background-image: inherit;
-  container-type: inline-size;
-}
-.stage {
-  inline-size: min(100%, 68rem); min-inline-size: 0;
-  perspective: 110rem;
-}
-.card {
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; min-inline-size: 0;
-  transform-style: preserve-3d;
-  transition: transform .62s cubic-bezier(.22, .85, .26, 1);
-}
-.card[data-ready] { gap: 0; }
-.card[data-ready].turned { transform: rotateY(180deg); }
-
-.face {
-  display: flex; flex-direction: column; justify-content: space-between;
-  min-inline-size: 0; max-inline-size: 100%;
-  min-block-size: min(78svh, 42rem);
-  padding: min(clamp(1.25rem, 4.5cqi, 3.5rem), 6vw);
-  border-radius: var(--corner);
-  border: max(var(--rule), 1.5px) solid var(--accent);
-  background: var(--paper); color: var(--ink);
-  /* Thick gilded cotton bevel on both bottom and right edges + flat desk shadow, zero blur */
-  box-shadow:
-    inset 0 0 0 7px var(--paper),
-    inset 0 0 0 8px color-mix(in srgb, var(--accent) 36%, var(--paper)),
-    1px 1px 0 var(--paper),
-    2px 2px 0 var(--accent),
-    3px 3px 0 var(--accent),
-    4px 4px 0 var(--accent),
-    5px 5px 0 var(--accent),
-    6px 6px 0 color-mix(in srgb, var(--ink) 55%, var(--paper)),
-    18px 22px 0 color-mix(in srgb, var(--ink) 24%, var(--paper));
-  container-type: inline-size;
-  overflow-wrap: anywhere;
-}
-.card[data-ready] .face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; cursor: pointer; }
-.card[data-ready] .back { transform: rotateY(180deg); }
-
-/* Front face */
-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.top-end { display: flex; align-items: center; gap: .65rem; margin-inline-start: auto; }
-.clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--soft); font-variant-numeric: tabular-nums; }
-.flip {
-  display: grid; place-items: center;
-  min-inline-size: 2.75rem; min-block-size: 2.75rem;
-  color: var(--accent); border-radius: var(--corner);
-}
-.flip svg { inline-size: 1.35rem; block-size: 1.35rem; }
-:dir(rtl) .flip svg { scale: -1 1; }
-@media (hover: hover) { .flip:hover { background: var(--accent); color: var(--paper); } }
-
-.seal {
-  position: relative; display: grid; place-items: center;
-  inline-size: min(100%, clamp(3.5rem, 9cqi, 6.25rem)); aspect-ratio: 1;
-  color: var(--accent); flex: none;
-}
-.seal svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
-.monogram { font: var(--display-weight) clamp(1.2rem, 2.7cqi, 2rem)/1 var(--display); letter-spacing: .04em; }
-
-.center { margin-block: clamp(1.75rem, 5cqi, 3rem) auto; display: grid; gap: clamp(1rem, 2.5cqi, 1.65rem); }
-.front.solo .center { margin-block: auto; }
-h1 {
-  font-size: clamp(3.5rem, min(78cqi / var(--wide), 26svh), 10.5rem);
-  line-height: .9; letter-spacing: -.042em;
-}
-h1.long { font-size: clamp(1.9rem, min(62cqi / var(--wide), 12svh), 4rem); line-height: 1.04; }
-h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.24; letter-spacing: 0; }
-.lines { display: grid; gap: .6rem; max-inline-size: 40rem; }
-.lines p { font-size: clamp(1.18rem, 2.3cqi, 1.65rem); line-height: 1.34; }
-.lines p + p { font-size: clamp(1.05rem, 1.5cqi, 1.2rem); color: var(--soft); }
-
-footer {
-  margin-block-start: clamp(2rem, 5cqi, 3.25rem);
-  padding-block-start: clamp(1rem, 2.5cqi, 1.5rem);
-  border-block-start: var(--rule) solid var(--line);
-  display: grid; gap: .85rem;
-}
-.ask { font-size: clamp(1.1rem, 1.9cqi, 1.35rem); line-height: 1.35; max-inline-size: 42ch; }
-.reach { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; color: var(--accent); }
-.find a { max-inline-size: 100%; min-inline-size: 2.75rem; }
-
-.copy:not([hidden]) {
-  display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: .45rem;
-  color: var(--accent); font-weight: 600;
-}
-.copy svg { inline-size: 1.15rem; flex: none; }
-.copy:not(.copied) path + path, .copied path:first-child { display: none; }
-.copied svg { animation: press .16s ease-out; }
-@keyframes press { from { scale: 1.5; opacity: 0; } }
-
-/* Back face: solid duplex colored reverse stock with foil ink (guaranteed contrast in all 12 palettes) */
-.back {
-  background: var(--accent); color: var(--paper); border-color: var(--paper);
-  box-shadow:
-    inset 0 0 0 7px var(--accent),
-    inset 0 0 0 8px color-mix(in srgb, var(--paper) 42%, var(--accent)),
-    1px 1px 0 var(--accent),
-    2px 2px 0 var(--paper),
-    3px 3px 0 var(--paper),
-    4px 4px 0 var(--paper),
-    5px 5px 0 var(--paper),
-    6px 6px 0 color-mix(in srgb, var(--ink) 55%, var(--paper)),
-    18px 22px 0 color-mix(in srgb, var(--ink) 24%, var(--paper));
-}
-.back a { color: var(--paper); text-decoration-color: var(--paper); }
-.back .flip { color: var(--paper); }
-.back .flip svg { scale: -1 1; }
-:dir(rtl) .back .flip svg { scale: 1 1; }
-@media (hover: hover) { .back .flip:hover { background: var(--paper); color: var(--accent); } }
-.back .copy:not([hidden]) { color: var(--paper); }
-.back :focus-visible { outline-color: var(--paper); }
-.back-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); }
-.back-mark { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 1.25rem; margin-block: auto; padding-block: 1.5rem; min-inline-size: 0; }
-.seal.big { inline-size: min(70cqi, clamp(5rem, 23cqi, 13.5rem)); aspect-ratio: 1; color: var(--paper); }
-.seal.big .monogram { font-size: clamp(1.75rem, 6.8cqi, 4.4rem); }
-.back-name { font: var(--display-weight) clamp(1.25rem, 3.5cqi, 2.75rem)/1.05 var(--display); letter-spacing: -.02em; max-inline-size: 100%; }
-.back-own { max-inline-size: 36ch; font-size: clamp(1.05rem, 1.7cqi, 1.3rem); line-height: 1.4; }
-.back-foot {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem;
-  padding-block-start: 1rem; border-block-start: var(--rule) solid color-mix(in srgb, var(--paper) 35%, var(--accent));
-  font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small);
-}
-.back-mail { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
-
-@container (max-width: 34rem) {
-  .face { min-block-size: min(82svh, 38rem); box-shadow: inset 0 0 0 5px var(--paper), inset 0 0 0 6px color-mix(in srgb, var(--accent) 36%, var(--paper)), 1px 1px 0 var(--paper), 2px 2px 0 var(--accent), 3px 3px 0 var(--accent), 4px 4px 0 var(--accent), 9px 11px 0 color-mix(in srgb, var(--ink) 22%, var(--paper)); }
-  .back { box-shadow: inset 0 0 0 5px var(--accent), inset 0 0 0 6px color-mix(in srgb, var(--paper) 42%, var(--accent)), 1px 1px 0 var(--accent), 2px 2px 0 var(--paper), 3px 3px 0 var(--paper), 4px 4px 0 var(--paper), 9px 11px 0 color-mix(in srgb, var(--ink) 22%, var(--paper)); }
-}
-@container (max-width: 18rem) {
-  h1, h1.long { font-size: 1.85rem; }
-}
-@media print {
-  main { min-block-size: auto; background: none; padding: 0; }
-  .card[data-ready] { gap: 1.5rem; transform: none !important; }
-  .card[data-ready] .face { grid-area: auto; backface-visibility: visible; transform: none !important; }
-  .face { min-block-size: auto; box-shadow: none; break-inside: avoid; }
-  .back { background: var(--paper); color: var(--ink); border-color: var(--ink); }
-  .back .seal, .back a { color: var(--ink); }
-  .flip, .copy:not([hidden]) { display: none; }
-  .find a { display: block; }
-}`
+  .card{display:grid;place-items:center;min-block-size:100svh;background:var(--ink);padding:var(--gutter);overflow-wrap:anywhere}
+  .card .stock{inline-size:min(100%,70rem);min-inline-size:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
+  .card .face,.card .reverse{background:var(--paper);display:grid;align-content:center;padding:var(--gap);gap:var(--row);grid-template-columns:minmax(0,1fr)}
+  .card h1{font-size:clamp(2.25rem,74vw / (var(--wide) * var(--display-set)),10rem);line-height:.95;letter-spacing:-.065em;margin:0}
+  .card:dir(rtl) h1{line-height:1.25;letter-spacing:normal}
+  .card figure{margin:0}
+  .card figure svg,.card .turn svg{display:block;inline-size:100%}
+  .card p{font-size:clamp(1.125rem,var(--text-size),1.375rem);margin:0;max-inline-size:30em}
+  .card .reverse p:last-of-type{font:var(--display-weight) clamp(1.75rem,4.5vw,4.25rem)/1.06 var(--display);letter-spacing:var(--display-track);max-inline-size:20em}
+  .card .find{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+  .card a,.card button{min-inline-size:2.75rem;min-block-size:2.75rem;max-inline-size:100%;overflow-wrap:anywhere}
+  .card .reverse button{justify-self:start;text-align:start;color:var(--accent)}
+  .card .turn,.card .reverse:has(figure){display:none}
+  .card .turn{position:absolute;z-index:1;inset-inline-end:0;inset-block-end:0;inline-size:4.5rem;padding:1rem;color:var(--accent);background:var(--paper);outline-offset:-.3rem}
+  .card:dir(rtl) .turn svg{scale:-1 1}
+  @media(min-width:48rem){
+    .card .face{grid-template-columns:minmax(0,1fr) 50%;align-content:stretch;align-items:center;min-block-size:min(49vw,39rem)}
+    .card h1{align-self:end;font-size:clamp(2.25rem,min(37vw,28rem) / (var(--wide) * var(--display-set)),11rem)}
+    .card h1:nth-last-child(2){align-self:center;grid-row:1/3}
+    .card .face p{align-self:start}
+    .card .face figure{grid-area:1/2/3/3}
+  }
+  @media screen{
+    .card.ready .face,.card.ready .reverse{grid-area:1/1;backface-visibility:hidden;transition:transform .55s;transform:perspective(90rem) rotateY(0deg)}
+    .card.ready .reverse,.card.ready.flipped .face{transform:perspective(90rem) rotateY(180deg)}
+    .card.ready.flipped .reverse{transform:perspective(90rem) rotateY(360deg)}
+    .card.ready .reverse{padding-block-end:4.5rem}
+    .card.ready .reverse:has(figure){display:block;padding:0;position:relative;overflow:clip}
+    .card .reverse figure{position:absolute;inset:0}
+    .card .reverse figure svg{block-size:100%}
+    .card:dir(rtl) .reverse figure svg{scale:-1 1}
+    .card.ready .turn{display:block}
+    .card.ready:not(.flipped) .turn{inset:0;inline-size:100%;display:flex;align-items:end;justify-content:end;background:none}
+    .card .turn svg{inline-size:2.5rem}
+  }
+  @media(max-width:47.99rem){.card.ready .face{padding-block-end:4.5rem}}
+  @media(prefers-reduced-motion:reduce){.card.ready .face,.card.ready .reverse{transition:none}}
+  @media print{.card{display:block;padding:0;min-block-size:0;background:none}.card .face figure{max-inline-size:16rem}}
+  `
 };
 
 // public/js/maker/templates/departures.js
@@ -2313,203 +2207,154 @@ var poster_default = {
 };
 
 // public/js/maker/templates/resume.js
-var address2 = (href) => {
-  let text = href;
-  try {
-    text = decodeURI(href);
-  } catch {
-  }
-  return text.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-};
-var spelled = (name, href) => /^https?:/.test(href) && address2(href) !== name ? html`<span class="called">${name}</span><span class="spelled">${address2(href)}</span>` : name;
-var linked = (r, fallback) => {
-  const title = r.name || r.alt || fallback;
-  return r.href ? html`<a href="${r.href}">${title}</a> <span class="spelled">${address2(r.href)}</span>` : title;
-};
-var em3 = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : new RegExp("\\p{Lu}", "u").test(c) ? 0.72 : 0.6;
-var wide3 = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n2, c) => n2 + em3(c), 0))).toFixed(2);
-var lines2 = (me) => {
-  const wraps = (text, w = 80) => Math.ceil([...text].length / w);
-  return 6 + wraps(me.days) + wraps(me.own) + wraps(me.ask) + [me.jobs, me.school, me.made, me.deck].filter((all) => all.length).length * 2.5 + me.jobs.reduce((n2, j) => n2 + 1.7 + wraps(j.better), 0) + me.school.length * 1.2 + me.made.reduce((n2, t) => n2 + 1.4 + wraps(t.about), 0) + me.deck.reduce((n2, d) => n2 + 0.5 + wraps(d.answer), 0);
-};
-var fit = (me) => lines2(me) < 38 ? "roomy" : lines2(me) > 43 ? "tight" : "";
-var part = (title, inside) => html`<section>
-<h2>${title}</h2>
-${inside}
-</section>`;
+function mark(name) {
+  let seed = 31;
+  for (const c of name) seed = seed * 53 + c.codePointAt(0) >>> 0;
+  const arms = 5 + seed % 7;
+  const cut = 9 + (seed >>> 5) % 14;
+  return html`<svg viewBox="-100 -100 200 200" aria-hidden="true" fill="var(--accent)">
+    ${Array.from({ length: arms }, (_, i) => html`<path transform="rotate(${seed % 60 + i * 360 / arms})"
+      d="M-11 5L${-cut} -86L${cut} -96L11 5Z"/>`)}
+  </svg>`;
+}
+function dates(jobs) {
+  const now = (/* @__PURE__ */ new Date()).getFullYear();
+  const spans = jobs.map((job) => {
+    const [, from, to, open] = job.years.match(/^\s*(\d{4})\s*(?:[-–—]|to|al?|à|até|bis)\s*(?:(\d{4})|(\D+))\s*$/i) ?? [];
+    const end = open ? now : +to;
+    return end >= +from && [+from, end];
+  });
+  const years = spans.filter(Boolean).flat();
+  if (years.length < 4) return [];
+  const first = Math.min(...years), unit = 100 / (Math.max(...years) - first + 1);
+  return spans.map((span) => span && html`<svg viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="100" height="5" fill="var(--line)"/>
+    <rect x="${(span[0] - first) * unit}" width="${(span[1] - span[0] + 1) * unit}" height="5" fill="var(--accent)"/>
+  </svg>`);
+}
 var resume_default = {
   id: "resume",
   name: "Résumé",
   says: "Your jobs read quickly on a screen and print on a sheet.",
-  asks: ["jobs", "school", "made", "deck", "line"],
-  style: { palette: "carbon", type: "dispatch", shape: "cut", space: "tight", paper: "plain" },
+  asks: ["jobs", "school", "made", "line"],
+  style: { palette: "studio", type: "broadside", shape: "block", space: "regular", paper: "plain" },
   live: ["resume"],
-  // No photo, hello, or clock: nothing fights the name, and on paper a clock would be wrong
   page: (me) => {
-    const solo = !me.jobs.length && !me.school.length && !me.made.length && !me.deck.length;
-    const classes = [fit(me), solo && "solo"].filter(Boolean).join(" ");
-    return html`
-<main${classes && raw(` class="${classes}"`)}>
-<header>
-<h1${me.full.length > 22 && raw(' class="long"')} style="--wide: ${wide3(me.full)}">${me.full}</h1>
-${me.line && html`<p class="line">${me.line}</p>`}
-<div class="bar">
-${(me.city || me.links.length > 0) && html`<ul class="reach">
-${me.city && html`<li>${me.city}</li>`}
-${me.links.map((l) => html`<li><a href="${l.href}"${l.kind === "web" && raw(' rel="me"')}>${spelled(l.name, l.href)}</a></li>\n`)}</ul>`}
-<button class="print" type="button" data-print hidden>${me.words.print}</button>
-</div>
-</header>
-${me.days && html`<p class="days">${me.days}</p>`}
-${me.jobs.length > 0 && part(me.words.jobs, html`<ol class="entries">
-${me.jobs.map((j) => html`<li>
-<div class="row-top">
-<div class="title"><h3>${j.name}</h3>${j.where && html`<span class="where">${j.where}</span>`}</div>
-${j.years && html`<p class="when">${j.years}</p>`}
-</div>
-${j.better && html`<p class="detail">${j.better}</p>`}
-</li>
-`)}</ol>`)}
-${me.school.length > 0 && part(me.words.school, html`<ul class="plain">
-${me.school.map((s) => html`<li>${s}</li>\n`)}</ul>`)}
-${me.made.length > 0 && part(me.words.made, html`<ul class="entries">
-${me.made.map((t) => html`<li>
-<div class="row-top">
-<div class="title"><h3>${linked(t, me.words.made)}</h3></div>
-${t.year && html`<p class="when">${t.year}</p>`}
-</div>
-${t.about && html`<p class="detail">${t.about}</p>`}
-</li>
-`)}</ul>`)}
-${(me.deck.length > 0 || me.own || me.ask) && html`<footer>
-${me.deck.length > 0 && html`<dl class="notes">
-${me.deck.map((d) => html`<div>
-<dt>${d.label}</dt>
-<dd>${d.answer}</dd>
-</div>
-`)}</dl>`}
-${me.own && html`<p class="own">${me.own}</p>`}
-${me.ask && html`<p class="ask">${me.ask}</p>`}
-</footer>`}
-</main>`;
+    const name = me.full, words2 = me.words;
+    const bars = dates(me.jobs);
+    const sparse = !me.jobs.length && !me.school.length && !me.made.length;
+    return html`<main class="resume${sparse ? " sparse" : ""}">
+      <header>
+        <h1 style="--wide:${wide(name)}">${name}</h1>
+        <div>
+          ${mark(name)}
+          ${words2.print && html`<button type="button" data-print hidden>${words2.print}</button>`}
+        </div>
+      </header>
+      <div class="contact">
+        <div>${prose([me.line, me.days].filter(Boolean))}</div>
+        <div>
+          ${me.city && html`<p class="city">${me.city}</p>`}
+          ${find(me)}
+        </div>
+      </div>
+      ${!!me.jobs.length && html`<section>
+        ${words2.jobs && html`<h2>${words2.jobs}</h2>`}
+        <ol>
+          ${me.jobs.map((job, i) => html`<li>
+            <div class="years">
+              ${job.years}
+              ${bars[i]}
+            </div>
+            <div>
+              <h3>${job.name}</h3>
+              ${job.where && html`<p>${job.where}</p>`}
+              ${job.better && html`<p class="result">${job.better}</p>`}
+            </div>
+          </li>`)}
+        </ol>
+      </section>`}
+      ${!!me.school.length && html`<section>
+        ${words2.school && html`<h2>${words2.school}</h2>`}
+        <div>${prose(me.school)}</div>
+      </section>`}
+      ${!!me.made.length && html`<section>
+        ${words2.made && html`<h2>${words2.made}</h2>`}
+        <ol>
+          ${me.made.map((row3) => html`<li>
+            <div class="years">${row3.year && html`<time>${row3.year}</time>`}</div>
+            <div>
+              <h3>${named({ ...row3, name: row3.name || row3.alt || words2.made })}</h3>
+              ${row3.about && html`<p class="result">${row3.about}</p>`}
+            </div>
+          </li>`)}
+        </ol>
+      </section>`}
+      ${me.ask && html`<footer>${me.ask}</footer>`}
+    </main>`;
   },
   css: `
-/* Bringhurst two-axis sheet: uncontested letterhead, section titles in the left margin, grouped by space */
-main {
-  --side: 12.5rem;
-  container-type: inline-size;
-  max-inline-size: 58rem; min-block-size: min(92svh, 66rem);
-  margin: clamp(0rem, 4vw, 3rem) auto;
-  padding: clamp(1.75rem, 6vw, 4.5rem) clamp(1.25rem, 6vw, 4.5rem);
-  line-height: max(var(--text-lead), 1.44);
-  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s, box-shadow 0.25s, color 0.25s;
-}
-
-header {
-  display: grid; gap: .6rem;
-  padding-block-end: 1.25rem;
-  border-block-end: max(var(--rule), 2px) solid var(--ink);
-}
-h1 { font-size: clamp(2.5rem, min(72cqi / var(--wide), 5.5rem), 5.75rem); line-height: .96; letter-spacing: -.035em; }
-h1.long { font-size: clamp(1.75rem, min(68cqi / var(--wide), 3.4rem), 3.5rem); line-height: 1.04; }
-h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.22; letter-spacing: 0; }
-.line { font-size: clamp(1.15rem, 2cqi, 1.45rem); color: var(--soft); line-height: 1.3; }
-
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-block-start: .35rem; }
-.reach, .print, h2, .when, dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
-.reach li, .reach a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
-.spelled { display: none; }
-.print {
-  margin-inline-start: auto; min-block-size: 2.75rem; padding-inline: .25rem;
-  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .25em;
-}
-
-.days {
-  margin-block: clamp(2rem, 5cqi, 3.25rem) 0;
-  margin-inline-start: calc(var(--side) + clamp(1.5rem, 4cqi, 3rem));
-  max-inline-size: 38ch; font-size: clamp(1.2rem, 2.2cqi, 1.55rem); line-height: 1.36;
-}
-main.solo .days { margin-inline-start: 0; font-size: clamp(1.35rem, 2.8cqi, 2rem); max-inline-size: 34ch; line-height: 1.3; }
-
-/* Group major sections by generous vertical rhythm instead of gray hairlines between every block */
-section {
-  display: grid; grid-template-columns: var(--side) minmax(0, 1fr);
-  gap: .75rem clamp(1.5rem, 4cqi, 3rem); align-items: start;
-  margin-block-start: clamp(2.5rem, 6cqi, 4rem);
-}
-h2 { color: var(--accent); font-weight: 600; padding-block-start: .22em; }
-.entries { display: grid; gap: clamp(1.35rem, 3.2cqi, 2.15rem); }
-.plain { display: grid; gap: .55rem; }
-.entries li, .plain li { break-inside: avoid; }
-.row-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem 1.25rem; }
-.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .65rem; }
-h3 { font-weight: 600; font-size: 1.08em; }
-h3 a { font-weight: inherit; text-decoration-thickness: 1px; }
-.where { color: var(--soft); font-size: .96em; }
-.when { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.detail { margin-block-start: .3rem; max-inline-size: 56ch; }
-
-footer {
-  margin-block-start: clamp(2.75rem, 6.5cqi, 4.25rem);
-  padding-block-start: clamp(1.5rem, 3.5cqi, 2.25rem);
-  border-block-start: var(--rule) solid var(--line);
-  display: grid; gap: 1.25rem;
-}
-.notes { margin: 0; display: grid; gap: .85rem; }
-.notes > div { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: .25rem clamp(1.5rem, 4cqi, 3rem); align-items: baseline; }
-.notes dt { color: var(--soft); }
-.notes dd { margin: 0; }
-.own, .ask { margin-inline-start: calc(var(--side) + clamp(1.5rem, 4cqi, 3rem)); max-inline-size: 46ch; }
-main.solo .own, main.solo .ask { margin-inline-start: 0; }
-.own { color: var(--soft); }
-.ask { font-weight: 600; font-size: 1.12em; }
-
-@container (max-width: 42rem) {
-  main { --side: 0rem; }
-  .days, .own, .ask { margin-inline-start: 0; }
-  section, .notes > div { grid-template-columns: minmax(0, 1fr); }
-  .row-top { flex-direction: column; gap: .1rem; }
-  .when { white-space: normal; }
-  .print { margin-inline-start: 0; }
-}
-@container (max-width: 20rem) {
-  h1, h1.long { font-size: 1.75rem; }
-}
-
-/* Flat crisp sheet lift before printing: white paper, zero blurry shadow */
-main.sheet {
-  color-scheme: light; scale: 0.95; background-color: var(--paper); color: var(--ink);
-  box-shadow: 0 0 0 1px var(--line), 12px 12px 0 color-mix(in srgb, var(--ink) 18%, var(--paper));
-}
-main.sheet .print { visibility: hidden; }
-
-@page { margin: 14mm 16mm; }
-@media print {
-  main { --side: 32mm; max-inline-size: none; min-block-size: 0; margin: 0; padding: 0; font-size: 10pt; line-height: 1.36; box-shadow: none; scale: 1; }
-  main.roomy { font-size: 11pt; }
-  main.tight { font-size: 9pt; }
-  header { gap: .3em; padding-block-end: .6em; }
-  h1, h1.long { font-size: 2.5em; }
-  .line { font-size: 1.1em; }
-  .bar { margin-block-start: .2em; }
-  .reach, h2, .when, dt { font-size: .84em; }
-  .reach { gap: 0 1.4em; }
-  .reach li, .reach a { min-block-size: 0; }
-  .print, .called { display: none; }
-  .spelled { display: inline; }
-  h3 .spelled { margin-inline-start: .45em; color: var(--soft); font-weight: 400; font-size: .86em; }
-  a { text-decoration: none; }
-  .days { margin-block: 1em 0; margin-inline-start: calc(var(--side) + 8mm); font-size: 1.12em; }
-  main.solo .days { margin-inline-start: 0; }
-  section { gap: .4em 8mm; margin-block-start: 1.25em; }
-  h2 { break-after: avoid; }
-  .entries { gap: .8em; }
-  .row-top { flex-direction: row; }
-  footer { margin-block-start: 1.2em; padding-block-start: .7em; gap: .65em; }
-  .notes > div { gap: .2em 8mm; }
-  .own, .ask { margin-inline-start: calc(var(--side) + 8mm); }
-}`
+  .resume{overflow-wrap:anywhere;padding:var(--gap) var(--gutter);font-size:clamp(1.125rem,var(--text-size),1.375rem)}
+  .resume header{display:grid;grid-template-columns:minmax(0,1fr) max(2.75rem,19%);gap:var(--row);align-items:start}
+  .resume h1{font-size:clamp(2.25rem,64vw / (var(--wide) * var(--display-set)),10rem);letter-spacing:-.06em;line-height:.94;margin:0;text-wrap:balance}
+  .resume.sparse h1{font-size:clamp(2.25rem,54vw / (var(--wide) * var(--display-set)),29rem)}
+  .resume.sparse header{grid-template-columns:minmax(0,1fr) 34%}
+  .resume.sparse header svg{inline-size:30vw}
+  .resume header div{justify-self:end;text-align:center;max-inline-size:100%;position:relative}
+  .resume header svg{display:block;inline-size:min(14vw,10rem);max-inline-size:100%;margin:auto}
+  .resume button{font:var(--small-weight) max(1rem,var(--small-size))/1.2 var(--small);min-inline-size:2.75rem;min-block-size:2.75rem;max-inline-size:100%;text-decoration:underline;overflow-wrap:anywhere}
+  .resume button::after{content:"";position:absolute;inset:0}
+  .resume .contact{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:var(--row);margin-block-start:var(--gap)}
+  .resume .contact div:first-child p:first-child,.resume footer{font-size:clamp(1.5rem,3vw,3.25rem);line-height:1.12;max-inline-size:25em;letter-spacing:-.03em}
+  .resume .contact p + p{margin-block-start:var(--row);max-inline-size:34em}
+  .resume .city{color:var(--soft)}
+  .resume .find{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+  .resume a{display:inline-flex;min-block-size:2.75rem;min-inline-size:2.75rem;max-inline-size:100%;align-items:center}
+  .resume section,.resume li{display:grid;gap:var(--row) var(--gap);align-items:baseline;grid-template-columns:minmax(0,1fr)}
+  .resume section,.resume footer{margin-block-start:calc(1.5 * var(--gap))}
+  .resume section:first-of-type{border-block-start:.55rem solid;padding-block-start:var(--row)}
+  .resume h2,.resume h3{margin:0;font:var(--display-weight) clamp(1.5rem,2.5vw,2.75rem)/1.06 var(--display);letter-spacing:var(--display-track)}
+  .resume h2{color:var(--accent)}
+  .resume ol,.resume p{padding:0;margin:0}
+  .resume li+li,.resume section>div p+p{margin-block-start:var(--gap)}
+  .resume .years svg{display:block;inline-size:100%;block-size:.65rem;margin-block-start:.55rem}
+  .resume:dir(rtl) .years svg{scale:-1 1}
+  .resume .result{color:var(--soft);margin-block-start:.4rem;max-inline-size:38em}
+  .resume:dir(rtl) :is(h1,h2,h3,p,footer){letter-spacing:normal;line-height:1.25}
+  @media(min-width:38rem){
+    .resume li{grid-template-columns:25% minmax(0,1fr)}
+  }
+  @media(min-width:58rem){
+    .resume section{grid-template-columns:23% minmax(0,1fr)}
+    .resume section>:last-child{grid-column:2}
+    .resume .contact{display:grid;grid-template-columns:minmax(0,1fr) 23%}
+    .resume .find{flex-direction:column;align-items:start}
+  }
+  @media(max-width:37.99rem){
+    .resume header{gap:.5rem}
+    .resume.sparse header{grid-template-columns:minmax(0,1fr)}
+    .resume.sparse h1{font-size:clamp(2.25rem,86vw / (var(--wide) * var(--display-set)),20rem)}
+    .resume.sparse header svg{inline-size:58vw}
+    .resume li{gap:.35rem}
+    .resume .years:empty{display:none}
+    .resume .years svg{inline-size:9rem;max-inline-size:100%}
+  }
+  @media print{
+    .resume{padding:0;--row:.45rem;--gap:.85rem;font-size:.94rem;line-height:1.22}
+    .resume header,.resume .contact,.resume .find{display:block}
+    .resume header div,.resume .years svg{display:none}
+    .resume h1,.resume.sparse h1{font-size:2.6rem;line-height:1;letter-spacing:-.045em}
+    .resume .contact div:first-child p:first-child,.resume footer,.resume h2,.resume h3{font-size:1.08rem;letter-spacing:normal}
+    .resume .find a{margin-inline-end:1.25rem}
+    .resume a{display:inline;min-block-size:0}
+    .resume section{display:block;margin-block-start:1rem}
+    .resume section:first-of-type{border-block-start:.14rem solid}
+    .resume h2{margin-block-end:.55rem;break-after:avoid}
+    .resume li{grid-template-columns:24% minmax(0,1fr);break-inside:avoid}
+    .resume .years:empty{display:block}
+    .resume .result{margin:0;max-inline-size:none}
+    .resume h2,.resume .result,.resume a{color:var(--ink);text-decoration-color:currentColor}
+  }`
 };
 
 // public/js/maker/templates/scrapbook.js
@@ -2527,9 +2372,9 @@ var card = (title, inside, name = "card") => html`<li class="${name}">
 <h2>${title}</h2>
 ${inside}
 </li>`;
-var mixed = (prints, words2) => {
-  const all = [...prints];
-  words2.forEach((w, i) => all.splice(Math.round((i + 1) * (prints.length + 1) / (words2.length + 1)) + i, 0, w));
+var mixed = (prints2, words2) => {
+  const all = [...prints2];
+  words2.forEach((w, i) => all.splice(Math.round((i + 1) * (prints2.length + 1) / (words2.length + 1)) + i, 0, w));
   return all;
 };
 var scrapbook_default = {
@@ -2695,7 +2540,7 @@ function volume(row3, edition = 0) {
   for (const c of row3.name) hash = Math.imul(hash, 37) + c.codePointAt(0) >>> 0;
   const petals = 3 + hash % 6;
   const note = edition === 0;
-  const wide6 = !blank && [...row3.name].length > 28;
+  const wide3 = !blank && [...row3.name].length > 28;
   const face2 = html`<svg aria-hidden="true" viewBox="-40 -40 80 80" fill="currentColor">
     ${Array.from({ length: petals }, (_, i) => html`<g transform="rotate(${360 * i / petals})">
       <path d="${hash % 2 ? "M0 -37Q22 -20 0 -6Q-22 -20 0 -37" : "M0 -38L11 -15L0 -7L-11 -15Z"}"/>
@@ -2708,7 +2553,7 @@ function volume(row3, edition = 0) {
     <i aria-hidden="true"></i>
   </span>`;
   return html`<li class="book">
-    <div class="volume cover${hash % 4} ${wide6 ? "wide" : ""} ${blank ? "blind" : ""}" style="--height:${20 + hash % 9}rem;--band:${2 + hash % 4}">
+    <div class="volume cover${hash % 4} ${wide3 ? "wide" : ""} ${blank ? "blind" : ""}" style="--height:${20 + hash % 9}rem;--band:${2 + hash % 4}">
       ${note ? html`<button type="button">${spine}</button>` : spine}
     </div>
     ${note && html`<div class="note">
@@ -2920,6 +2765,7 @@ var shelf_default = {
     .book{display:block;break-inside:avoid}
     .book:has(.note) .volume{display:none}
     .shelf .note{position:static;display:block;opacity:1;margin:0 0 1.5rem;padding:0;text-align:start;background:none;color:var(--ink)}
+    .shelf .note > *{margin:0;padding:0}
   }
   `
 };
@@ -3082,14 +2928,14 @@ var GLYPHS = {
   "&": "0c12140815120d",
   " ": "00000000000000"
 };
-var hashOf2 = (s) => [...s.toLowerCase()].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
-var em4 = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : new RegExp("\\p{Lu}", "u").test(c) ? 0.72 : 0.6;
-var wide4 = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n2, c) => n2 + em4(c), 0))).toFixed(2);
+var hashOf = (s) => [...s.toLowerCase()].reduce((h, c) => Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0, 2166136261);
+var em2 = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : new RegExp("\\p{Lu}", "u").test(c) ? 0.72 : 0.6;
+var wide2 = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n2, c) => n2 + em2(c), 0))).toFixed(2);
 function blockName(name) {
   const upper = name.toUpperCase().replace(/[’‘]/g, "'");
   const chars = [...upper];
   if (!chars.length || chars.length > 11 || chars.some((c) => !GLYPHS[c])) return "";
-  const mode = hashOf2(name) % 4;
+  const mode = hashOf(name) % 4;
   const cols = chars.length * 6 - 1, rows2 = 7;
   const shapes = [];
   chars.forEach((ch, ci) => {
@@ -3121,7 +2967,7 @@ function blockName(name) {
   return raw(`<svg class="banner" viewBox="0 0 ${cols} ${rows2}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${shapes.join("")}</svg>`);
 }
 function signalMatrix(name) {
-  let seed = hashOf2(name);
+  let seed = hashOf(name);
   const cells = [];
   for (let i = 0; i < 72; i++) {
     seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
@@ -3156,7 +3002,7 @@ ${clock(me)}
 <div class="screen">
 <div class="identity">
 ${!banner && signalMatrix(me.name)}
-<h1${banner ? raw(' class="has-banner"') : raw(` class="${me.name.length > 16 ? "long" : "text-name"}" style="--wide: ${wide4(me.name)}"`)}>${banner ? html`<span class="sr-only">${me.name}</span>${banner}` : me.name}</h1>
+<h1${banner ? raw(' class="has-banner"') : raw(` class="${me.name.length > 16 ? "long" : "text-name"}" style="--wide: ${wide2(me.name)}"`)}>${banner ? html`<span class="sr-only">${me.name}</span>${banner}` : me.name}</h1>
 ${me.hellos.length > 0 && html`<p class="greeting" data-hellos="${JSON.stringify(me.hellos)}">${me.hellos[0]}</p>`}
 ${(me.days || me.own) && html`<div class="lead">
 ${intro(me)}
@@ -3607,197 +3453,138 @@ small { unicode-bidi: normal; font: var(--small-weight) var(--small-size)/1.6 va
 };
 
 // public/js/maker/templates/work.js
-var em5 = (c) => /[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : new RegExp("\\p{Lu}", "u").test(c) ? 0.72 : 0.6;
-var wide5 = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n2, c) => n2 + em5(c), 0))).toFixed(2);
+function prints(name) {
+  let seed = 29;
+  for (const c of name) seed = seed * 67 + c.codePointAt(0) >>> 0;
+  const pick2 = (n2) => (seed = seed * 48271 % 2147483647) % n2;
+  const repeat = (n2, fn) => Array.from({ length: n2 }, (_, i) => fn(i));
+  const sun = 110 + pick2(280), wind = pick2(2) ? 1 : -1;
+  const ink = "var(--ink)", paper = "var(--paper)", red = "var(--accent)";
+  const pale = `color-mix(in srgb,${paper} 88%,${ink})`;
+  return html`<svg viewBox="0 0 830 535" aria-hidden="true">
+    ${repeat(10, (i) => {
+    const n2 = 9 - i;
+    return html`<g transform="translate(${n2 * 2} ${n2 * 16}) rotate(${wind * n2 * 1.1} 395 206)">
+        <path d="M24 215L474 355 786 155V161L474 361 24 221Z" fill="${ink}"/>
+        <g transform="matrix(.9 .28 -.78 .5 336 15)">
+          <path d="M0 0H500V400H0Z" fill="${!n2 || i % 3 ? paper : red}" stroke="${ink}" stroke-width="4"/>
+          ${!n2 && html`<svg x="17" y="19" width="466" height="362" viewBox="0 0 500 400" preserveAspectRatio="none" overflow="hidden">
+            <path fill="${red}" d="M0 0H500V400H0Z"/>
+            <circle cx="${sun}" cy="133" r="${89 + pick2(35)}" fill="${paper}"/>
+            ${repeat(5, (j) => {
+      const y = 145 + 53 * j, crest = 40 + pick2(420);
+      const ridge = `M-10 ${y + pick2(50)}C${crest} ${y - 158} ${500 - crest} ${y + 143} 510 ${y + pick2(65)}`;
+      return html`<path d="${ridge}V420H-10Z" fill="${j % 2 ? pale : ink}"/>
+                ${repeat(4, (k) => html`<path d="${ridge}" transform="translate(0 ${8 + k * 8})" stroke="${j % 2 ? red : paper}" fill="none" stroke-width="${5 - k}"/>`)}`;
+    })}
+          </svg>`}
+        </g>
+      </g>`;
+  })}
+  </svg>`;
+}
+function project(row3, words2) {
+  const title = row3.name || row3.alt || words2.work;
+  return html`<article>
+    <h3>${named({ ...row3, name: title })}</h3>
+    ${row3.year && html`<time>${row3.year}</time>`}
+    ${shot(row3)}
+    <div>
+      ${["about", "did", "after"].map((key) => row3[key] && html`<p>
+        <strong>${words2[key === "about" ? "before" : key]}</strong>
+        ${row3[key]}
+      </p>`)}
+    </div>
+  </article>`;
+}
 var work_default = {
   id: "work",
   name: "Work",
-  says: "A list of projects opens one at a time to show what you did.",
+  says: "A stack of prints opens onto your projects, one at a time.",
   asks: ["work", "photo", "deck"],
-  style: { palette: "studio", type: "survey", shape: "cut", space: "regular", paper: "plain" },
+  style: { palette: "marmalade", type: "broadside", shape: "block", space: "open", paper: "plain" },
   live: ["work"],
   page: (me) => {
-    const items2 = me.work;
-    const title = me.words.work;
-    const hasFoot = items2.length > 0 && (me.own || me.photo) || me.deck.length > 0 || me.ask || me.links.length > 0 || me.city;
-    return html`
-<main>
-<header class="head${!items2.length ? " solo" : ""}">
-<h1${me.name.length > 18 && raw(' class="long"')} style="--wide: ${wide5(me.name)}">${me.name}</h1>
-${me.days && html`<p class="lead">${me.days}</p>`}
-${!items2.length && me.own && html`<p class="own">${me.own}</p>`}
-${!items2.length && me.photo && html`<figure class="solo-photo">${photo(me)}</figure>`}
-</header>
-${items2.length > 0 && html`<section class="cases" aria-labelledby="work-head">
-<div class="board">
-<div class="index-bar">
-<h2 id="work-head" class="sr-only">${title}</h2>
-<nav class="picks" aria-label="${title}">
-${items2.map((r, i) => html`<a class="pick" href="#study-${i}" data-pick="${i}"${i === 0 && raw(' aria-current="true"')}>
-<span class="name">${r.name || r.alt || title}</span>
-${r.year && html`<span class="yr">${r.year}</span>`}
-</a>
-`)}
-</nav>
-</div>
-<div class="stage">
-${items2.map((r, i) => html`<article class="study${i === 0 ? " is-on" : ""}${!r.photo ? " no-photo" : ""}" id="study-${i}" data-study="${i}">
-${r.photo && html`<figure class="plate">
-${shot(r)}
-</figure>`}
-<div class="study-body">
-<div class="study-head">
-<h3>${r.name || r.alt || title}</h3>
-${r.year && html`<span class="yr">${r.year}</span>`}
-</div>
-${r.did || r.after ? html`<dl class="notes">
-${r.about && html`<div>
-<dt>${me.words.before}</dt>
-<dd>${r.about}</dd>
-</div>`}
-${r.did && html`<div>
-<dt>${me.words.did}</dt>
-<dd>${r.did}</dd>
-</div>`}
-${r.after && html`<div class="outcome">
-<dt>${me.words.after}</dt>
-<dd>${r.after}</dd>
-</div>`}
-</dl>` : r.about && html`<p class="summary">${r.about}</p>`}
-${r.href && html`<p class="visit"><a href="${r.href}">${r.href.replace(/^https?:\/\//, "")} ↗</a></p>`}
-</div>
-</article>
-`)}
-</div>
-</div>
-</section>`}
-${hasFoot && html`<footer class="foot">
-${items2.length > 0 && (me.own || me.photo) && html`<div class="about">
-${me.photo && photo(me)}
-${me.own && html`<p class="own">${me.own}</p>`}
-</div>`}
-${deck(me)}
-${(me.ask || me.links.length > 0 || me.city) && html`<div class="end">
-${me.ask && html`<p class="ask">${me.ask}</p>`}
-<div class="meta">
-${find(me)}
-${clock(me)}
-</div>
-</div>`}
-</footer>`}
-</main>`;
+    const rows2 = me.work, words2 = me.words;
+    return html`<main class="work">
+      <header data-bleed>
+        <div>
+          <h1 style="--wide:${wide(me.name)}">${me.name}</h1>
+          ${me.days && html`<p>${me.days}</p>`}
+        </div>
+        ${prints(me.name)}
+      </header>
+      ${!!rows2.length && html`<section>
+        <div class="folio">
+          <h2>${words2.work}</h2>
+          ${rows2.length > 1 && html`<div class="browse">
+            <button type="button" data-step="-1" aria-label="${rows2.at(-1).name || words2.work}">←</button>
+            <output dir="ltr">1 / ${rows2.length}</output>
+            <button type="button" data-step="1" aria-label="${rows2[1].name || words2.work}">→</button>
+          </div>`}
+        </div>
+        ${rows2.map((row3) => project(row3, words2))}
+      </section>`}
+      ${(me.photo || me.own || me.deck.length > 0 || me.ask || me.links.length > 0) && html`<footer>
+        ${photo(me, "portrait")}
+        <div>
+          ${me.own && html`<p>${me.own}</p>`}
+          ${deck(me)}
+          ${me.ask && html`<p class="invitation">${me.ask}</p>`}
+          ${find(me)}
+        </div>
+      </footer>`}
+    </main>`;
   },
   css: `
-/* Studio monograph: compact masthead, quiet index strip, full-width project plates aligned to one crisp edge */
-main {
-  container-type: inline-size; inline-size: min(100%, 92rem); margin-inline: auto;
-  padding: clamp(1.25rem, 3.5vw, 2.75rem) clamp(1rem, 4vw, 3.5rem) clamp(3rem, 7vw, 6rem);
-}
-.sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-.head {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
-  align-items: end; gap: 1rem clamp(1.5rem, 4cqi, 4rem);
-  padding-block-end: clamp(1.25rem, 3cqi, 2.25rem);
-}
-.head h1 { font-size: clamp(2.25rem, min(52cqi / var(--wide), 5rem), 5.25rem); line-height: .94; letter-spacing: -.045em; }
-.head h1.long { font-size: clamp(1.75rem, min(50cqi / var(--wide), 3.25rem), 3.25rem); line-height: 1.04; }
-h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.22; letter-spacing: 0; }
-.lead { font-size: clamp(1.1rem, 1.8cqi, 1.35rem); line-height: 1.38; color: var(--soft); }
-
-/* When there are no projects yet, the studio statement commands the whole first screen */
-.head.solo {
-  display: flex; flex-direction: column; justify-content: center; align-items: start;
-  min-block-size: min(76svh, 46rem); gap: clamp(1.25rem, 3cqi, 2.5rem);
-  padding-block: clamp(2rem, 6svh, 5rem) clamp(2rem, 5svh, 4rem);
-  border-block-end: max(var(--rule), 2px) solid var(--ink);
-}
-.head.solo h1 { font-size: clamp(3.25rem, min(86cqi / var(--wide), 28svh), 14rem); line-height: .88; letter-spacing: -.055em; }
-.head.solo h1.long { font-size: clamp(2rem, min(72cqi / var(--wide), 14svh), 4.75rem); line-height: 1.02; }
-.head.solo .lead { font-size: clamp(1.35rem, 2.8cqi, 2.35rem); line-height: 1.22; max-inline-size: 34ch; color: var(--ink); }
-.head.solo .own { font-size: clamp(1.1rem, 1.8cqi, 1.4rem); max-inline-size: 42ch; color: var(--soft); }
-.solo-photo { inline-size: 100%; margin-block-start: 1rem; }
-.solo-photo img { inline-size: min(100%, 42rem); }
-
-/* Quiet horizontal project index that stays out of the work's way */
-.cases { margin-block-start: .5rem; }
-.index-bar { border-block-start: var(--rule) solid var(--line); padding-block: .35rem; margin-block-end: clamp(1rem, 2.5cqi, 1.75rem); }
-.picks { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem clamp(1.25rem, 2.8cqi, 2.5rem); }
-.pick {
-  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .5rem;
-  max-inline-size: 100%; min-block-size: 2.75rem; padding-block: .55rem;
-  text-decoration: none; color: var(--soft); border-block-end: 3px solid transparent;
-  font: var(--small-weight) clamp(.95rem, 1.35cqi, 1.05rem)/1.25 var(--small);
-  transition: color 140ms ease, border-color 140ms ease;
-}
-.pick .name { font-weight: 500; overflow-wrap: anywhere; }
-.pick .yr { font-variant-numeric: tabular-nums; color: var(--soft); }
-.pick[aria-current="true"] { color: var(--ink); border-block-end-color: var(--accent); }
-.pick[aria-current="true"] .name { font-weight: 700; }
-@media (hover: hover) { .pick:hover { color: var(--ink); } }
-
-/* The full-page project plate and editorial spread */
-.stage { position: relative; }
-.board[data-staged] .study:not(.is-on) { display: none; }
-.board[data-staged] .study.is-on { animation: work-in 200ms ease both; }
-@keyframes work-in { from { opacity: 0; translate: 0 .35rem; } to { opacity: 1; translate: 0 0; } }
-
-.study { display: grid; gap: clamp(1.75rem, 3.8cqi, 3.25rem); }
-.board:not([data-staged]) .study + .study { margin-block-start: clamp(3rem, 7cqi, 6rem); padding-block-start: clamp(2rem, 5cqi, 4rem); border-block-start: var(--rule) solid var(--line); }
-.plate img { inline-size: 100%; aspect-ratio: 16 / 9; max-block-size: 65svh; object-fit: cover; border-radius: var(--corner); }
-
-.study-body { display: grid; gap: clamp(1.5rem, 3.2cqi, 2.75rem); }
-.study-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; }
-.study-head h3 { font: var(--display-weight) clamp(2rem, 4.8cqi, 4.25rem)/1.02 var(--display); letter-spacing: var(--display-track); }
-.study.no-photo { padding-block-start: clamp(1.5rem, 4.5cqi, 3.25rem); }
-.study.no-photo .study-head h3 { font-size: clamp(2.25rem, 6cqi, 5.25rem); }
-.study-head .yr { font: var(--small-weight) clamp(1rem, 1.5cqi, 1.15rem)/1.2 var(--small); font-variant-numeric: tabular-nums; color: var(--soft); }
-
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.75rem clamp(2rem, 4.5cqi, 4.25rem); margin: 0; align-items: start; }
-.notes > div { min-inline-size: 0; display: grid; gap: .5rem; }
-.notes dt { font: var(--small-weight) clamp(.95rem, 1.25cqi, 1.05rem)/1.3 var(--small); color: var(--soft); }
-.notes dd { margin: 0; font-size: clamp(1.1rem, 1.5cqi, 1.25rem); line-height: 1.48; }
-.notes .outcome dt { color: var(--accent); font-weight: 600; }
-.notes .outcome dd { font: var(--display-weight) clamp(1.25rem, 2.3cqi, 1.85rem)/1.18 var(--display); letter-spacing: -.02em; color: var(--ink); }
-.summary { max-inline-size: 46rem; font-size: clamp(1.15rem, 1.7cqi, 1.35rem); line-height: 1.45; }
-.visit a { display: inline-flex; align-items: center; min-block-size: 2.75rem; font: var(--small-weight) clamp(1rem, 1.35cqi, 1.1rem)/1.3 var(--small); color: var(--accent); font-weight: 600; }
-
-/* Studio colophon footer: large unbordered photo beside after-hours statement */
-.foot {
-  margin-block-start: clamp(3.5rem, 9cqi, 7.5rem);
-  padding-block-start: clamp(2.5rem, 6cqi, 5rem);
-  border-block-start: max(var(--rule), 2px) solid var(--ink);
-  display: grid; gap: clamp(2.5rem, 6cqi, 4.5rem);
-}
-.about { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.75rem clamp(2rem, 5cqi, 5rem); align-items: end; }
-.about .me { inline-size: 100%; border-radius: var(--corner); }
-.about .own { font: var(--display-weight) clamp(1.6rem, 3.6cqi, 3rem)/1.08 var(--display); letter-spacing: -.025em; max-inline-size: 22ch; }
-.deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem 2.5rem; margin: 0; }
-.deck dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); margin-block-end: .25rem; }
-.deck dd { font-size: 1.1rem; }
-.end { display: grid; gap: 1.5rem; }
-.ask { font: var(--display-weight) clamp(1.75rem, 4.5cqi, 3.6rem)/1.05 var(--display); letter-spacing: var(--display-track); max-inline-size: 22ch; }
-.meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 2rem; }
-.find { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; font-size: 1.15rem; }
-.clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--soft); }
-
-@container (max-width: 46rem) {
-  .head { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .plate img { aspect-ratio: 4 / 3; }
-}
-@container (max-width: 22rem) {
-  .head h1, .head h1.long, .head.solo h1 { font-size: 2rem; }
-  .study-head h3, .study.no-photo .study-head h3 { font-size: 1.65rem; }
-}
-@media print {
-  main { padding: 0; }
-  .head.solo { min-block-size: 0; padding-block: 0 1.5rem; }
-  .index-bar { display: none; }
-  .board[data-staged] .study { animation: none; display: grid !important; break-inside: avoid; margin-block-start: 2rem; }
-  .plate img { max-block-size: 16rem; object-fit: contain; }
-  .about { grid-template-columns: 12rem 1fr; }
-  .find a { display: block; }
-}`
+  .work{overflow-wrap:anywhere;font-size:clamp(1.125rem,var(--text-size),1.375rem)}
+  .work header{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;align-items:center;padding:var(--gap) var(--gutter);overflow:clip;gap:var(--gap);min-block-size:70svh}
+  .work header:only-child{min-block-size:100svh}
+  .work h1{font-size:clamp(2.25rem,86vw / (var(--wide) * var(--display-set)),15rem);line-height:.95;margin:0}
+  .work header p{max-inline-size:28em;margin:var(--row) 0 0}
+  .work header>svg{display:block;inline-size:123%;margin-inline:-7.5% -15.5%}
+  .work section{background:var(--ink);color:var(--paper);padding:var(--gap) var(--gutter);overflow:clip}
+  .work .folio,.work .browse{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--row)}
+  .work h2{font:inherit;margin:0}
+  .work .browse{display:none;gap:.5rem;font-variant-numeric:tabular-nums}
+  .work .browse button{font-size:2rem;line-height:1;min-inline-size:3rem;min-block-size:3rem;outline-color:currentColor}
+  .work:dir(rtl) .browse button{scale:-1 1}
+  .work article{margin-block-start:var(--gap)}
+  .work h3,.work .invitation{font:var(--display-weight) clamp(2.25rem,6vw,7rem)/1.04 var(--display);letter-spacing:var(--display-track);margin:0}
+  .work a{display:inline-flex;align-items:center;min-inline-size:2.75rem;max-inline-size:100%;min-block-size:2.75rem}
+  .work h3 a{display:inline-block;text-decoration-color:currentColor;outline-color:currentColor;text-underline-offset:.1em}
+  .work time{display:block;margin-block-start:.75rem}
+  .work article img{display:block;inline-size:100%;max-block-size:95svh;object-fit:contain;object-position:left;margin-block-start:var(--gap)}
+  .work:dir(rtl) article img{object-position:right}
+  .work article div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:var(--gap)}
+  .work article p{margin:var(--row) 0 0;max-inline-size:32em}
+  .work article strong{margin-inline-end:.4em}
+  .work footer{display:flex;flex-wrap:wrap;gap:var(--gap);padding:calc(2 * var(--gap)) var(--gutter);align-items:start}
+  .work .portrait{inline-size:min(100%,23rem)}
+  .work footer>div{flex:1 1 25rem;min-inline-size:0}
+  .work footer p:not(.invitation){margin:0;max-inline-size:30em}
+  .work .deck{margin-block:var(--gap)}
+  .work .deck div,.work .find{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+  .work dd{margin:0}
+  .work dt{color:var(--accent)}
+  .work .invitation{font-size:clamp(2rem,4vw,4rem);margin-block:var(--gap) var(--row);max-inline-size:18em}
+  @media(min-width:50rem){
+    .work header{grid-template-columns:42% minmax(0,1fr)}
+    .work h1{font-size:clamp(2.25rem,37vw / (var(--wide) * var(--display-set)),15rem)}
+    .work header>svg{inline-size:120%;margin-inline:0 -20%}
+  }
+  .work:dir(rtl) :is(h1,h3,.invitation){line-height:1.25;letter-spacing:normal}
+  @media screen{
+    .work.ready .browse{display:flex}
+    .work.ready article:not(.current){display:none}
+  }
+  @media print{
+    .work header,.work header:only-child{min-block-size:0}
+    .work header>svg{inline-size:40%;margin:0}
+    .work section{color:var(--ink);background:none;overflow:visible}
+    .work h1,.work h3{font-size:2.5rem}
+    .work article{break-inside:avoid}
+  }`
 };
 
 // public/js/maker/templates/index.js
@@ -3834,7 +3621,7 @@ button.hello { min-height: 2.75rem; }
   :root, :root[data-theme] { color-scheme: light; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: none; }
-  canvas, button[data-light] { display: none !important; }
+  canvas, button[data-light], .copy { display: none !important; }
   .find a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.35em; }
 }
 `;
@@ -3960,9 +3747,9 @@ function webp(b) {
   for (let at = 12, last = Math.min(b.length, 8 + v.getUint32(4, true)); at + 8 <= last; ) {
     const kind = word(b, at), size2 = v.getUint32(at + 4, true), end = Math.min(b.length, at + 8 + size2 + (size2 & 1));
     if (kind !== "EXIF" && kind !== "XMP ") {
-      const part2 = b.slice(at, end);
-      if (kind === "VP8X") part2[8] &= ~12;
-      out.push(part2);
+      const part = b.slice(at, end);
+      if (kind === "VP8X") part[8] &= ~12;
+      out.push(part);
     }
     at = end;
   }
@@ -3992,25 +3779,25 @@ function toMe(a2, pick2, { today = /* @__PURE__ */ new Date(), photoAt = {} } = 
   for (const [k, id] of Object.entries(FRONT)) if (a2[id]) out.push(`${k}: ${flat(a2[id])}`);
   out.push("---", "", `# ${flat(a2.full || a2.name)}`, "", "<!--", "Everything you told the maker at mubbie.dev, in your own words. Change anything in a text editor,", "open it there again, or hand it to an AI agent to build from. It’s private, so keep it off your site.", "-->", "");
   for (const [label, id] of Object.entries(HEADS)) if (a2[id]?.trim()) out.push(`${label}: ${flat(a2[id])}`);
-  const part2 = (title, body) => out.push("", `## ${title}`, "", ...body);
-  for (const [id, title] of Object.entries(LISTS)) if (["hellos"].includes(id) && a2[id]?.trim()) part2(title, items(a2[id]));
-  for (const [id, title] of Object.entries(TEXTS)) if (a2[id]?.trim()) part2(title, [keep(a2[id])]);
+  const part = (title, body) => out.push("", `## ${title}`, "", ...body);
+  for (const [id, title] of Object.entries(LISTS)) if (["hellos"].includes(id) && a2[id]?.trim()) part(title, items(a2[id]));
+  for (const [id, title] of Object.entries(TEXTS)) if (a2[id]?.trim()) part(title, [keep(a2[id])]);
   for (const [id, title] of Object.entries(TABLES)) {
     const rows2 = (a2[id] ?? []).map((r, i) => [r, i]).filter(([r]) => Object.values(r).some(Boolean));
     if (!rows2.length) continue;
     const [first, ...rest] = ROWS[id];
-    part2(title, rows2.flatMap(([r, i]) => [`- ${flat(first === "photo" ? photoAt[`${id}.${i}`] ?? "a photo to attach" : r[first])}`, ...rest.flatMap((k) => {
+    part(title, rows2.flatMap(([r, i]) => [`- ${flat(first === "photo" ? photoAt[`${id}.${i}`] ?? "a photo to attach" : r[first])}`, ...rest.flatMap((k) => {
       if (k === "photo") return r.photo ? [`  - photo: ${photoAt[`${id}.${i}`] ?? "to attach"}`] : [];
       if (!r[k]?.trim()) return [];
       return k === "text" ? ["  - text:", ...r[k].trim().split("\n").map((l) => `    ${l}`)] : [`  - ${k}: ${flat(r[k])}`];
     })]));
   }
-  if (a2.photo) part2("Photo", [`- ${photoAt.photo ?? "to attach"}`, ...a2.alt ? [`  - alt: ${flat(a2.alt)}`] : []]);
-  if (a2.deck?.some((d) => d.answer?.trim())) part2("One more", a2.deck.filter((d) => d.answer?.trim()).map((d) => `- ${flat(d.label)}: ${flat(d.answer)}`));
-  for (const [id, title] of Object.entries(LISTS)) if (id !== "hellos" && a2[id]?.trim()) part2(title, items(a2[id]));
-  if (a2.signature) part2("Signature", [a2.signature]);
+  if (a2.photo) part("Photo", [`- ${photoAt.photo ?? "to attach"}`, ...a2.alt ? [`  - alt: ${flat(a2.alt)}`] : []]);
+  if (a2.deck?.some((d) => d.answer?.trim())) part("One more", a2.deck.filter((d) => d.answer?.trim()).map((d) => `- ${flat(d.label)}: ${flat(d.answer)}`));
+  for (const [id, title] of Object.entries(LISTS)) if (id !== "hellos" && a2[id]?.trim()) part(title, items(a2[id]));
+  if (a2.signature) part("Signature", [a2.signature]);
   const words2 = Object.entries(a2.words ?? {}).filter(([, v]) => v?.trim());
-  if (words2.length) part2("Words on the page", words2.map(([k, v]) => `- ${k}: ${flat(v)}`));
+  if (words2.length) part("Words on the page", words2.map(([k, v]) => `- ${k}: ${flat(v)}`));
   if (a2.rest?.trim()) out.push("", a2.rest.trim());
   return `${out.join("\n")}
 `;
@@ -4034,11 +3821,11 @@ function fromMe(text) {
   let known = "me" in pick2 || !!a2.name;
   a2.name ||= a2.full;
   if (a2.full === a2.name) a2.full = "";
-  for (const part2 of parts) {
-    const cut = part2.indexOf("\n"), title = part2.slice(0, cut < 0 ? void 0 : cut), inside = cut < 0 ? "" : part2.slice(cut + 1).replace(/\s+$/, "").replace(/^\n+/, "");
+  for (const part of parts) {
+    const cut = part.indexOf("\n"), title = part.slice(0, cut < 0 ? void 0 : cut), inside = cut < 0 ? "" : part.slice(cut + 1).replace(/\s+$/, "").replace(/^\n+/, "");
     const id = BLOCKS[plain(title)], list2 = inside.replace(/^(\s*)[*•+] /gm, "$1- ");
     if (!id) {
-      rest.push(`## ${part2.trim()}`);
+      rest.push(`## ${part.trim()}`);
       continue;
     }
     known = true;
@@ -4130,71 +3917,7 @@ function withPhotos({ a: a2, pick: pick2, at }, read) {
 }
 
 // live:scripts
-var scripts_default = { card: `// Turn the duplex calling card over on press, and stamp a check when copying the email address.
-export function card(doc) {
-  const win = doc.defaultView;
-
-  function sync(el) {
-    const turned = el.classList.contains('turned');
-    const front = el.querySelector('.front'), back = el.querySelector('.back');
-    if (front) front.inert = turned;
-    if (back) back.inert = !turned;
-    el.querySelectorAll('[data-flip]').forEach((btn) => btn.setAttribute('aria-pressed', String(turned)));
-  }
-
-  function setup() {
-    doc.querySelectorAll('[data-address], [data-flip]').forEach((btn) => { btn.hidden = false; });
-    doc.querySelectorAll('.card').forEach((el) => {
-      if (el.dataset.ready) return;
-      el.dataset.ready = '1';
-      sync(el);
-    });
-  }
-  setup();
-  doc.addEventListener('redraw', setup);
-
-  doc.addEventListener('click', async (event) => {
-    const copyBtn = event.target.closest('[data-address]');
-    if (copyBtn) {
-      if (copyBtn.hasAttribute('aria-disabled')) return;
-      const label = copyBtn.querySelector('span'), original = label.textContent;
-      copyBtn.setAttribute('aria-disabled', 'true');
-      try {
-        await win.navigator.clipboard.writeText(copyBtn.dataset.address);
-        copyBtn.classList.add('copied');
-        label.textContent = copyBtn.dataset.done;
-      } catch {
-        if (!copyBtn.isConnected) return;
-        const link = doc.querySelector('a[href^="mailto:"]');
-        if (link) {
-          const range = doc.createRange();
-          range.selectNodeContents(link);
-          win.getSelection().removeAllRanges();
-          win.getSelection().addRange(range);
-        }
-      }
-      win.setTimeout(() => {
-        copyBtn.removeAttribute('aria-disabled');
-        label.textContent = original;
-        copyBtn.classList.remove('copied');
-      }, 1600);
-      return;
-    }
-
-    const flipBtn = event.target.closest('[data-flip]');
-    const face = event.target.closest('.card[data-ready] .face');
-    if (!flipBtn && (!face || event.target.closest('a, button'))) return;
-    const el = (flipBtn || face).closest('.card');
-    if (!el) return;
-    el.classList.toggle('turned');
-    sync(el);
-    if (flipBtn) {
-      const next = el.querySelector(el.classList.contains('turned') ? '.back [data-flip]' : '.front [data-flip]');
-      next?.focus();
-    }
-  });
-}
-`, departures: "export function departures(doc) {\n  const win = doc.defaultView;\n  function flip(row) {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    for (const tile of row.querySelectorAll('.tile')) {\n      const glyph = tile.querySelector('.glyph');\n      const face = glyph ? glyph.textContent : tile.textContent;\n      tile.dataset.face = face;\n      const leaf = doc.createElement('span');\n      leaf.className = 'leaf';\n      leaf.setAttribute('aria-hidden', 'true');\n      leaf.dataset.face = face;\n      tile.append(leaf);\n    }\n    row.classList.add('flip');\n    win.setTimeout(() => {\n      row.classList.remove('flip');\n      row.querySelectorAll('.tile').forEach((tile) => { delete tile.dataset.face; });\n      row.querySelectorAll('.leaf').forEach((leaf) => leaf.remove());\n    }, 560);\n  }\n  function arrange(event) {\n    const letters = new Intl.Segmenter(doc.documentElement.lang);\n    let count = 0;\n    for (const line of doc.querySelectorAll('.split')) {\n      const text = line.textContent;\n      if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;\n      const cased = !line.closest('.find'); // an address keeps its own capitals\n      const parts = text.split(' ').map((word) => {\n        const group = doc.createElement('span');\n        group.className = 'word';\n        group.setAttribute('aria-hidden', 'true');\n        const split = /^[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{M}\\p{N}\\p{P}]+$/u.test(word);\n        if (split) group.dir = 'ltr';\n        else group.classList.add('whole');\n        const faces = split ? [...letters.segment(word)].map((s) => s.segment) : [word];\n        for (const face of faces) {\n          const tile = doc.createElement('span');\n          tile.className = 'tile';\n          const glyph = doc.createElement('span');\n          glyph.className = 'glyph';\n          glyph.textContent = cased && split ? face.toLocaleUpperCase(doc.documentElement.lang) : face;\n          tile.append(glyph);\n          tile.style.setProperty('--wait', (count++ % 14) * 18 + 'ms');\n          group.append(tile);\n        }\n        return group;\n      });\n      // Keep the real text readable in one breath for screen readers, never spelled out letter by letter.\n      const nodes = parts.flatMap((word, i) => (i ? [' ', word] : [word]));\n      const hidden = doc.createElement('span');\n      hidden.className = 'sr-only';\n      hidden.textContent = text;\n      line.replaceChildren(hidden, ...nodes);\n      if (!event && count < 300) flip(line);\n    }\n  }\n  arrange();\n  doc.addEventListener('redraw', arrange);\n  doc.addEventListener('toggle', (e) => {\n    if (e.target.matches('details[open]:not([data-print])')) flip(e.target.querySelector('summary'));\n  }, true);\n  win.addEventListener('beforeprint', () => {\n    for (const row of doc.querySelectorAll('details:not([open])')) { row.dataset.print = ''; row.open = true; }\n  });\n  win.addEventListener('afterprint', () => {\n    for (const row of doc.querySelectorAll('details[data-print]')) { row.open = false; delete row.dataset.print; }\n  });\n}\n", everyday: "// The small things every site can do. Each looks for its own part of the page and leaves the rest alone.\nexport function everyday(doc) {\n  const win = doc.defaultView, root = doc.documentElement;\n\n  // The time where you are. Set data-clock to a time zone such as Europe/Lisbon\n  const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {\n    const say = (timeZone) => new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone });\n    try { el.textContent = say(el.dataset.clock || undefined); } catch { el.textContent = say(); }\n  });\n  clock();\n  win.setInterval(clock, 5000);\n  doc.addEventListener('redraw', clock);\n\n  // Light or dark. It follows the computer until someone picks\n  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };\n  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();\n\n  doc.addEventListener('click', async (e) => {\n    // Your hello. Each press says it another way\n    const hello = e.target.closest('[data-ways]');\n    if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }\n\n    if (e.target.closest('[data-light]')) {\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }\n      doc.dispatchEvent(new win.Event('redraw'));\n    }\n\n    // Copy an email address, and say so on the button for a moment\n    const copy = e.target.closest('[data-copy]');\n    if (copy && !copy.dataset.was) {\n      copy.dataset.was = copy.textContent;\n      try { await win.navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = copy.dataset.done; } catch { copy.textContent = copy.dataset.copy; }\n      win.setTimeout(() => { copy.textContent = copy.dataset.was; delete copy.dataset.was; }, 1600);\n    }\n  });\n}\n", field: "export function field(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.field button');\n    if (!button) return;\n    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", index: "// The list can be cut down to one kind of thing, and sorted by year or by kind. Both ways of choosing a kind\n// (the buttons on a wide page, the menu on a narrow one) follow the same choice.\nexport function index(doc) {\n  const win = doc.defaultView;\n  function enable() {\n    const tools = doc.querySelector('.tools');\n    if (tools) tools.hidden = false;\n  }\n  function arrange() {\n    const kind = doc.querySelector('select').value;\n    const list = doc.querySelector('ol'), rows = [...list.children];\n    const sort = doc.querySelector('[data-sort][aria-pressed=true]').dataset.sort;\n    doc.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === kind));\n    const order = ['work', 'made', 'writing', 'jobs'];\n    rows.sort((a, b) => {\n      const group = order.indexOf(a.dataset.kind) - order.indexOf(b.dataset.kind);\n      return (sort === 'kind' && group) || a.dataset.order - b.dataset.order;\n    });\n    // A year is printed once, so each row has to know whether the row above it already said it\n    let above;\n    for (const row of rows) {\n      row.hidden = kind !== 'all' && kind !== row.dataset.kind;\n      if (!row.hidden) {\n        row.classList.toggle('same', above?.dataset.year === row.dataset.year && (sort === 'year' || above.dataset.kind === row.dataset.kind));\n        above = row;\n      }\n      list.append(row);\n    }\n  }\n  // Where the browser can, the rows slide to their new places\n  const slide = () => (doc.startViewTransition && !win.matchMedia('(prefers-reduced-motion: reduce)').matches ? doc.startViewTransition(arrange) : arrange());\n\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('change', (e) => { if (e.target.matches('.tools select')) slide(); });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('.tools button');\n    if (!button) return;\n    if (button.dataset.filter) doc.querySelector('select').value = button.dataset.filter;\n    else doc.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', b === button));\n    slide();\n  });\n}\n", interview: "// The line lifted out of the interview. Each press swaps in another of their answers,\n// and the one it replaces goes back into the list.\nexport function interview(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const pull = e.target.closest('[data-pulls]');\n    if (!pull || pull.classList.contains('leaving')) return;\n    // data-at counts which answer is showing, so two answers that read the same can't trap it\n    const all = JSON.parse(pull.dataset.pulls), was = Number(pull.dataset.at ?? 0), at = (was + 1) % all.length;\n    const swap = () => {\n      // The answer coming up leaves its row in the list below, and the one going back takes that row\n      const row = doc.querySelector(`[data-holds=\"${at}\"]`);\n      if (row) {\n        row.dataset.holds = was;\n        row.querySelector('bdi').textContent = all[was][1];\n        row.querySelector('dd').textContent = all[was][0];\n      }\n      pull.dataset.at = at;\n      pull.querySelector('.said').textContent = all[at][0];\n      pull.querySelector('.about').textContent = all[at][1];\n      pull.classList.remove('leaving');\n    };\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();\n    // Out, then in: the old line fades and drops a little, and the new one rises into its place\n    pull.classList.add('leaving');\n    win.setTimeout(swap, 200);\n  });\n}\n", letter: "export function letter(doc) {\n  const view = doc.defaultView;\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.letter h1 button');\n    if (!button || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const paths = [...button.querySelectorAll('path')];\n    button.getAnimations({subtree:true}).forEach(a => a.cancel());\n\n    if (paths.length) {\n      const lengths = paths.map(p=>p.getTotalLength());\n      const speed = 1450 / Math.max(1,lengths.reduce((a,b)=>a+b,0));\n      let delay = 0;\n\n      paths.forEach((path,i)=>{\n        const length = lengths[i];\n        const duration = speed*length;\n        path.animate(\n          {\n            strokeDasharray:[length,length],\n            strokeDashoffset:[length,0]\n          },\n          {duration,delay,fill:'backwards'}\n        );\n        delay += duration;\n      });\n    } else {\n      const target = button.querySelector('span');\n      const edge = view.getComputedStyle(target).direction === 'rtl'\n        ? '0 0 0 100%'\n        : '0 100% 0 0';\n\n      target.animate(\n        {clipPath:[`inset(${edge})`,'inset(-20%)']},\n        {duration:1100,easing:'ease-in-out'}\n      );\n    }\n  });\n}\n", loom: "export function loom(doc) {\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.loom button');\n    if (!button) return;\n\n    const drafts = [...button.querySelectorAll('.weft')];\n    const old = drafts.findIndex(g=>g.getAttribute('opacity')==='1');\n    const next = (old+1)%drafts.length;\n\n    drafts.forEach((g,i)=>{\n      g.getAnimations().forEach(a=>a.cancel());\n      g.setAttribute('opacity',i===next?'1':'0');\n    });\n\n    if (doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    drafts[old].animate({\n      opacity:[1,1],\n      clipPath:['inset(0)','inset(0 0 100% 0)']\n    },740);\n\n    drafts[next].animate({\n      clipPath:['inset(100% 0 0 0)','inset(0)']\n    },740);\n  });\n}\n", notebook: "// The ribbon keeps your place. It lies down the page as far as the piece of writing you open, and it's\n// still there when you come back another day.\nexport function notebook(doc) {\n  const win = doc.defaultView;\n  const kept = () => { try { return win.localStorage.getItem('place'); } catch { return null; } };\n  const keep = (id) => { try { win.localStorage.setItem('place', id); } catch { /* it lasts until the page closes */ } };\n  let at = kept();\n\n  // Lay the ribbon down to the piece it's keeping, or the first one\n  const lay = () => {\n    const main = doc.querySelector('main'), piece = (at && doc.getElementById(at)) || doc.querySelector('article');\n    if (main && piece) main.style.setProperty('--place', `${piece.offsetTop}px`);\n  };\n  // Pieces opening and closing move everything under them, and the ribbon has to follow\n  const follow = new win.ResizeObserver(lay);\n  const arrive = () => {\n    const piece = at && doc.getElementById(at)?.querySelector('details');\n    if (piece) piece.open = true;\n    follow.disconnect();\n    if (doc.querySelector('main')) follow.observe(doc.querySelector('main'));\n    lay();\n  };\n  arrive();\n  doc.addEventListener('redraw', arrive);\n\n  doc.addEventListener('click', (e) => {\n    const piece = e.target.closest('summary')?.closest('article');\n    if (!piece || piece.querySelector('details').open) return;\n    at = piece.id;\n    keep(at);\n    lay();\n  });\n\n  // Paper can't be pressed, so every piece is opened for the printer and closed again after\n  win.addEventListener('beforeprint', () => doc.querySelectorAll('details:not([open])').forEach((d) => { d.open = true; d.dataset.shut = ''; }));\n  win.addEventListener('afterprint', () => doc.querySelectorAll('details[data-shut]').forEach((d) => { d.open = false; delete d.dataset.shut; }));\n}\n", now: "// On arrival, the things being said no to are crossed out one after another, the way a pen would do it.\nexport function now(doc) {\n  const win = doc.defaultView;\n  let waiting = [];\n\n  const cross = () => {\n    waiting.forEach((timer) => win.clearTimeout(timer));\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const lines = [...doc.querySelectorAll('.no li')];\n    // Each line starts out clean, then loses that a little after the one before it\n    lines.forEach((line) => line.classList.add('undrawn'));\n    waiting = lines.map((line, i) => win.setTimeout(() => line.classList.remove('undrawn'), 500 + i * 380));\n  };\n  cross();\n  doc.addEventListener('redraw', cross);\n}\n", poster: "export function poster(doc) {\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.poster button');\n    if (!button || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const mark = button.querySelector('svg');\n    mark.getAnimations().forEach(a => a.cancel());\n    mark.animate(\n      {transform:['rotate(0)','rotate(1turn)']},\n      {duration:1150,easing:'cubic-bezier(.22,.78,.2,1)'}\n    );\n  });\n}\n", resume: "// The Print button. One press lifts the page into a crisp sheet and prints; rapid presses never queue duplicates.\nexport function resume(doc) {\n  const win = doc.defaultView;\n  let busy = false;\n\n  const show = () => doc.querySelectorAll('[data-print]').forEach((button) => { button.hidden = false; });\n  show();\n  doc.addEventListener('redraw', show);\n\n  const back = () => {\n    busy = false;\n    doc.querySelector('main.sheet')?.classList.remove('sheet');\n  };\n  win.addEventListener('afterprint', back);\n\n  doc.addEventListener('click', (e) => {\n    if (!e.target.closest('[data-print]')) return back();\n    if (busy) return;\n    busy = true;\n    const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    doc.querySelector('main')?.classList.add('sheet');\n    win.setTimeout(() => { win.print(); win.setTimeout(back, 400); }, still ? 0 : 520);\n  });\n}\n", scrapbook: "// Prints turn over on their own, because each is a <details> and the style sheet animates it opening.\n// A <details> shuts in an instant though, so turning a print back to its photo is done here.\nexport function scrapbook(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const print = e.target.closest('figure summary')?.closest('figure'), back = print?.querySelector('details');\n    if (!back?.open || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    e.preventDefault();\n    if (print.classList.contains('turning')) return;\n    print.classList.add('turning');\n    back.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });\n  });\n}\n", shelf: "export function shelf(doc) {\n  function set(book, open) {\n    book.classList.toggle('out',open);\n    book.querySelector('button').setAttribute('aria-expanded',String(open));\n  }\n\n  function setup() {\n    const main = doc.querySelector('.shelf');\n    if (!main) return;\n    main.querySelectorAll('.book button').forEach(button => {\n      set(button.closest('.book'),false);\n    });\n    main.classList.add('ready');\n  }\n\n  doc.addEventListener('redraw',setup);\n  setup();\n\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.shelf .book button');\n    if (!button) return;\n\n    const book = button.closest('.book');\n    const open = !book.classList.contains('out');\n    doc.querySelectorAll('.shelf .out').forEach(other => set(other,false));\n    set(book,open);\n\n    if (open) book.querySelector('.note').scrollIntoView({block:'nearest'});\n  });\n}\n", sleeve: "export function sleeve(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.sleeve button');\n    if (button) button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", terminal: "// Buttons and typed commands use the same prompt. Nothing leaves the page.\nexport function terminal(doc) {\n  const win = doc.defaultView;\n  let history = [], at = 0, draft = '';\n  function scanIn() {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');\n    for (const cell of cells) {\n      const col = Number(cell.dataset.col || 0);\n      cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });\n    }\n  }\n  function enable(event) {\n    const prompt = doc.querySelector('.console');\n    if (!prompt || !prompt.hidden) return;\n    prompt.hidden = false;\n    const hello = doc.querySelector('[data-hellos]');\n    if (hello) hello.hidden = true;\n    doc.querySelectorAll('[data-command]').forEach((section) => { section.hidden = true; });\n    history = [];\n    at = 0;\n    if (!event) scanIn();\n  }\n  function run(value) {\n    const typed = value.trim();\n    if (!typed) return;\n    const main = doc.querySelector('main'), input = doc.querySelector('#cmd');\n    const echo = doc.querySelector('.echo'), answer = doc.querySelector('.answer');\n    const commands = [...doc.querySelectorAll('[data-run]')];\n    const key = typed.toLowerCase();\n    const cmd = new Map([['ls', 'help'], ['?', 'help'], ['about', 'whoami'], ['cls', 'clear'], ['deck', 'notes']]).get(key) || key;\n    history.push(typed);\n    at = history.length;\n    input.value = draft = '';\n    echo.hidden = cmd === 'clear';\n    echo.textContent = '~ $ ' + typed;\n    answer.textContent = '';\n    const sections = [...doc.querySelectorAll('[data-command]')];\n    const selected = sections.find((section) => section.dataset.command === cmd);\n    sections.forEach((section) => { section.hidden = section !== selected; });\n    commands.forEach((button) => button.setAttribute('aria-pressed', button.dataset.run === cmd));\n    let result = selected;\n    const addresses = doc.querySelector('.addresses'), hello = doc.querySelector('[data-hellos]');\n    addresses.replaceChildren();\n    if (cmd === 'links' && doc.querySelector('.find')) {\n      for (const link of doc.querySelectorAll('.find a')) {\n        const address = link.cloneNode();\n        address.textContent = link.getAttribute('href');\n        addresses.append(address);\n      }\n      result = addresses;\n    } else if (cmd === 'hello' && hello) {\n      const ways = JSON.parse(hello.dataset.hellos);\n      const index = Number(hello.dataset.index || 0);\n      answer.textContent = ways[index];\n      hello.dataset.index = (index + 1) % ways.length;\n    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent.trim();\n    else if (cmd === 'time' && doc.querySelector('.clock')) answer.textContent = doc.querySelector('.clock').textContent;\n    else if (cmd === 'theme') {\n      const root = doc.documentElement;\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      answer.textContent = root.dataset.theme;\n    } else if (!selected && cmd !== 'clear') {\n      if (main.dataset.secret.toLowerCase() === key && main.dataset.says) answer.textContent = main.dataset.says;\n      else {\n        const words = ['whoami', ...commands.map((b) => b.dataset.run), doc.querySelector('.clock') && 'time', 'theme', 'clear'];\n        answer.textContent = (cmd === 'help' ? '' : '? ') + words.filter(Boolean).join('  ');\n      }\n    }\n    answer.hidden = !answer.textContent;\n    result ||= answer;\n    if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {\n      result.getAnimations().forEach((a) => a.cancel());\n      result.animate({ opacity: [.15, 1], translate: ['0 .4rem', '0 0'] }, { duration: 170, easing: 'ease-out' });\n    }\n  }\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('submit', (e) => {\n    e.preventDefault();\n    run(doc.querySelector('#cmd').value);\n  });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('[data-run]');\n    if (button) run(button.dataset.run);\n  });\n  doc.addEventListener('keydown', (e) => {\n    if (!e.target.matches('#cmd') || e.isComposing) return;\n    if (e.key === 'Escape') e.target.value = '';\n    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;\n    e.preventDefault();\n    if (at === history.length) draft = e.target.value;\n    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));\n    e.target.value = history[at] ?? draft;\n  });\n}\n", trail: "export function trail(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.trail button');\n    if (!button) return;\n    const figure = button.closest('figure');\n    const stops = [...figure.querySelectorAll('button')];\n    const selected = stops.indexOf(button);\n    stops.forEach(stop=>stop.setAttribute('aria-pressed',String(stop===button)));\n    const legs = figure.querySelectorAll('.leg');\n    const end = stops.length===1 ? legs.length : Math.round(selected*legs.length/(stops.length-1));\n    const still = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    legs.forEach((leg,i)=>{\n      leg.getAnimations().forEach(a=>a.cancel());\n      leg.setAttribute('visibility',i<end?'visible':'hidden');\n      if (i<end && !still) {\n        const duration = 940/end;\n        leg.animate({strokeDashoffset:[1,0]},{duration,delay:i*duration,fill:'backwards'});\n      }\n    });\n    figure.querySelectorAll('.pin').forEach((pin,i)=>{\n      pin.lastElementChild.setAttribute('r',i===selected?'16':'7');\n    });\n    figure.querySelector('svg').scrollIntoView({block:'nearest'});\n  });\n}\n", view: "// The view out your window, drawn one square at a time. The sky follows the clock where you are.\nexport function view(doc) {\n  const win = doc.defaultView, still = win.matchMedia('(prefers-reduced-motion: reduce)');\n\n  // Hours since midnight there, 13.5 for half past one\n  const hourThere = (zone) => {\n    const at = (timeZone) => new win.Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).split(':');\n    let [h, m] = at();\n    try { [h, m] = at(zone || undefined); } catch { /* not a real time zone, so the computer's own will do */ }\n    return h % 24 + m / 60;\n  };\n\n  // The sky at each hour, from the top down to the horizon. The hours between are a mix\n  const SKY = [\n    [0, '#0b1030', '#161f4a', '#2b3768'], [5, '#10163c', '#2b3064', '#5b4f82'], [6.5, '#48589a', '#d58fa0', '#ffd6a3'], [8.5, '#58a6e4', '#93cdf4', '#e3f3fb'],\n    [16.5, '#4d9ade', '#92c8ee', '#f3ecd6'], [18.8, '#4a3f86', '#dd6f7c', '#ffb768'], [20.5, '#141a42', '#2d3166', '#59497c'], [24, '#0b1030', '#161f4a', '#2b3768'],\n  ];\n  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));\n  const mix = (a, b, t) => {\n    const end = rgb(b);\n    return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * t).toString(16).padStart(2, '0')).join('');\n  };\n  const clamp = (v) => Math.max(0, Math.min(1, v));\n  const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));\n  // The same \"random\" number for the same n, so trees and windows stay where they are\n  const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };\n  // A rolling line, for hills and ridges\n  const roll = (x, size, seed) => {\n    const i = Math.floor(x / size), t = smooth(x / size - i);\n    return rand(i + seed) * (1 - t) + rand(i + 1 + seed) * t;\n  };\n  // How much of the page counts as bright, 0 to 1, to pick letters that can be read on it\n  const bright = (c) => rgb(c).map((v) => (v / 255) ** 2.2).reduce((n, v, i) => n + v * [.21, .72, .07][i], 0);\n  // The land is always this many squares tall. The sky takes the rest of the window\n  const H = 96;\n\n  // Two sheets, the sky behind the name and the land in front of it\n  function paint(outside, hour, t) {\n    const [back, front] = outside.querySelectorAll('canvas'), { width, height } = outside.getBoundingClientRect();\n    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale), up = Math.max(0, Math.ceil(height / scale) - H);\n    for (const [sheet, tall] of [[back, H + up], [front, H]]) {\n      if (sheet.width !== W || sheet.height !== tall) { sheet.width = W; sheet.height = tall; }\n      sheet.style.blockSize = `${tall * scale}px`;\n      sheet.getContext('2d').clearRect(0, 0, W, tall);\n    }\n    let g = back.getContext('2d');\n    const mid = W >> 1;\n    const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };\n    g.setTransform(1, 0, 0, 1, 0, up);\n\n    const next = SKY.findIndex(([at]) => at > hour), a = SKY[next - 1], b = SKY[next], k = (hour - a[0]) / (b[0] - a[0]);\n    const [top, middle, low] = [1, 2, 3].map((i) => mix(a[i], b[i], k));\n    const night = hour < 12 ? 1 - smooth((hour - 5) / 2.5) : smooth((hour - 17.8) / 2.6);\n    // Things on the ground go dark at night, and pale with distance\n    const colors = new Map();\n    function lit(c, far = 0) {\n      const key = c + far;\n      if (!colors.has(key)) colors.set(key, mix(mix(c, low, far), '#0c1230', night * .67));\n      return colors.get(key);\n    }\n    const LAMP = '#ffd98a', horizon = 66;\n\n    const letters = (behind) => (bright(behind) > .184 ? '#05070f' : '#ffffff');\n    outside.style.setProperty('--on-top', letters(top));\n    outside.style.setProperty('--on-sky', letters(middle));\n\n    // Sky in soft bands\n    const bands = Array.from({ length: 23 }, (_, n) => n < 12 ? mix(top, middle, n / 12) : mix(middle, low, (n - 12) / 10));\n    for (let y = -up; y < H; y++) {\n      const v = Math.min(1, (y + up) / (horizon + up)), band = Math.floor(v * 22), at = v * 22 - band;\n      box(0, y, W, 1, bands[band]);\n      if (at > 0.5) for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, bands[band + 1]);\n    }\n    for (let i = 0; i < W * (H + up) / 380; i++) {\n      const glow = night * (0.35 + 0.65 * rand(i * 3)) * (Math.sin(t / 900 + i * 7) > -0.92 ? 1 : 0.3);\n      if (glow > 0.3) {\n        const x = rand(i) * W, y = 3 - up + rand(i + 500) * (up + 49);\n        if (glow > .89) {\n          box(x - 1, y, 3, 1, '#818bc1');\n          box(x, y - 1, 1, 3, '#818bc1');\n        }\n        box(x, y, 1, 1, mix(middle, '#ffffff', glow * .9));\n      }\n    }\n    // The sun crosses by day and the moon by night\n    const day = (hour - 6) / 13.4, dark = ((hour + 24 - 19.4) % 24) / 10.6;\n    const orb = (p, r, c, halo) => {\n      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * (48 + up * .72);\n      for (const [grow, amount] of [[8, 0.12], [3, 0.28], [0, 1]]) {\n        for (let j = -r - grow; j <= r + grow; j++) {\n          const half = Math.floor(Math.sqrt((r + grow + 0.4) ** 2 - j * j));\n          g.globalAlpha = amount * (grow ? halo : 1); box(x - half, y + j, half * 2 + 1, 1, c);\n        }\n      }\n      g.globalAlpha = 1;\n      return x;\n    };\n    let light = null;\n    if (day > 0 && day < 1) light = orb(day, 9, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);\n    else if (dark > 0 && dark < 1) light = orb(dark, 7, '#f3efdd', 0.35);\n    // A few low banks of cloud. Leave a patch of clear sky around the sun.\n    for (let i = 0; i < Math.ceil(W / 80) + 1; i++) {\n      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 30 - rand(i + 9) * (8 + up * .8);\n      const opacity = light === null ? 1 : smooth((Math.abs(x + wide / 2 - light) - wide / 2) / 11);\n      g.globalAlpha = opacity;\n      const c = mix(middle, mix('#ffffff', '#5a6496', night), .72 - night * .5);\n      box(x, y, wide, 2, c);\n      box(x + 4, y - 2, wide * 0.5 | 0, 2, c);\n      box(x + wide * 0.3, y - 3, wide * 0.3 | 0, 1, c);\n      box(x - 5, y + 2, wide + 3, 1, mix(c, middle, 0.45));\n    }\n\n    g.globalAlpha = 1;\n    if (night < .6) {\n      for (let i = 0; i < 3; i++) {\n        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (up * .45 | 0) - (i === 1 ? 4 : 0);\n        const wing = lit('#384974', .25);\n        box(x, y, 1, 1, wing);\n        box(x - 2, y - 1, 2, 1, wing);\n        box(x + 1, y - 1, 2, 1, wing);\n      }\n    }\n\n    // From here on it's the land, on the sheet in front of the name\n    g = front.getContext('2d');\n\n    // Things that grow in more than one view.\n    const fir = (x, y, h, c) => {\n      for (let j = 0; j < h; j++) {\n        const half = Math.floor((j % 4) * 0.5 + j * 0.24);\n        box(x - half, y - h + j, half * 2 + 1, 1, c);\n      }\n      box(x, y, 1, 2, lit('#4a3327'));\n    };\n    const tree = (x, y, r, c) => {\n      for (let j = -r; j <= r; j++) {\n        const half = Math.round(Math.sqrt(r * r - j * j) + rand(x + j) * 1.4);\n        box(x - half, y - r + j, half * 2, 1, j < -r * 0.2 ? mix(c, low, 0.22) : c);\n      }\n      box(x, y, 1, 4, lit('#5a3d2b'));\n    };\n    const ground = (height, colour) => {\n      for (let x = 0; x < W; x++) {\n        const y = Math.round(height(x));\n        box(x, y, 1, H - y, colour);\n      }\n    };\n    const house = (x, y, wall, roof, i) => {\n      box(x, y - 5, 8, 5, lit(wall));\n      for (let j = 0; j < 4; j++) box(x - 1 + j, y - 6 - j, 10 - j * 2, 1, lit(roof));\n      box(x + 2, y - 4, 2, 2, night > 0.25 && rand(i) > 0.2 ? LAMP : lit('#51606e'));\n      box(x + 5, y - 3, 2, 3, lit('#5b4333'));\n    };\n\n    const scenes = {\n      mountains() {\n        ground((x) => 62 - roll(x, 26, 3) * 14 - roll(x, 9, 7) * 4, lit('#6f86a3', 0.42));\n        const peak = (cx, tall, wide, far) => {\n          for (let x = cx - wide; x <= cx + wide; x++) {\n            const y = Math.round(70 - tall * (1 - Math.abs(x - cx) / wide) ** 1.15 - roll(x, 5, cx) * 3), snow = Math.round(tall * 0.36 - Math.abs(x - cx) * 0.34 + roll(x, 3, 60) * 7);\n            box(x, y, 1, H - y, lit(x < cx + roll(x, 4, 9) * 5 ? '#7489a4' : '#4f627f', far));\n            if (snow > 0) box(x, y, 1, snow, lit(x < cx + roll(x, 3, 2) * 4 ? '#ffffff' : '#c3d2e6', far * 0.4));\n          }\n        };\n        peak(mid - 74, 30, 54, .26);\n        peak(mid + 92, 26, 50, .3);\n        peak(mid + 24, 44, 73, .08);\n        ground((x) => 76 - roll(x, 30, 21) * 6, lit('#4d7a5c', 0.12));\n        for (let i = 0; i < W / 5; i++) fir(i * 5 + rand(i) * 4, 82 + rand(i + 3) * 3, 9 + (rand(i + 70) * 8 | 0), lit('#2f6150', 0.06));\n        // A tarn, with ripples catching the last light.\n        box(0, 84, W, 12, lit('#52849a'));\n        for (let i = 0; i < W / 2; i++) box(rand(i) * W, 84 + rand(i + 3) * 11, 4, 1, lit('#a8c6cd'));\n        ground((x) => 97 - Math.abs(x - mid) / 9 - roll(x, 40, 33) * 3, lit('#3c5f43'));\n        for (let i = 0; i < W / 9; i++) if (Math.abs(i * 9 - mid) > 34) fir(i * 9 + rand(i + 20) * 7, 93, 15 + (rand(i + 7) * 16 | 0), lit('#1f4238'));\n      },\n      city() {\n        const block = (x, w, h, c, far, i) => {\n          const y = 82 - h;\n          box(x, y, w, h + 14, lit(c, far));\n          box(x + w - 2, y, 2, h + 14, lit(mix(c, '#1b2340', 0.35), far));\n          if (rand(i + 5) > 0.6) box(x + (w >> 1), y - 5, 1, 5, lit('#4b5872', far));\n          const pane = night > .2 ? mix(lit(c, far), LAMP, .35 + .65 * night) : lit('#dcebf5', far);\n          for (let wy = y + 3; wy < 80; wy += 4) {\n            for (let wx = x + 2; wx < x + w - 3; wx += 3) {\n              if (rand(wx * 3.1 + wy * 7 + i) < .25 + night * .34) box(wx, wy, 1, 2, pane);\n            }\n          }\n        };\n        for (let i = 0, x = -4; x < W; i++) {\n          const w = 9 + (rand(i) * 9 | 0);\n          block(x, w, 14 + rand(i + 30) * 26 + 10 * Math.max(0, 1 - Math.abs(x - mid) / 80), '#8ea2bd', 0.46, i);\n          x += w + 1;\n        }\n        for (let i = 0, x = -9; x < W; i++) {\n          const w = 12 + (rand(i + 90) * 12 | 0), tall = 14 + rand(i + 130) * 22 + 22 * Math.max(0, 1 - Math.abs(x + 6 - mid) / 70);\n          block(x, w, tall, ['#5f7391', '#7d6f7f', '#4c617f', '#8a7468'][i % 4], 0.08, i + 400);\n          x += w + (rand(i + 8) * 9 | 0);\n        }\n        box(0, 84, W, 12, lit('#49525f')); box(0, 84, W, 1, lit('#8d95a0'));\n        for (let i = 0; i < W / 26 + 1; i++) {\n          tree(i * 26 + 7, 83, 4, lit('#3f7350'));\n          box(i * 26 + 18, 75, 1, 10, lit('#2a303c'));\n          box(i * 26 + 17, 74, 3, 1, night > 0.2 ? LAMP : lit('#c9ced6'));\n        }\n        for (let x = 0; x < W; x += 12) box(x, 90, 6, 1, lit('#c9c3a4'));\n        const bus = Math.round((W * .25 + hour * (W + 28) / 24) % (W + 28)) - 26;\n        box(bus, 78, 24, 10, lit('#ca4738'));\n        box(bus, 79, 24, 1, lit('#ffeac3'));\n        for (let x = 1; x < 24; x += 4) box(bus + x, 81, 3, 3, night > .35 ? LAMP : '#4e6574');\n        for (const x of [3, 18]) box(bus + x, 87, 3, 3, '#12192d');\n        box(bus + 23, 85, 1, 2, LAMP);\n      },\n      sea() {\n        ground((x) => 68 - (x > mid + 30 ? roll(x, 30, 5) * 12 * smooth((x - mid - 30) / 60) : 0) - (x < mid - 70 ? roll(x, 24, 8) * 8 * smooth((mid - 70 - x) / 50) : 0), lit('#6f8a97', 0.4));\n        for (let y = 67; y < H; y++) box(0, y, W, 1, mix(mix(low, '#2e6f97', 0.42 + (y - 67) / 60), '#0c1a3c', night * 0.62));\n        const foam = mix(low, night > .5 ? '#33538a' : '#ffffff', .28);\n        for (let i = 0; i < W * 1.1; i++) {\n          const y = 68 + rand(i + 800) ** 1.5 * 27;\n          box((rand(i) * (W + 20) + t / 1800 * (0.4 + y / 90)) % (W + 10) - 5, y, 2 + ((y - 66) / 7 | 0), 1, foam);\n        }\n        if (light !== null) for (let y = 67; y < H; y++) {\n          const w = 1 + rand(y * 3 + (t / 700 | 0)) * (2 + (y - 66) / 3);\n          if (rand(y * 5 + (t / 900 | 0)) > 0.25) box(light - w + (rand(y + (t / 800 | 0)) - 0.5) * 5, y, w * 2 | 0 || 1, 1, night > 0.5 ? '#cfd6ea' : '#fff0c4');\n        }\n        const boat = W * .26 + t / 600, bob = Math.sin(t / 1100) > 0 ? 1 : 0;\n        for (let j = 0; j < 13; j++) {\n          box(boat + 1, 63 + j + bob, 1 + (j * 0.55 | 0), 1, lit('#fbf6ea'));\n          if (j > 3) box(boat - (j * 0.34 | 0), 63 + j + bob, j * 0.34 | 0, 1, lit('#e2684a'));\n        }\n        box(boat - 6, 77 + bob, 15, 1, lit('#7b4a30')); box(boat - 5, 78 + bob, 12, 1, lit('#5b3423'));\n        // The lighthouse stands on the headland.\n        const lx = mid + Math.min(96, mid - 20);\n        for (let x = lx - 26; x < W; x++) {\n          const y = 82 - Math.round(8 * smooth((x - lx + 26) / 20) + roll(x, 6, 4) * 3);\n          box(x, y, 1, H - y, lit('#64594f'));\n          box(x, y, 1, 2, lit('#6d9360'));\n        }\n        for (let j = 0; j < 27; j++) box(lx - 2 - (j / 9 | 0) * 0.5, 45 + j, 5 + (j / 13 | 0), 1, lit((j / 6 | 0) % 2 ? '#d4503f' : '#f7f1e4'));\n        box(lx - 3, 44, 7, 1, lit('#2c3342'));\n        box(lx - 1, 40, 3, 4, night > 0.2 ? '#fff0b8' : lit('#b9cbd6'));\n        box(lx - 2, 39, 5, 1, lit('#c0402f'));\n        if (night > 0.2) {\n          const turn = Math.cos(t / 2600);\n          g.globalAlpha = 0.17 * night;\n          for (let i = 3; i < 90; i++) {\n            const w = 1 + i * 0.13;\n            box(lx + i * turn, 42 - w / 2, 1, w, '#fff0b8');\n          }\n          g.globalAlpha = 1;\n        }\n      },\n      fields() {\n        ground((x) => 65 - roll(x, 40, 2) * 6, lit('#7f9a86', 0.36));\n        for (let i = 0; i < W / 7; i++) if (rand(i + 60) > 0.35) tree(i * 7 + rand(i) * 5, 66, 2 + (rand(i + 4) * 3 | 0), lit('#5c8a63', 0.22));\n        ground((x) => 69 + roll(x, 60, 12) * 2, lit('#d6ae55'));\n        for (let i = -40; i < 40; i++) for (let y = 71; y < H; y++) box(mid + i * (3 + (y - 66) * 0.52), y, 1 + ((y - 66) / 10 | 0), 1, lit(i % 2 ? '#b98a3b' : '#ecca78'));\n        // The white fence, barn and silo.\n        const bx = Math.max(8, mid - 46);\n        for (let x = 0; x < W; x += 9) {\n          box(x, 73, 1, 5, lit('#6d503a'));\n          box(x, 74, 9, 1, lit('#e9dab1'));\n        }\n        box(bx, 58, 18, 13, lit('#ad3a2f'));\n        for (let j = 0; j < 7; j++) box(bx - 1 + j, 57 - j, 20 - j * 2, 1, lit(j > 3 ? '#54404a' : '#6b5058'));\n        box(bx + 6, 64, 6, 7, lit('#5c2420'));\n        box(bx + 7, 54, 4, 3, night > 0.25 ? LAMP : lit('#f5ead6'));\n        box(bx + 21, 51, 6, 20, lit('#d3dade'));\n        box(bx + 25, 51, 2, 20, lit('#98a5b0'));\n        box(bx + 22, 49, 4, 2, lit('#6d7c8c'));\n        house(mid + 52, 71, '#f3ead8', '#5b6b80', 3);\n        tree(mid + 66, 68, 6, lit('#4a7d4e'));\n        tree(mid + 44, 69, 4, lit('#568b55'));\n        for (let i = 0; i < W / 3; i++) {\n          const x = i * 3 + rand(i) * 2, h = 5 + rand(i + 50) * 7 | 0;\n          box(x, H - h, 1, h, lit('#5f8f4a'));\n          if (rand(i + 80) > 0.72) box(x - 1, H - h - 1, 3, 2, lit(['#f2c230', '#e2574c', '#f6f0e2'][i % 3]));\n        }\n      },\n      desert() {\n        ground((x) => 64 - roll(x, 34, 6) * 5, lit('#b98a8d', 0.42));\n        const mesa = (x, w, h, far) => {\n          for (let j = 0; j < h + 12; j++) {\n            const slope = j > h * 0.5 ? (j - h * 0.5) * 0.9 : 0, c = (j / 4 | 0) % 2 ? '#c06a45' : '#a95638';\n            box(x - slope, 72 - h + j, w + slope * 2 | 0, 1, lit(c, far));\n            box(x + w * 0.66 + slope * 0.5, 72 - h + j, w * 0.34 + slope * 0.5 | 0, 1, lit(mix(c, '#5c2c30', 0.36), far));\n          }\n        };\n        mesa(mid - 100, 38, 24, 0.24);\n        mesa(mid + 46, 26, 31, 0.16);\n        mesa(mid + 82, 11, 22, 0.16);\n        mesa(mid - 34, 13, 16, 0.3);\n        ground((x) => 75 - roll(x, 50, 14) * 5, lit('#dc9c63'));\n        ground((x) => 85 - roll(x, 44, 24) * 6, lit('#e8b277'));\n        const cactus = (x, y, h) => {\n          const c = lit('#3f7d57'), s = lit('#2c5f45');\n          box(x, y - h, 3, h, c);\n          box(x + 2, y - h, 1, h, s);\n          box(x - 4, y - h * 0.6, 4, 2, c);\n          box(x - 4, y - h * 0.85, 2, h * 0.27 | 0, c);\n          box(x + 3, y - h * 0.46, 4, 2, c);\n          box(x + 5, y - h * 0.75, 2, h * 0.3 | 0, s);\n        };\n        for (let i = 0; i < W; i++) {\n          const x = rand(i + 23) * W, y = 82 + rand(i) * 14;\n          box(x, y, 2, 1, lit(i % 3 ? '#d99962' : '#f4c585'));\n        }\n        cactus(mid - 62, 90, 24); cactus(mid + 22, 84, 13); cactus(mid + 112, 92, 28); cactus(mid - 128, 85, 15);\n        for (let i = 0; i < W / 11; i++) {\n          const x = rand(i + 31) * W, y = 84 + rand(i + 77) * 11;\n          box(x, y, 3, 1, lit('#7f8f56'));\n          box(x + 1, y - 1, 1, 1, lit('#a3ac6a'));\n        }\n      },\n      hills() {\n        ground((x) => 64 - roll(x, 44, 9) * 12, lit('#83a48f', 0.4));\n        ground((x) => 73 - roll(x, 52, 19) * 13, lit('#6d9f68', 0.18));\n        const near = (x) => 84 - roll(x, 60, 28) * 13;\n        for (let i = 0; i < W / 9; i++) if (rand(i + 14) > 0.4) tree(i * 9 + 3, 72 - roll(i * 9 + 3, 52, 19) * 13, 3 + (rand(i) * 2 | 0), lit('#4b8056', 0.12));\n        ground(near, lit('#5c9450'));\n        for (let i = 0; i < W / 34; i++) {\n          const x = i * 34 + 6 + (rand(i + 2) * 14 | 0), y = Math.round(Math.max(near(x), near(x + 8)));\n          house(x, y + 1, ['#f4ead7', '#e9c9a8', '#dfe5e6', '#f0d9c8'][i % 4], ['#b5523c', '#56697f', '#8a4a3a'][i % 3], i + 9);\n          if (i % 3 === 0) for (let j = 0; j < 6; j++) {\n            g.globalAlpha = 0.5 - j * 0.07;\n            box(x + 7 + Math.round(Math.sin(t / 1300 + j) + j * 0.7), y - 11 - j * 2, 2, 1, mix(low, '#ffffff', 0.5));\n          }\n          g.globalAlpha = 1;\n        }\n        ground((x) => 92 - roll(x, 30, 44) * 3, lit('#44773f'));\n        for (let i = 0; i < W; i += 3) box(i, 92 + rand(i) * 4, 1, 1, lit(i % 2 ? '#aab849' : '#91ae67'));\n        for (let i = 0; i < W / 22; i++) if (rand(i + 41) > 0.25) tree(i * 22 + 12, 90, 6 + (rand(i + 6) * 3 | 0), lit('#35663f'));\n      },\n    };\n    const scene = outside.dataset.view;\n    if (Object.hasOwn(scenes, scene)) scenes[scene]();\n    else scenes.hills();\n  }\n\n  // A quiet view costs one painting a minute. Only a press needs animation frames.\n  let frame = 0, back = 0;\n  function show(hours = 0) {\n    const outside = doc.querySelector('.outside');\n    if (!outside) return;\n    outside.classList.add('ready');\n    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);\n    outside.querySelector('.day').hidden = false;\n  }\n  function reset() {\n    win.cancelAnimationFrame(frame);\n    win.clearTimeout(back);\n    frame = back = 0;\n    show();\n  }\n  doc.addEventListener('click', (event) => {\n    if (!event.target.closest('.day') || frame) return;\n    if (still.matches) {\n      show(6);\n      win.clearTimeout(back);\n      back = win.setTimeout(reset, 4000);\n      return;\n    }\n    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);\n    const start = win.performance.now();\n    function day(now) {\n      const progress = (now - start) / 4000;\n      if (progress >= 1 || !outside.isConnected || still.matches) return reset();\n      const elapsed = smooth(progress);\n      paint(outside, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));\n      frame = win.requestAnimationFrame(day);\n    }\n    frame = win.requestAnimationFrame(day);\n  });\n  doc.addEventListener('redraw', reset);\n  win.addEventListener('resize', reset);\n  win.setInterval(() => { if (!frame && !back) show(); }, 60000);\n  show();\n}\n", wall: "// The browser looks after Escape, keeping focus inside and returning it to the print.\nexport function wall(doc) {\n  const win = doc.defaultView;\n\n  // A wide photo gets more of its row than a tall one, which is how they all end up the same height\n  const fit = () => doc.querySelectorAll('.prints img').forEach((img) => {\n    const shape = () => img.naturalHeight && img.closest('figure').style.setProperty('--shape', (img.naturalWidth / img.naturalHeight).toFixed(3));\n    img.loading = 'eager';\n    if (img.complete) shape(); else img.addEventListener('load', shape, { once: true });\n  });\n  fit();\n  doc.addEventListener('redraw', fit);\n\n  const prints = () => [...doc.querySelectorAll('.prints figure')];\n  let at = 0;\n  function hang(i) {\n    at = (i + prints().length) % prints().length;\n    const image = prints()[at].querySelector('img').cloneNode(), words = prints()[at].querySelector('figcaption');\n    image.className = '';\n    doc.querySelector('dialog figure').replaceChildren(image, ...(words ? [words.cloneNode(true)] : []));\n  }\n  doc.addEventListener('click', (event) => {\n    const print = event.target.closest('.prints button'), frame = doc.querySelector('dialog');\n    if (print) {\n      hang(prints().indexOf(print.closest('figure')));\n      frame.showModal();\n      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });\n    } else if (event.target.closest('dialog figure')) frame.close();\n  });\n  // Left and right go along the wall, the way the page reads\n  doc.addEventListener('keydown', (event) => {\n    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];\n    if (!step || !doc.querySelector('dialog')?.open) return;\n    event.preventDefault();\n    hang(at + (doc.documentElement.dir === 'rtl' ? -step : step));\n  });\n}\n", work: "// Switch the full-page project study with clicks or arrow keys, keeping the study in view even with many projects.\nexport function work(doc) {\n  const win = doc.defaultView;\n\n  const stage = () => {\n    doc.querySelectorAll('.board').forEach((board) => {\n      if (board.dataset.staged) return;\n      board.dataset.staged = '1';\n    });\n  };\n\n  const show = (board, index, fromUser) => {\n    const picks = [...board.querySelectorAll('.pick')];\n    const studies = [...board.querySelectorAll('.study')];\n    if (!picks.length) return;\n    const at = Math.max(0, Math.min(index, picks.length - 1));\n    picks.forEach((p, i) => {\n      if (i === at) p.setAttribute('aria-current', 'true');\n      else p.removeAttribute('aria-current');\n    });\n    studies.forEach((s, i) => s.classList.toggle('is-on', i === at));\n    if (fromUser) {\n      const box = board.querySelector('.stage')?.getBoundingClientRect();\n      if (box && (box.top < 0 || box.top > win.innerHeight * 0.65)) {\n        const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;\n        board.querySelector('.stage').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });\n      }\n    }\n  };\n\n  stage();\n  doc.addEventListener('redraw', stage);\n\n  doc.addEventListener('click', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    e.preventDefault();\n    show(pick.closest('.board'), Number(pick.dataset.pick), true);\n  });\n\n  doc.addEventListener('keydown', (e) => {\n    const pick = e.target.closest('.board[data-staged] .pick');\n    if (!pick) return;\n    const board = pick.closest('.board'), picks = [...board.querySelectorAll('.pick')];\n    const i = picks.indexOf(pick), rtl = doc.documentElement.dir === 'rtl';\n    const next = {\n      ArrowRight: i + (rtl ? -1 : 1),\n      ArrowLeft: i + (rtl ? 1 : -1),\n      ArrowDown: i + 1,\n      ArrowUp: i - 1,\n      Home: 0,\n      End: picks.length - 1,\n    }[e.key];\n    if (next == null) return;\n    e.preventDefault();\n    const clamped = (next + picks.length) % picks.length;\n    picks[clamped].focus();\n    show(board, clamped, true);\n  });\n}\n" };
+var scripts_default = { card: "export function card(doc) {\n  function turn(main,back) {\n    main.querySelector('.face').inert = back;\n    main.querySelector('.reverse').inert = !back;\n    main.querySelector('.turn').setAttribute('aria-pressed',String(back));\n    main.classList.toggle('flipped',back);\n  }\n  function start() {\n    const main = doc.querySelector('main.card');\n    if (!main) return;\n    turn(main,false);\n    main.classList.add('ready');\n  }\n  start();\n  doc.addEventListener('redraw',start);\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.card .turn');\n    if (button) turn(button.closest('main'),button.getAttribute('aria-pressed')!=='true');\n  });\n}\n", departures: "export function departures(doc) {\n  const win = doc.defaultView;\n  function flip(row) {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    for (const tile of row.querySelectorAll('.tile')) {\n      const glyph = tile.querySelector('.glyph');\n      const face = glyph ? glyph.textContent : tile.textContent;\n      tile.dataset.face = face;\n      const leaf = doc.createElement('span');\n      leaf.className = 'leaf';\n      leaf.setAttribute('aria-hidden', 'true');\n      leaf.dataset.face = face;\n      tile.append(leaf);\n    }\n    row.classList.add('flip');\n    win.setTimeout(() => {\n      row.classList.remove('flip');\n      row.querySelectorAll('.tile').forEach((tile) => { delete tile.dataset.face; });\n      row.querySelectorAll('.leaf').forEach((leaf) => leaf.remove());\n    }, 560);\n  }\n  function arrange(event) {\n    const letters = new Intl.Segmenter(doc.documentElement.lang);\n    let count = 0;\n    for (const line of doc.querySelectorAll('.split')) {\n      const text = line.textContent;\n      if (text.length > 80 || line.querySelector('.tile') || count > 1400) continue;\n      const cased = !line.closest('.find'); // an address keeps its own capitals\n      const parts = text.split(' ').map((word) => {\n        const group = doc.createElement('span');\n        group.className = 'word';\n        group.setAttribute('aria-hidden', 'true');\n        const split = /^[\\p{Script=Latin}\\p{Script=Greek}\\p{Script=Cyrillic}\\p{M}\\p{N}\\p{P}]+$/u.test(word);\n        if (split) group.dir = 'ltr';\n        else group.classList.add('whole');\n        const faces = split ? [...letters.segment(word)].map((s) => s.segment) : [word];\n        for (const face of faces) {\n          const tile = doc.createElement('span');\n          tile.className = 'tile';\n          const glyph = doc.createElement('span');\n          glyph.className = 'glyph';\n          glyph.textContent = cased && split ? face.toLocaleUpperCase(doc.documentElement.lang) : face;\n          tile.append(glyph);\n          tile.style.setProperty('--wait', (count++ % 14) * 18 + 'ms');\n          group.append(tile);\n        }\n        return group;\n      });\n      // Keep the real text readable in one breath for screen readers, never spelled out letter by letter.\n      const nodes = parts.flatMap((word, i) => (i ? [' ', word] : [word]));\n      const hidden = doc.createElement('span');\n      hidden.className = 'sr-only';\n      hidden.textContent = text;\n      line.replaceChildren(hidden, ...nodes);\n      if (!event && count < 300) flip(line);\n    }\n  }\n  arrange();\n  doc.addEventListener('redraw', arrange);\n  doc.addEventListener('toggle', (e) => {\n    if (e.target.matches('details[open]:not([data-print])')) flip(e.target.querySelector('summary'));\n  }, true);\n  win.addEventListener('beforeprint', () => {\n    for (const row of doc.querySelectorAll('details:not([open])')) { row.dataset.print = ''; row.open = true; }\n  });\n  win.addEventListener('afterprint', () => {\n    for (const row of doc.querySelectorAll('details[data-print]')) { row.open = false; delete row.dataset.print; }\n  });\n}\n", everyday: "// The small things every site can do. Each looks for its own part of the page and leaves the rest alone.\nexport function everyday(doc) {\n  const win = doc.defaultView, root = doc.documentElement;\n\n  // The time where you are. Set data-clock to a time zone such as Europe/Lisbon\n  const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {\n    const say = (timeZone) => new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone });\n    try { el.textContent = say(el.dataset.clock || undefined); } catch { el.textContent = say(); }\n  });\n  clock();\n  win.setInterval(clock, 5000);\n  doc.addEventListener('redraw', clock);\n\n  // Light or dark. It follows the computer until someone picks\n  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };\n  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();\n\n  doc.addEventListener('click', async (e) => {\n    // Your hello. Each press says it another way\n    const hello = e.target.closest('[data-ways]');\n    if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }\n\n    if (e.target.closest('[data-light]')) {\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }\n      doc.dispatchEvent(new win.Event('redraw'));\n    }\n\n    // Copy an email address, and say so on the button for a moment\n    const copy = e.target.closest('[data-copy]');\n    if (copy && !copy.dataset.was) {\n      copy.dataset.was = copy.textContent;\n      try { await win.navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = copy.dataset.done; } catch { copy.textContent = copy.dataset.copy; }\n      win.setTimeout(() => { copy.textContent = copy.dataset.was; delete copy.dataset.was; }, 1600);\n    }\n  });\n}\n", field: "export function field(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.field button');\n    if (!button) return;\n    button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", index: "// The list can be cut down to one kind of thing, and sorted by year or by kind. Both ways of choosing a kind\n// (the buttons on a wide page, the menu on a narrow one) follow the same choice.\nexport function index(doc) {\n  const win = doc.defaultView;\n  function enable() {\n    const tools = doc.querySelector('.tools');\n    if (tools) tools.hidden = false;\n  }\n  function arrange() {\n    const kind = doc.querySelector('select').value;\n    const list = doc.querySelector('ol'), rows = [...list.children];\n    const sort = doc.querySelector('[data-sort][aria-pressed=true]').dataset.sort;\n    doc.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === kind));\n    const order = ['work', 'made', 'writing', 'jobs'];\n    rows.sort((a, b) => {\n      const group = order.indexOf(a.dataset.kind) - order.indexOf(b.dataset.kind);\n      return (sort === 'kind' && group) || a.dataset.order - b.dataset.order;\n    });\n    // A year is printed once, so each row has to know whether the row above it already said it\n    let above;\n    for (const row of rows) {\n      row.hidden = kind !== 'all' && kind !== row.dataset.kind;\n      if (!row.hidden) {\n        row.classList.toggle('same', above?.dataset.year === row.dataset.year && (sort === 'year' || above.dataset.kind === row.dataset.kind));\n        above = row;\n      }\n      list.append(row);\n    }\n  }\n  // Where the browser can, the rows slide to their new places\n  const slide = () => (doc.startViewTransition && !win.matchMedia('(prefers-reduced-motion: reduce)').matches ? doc.startViewTransition(arrange) : arrange());\n\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('change', (e) => { if (e.target.matches('.tools select')) slide(); });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('.tools button');\n    if (!button) return;\n    if (button.dataset.filter) doc.querySelector('select').value = button.dataset.filter;\n    else doc.querySelectorAll('[data-sort]').forEach((b) => b.setAttribute('aria-pressed', b === button));\n    slide();\n  });\n}\n", interview: "// The line lifted out of the interview. Each press swaps in another of their answers,\n// and the one it replaces goes back into the list.\nexport function interview(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const pull = e.target.closest('[data-pulls]');\n    if (!pull || pull.classList.contains('leaving')) return;\n    // data-at counts which answer is showing, so two answers that read the same can't trap it\n    const all = JSON.parse(pull.dataset.pulls), was = Number(pull.dataset.at ?? 0), at = (was + 1) % all.length;\n    const swap = () => {\n      // The answer coming up leaves its row in the list below, and the one going back takes that row\n      const row = doc.querySelector(`[data-holds=\"${at}\"]`);\n      if (row) {\n        row.dataset.holds = was;\n        row.querySelector('bdi').textContent = all[was][1];\n        row.querySelector('dd').textContent = all[was][0];\n      }\n      pull.dataset.at = at;\n      pull.querySelector('.said').textContent = all[at][0];\n      pull.querySelector('.about').textContent = all[at][1];\n      pull.classList.remove('leaving');\n    };\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();\n    // Out, then in: the old line fades and drops a little, and the new one rises into its place\n    pull.classList.add('leaving');\n    win.setTimeout(swap, 200);\n  });\n}\n", letter: "export function letter(doc) {\n  const view = doc.defaultView;\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.letter h1 button');\n    if (!button || view.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const paths = [...button.querySelectorAll('path')];\n    button.getAnimations({subtree:true}).forEach(a => a.cancel());\n\n    if (paths.length) {\n      const lengths = paths.map(p=>p.getTotalLength());\n      const speed = 1450 / Math.max(1,lengths.reduce((a,b)=>a+b,0));\n      let delay = 0;\n\n      paths.forEach((path,i)=>{\n        const length = lengths[i];\n        const duration = speed*length;\n        path.animate(\n          {\n            strokeDasharray:[length,length],\n            strokeDashoffset:[length,0]\n          },\n          {duration,delay,fill:'backwards'}\n        );\n        delay += duration;\n      });\n    } else {\n      const target = button.querySelector('span');\n      const edge = view.getComputedStyle(target).direction === 'rtl'\n        ? '0 0 0 100%'\n        : '0 100% 0 0';\n\n      target.animate(\n        {clipPath:[`inset(${edge})`,'inset(-20%)']},\n        {duration:1100,easing:'ease-in-out'}\n      );\n    }\n  });\n}\n", loom: "export function loom(doc) {\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.loom button');\n    if (!button) return;\n\n    const drafts = [...button.querySelectorAll('.weft')];\n    const old = drafts.findIndex(g=>g.getAttribute('opacity')==='1');\n    const next = (old+1)%drafts.length;\n\n    drafts.forEach((g,i)=>{\n      g.getAnimations().forEach(a=>a.cancel());\n      g.setAttribute('opacity',i===next?'1':'0');\n    });\n\n    if (doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    drafts[old].animate({\n      opacity:[1,1],\n      clipPath:['inset(0)','inset(0 0 100% 0)']\n    },740);\n\n    drafts[next].animate({\n      clipPath:['inset(100% 0 0 0)','inset(0)']\n    },740);\n  });\n}\n", notebook: "// The ribbon keeps your place. It lies down the page as far as the piece of writing you open, and it's\n// still there when you come back another day.\nexport function notebook(doc) {\n  const win = doc.defaultView;\n  const kept = () => { try { return win.localStorage.getItem('place'); } catch { return null; } };\n  const keep = (id) => { try { win.localStorage.setItem('place', id); } catch { /* it lasts until the page closes */ } };\n  let at = kept();\n\n  // Lay the ribbon down to the piece it's keeping, or the first one\n  const lay = () => {\n    const main = doc.querySelector('main'), piece = (at && doc.getElementById(at)) || doc.querySelector('article');\n    if (main && piece) main.style.setProperty('--place', `${piece.offsetTop}px`);\n  };\n  // Pieces opening and closing move everything under them, and the ribbon has to follow\n  const follow = new win.ResizeObserver(lay);\n  const arrive = () => {\n    const piece = at && doc.getElementById(at)?.querySelector('details');\n    if (piece) piece.open = true;\n    follow.disconnect();\n    if (doc.querySelector('main')) follow.observe(doc.querySelector('main'));\n    lay();\n  };\n  arrive();\n  doc.addEventListener('redraw', arrive);\n\n  doc.addEventListener('click', (e) => {\n    const piece = e.target.closest('summary')?.closest('article');\n    if (!piece || piece.querySelector('details').open) return;\n    at = piece.id;\n    keep(at);\n    lay();\n  });\n\n  // Paper can't be pressed, so every piece is opened for the printer and closed again after\n  win.addEventListener('beforeprint', () => doc.querySelectorAll('details:not([open])').forEach((d) => { d.open = true; d.dataset.shut = ''; }));\n  win.addEventListener('afterprint', () => doc.querySelectorAll('details[data-shut]').forEach((d) => { d.open = false; delete d.dataset.shut; }));\n}\n", now: "// On arrival, the things being said no to are crossed out one after another, the way a pen would do it.\nexport function now(doc) {\n  const win = doc.defaultView;\n  let waiting = [];\n\n  const cross = () => {\n    waiting.forEach((timer) => win.clearTimeout(timer));\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const lines = [...doc.querySelectorAll('.no li')];\n    // Each line starts out clean, then loses that a little after the one before it\n    lines.forEach((line) => line.classList.add('undrawn'));\n    waiting = lines.map((line, i) => win.setTimeout(() => line.classList.remove('undrawn'), 500 + i * 380));\n  };\n  cross();\n  doc.addEventListener('redraw', cross);\n}\n", poster: "export function poster(doc) {\n  doc.addEventListener('click', event => {\n    const button = event.target.closest('.poster button');\n    if (!button || doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n\n    const mark = button.querySelector('svg');\n    mark.getAnimations().forEach(a => a.cancel());\n    mark.animate(\n      {transform:['rotate(0)','rotate(1turn)']},\n      {duration:1150,easing:'cubic-bezier(.22,.78,.2,1)'}\n    );\n  });\n}\n", resume: "export function resume(doc) {\n  function start() {\n    const button = doc.querySelector('.resume [data-print]');\n    if (button) button.hidden = false;\n  }\n  start();\n  doc.addEventListener('redraw',start);\n  doc.addEventListener('click',event=>{\n    if (event.target.closest('.resume [data-print]')) doc.defaultView.print();\n  });\n}\n", scrapbook: "// Prints turn over on their own, because each is a <details> and the style sheet animates it opening.\n// A <details> shuts in an instant though, so turning a print back to its photo is done here.\nexport function scrapbook(doc) {\n  const win = doc.defaultView;\n\n  doc.addEventListener('click', (e) => {\n    const print = e.target.closest('figure summary')?.closest('figure'), back = print?.querySelector('details');\n    if (!back?.open || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    e.preventDefault();\n    if (print.classList.contains('turning')) return;\n    print.classList.add('turning');\n    back.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });\n  });\n}\n", shelf: "export function shelf(doc) {\n  function set(book, open) {\n    book.classList.toggle('out',open);\n    book.querySelector('button').setAttribute('aria-expanded',String(open));\n  }\n\n  function setup() {\n    const main = doc.querySelector('.shelf');\n    if (!main) return;\n    main.querySelectorAll('.book button').forEach(button => {\n      set(button.closest('.book'),false);\n    });\n    main.classList.add('ready');\n  }\n\n  doc.addEventListener('redraw',setup);\n  setup();\n\n  doc.addEventListener('click',event => {\n    const button = event.target.closest('.shelf .book button');\n    if (!button) return;\n\n    const book = button.closest('.book');\n    const open = !book.classList.contains('out');\n    doc.querySelectorAll('.shelf .out').forEach(other => set(other,false));\n    set(book,open);\n\n    if (open) book.querySelector('.note').scrollIntoView({block:'nearest'});\n  });\n}\n", sleeve: "export function sleeve(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.sleeve button');\n    if (button) button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));\n  });\n}\n", terminal: "// Buttons and typed commands use the same prompt. Nothing leaves the page.\nexport function terminal(doc) {\n  const win = doc.defaultView;\n  let history = [], at = 0, draft = '';\n  function scanIn() {\n    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;\n    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');\n    for (const cell of cells) {\n      const col = Number(cell.dataset.col || 0);\n      cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });\n    }\n  }\n  function enable(event) {\n    const prompt = doc.querySelector('.console');\n    if (!prompt || !prompt.hidden) return;\n    prompt.hidden = false;\n    const hello = doc.querySelector('[data-hellos]');\n    if (hello) hello.hidden = true;\n    doc.querySelectorAll('[data-command]').forEach((section) => { section.hidden = true; });\n    history = [];\n    at = 0;\n    if (!event) scanIn();\n  }\n  function run(value) {\n    const typed = value.trim();\n    if (!typed) return;\n    const main = doc.querySelector('main'), input = doc.querySelector('#cmd');\n    const echo = doc.querySelector('.echo'), answer = doc.querySelector('.answer');\n    const commands = [...doc.querySelectorAll('[data-run]')];\n    const key = typed.toLowerCase();\n    const cmd = new Map([['ls', 'help'], ['?', 'help'], ['about', 'whoami'], ['cls', 'clear'], ['deck', 'notes']]).get(key) || key;\n    history.push(typed);\n    at = history.length;\n    input.value = draft = '';\n    echo.hidden = cmd === 'clear';\n    echo.textContent = '~ $ ' + typed;\n    answer.textContent = '';\n    const sections = [...doc.querySelectorAll('[data-command]')];\n    const selected = sections.find((section) => section.dataset.command === cmd);\n    sections.forEach((section) => { section.hidden = section !== selected; });\n    commands.forEach((button) => button.setAttribute('aria-pressed', button.dataset.run === cmd));\n    let result = selected;\n    const addresses = doc.querySelector('.addresses'), hello = doc.querySelector('[data-hellos]');\n    addresses.replaceChildren();\n    if (cmd === 'links' && doc.querySelector('.find')) {\n      for (const link of doc.querySelectorAll('.find a')) {\n        const address = link.cloneNode();\n        address.textContent = link.getAttribute('href');\n        addresses.append(address);\n      }\n      result = addresses;\n    } else if (cmd === 'hello' && hello) {\n      const ways = JSON.parse(hello.dataset.hellos);\n      const index = Number(hello.dataset.index || 0);\n      answer.textContent = ways[index];\n      hello.dataset.index = (index + 1) % ways.length;\n    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent.trim();\n    else if (cmd === 'time' && doc.querySelector('.clock')) answer.textContent = doc.querySelector('.clock').textContent;\n    else if (cmd === 'theme') {\n      const root = doc.documentElement;\n      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;\n      root.dataset.theme = dark ? 'light' : 'dark';\n      answer.textContent = root.dataset.theme;\n    } else if (!selected && cmd !== 'clear') {\n      if (main.dataset.secret.toLowerCase() === key && main.dataset.says) answer.textContent = main.dataset.says;\n      else {\n        const words = ['whoami', ...commands.map((b) => b.dataset.run), doc.querySelector('.clock') && 'time', 'theme', 'clear'];\n        answer.textContent = (cmd === 'help' ? '' : '? ') + words.filter(Boolean).join('  ');\n      }\n    }\n    answer.hidden = !answer.textContent;\n    result ||= answer;\n    if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) {\n      result.getAnimations().forEach((a) => a.cancel());\n      result.animate({ opacity: [.15, 1], translate: ['0 .4rem', '0 0'] }, { duration: 170, easing: 'ease-out' });\n    }\n  }\n  enable();\n  doc.addEventListener('redraw', enable);\n  doc.addEventListener('submit', (e) => {\n    e.preventDefault();\n    run(doc.querySelector('#cmd').value);\n  });\n  doc.addEventListener('click', (e) => {\n    const button = e.target.closest('[data-run]');\n    if (button) run(button.dataset.run);\n  });\n  doc.addEventListener('keydown', (e) => {\n    if (!e.target.matches('#cmd') || e.isComposing) return;\n    if (e.key === 'Escape') e.target.value = '';\n    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;\n    e.preventDefault();\n    if (at === history.length) draft = e.target.value;\n    at = Math.max(0, Math.min(history.length, at + (e.key === 'ArrowUp' ? -1 : 1)));\n    e.target.value = history[at] ?? draft;\n  });\n}\n", trail: "export function trail(doc) {\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.trail button');\n    if (!button) return;\n    const figure = button.closest('figure');\n    const stops = [...figure.querySelectorAll('button')];\n    const selected = stops.indexOf(button);\n    stops.forEach(stop=>stop.setAttribute('aria-pressed',String(stop===button)));\n    const legs = figure.querySelectorAll('.leg');\n    const end = stops.length===1 ? legs.length : Math.round(selected*legs.length/(stops.length-1));\n    const still = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    legs.forEach((leg,i)=>{\n      leg.getAnimations().forEach(a=>a.cancel());\n      leg.setAttribute('visibility',i<end?'visible':'hidden');\n      if (i<end && !still) {\n        const duration = 940/end;\n        leg.animate({strokeDashoffset:[1,0]},{duration,delay:i*duration,fill:'backwards'});\n      }\n    });\n    figure.querySelectorAll('.pin').forEach((pin,i)=>{\n      pin.lastElementChild.setAttribute('r',i===selected?'16':'7');\n    });\n    figure.querySelector('svg').scrollIntoView({block:'nearest'});\n  });\n}\n", view: "// The view out your window, drawn one square at a time. The sky follows the clock where you are.\nexport function view(doc) {\n  const win = doc.defaultView, still = win.matchMedia('(prefers-reduced-motion: reduce)');\n\n  // Hours since midnight there, 13.5 for half past one\n  const hourThere = (zone) => {\n    const at = (timeZone) => new win.Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).split(':');\n    let [h, m] = at();\n    try { [h, m] = at(zone || undefined); } catch { /* not a real time zone, so the computer's own will do */ }\n    return h % 24 + m / 60;\n  };\n\n  // The sky at each hour, from the top down to the horizon. The hours between are a mix\n  const SKY = [\n    [0, '#0b1030', '#161f4a', '#2b3768'], [5, '#10163c', '#2b3064', '#5b4f82'], [6.5, '#48589a', '#d58fa0', '#ffd6a3'], [8.5, '#58a6e4', '#93cdf4', '#e3f3fb'],\n    [16.5, '#4d9ade', '#92c8ee', '#f3ecd6'], [18.8, '#4a3f86', '#dd6f7c', '#ffb768'], [20.5, '#141a42', '#2d3166', '#59497c'], [24, '#0b1030', '#161f4a', '#2b3768'],\n  ];\n  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));\n  const mix = (a, b, t) => {\n    const end = rgb(b);\n    return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * t).toString(16).padStart(2, '0')).join('');\n  };\n  const clamp = (v) => Math.max(0, Math.min(1, v));\n  const smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));\n  // The same \"random\" number for the same n, so trees and windows stay where they are\n  const rand = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };\n  // A rolling line, for hills and ridges\n  const roll = (x, size, seed) => {\n    const i = Math.floor(x / size), t = smooth(x / size - i);\n    return rand(i + seed) * (1 - t) + rand(i + 1 + seed) * t;\n  };\n  // How much of the page counts as bright, 0 to 1, to pick letters that can be read on it\n  const bright = (c) => rgb(c).map((v) => (v / 255) ** 2.2).reduce((n, v, i) => n + v * [.21, .72, .07][i], 0);\n  // The land is always this many squares tall. The sky takes the rest of the window\n  const H = 96;\n\n  // Two sheets, the sky behind the name and the land in front of it\n  function paint(outside, hour, t) {\n    const [back, front] = outside.querySelectorAll('canvas'), { width, height } = outside.getBoundingClientRect();\n    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale), up = Math.max(0, Math.ceil(height / scale) - H);\n    for (const [sheet, tall] of [[back, H + up], [front, H]]) {\n      if (sheet.width !== W || sheet.height !== tall) { sheet.width = W; sheet.height = tall; }\n      sheet.style.blockSize = `${tall * scale}px`;\n      sheet.getContext('2d').clearRect(0, 0, W, tall);\n    }\n    let g = back.getContext('2d');\n    const mid = W >> 1;\n    const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };\n    g.setTransform(1, 0, 0, 1, 0, up);\n\n    const next = SKY.findIndex(([at]) => at > hour), a = SKY[next - 1], b = SKY[next], k = (hour - a[0]) / (b[0] - a[0]);\n    const [top, middle, low] = [1, 2, 3].map((i) => mix(a[i], b[i], k));\n    const night = hour < 12 ? 1 - smooth((hour - 5) / 2.5) : smooth((hour - 17.8) / 2.6);\n    // Things on the ground go dark at night, and pale with distance\n    const colors = new Map();\n    function lit(c, far = 0) {\n      const key = c + far;\n      if (!colors.has(key)) colors.set(key, mix(mix(c, low, far), '#0c1230', night * .67));\n      return colors.get(key);\n    }\n    const LAMP = '#ffd98a', horizon = 66;\n\n    const letters = (behind) => (bright(behind) > .184 ? '#05070f' : '#ffffff');\n    outside.style.setProperty('--on-top', letters(top));\n    outside.style.setProperty('--on-sky', letters(middle));\n\n    // Sky in soft bands\n    const bands = Array.from({ length: 23 }, (_, n) => n < 12 ? mix(top, middle, n / 12) : mix(middle, low, (n - 12) / 10));\n    for (let y = -up; y < H; y++) {\n      const v = Math.min(1, (y + up) / (horizon + up)), band = Math.floor(v * 22), at = v * 22 - band;\n      box(0, y, W, 1, bands[band]);\n      if (at > 0.5) for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, bands[band + 1]);\n    }\n    for (let i = 0; i < W * (H + up) / 380; i++) {\n      const glow = night * (0.35 + 0.65 * rand(i * 3)) * (Math.sin(t / 900 + i * 7) > -0.92 ? 1 : 0.3);\n      if (glow > 0.3) {\n        const x = rand(i) * W, y = 3 - up + rand(i + 500) * (up + 49);\n        if (glow > .89) {\n          box(x - 1, y, 3, 1, '#818bc1');\n          box(x, y - 1, 1, 3, '#818bc1');\n        }\n        box(x, y, 1, 1, mix(middle, '#ffffff', glow * .9));\n      }\n    }\n    // The sun crosses by day and the moon by night\n    const day = (hour - 6) / 13.4, dark = ((hour + 24 - 19.4) % 24) / 10.6;\n    const orb = (p, r, c, halo) => {\n      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * (48 + up * .72);\n      for (const [grow, amount] of [[8, 0.12], [3, 0.28], [0, 1]]) {\n        for (let j = -r - grow; j <= r + grow; j++) {\n          const half = Math.floor(Math.sqrt((r + grow + 0.4) ** 2 - j * j));\n          g.globalAlpha = amount * (grow ? halo : 1); box(x - half, y + j, half * 2 + 1, 1, c);\n        }\n      }\n      g.globalAlpha = 1;\n      return x;\n    };\n    let light = null;\n    if (day > 0 && day < 1) light = orb(day, 9, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);\n    else if (dark > 0 && dark < 1) light = orb(dark, 7, '#f3efdd', 0.35);\n    // A few low banks of cloud. Leave a patch of clear sky around the sun.\n    for (let i = 0; i < Math.ceil(W / 80) + 1; i++) {\n      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 30 - rand(i + 9) * (8 + up * .8);\n      const opacity = light === null ? 1 : smooth((Math.abs(x + wide / 2 - light) - wide / 2) / 11);\n      g.globalAlpha = opacity;\n      const c = mix(middle, mix('#ffffff', '#5a6496', night), .72 - night * .5);\n      box(x, y, wide, 2, c);\n      box(x + 4, y - 2, wide * 0.5 | 0, 2, c);\n      box(x + wide * 0.3, y - 3, wide * 0.3 | 0, 1, c);\n      box(x - 5, y + 2, wide + 3, 1, mix(c, middle, 0.45));\n    }\n\n    g.globalAlpha = 1;\n    if (night < .6) {\n      for (let i = 0; i < 3; i++) {\n        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (up * .45 | 0) - (i === 1 ? 4 : 0);\n        const wing = lit('#384974', .25);\n        box(x, y, 1, 1, wing);\n        box(x - 2, y - 1, 2, 1, wing);\n        box(x + 1, y - 1, 2, 1, wing);\n      }\n    }\n\n    // From here on it's the land, on the sheet in front of the name\n    g = front.getContext('2d');\n\n    // Things that grow in more than one view.\n    const fir = (x, y, h, c) => {\n      for (let j = 0; j < h; j++) {\n        const half = Math.floor((j % 4) * 0.5 + j * 0.24);\n        box(x - half, y - h + j, half * 2 + 1, 1, c);\n      }\n      box(x, y, 1, 2, lit('#4a3327'));\n    };\n    const tree = (x, y, r, c) => {\n      for (let j = -r; j <= r; j++) {\n        const half = Math.round(Math.sqrt(r * r - j * j) + rand(x + j) * 1.4);\n        box(x - half, y - r + j, half * 2, 1, j < -r * 0.2 ? mix(c, low, 0.22) : c);\n      }\n      box(x, y, 1, 4, lit('#5a3d2b'));\n    };\n    const ground = (height, colour) => {\n      for (let x = 0; x < W; x++) {\n        const y = Math.round(height(x));\n        box(x, y, 1, H - y, colour);\n      }\n    };\n    const house = (x, y, wall, roof, i) => {\n      box(x, y - 5, 8, 5, lit(wall));\n      for (let j = 0; j < 4; j++) box(x - 1 + j, y - 6 - j, 10 - j * 2, 1, lit(roof));\n      box(x + 2, y - 4, 2, 2, night > 0.25 && rand(i) > 0.2 ? LAMP : lit('#51606e'));\n      box(x + 5, y - 3, 2, 3, lit('#5b4333'));\n    };\n\n    const scenes = {\n      mountains() {\n        ground((x) => 62 - roll(x, 26, 3) * 14 - roll(x, 9, 7) * 4, lit('#6f86a3', 0.42));\n        const peak = (cx, tall, wide, far) => {\n          for (let x = cx - wide; x <= cx + wide; x++) {\n            const y = Math.round(70 - tall * (1 - Math.abs(x - cx) / wide) ** 1.15 - roll(x, 5, cx) * 3), snow = Math.round(tall * 0.36 - Math.abs(x - cx) * 0.34 + roll(x, 3, 60) * 7);\n            box(x, y, 1, H - y, lit(x < cx + roll(x, 4, 9) * 5 ? '#7489a4' : '#4f627f', far));\n            if (snow > 0) box(x, y, 1, snow, lit(x < cx + roll(x, 3, 2) * 4 ? '#ffffff' : '#c3d2e6', far * 0.4));\n          }\n        };\n        peak(mid - 74, 30, 54, .26);\n        peak(mid + 92, 26, 50, .3);\n        peak(mid + 24, 44, 73, .08);\n        ground((x) => 76 - roll(x, 30, 21) * 6, lit('#4d7a5c', 0.12));\n        for (let i = 0; i < W / 5; i++) fir(i * 5 + rand(i) * 4, 82 + rand(i + 3) * 3, 9 + (rand(i + 70) * 8 | 0), lit('#2f6150', 0.06));\n        // A tarn, with ripples catching the last light.\n        box(0, 84, W, 12, lit('#52849a'));\n        for (let i = 0; i < W / 2; i++) box(rand(i) * W, 84 + rand(i + 3) * 11, 4, 1, lit('#a8c6cd'));\n        ground((x) => 97 - Math.abs(x - mid) / 9 - roll(x, 40, 33) * 3, lit('#3c5f43'));\n        for (let i = 0; i < W / 9; i++) if (Math.abs(i * 9 - mid) > 34) fir(i * 9 + rand(i + 20) * 7, 93, 15 + (rand(i + 7) * 16 | 0), lit('#1f4238'));\n      },\n      city() {\n        const block = (x, w, h, c, far, i) => {\n          const y = 82 - h;\n          box(x, y, w, h + 14, lit(c, far));\n          box(x + w - 2, y, 2, h + 14, lit(mix(c, '#1b2340', 0.35), far));\n          if (rand(i + 5) > 0.6) box(x + (w >> 1), y - 5, 1, 5, lit('#4b5872', far));\n          const pane = night > .2 ? mix(lit(c, far), LAMP, .35 + .65 * night) : lit('#dcebf5', far);\n          for (let wy = y + 3; wy < 80; wy += 4) {\n            for (let wx = x + 2; wx < x + w - 3; wx += 3) {\n              if (rand(wx * 3.1 + wy * 7 + i) < .25 + night * .34) box(wx, wy, 1, 2, pane);\n            }\n          }\n        };\n        for (let i = 0, x = -4; x < W; i++) {\n          const w = 9 + (rand(i) * 9 | 0);\n          block(x, w, 14 + rand(i + 30) * 26 + 10 * Math.max(0, 1 - Math.abs(x - mid) / 80), '#8ea2bd', 0.46, i);\n          x += w + 1;\n        }\n        for (let i = 0, x = -9; x < W; i++) {\n          const w = 12 + (rand(i + 90) * 12 | 0), tall = 14 + rand(i + 130) * 22 + 22 * Math.max(0, 1 - Math.abs(x + 6 - mid) / 70);\n          block(x, w, tall, ['#5f7391', '#7d6f7f', '#4c617f', '#8a7468'][i % 4], 0.08, i + 400);\n          x += w + (rand(i + 8) * 9 | 0);\n        }\n        box(0, 84, W, 12, lit('#49525f')); box(0, 84, W, 1, lit('#8d95a0'));\n        for (let i = 0; i < W / 26 + 1; i++) {\n          tree(i * 26 + 7, 83, 4, lit('#3f7350'));\n          box(i * 26 + 18, 75, 1, 10, lit('#2a303c'));\n          box(i * 26 + 17, 74, 3, 1, night > 0.2 ? LAMP : lit('#c9ced6'));\n        }\n        for (let x = 0; x < W; x += 12) box(x, 90, 6, 1, lit('#c9c3a4'));\n        const bus = Math.round((W * .25 + hour * (W + 28) / 24) % (W + 28)) - 26;\n        box(bus, 78, 24, 10, lit('#ca4738'));\n        box(bus, 79, 24, 1, lit('#ffeac3'));\n        for (let x = 1; x < 24; x += 4) box(bus + x, 81, 3, 3, night > .35 ? LAMP : '#4e6574');\n        for (const x of [3, 18]) box(bus + x, 87, 3, 3, '#12192d');\n        box(bus + 23, 85, 1, 2, LAMP);\n      },\n      sea() {\n        ground((x) => 68 - (x > mid + 30 ? roll(x, 30, 5) * 12 * smooth((x - mid - 30) / 60) : 0) - (x < mid - 70 ? roll(x, 24, 8) * 8 * smooth((mid - 70 - x) / 50) : 0), lit('#6f8a97', 0.4));\n        for (let y = 67; y < H; y++) box(0, y, W, 1, mix(mix(low, '#2e6f97', 0.42 + (y - 67) / 60), '#0c1a3c', night * 0.62));\n        const foam = mix(low, night > .5 ? '#33538a' : '#ffffff', .28);\n        for (let i = 0; i < W * 1.1; i++) {\n          const y = 68 + rand(i + 800) ** 1.5 * 27;\n          box((rand(i) * (W + 20) + t / 1800 * (0.4 + y / 90)) % (W + 10) - 5, y, 2 + ((y - 66) / 7 | 0), 1, foam);\n        }\n        if (light !== null) for (let y = 67; y < H; y++) {\n          const w = 1 + rand(y * 3 + (t / 700 | 0)) * (2 + (y - 66) / 3);\n          if (rand(y * 5 + (t / 900 | 0)) > 0.25) box(light - w + (rand(y + (t / 800 | 0)) - 0.5) * 5, y, w * 2 | 0 || 1, 1, night > 0.5 ? '#cfd6ea' : '#fff0c4');\n        }\n        const boat = W * .26 + t / 600, bob = Math.sin(t / 1100) > 0 ? 1 : 0;\n        for (let j = 0; j < 13; j++) {\n          box(boat + 1, 63 + j + bob, 1 + (j * 0.55 | 0), 1, lit('#fbf6ea'));\n          if (j > 3) box(boat - (j * 0.34 | 0), 63 + j + bob, j * 0.34 | 0, 1, lit('#e2684a'));\n        }\n        box(boat - 6, 77 + bob, 15, 1, lit('#7b4a30')); box(boat - 5, 78 + bob, 12, 1, lit('#5b3423'));\n        // The lighthouse stands on the headland.\n        const lx = mid + Math.min(96, mid - 20);\n        for (let x = lx - 26; x < W; x++) {\n          const y = 82 - Math.round(8 * smooth((x - lx + 26) / 20) + roll(x, 6, 4) * 3);\n          box(x, y, 1, H - y, lit('#64594f'));\n          box(x, y, 1, 2, lit('#6d9360'));\n        }\n        for (let j = 0; j < 27; j++) box(lx - 2 - (j / 9 | 0) * 0.5, 45 + j, 5 + (j / 13 | 0), 1, lit((j / 6 | 0) % 2 ? '#d4503f' : '#f7f1e4'));\n        box(lx - 3, 44, 7, 1, lit('#2c3342'));\n        box(lx - 1, 40, 3, 4, night > 0.2 ? '#fff0b8' : lit('#b9cbd6'));\n        box(lx - 2, 39, 5, 1, lit('#c0402f'));\n        if (night > 0.2) {\n          const turn = Math.cos(t / 2600);\n          g.globalAlpha = 0.17 * night;\n          for (let i = 3; i < 90; i++) {\n            const w = 1 + i * 0.13;\n            box(lx + i * turn, 42 - w / 2, 1, w, '#fff0b8');\n          }\n          g.globalAlpha = 1;\n        }\n      },\n      fields() {\n        ground((x) => 65 - roll(x, 40, 2) * 6, lit('#7f9a86', 0.36));\n        for (let i = 0; i < W / 7; i++) if (rand(i + 60) > 0.35) tree(i * 7 + rand(i) * 5, 66, 2 + (rand(i + 4) * 3 | 0), lit('#5c8a63', 0.22));\n        ground((x) => 69 + roll(x, 60, 12) * 2, lit('#d6ae55'));\n        for (let i = -40; i < 40; i++) for (let y = 71; y < H; y++) box(mid + i * (3 + (y - 66) * 0.52), y, 1 + ((y - 66) / 10 | 0), 1, lit(i % 2 ? '#b98a3b' : '#ecca78'));\n        // The white fence, barn and silo.\n        const bx = Math.max(8, mid - 46);\n        for (let x = 0; x < W; x += 9) {\n          box(x, 73, 1, 5, lit('#6d503a'));\n          box(x, 74, 9, 1, lit('#e9dab1'));\n        }\n        box(bx, 58, 18, 13, lit('#ad3a2f'));\n        for (let j = 0; j < 7; j++) box(bx - 1 + j, 57 - j, 20 - j * 2, 1, lit(j > 3 ? '#54404a' : '#6b5058'));\n        box(bx + 6, 64, 6, 7, lit('#5c2420'));\n        box(bx + 7, 54, 4, 3, night > 0.25 ? LAMP : lit('#f5ead6'));\n        box(bx + 21, 51, 6, 20, lit('#d3dade'));\n        box(bx + 25, 51, 2, 20, lit('#98a5b0'));\n        box(bx + 22, 49, 4, 2, lit('#6d7c8c'));\n        house(mid + 52, 71, '#f3ead8', '#5b6b80', 3);\n        tree(mid + 66, 68, 6, lit('#4a7d4e'));\n        tree(mid + 44, 69, 4, lit('#568b55'));\n        for (let i = 0; i < W / 3; i++) {\n          const x = i * 3 + rand(i) * 2, h = 5 + rand(i + 50) * 7 | 0;\n          box(x, H - h, 1, h, lit('#5f8f4a'));\n          if (rand(i + 80) > 0.72) box(x - 1, H - h - 1, 3, 2, lit(['#f2c230', '#e2574c', '#f6f0e2'][i % 3]));\n        }\n      },\n      desert() {\n        ground((x) => 64 - roll(x, 34, 6) * 5, lit('#b98a8d', 0.42));\n        const mesa = (x, w, h, far) => {\n          for (let j = 0; j < h + 12; j++) {\n            const slope = j > h * 0.5 ? (j - h * 0.5) * 0.9 : 0, c = (j / 4 | 0) % 2 ? '#c06a45' : '#a95638';\n            box(x - slope, 72 - h + j, w + slope * 2 | 0, 1, lit(c, far));\n            box(x + w * 0.66 + slope * 0.5, 72 - h + j, w * 0.34 + slope * 0.5 | 0, 1, lit(mix(c, '#5c2c30', 0.36), far));\n          }\n        };\n        mesa(mid - 100, 38, 24, 0.24);\n        mesa(mid + 46, 26, 31, 0.16);\n        mesa(mid + 82, 11, 22, 0.16);\n        mesa(mid - 34, 13, 16, 0.3);\n        ground((x) => 75 - roll(x, 50, 14) * 5, lit('#dc9c63'));\n        ground((x) => 85 - roll(x, 44, 24) * 6, lit('#e8b277'));\n        const cactus = (x, y, h) => {\n          const c = lit('#3f7d57'), s = lit('#2c5f45');\n          box(x, y - h, 3, h, c);\n          box(x + 2, y - h, 1, h, s);\n          box(x - 4, y - h * 0.6, 4, 2, c);\n          box(x - 4, y - h * 0.85, 2, h * 0.27 | 0, c);\n          box(x + 3, y - h * 0.46, 4, 2, c);\n          box(x + 5, y - h * 0.75, 2, h * 0.3 | 0, s);\n        };\n        for (let i = 0; i < W; i++) {\n          const x = rand(i + 23) * W, y = 82 + rand(i) * 14;\n          box(x, y, 2, 1, lit(i % 3 ? '#d99962' : '#f4c585'));\n        }\n        cactus(mid - 62, 90, 24); cactus(mid + 22, 84, 13); cactus(mid + 112, 92, 28); cactus(mid - 128, 85, 15);\n        for (let i = 0; i < W / 11; i++) {\n          const x = rand(i + 31) * W, y = 84 + rand(i + 77) * 11;\n          box(x, y, 3, 1, lit('#7f8f56'));\n          box(x + 1, y - 1, 1, 1, lit('#a3ac6a'));\n        }\n      },\n      hills() {\n        ground((x) => 64 - roll(x, 44, 9) * 12, lit('#83a48f', 0.4));\n        ground((x) => 73 - roll(x, 52, 19) * 13, lit('#6d9f68', 0.18));\n        const near = (x) => 84 - roll(x, 60, 28) * 13;\n        for (let i = 0; i < W / 9; i++) if (rand(i + 14) > 0.4) tree(i * 9 + 3, 72 - roll(i * 9 + 3, 52, 19) * 13, 3 + (rand(i) * 2 | 0), lit('#4b8056', 0.12));\n        ground(near, lit('#5c9450'));\n        for (let i = 0; i < W / 34; i++) {\n          const x = i * 34 + 6 + (rand(i + 2) * 14 | 0), y = Math.round(Math.max(near(x), near(x + 8)));\n          house(x, y + 1, ['#f4ead7', '#e9c9a8', '#dfe5e6', '#f0d9c8'][i % 4], ['#b5523c', '#56697f', '#8a4a3a'][i % 3], i + 9);\n          if (i % 3 === 0) for (let j = 0; j < 6; j++) {\n            g.globalAlpha = 0.5 - j * 0.07;\n            box(x + 7 + Math.round(Math.sin(t / 1300 + j) + j * 0.7), y - 11 - j * 2, 2, 1, mix(low, '#ffffff', 0.5));\n          }\n          g.globalAlpha = 1;\n        }\n        ground((x) => 92 - roll(x, 30, 44) * 3, lit('#44773f'));\n        for (let i = 0; i < W; i += 3) box(i, 92 + rand(i) * 4, 1, 1, lit(i % 2 ? '#aab849' : '#91ae67'));\n        for (let i = 0; i < W / 22; i++) if (rand(i + 41) > 0.25) tree(i * 22 + 12, 90, 6 + (rand(i + 6) * 3 | 0), lit('#35663f'));\n      },\n    };\n    const scene = outside.dataset.view;\n    if (Object.hasOwn(scenes, scene)) scenes[scene]();\n    else scenes.hills();\n  }\n\n  // A quiet view costs one painting a minute. Only a press needs animation frames.\n  let frame = 0, back = 0;\n  function show(hours = 0) {\n    const outside = doc.querySelector('.outside');\n    if (!outside) return;\n    outside.classList.add('ready');\n    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);\n    outside.querySelector('.day').hidden = false;\n  }\n  function reset() {\n    win.cancelAnimationFrame(frame);\n    win.clearTimeout(back);\n    frame = back = 0;\n    show();\n  }\n  doc.addEventListener('click', (event) => {\n    if (!event.target.closest('.day') || frame) return;\n    if (still.matches) {\n      show(6);\n      win.clearTimeout(back);\n      back = win.setTimeout(reset, 4000);\n      return;\n    }\n    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);\n    const start = win.performance.now();\n    function day(now) {\n      const progress = (now - start) / 4000;\n      if (progress >= 1 || !outside.isConnected || still.matches) return reset();\n      const elapsed = smooth(progress);\n      paint(outside, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));\n      frame = win.requestAnimationFrame(day);\n    }\n    frame = win.requestAnimationFrame(day);\n  });\n  doc.addEventListener('redraw', reset);\n  win.addEventListener('resize', reset);\n  win.setInterval(() => { if (!frame && !back) show(); }, 60000);\n  show();\n}\n", wall: "// The browser looks after Escape, keeping focus inside and returning it to the print.\nexport function wall(doc) {\n  const win = doc.defaultView;\n\n  // A wide photo gets more of its row than a tall one, which is how they all end up the same height\n  const fit = () => doc.querySelectorAll('.prints img').forEach((img) => {\n    const shape = () => img.naturalHeight && img.closest('figure').style.setProperty('--shape', (img.naturalWidth / img.naturalHeight).toFixed(3));\n    img.loading = 'eager';\n    if (img.complete) shape(); else img.addEventListener('load', shape, { once: true });\n  });\n  fit();\n  doc.addEventListener('redraw', fit);\n\n  const prints = () => [...doc.querySelectorAll('.prints figure')];\n  let at = 0;\n  function hang(i) {\n    at = (i + prints().length) % prints().length;\n    const image = prints()[at].querySelector('img').cloneNode(), words = prints()[at].querySelector('figcaption');\n    image.className = '';\n    doc.querySelector('dialog figure').replaceChildren(image, ...(words ? [words.cloneNode(true)] : []));\n  }\n  doc.addEventListener('click', (event) => {\n    const print = event.target.closest('.prints button'), frame = doc.querySelector('dialog');\n    if (print) {\n      hang(prints().indexOf(print.closest('figure')));\n      frame.showModal();\n      if (!win.matchMedia('(prefers-reduced-motion: reduce)').matches) frame.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });\n    } else if (event.target.closest('dialog figure')) frame.close();\n  });\n  // Left and right go along the wall, the way the page reads\n  doc.addEventListener('keydown', (event) => {\n    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];\n    if (!step || !doc.querySelector('dialog')?.open) return;\n    event.preventDefault();\n    hang(at + (doc.documentElement.dir === 'rtl' ? -step : step));\n  });\n}\n", work: "export function work(doc) {\n  function show(main,index) {\n    const pages = [...main.querySelectorAll('article')];\n    pages.forEach((page,i)=>page.classList.toggle('current',i===index));\n    main.querySelectorAll('[data-step]').forEach(button=>{\n      const next = (index+Number(button.dataset.step)+pages.length)%pages.length;\n      button.setAttribute('aria-label',pages[next].querySelector('h3').textContent);\n    });\n    const output = main.querySelector('output');\n    if (output) output.value = `${index+1} / ${pages.length}`;\n    main.classList.add('ready');\n  }\n  function start() {\n    const main = doc.querySelector('main.work');\n    if (main) show(main,0);\n  }\n  start();\n  doc.addEventListener('redraw',start);\n  doc.addEventListener('click',event=>{\n    const button = event.target.closest('.work [data-step]');\n    if (!button) return;\n    const main = button.closest('main');\n    const pages = [...main.querySelectorAll('article')];\n    const step = Number(button.dataset.step);\n    const index = pages.indexOf(main.querySelector('.current'));\n    const next = (index+step+pages.length)%pages.length;\n    show(main,next);\n    if (!doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) {\n      const sign = main.matches(':dir(rtl)') ? -step : step;\n      pages[next].animate({translate:[`${sign*1.5}rem 0`,'0 0'],opacity:[.3,1]},{duration:280,easing:'ease-out'});\n    }\n  });\n}\n" };
 
 // scripts/skill/draft.js
 var HELP = `Set up a personal site from a me.md, in any of twenty designs.
@@ -4243,11 +3966,11 @@ ${HELP}`);
   }
 })();
 if (is.list) {
-  const wide6 = (s, w) => s.padEnd(w);
+  const wide3 = (s, w) => s.padEnd(w);
   console.log(`Designs
-${TEMPLATES.map((t) => `  ${wide6(t.id, 12)}${t.says}${NEEDS[t.id] ? ` Needs ${NEEDS[t.id][0]}.` : ""}`).join("\n")}
+${TEMPLATES.map((t) => `  ${wide3(t.id, 12)}${t.says}${NEEDS[t.id] ? ` Needs ${NEEDS[t.id][0]}.` : ""}`).join("\n")}
 `);
-  console.log(Object.entries(LOOKS).map(([k, all]) => `${wide6(k, 9)}${Object.keys(all).join(", ")}`).join("\n"));
+  console.log(Object.entries(LOOKS).map(([k, all]) => `${wide3(k, 9)}${Object.keys(all).join(", ")}`).join("\n"));
   process.exit();
 }
 if (is.help || !mePath) {

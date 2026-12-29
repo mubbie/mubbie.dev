@@ -35,7 +35,7 @@ button.hello { min-height: 2.75rem; }
   :root, :root[data-theme] { color-scheme: light; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: none; }
-  canvas, button[data-light] { display: none !important; }
+  canvas, button[data-light], .copy { display: none !important; }
   .find a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.35em; }
 }
 `;
