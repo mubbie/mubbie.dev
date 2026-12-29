@@ -210,6 +210,23 @@ test('make: starting over in one tab clears the other', async ({ page, context }
   await expect.poll(kept).toBeNull();
 });
 
+test('make: what one tab wrote as another started over doesn’t come back', async ({ page }) => {
+  await start(page, 'poster');
+  const kept = () => page.evaluate(() => localStorage.getItem('mubbie-maker'));
+  await expect.poll(kept).toContain('Kofi');
+  // The other tab's word that it cleared everything comes in just after this one saved
+  const cleared = () => page.evaluate(() => dispatchEvent(new StorageEvent('storage', { key: 'mubbie-maker', newValue: null })));
+  await cleared();
+  await expect(page.locator('#st0-name')).toHaveValue('');
+  expect(await kept()).toBeNull();
+  // Something new the other tab has written since then stays
+  await page.locator('#st0-name').fill('Ada');
+  await expect.poll(kept).toContain('Ada');
+  await page.evaluate(() => { localStorage['mubbie-maker'] = localStorage['mubbie-maker'].replace('Ada', 'Zuri'); });
+  await cleared();
+  expect(await kept()).toContain('Zuri');
+});
+
 test('make: a new photo asks what’s in it', async ({ page }) => {
   await start(page, 'work');
   await page.locator('#st-photo').setInputFiles(PHOTO);

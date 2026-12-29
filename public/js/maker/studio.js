@@ -5,7 +5,7 @@ import { esc } from './html.js';
 import { MANY, WORDS, lines, person, toLink, zoneOk } from './answers.js';
 import { make } from './build.js';
 import { fill, lightOf, refresh } from './frames.js';
-import { KEY, forget, read, save } from './keep.js';
+import { KEY, forget, forgotten, read, save } from './keep.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
 import { AGENTS, CHATS, ghName, github } from './onward.js';
 import { hubPanel } from './hub.js';
@@ -114,7 +114,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
   // Another tab started over, so this one does too. Another tab changed something, and this one isn't being used
-  addEventListener('storage', async (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most, looks } = { ...fresh(), ...await read() }); first(); wall(); if (open) enter(pick.template, false); } });
+  addEventListener('storage', async (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { forgotten(); empty(); } else if (e.key === KEY && document.hidden) { const got = await read(); if (!got) return; ({ a, pick, most, looks } = { ...fresh(), ...got }); first(); wall(); if (open) enter(pick.template, false); } });
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
