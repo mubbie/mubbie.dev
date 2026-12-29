@@ -696,7 +696,8 @@
       {"title":"Emancipation","by":"2022","wiki":"Emancipation (2022 film)","url":"https://letterboxd.com/film/emancipation-2022/","img":"/img/favorites/next-movies-emancipation.webp"},
       {"title":"Better Call Saul","by":"2015","wiki":"Better Call Saul","url":"https://www.imdb.com/title/tt3032476/","img":"/img/favorites/next-movies-better-call-saul.webp"},
       {"title":"Lost","by":"2004","wiki":"Lost (TV series)","url":"https://www.imdb.com/title/tt0411008/","img":"/img/favorites/next-movies-lost.webp"},
-      {"title":"True Detective","by":"2014","wiki":"True Detective","url":"https://www.imdb.com/title/tt2356777/","img":"/img/favorites/next-movies-true-detective.webp"}
+      {"title":"True Detective","by":"2014","wiki":"True Detective","url":"https://www.imdb.com/title/tt2356777/","img":"/img/favorites/next-movies-true-detective.webp"},
+      {"title":"Atonement","by":"2007","wiki":"Atonement (2007 film)","url":"https://letterboxd.com/film/atonement/","img":"/img/favorites/next-movies-atonement.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
