@@ -3,16 +3,16 @@
 
 // [paper, ink, soft ink, line, accent]. On an accent, use the paper color for words
 export const PALETTES = {
-  postmark: { name: 'Postmark', light: ['#fbf5e8', '#272826', '#615d54', '#d2c7b2', '#1749a0'], dark: ['#131d2a', '#f4ebd7', '#b9bec8', '#374659', '#8dbbff'] },
+  postmark: { name: 'Postmark', light: ['#f3f5f8', '#14213a', '#4b586f', '#bcc6d4', '#c2182b'], dark: ['#121a29', '#f1f4f9', '#b2bdce', '#37445a', '#ff8088'] },
   tomato: { name: 'Tomato', light: ['#ff5138', '#180f0b', '#3a1a10', '#d13923', '#260f08'], dark: ['#1d1715', '#fff2e4', '#e1b7a7', '#50352f', '#ff674c'] },
   lichen: { name: 'Lichen', light: ['#eaf0df', '#152f23', '#425945', '#b5c5ab', '#245c32'], dark: ['#10251f', '#f0f4db', '#b8c8af', '#3c5647', '#c2ed6b'] },
-  bindery: { name: 'Bindery', light: ['#f6efe1', '#1d342e', '#5d6255', '#c6bca9', '#96361c'], dark: ['#152925', '#f8eedb', '#bfc8bb', '#48615a', '#ff9b72'] },
+  bindery: { name: 'Bindery', light: ['#17392e', '#f4f1e4', '#b9cabb', '#3f6153', '#ffb35c'], dark: ['#0f241d', '#f4f1e4', '#adc0b2', '#335145', '#ffb35c'] },
   glacier: { name: 'Glacier', light: ['#e4f2fb', '#112038', '#435871', '#b2c8da', '#0749a3'], dark: ['#0d2138', '#eaf6ff', '#a6c6dc', '#2c4967', '#83d5ff'] },
   carbon: { name: 'Carbon', light: ['#fafaf9', '#161615', '#575755', '#c9c9c6', '#292928'], dark: ['#171716', '#f5f5f2', '#bdbdb5', '#474744', '#ffffff'] },
-  marmalade: { name: 'Marmalade', light: ['#ffebbc', '#38240d', '#674f35', '#d9bc85', '#8c3100'], dark: ['#261d13', '#fff0cc', '#dabb88', '#5d482d', '#ffad42'] },
-  rosewood: { name: 'Rosewood', light: ['#f9e4de', '#391d1a', '#74514d', '#d8b6b0', '#922536'], dark: ['#2c171b', '#ffeaeb', '#d7adb1', '#61363d', '#ff95a2'] },
+  marmalade: { name: 'Marmalade', light: ['#ffb02e', '#2a1500', '#573200', '#cf8512', '#7a1d00'], dark: ['#2a1708', '#ffedcf', '#e0b27a', '#66401d', '#ffb02e'] },
+  rosewood: { name: 'Rosewood', light: ['#ffc2cf', '#3a0b18', '#702f42', '#e394a6', '#8c0f35'], dark: ['#370d1b', '#ffe3e9', '#e5a8b6', '#6f3044', '#ff9db3'] },
   pool: { name: 'Pool', light: ['#ccf4ec', '#062e33', '#275959', '#88cec1', '#00535d'], dark: ['#042729', '#e2fff9', '#a3d2ca', '#2e5859', '#57ecda'] },
-  blueprint: { name: 'Blueprint', light: ['#f1f0e9', '#171c32', '#505575', '#bcbfcd', '#163dee'], dark: ['#071f89', '#f3f5ff', '#c0d3ff', '#465db8', '#fcef68'] },
+  blueprint: { name: 'Blueprint', light: ['#1c40d6', '#ffffff', '#d3dcff', '#5e78e6', '#ffec5c'], dark: ['#0a1c74', '#f3f5ff', '#bccbff', '#3f55b4', '#ffec5c'] },
   pollen: { name: 'Pollen', light: ['#ffe450', '#211f13', '#594b1b', '#cfaf20', '#6f280e'], dark: ['#242212', '#fff8d0', '#d3c792', '#585531', '#ffe450'] },
   studio: { name: 'Studio', light: ['#ffffff', '#111518', '#505b61', '#c4cbd0', '#b1210d'], dark: ['#111416', '#f7f8f9', '#b6bec4', '#374147', '#ff7e62'] },
 };
@@ -31,15 +31,15 @@ const SYSTEM = face('', 'system-ui, sans-serif');
 
 // [face, smallest px, largest px, weight, line height, letter spacing in em]
 export const TYPES = {
-  dispatch: { name: 'Dispatch', display: [SERIF, 38, 72, 500, 1.05, -0.036], text: [SERIF, 20, 22, 500, 1.48, -0.012], small: [MONO, 14, 14, 500, 1.4, 0.045] },
-  broadside: { name: 'Broadside', display: [GROTESK, 60, 162, 700, 0.93, -0.057], text: [GROTESK, 21, 32, 500, 1.1, -0.034], small: [MONO, 14, 15, 500, 1.4, 0.015] },
-  almanac: { name: 'Almanac', display: [BOOK, 40, 80, 400, 1.04, -0.042], text: [GEORGIA, 18, 21, 400, 1.56, -0.006], small: [SYSTEM, 14, 15, 600, 1.4, 0.02] },
-  survey: { name: 'Survey', display: [GROTESK, 48, 96, 700, 1, -0.06], text: [SERIF, 19, 23, 500, 1.42, -0.012], small: [MONO, 14, 14, 500, 1.45, 0.025] },
-  daily: { name: 'Daily', display: [PLEX, 36, 64, 600, 1.08, -0.04], text: [SYSTEM, 17, 19, 400, 1.55, 0], small: [PLEX, 15, 15, 500, 1.4, 0.01] },
-  ledger: { name: 'Ledger', display: [MONO, 32, 56, 500, 1.1, -0.05], text: [PLEX, 17, 18, 400, 1.5, 0.002], small: [MONO, 14, 14, 400, 1.5, 0.015] },
-  folio: { name: 'Folio', display: [ROMAN, 46, 92, 400, 1, -0.045], text: [GROTESK, 18, 20, 400, 1.5, -0.01], small: [GROTESK, 14, 15, 700, 1.4, 0.03] },
-  margins: { name: 'Margins', display: [SCRIPT, 46, 84, 500, 1, 0], text: [GEORGIA, 18, 20, 400, 1.56, 0], small: [MONO, 14, 14, 400, 1.45, 0.01] },
-  signal: { name: 'Signal', display: [SYSTEM, 40, 76, 700, 1.02, -0.046], text: [MONO, 16, 17, 400, 1.6, -0.012], small: [SYSTEM, 14, 15, 600, 1.4, 0.02] },
+  dispatch: { name: 'Dispatch', display: [SERIF, 38, 72, 500, 1.05, -0.036], text: [SERIF, 20, 22, 500, 1.48, -0.012], small: [PLEX, 15, 16, 500, 1.4, 0] },
+  broadside: { name: 'Broadside', display: [GROTESK, 60, 162, 700, 0.93, -0.057], text: [GROTESK, 21, 32, 500, 1.1, -0.034], small: [GROTESK, 16, 18, 500, 1.35, -0.01] },
+  almanac: { name: 'Almanac', display: [BOOK, 40, 80, 400, 1.04, -0.042], text: [GEORGIA, 18, 21, 400, 1.56, -0.006], small: [SYSTEM, 15, 16, 500, 1.4, 0] },
+  survey: { name: 'Survey', display: [GROTESK, 48, 96, 700, 1, -0.06], text: [SERIF, 19, 23, 500, 1.42, -0.012], small: [GROTESK, 15, 16, 500, 1.4, 0] },
+  daily: { name: 'Daily', display: [PLEX, 36, 64, 600, 1.08, -0.04], text: [SYSTEM, 17, 19, 400, 1.55, 0], small: [PLEX, 15, 16, 500, 1.4, 0] },
+  ledger: { name: 'Ledger', display: [MONO, 32, 56, 500, 1.1, -0.05], text: [PLEX, 17, 18, 400, 1.5, 0.002], small: [MONO, 15, 15, 400, 1.5, 0] },
+  folio: { name: 'Folio', display: [ROMAN, 46, 92, 400, 1, -0.045], text: [GROTESK, 18, 20, 400, 1.5, -0.01], small: [GROTESK, 15, 16, 500, 1.4, 0] },
+  margins: { name: 'Margins', display: [SCRIPT, 46, 84, 500, 1, 0], text: [GEORGIA, 18, 20, 400, 1.56, 0], small: [GEORGIA, 16, 17, 400, 1.45, 0] },
+  signal: { name: 'Signal', display: [SYSTEM, 40, 76, 700, 1.02, -0.046], text: [MONO, 16, 17, 400, 1.6, -0.012], small: [SYSTEM, 15, 16, 500, 1.4, 0] },
 };
 export const SHAPES = { soft: { name: 'Soft', corner: '0.5rem', rule: '1px' }, cut: { name: 'Cut', corner: '0', rule: '1px' }, block: { name: 'Block', corner: '0', rule: '3px' } };
 export const SPACES = { tight: { name: 'Tight', row: 0.5, gap: 1.75, gutter: 1 }, regular: { name: 'Regular', row: 0.875, gap: 3, gutter: 1.25 }, open: { name: 'Open', row: 1.25, gap: 4.5, gutter: 1.5 } };
