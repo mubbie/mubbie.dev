@@ -146,6 +146,7 @@ test('make: it’s all still there after a reload, and Start over clears it', as
 });
 
 test('make: every design opens in the studio without an error, and fits', async ({ page }) => {
+  test.slow(); // twenty of them, one after another
   const wrong = [];
   page.on('pageerror', (e) => wrong.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });

@@ -13,6 +13,8 @@ async function open(page, { path = '/', weather = SUN, at = NOON, still = false 
   await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
   await page.route('**/api/**', (r) => r.fulfill(r.request().url().includes('/api/weather') ? { json: weather } : { status: 503, json: {} }));
   await page.clock.install({ time: new Date(at) });
+  // Safari's engine takes a tenth of a second to draw each one without a graphics chip, so it draws 20 a second
+  if (/webkit|iphone/.test(test.info().project.name)) await page.addInitScript(() => { window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 50); window.cancelAnimationFrame = (id) => clearTimeout(id); });
   await page.goto(path);
   await layers(page);
 }
