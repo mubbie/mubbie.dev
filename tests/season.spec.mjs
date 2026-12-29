@@ -152,7 +152,8 @@ async function type(page, line) {
   await input.fill(line);
   await input.press('Enter');
 }
-const printed = (page) => expect(page.locator('.receipt-slip:not([data-printing]) .receipt-paper').last()).toBeVisible();
+// It prints a line at a time, which takes a slow machine a while
+const printed = (page) => expect(page.locator('.receipt-slip:not([data-printing]) .receipt-paper').last()).toBeVisible({ timeout: 20_000 });
 
 test('receipt: the pages, the essay and the time, counted in this tab only', async ({ page, context }) => {
   const sent = [];

@@ -512,8 +512,7 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
       if (q.va) q.a += q.va * dt;
       const k = Math.round(q.x);
       if (q.snow && k > 0 && k < N - 1 && q.y > ledge(k) - depth[k] && q.y < ledge(k) + 8) {
-        for (let i = Math.max(0, k - 7); i <= Math.min(N - 1, k + 7); i++) if (depth[i] < goal[i]) depth[i] = Math.min(goal[i], depth[i] + 0.62 * Math.exp(-((i - k) ** 2) / 14));
-        snowStale = true;
+        for (let i = Math.max(0, k - 7); i <= Math.min(N - 1, k + 7); i++) if (depth[i] < goal[i]) { depth[i] = Math.min(goal[i], depth[i] + 0.62 * Math.exp(-((i - k) ** 2) / 14)); snowStale = true; }
         return true;
       }
     }
