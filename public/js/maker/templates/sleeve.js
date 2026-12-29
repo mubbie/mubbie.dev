@@ -390,7 +390,7 @@ main.spread { inline-size: min(100% - 2 * var(--gutter), 76rem); margin-inline: 
 .mast { display: flow-root; padding-block-end: 1.5rem; border-block-end: var(--rule) solid var(--ink); }
 .mast.solo { border-block-end: 0; padding-block-start: clamp(0.5rem, 3vw, 2rem); }
 .mast .hello { display: inline-flex; align-items: center; max-inline-size: 100%; overflow-wrap: anywhere; margin-block-end: 0.25rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-h1 { font-size: min(var(--display-size), 4.75rem); }
+h1 { font-size: min(var(--display-size), 4.75rem, 20vw); }
 h1.long { font-size: clamp(1.75rem, 4.5vw, 2.75rem); line-height: 1.08; }
 .days { margin-block-start: 0.875rem; max-inline-size: 38rem; font-size: 1.08em; }
 .own { margin-block-start: 0.5rem; max-inline-size: 38rem; color: var(--soft); }

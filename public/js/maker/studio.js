@@ -14,7 +14,7 @@ import * as live from './moves.js';
 
 const SITE = location.origin;
 const LOOK = [['palette', 'Colors', PALETTES], ['type', 'Letters', TYPES], ['paper', 'Paper', PAPERS], ['shape', 'Corners', SHAPES], ['space', 'Room', SPACES]];
-const MOST = [['photos', 'Photos', ['wall', 'scrapbook', 'work', 'sleeve']], ['words', 'Words', ['letter', 'notebook', 'now', 'index']], ['work', 'Work', ['work', 'resume', 'index', 'departures']], ['little', 'Not much yet', ['window', 'poster', 'card', 'letter', 'now']]];
+const MOST = [['photos', 'Photos', ['wall', 'scrapbook', 'field', 'gazette', 'work', 'sleeve']], ['words', 'Words', ['letter', 'gazette', 'notebook', 'interview', 'now', 'index']], ['work', 'Work', ['work', 'resume', 'index', 'field', 'departures']], ['little', 'Not much yet', ['window', 'loom', 'poster', 'card', 'letter', 'now']]];
 const VIEWS = ['mountains', 'city', 'sea', 'fields', 'desert', 'hills'];
 const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
 const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');

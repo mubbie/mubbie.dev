@@ -73,7 +73,7 @@ main { max-inline-size: 56rem; padding: var(--gap) var(--gutter); margin-inline:
 .owner, footer, .find { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--row) 2rem; }
 header div { max-inline-size: 23rem; line-height: 1.4; }
 header p + p { margin-block-start: .4em; }
-h1 { font-size: min(5rem, var(--display-size)); }
+h1 { font-size: min(5rem, 20vw, var(--display-size)); }
 h1.long { font-size: min(3.25rem, var(--display-size)); }
 h1::after { content: "."; color: var(--accent); }
 .plate { display: grid; justify-items: center; text-align: center; max-inline-size: 33rem; margin: var(--gap) auto; padding: var(--gap) var(--gutter); gap: var(--gap); border: calc(.25rem + var(--rule)) double var(--accent); border-radius: var(--corner); }
@@ -126,7 +126,7 @@ footer { border-block-start: var(--rule) solid var(--line); padding-block-start:
   section { margin-block-start: 2rem; }
   article { margin-block: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   article h2 { font-size: 1.5rem; }
-  h1 { font-size: 3rem; }
+  h1 { font-size: min(3rem, 20vw); }
   .find a { display: block; }
 }`,
 };

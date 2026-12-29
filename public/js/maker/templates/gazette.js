@@ -54,7 +54,7 @@ ${find(me)}
 main { max-inline-size: 76rem; margin-inline: auto; padding: min(var(--gap), 4%) var(--gutter); container-type: inline-size; overflow-wrap: anywhere; }
 header { text-align: center; }
 svg { display: block; inline-size: clamp(6rem, 14cqi, 10rem); margin-inline: auto; color: var(--accent); }
-h1 { font-size: clamp(3.25rem, 16cqi, 10rem); line-height: 1.05; font-weight: 700; letter-spacing: min(var(--display-track), -.055em); }
+h1 { font-size: min(clamp(3.25rem, 16cqi, 10rem), 24cqi); line-height: 1.05; font-weight: 700; letter-spacing: min(var(--display-track), -.055em); }
 h1.long { font-size: clamp(2.2rem, 7cqi, 5rem); }
 .dateline, footer, .find { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
 .dateline, h2, figcaption, .find { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
@@ -105,7 +105,7 @@ footer h2 { border: calc(.24rem + var(--rule)) double; padding: .5rem .75rem; }
 }
 @media print {
   main { padding: 0; font-size: 1rem; }
-  h1 { font-size: 5rem; }
+  h1 { font-size: min(5rem, 24cqi); }
   .fold { animation: none; }
   .find a { display: block; }
 }`,

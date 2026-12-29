@@ -78,4 +78,7 @@ The names in brackets are the maker's, as they appear in `me.md`.
 | Scrapbook (`scrapbook`) | Scraps laid loosely, each with a few words | Photos of real things |
 | Trail map (`trail`) | Their places in order along a line | Places and years |
 | Departures board (`departures`) | Things as rows on a board, with where and when | Work, places or plans with dates |
+| Front page (`gazette`) | A newspaper with their day as the headline | One strong line, and news to go around it |
+| Field guide (`field`) | Numbered plates, each a photo or a drawing with a caption | Things they made or love, with a line for each |
+| Weaving (`loom`) | A pattern grown from their name, with a few words woven in | Almost nothing |
 | Record sleeve (`sleeve`) | A front cover, and a back with the track list | A photo or one strong line, and a list |
