@@ -5671,6 +5671,26 @@ test('connect: the terminal there works, git included, and a push opens an email
   expect(new URL(page.url()).pathname).toBe('/connect');
 });
 
+test('terminal: a click on the output and then typing lands on the line, numbers too', async ({ page }, testInfo) => {
+  await load(page);
+  await openTerm(page);
+  const input = page.locator('#terminal-input');
+  await input.focus();
+  await page.keyboard.type('ls');
+  await page.keyboard.press('Enter');
+  const history = page.locator('#terminal-history');
+  await expect(history).toContainText('projects/');
+  if (!isMobile(testInfo)) {
+    await history.click({ position: { x: 200, y: 8 } });
+    await expect(input).toBeFocused();
+  }
+  const { y } = await page.evaluate(() => ({ y: scrollY }));
+  await history.evaluate((el) => { el.tabIndex = 0; el.focus({ preventScroll: true }); });
+  await page.keyboard.type('3 cats');
+  await expect(input).toHaveValue('3 cats');
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
 test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {
   await page.route(/\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/, (r) => r.abort());
   await page.goto('/no/such-place');

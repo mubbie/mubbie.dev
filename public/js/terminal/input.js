@@ -2,10 +2,10 @@
 
 import { tabComplete } from './completer.js';
 
-// els: { terminalEl, inputEl, typedEl, typedAfterEl, promptEl, inputLine }
+// els: { terminalEl, historyEl, inputEl, typedEl, typedAfterEl, promptEl, inputLine }
 // onSubmit(line) runs Enter's line; onInterrupt(typed) handles Ctrl+C.
 export function createInput({ els, history, base, promptText, getCompletionContext, onSubmit, onInterrupt }) {
-  const { inputEl, typedEl, typedAfterEl, promptEl, inputLine } = els;
+  const { inputEl, historyEl, typedEl, typedAfterEl, promptEl, inputLine } = els;
   let search = null; // { query, index, original } while in Ctrl+R mode
   let lastTab = null;
 
@@ -190,8 +190,20 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     }
   }
 
-  // A click on the input line puts the caret there (clicks in the output leave text selectable)
+  // A click on the input line puts the caret there. So does one on the output, unless it selects
+  // text or follows a link. A finger may only be scrolling, and would bring up the keyboard
   inputLine?.addEventListener('click', () => inputEl.focus());
+  historyEl.addEventListener('click', (e) => {
+    if (e.target.closest('a, button, input') || String(getSelection()) || matchMedia('(pointer: coarse)').matches) return;
+    inputEl.focus({ preventScroll: true });
+  });
+  // Typing over the output lands on the line. Space and the arrows still scroll, and / has its own job
+  historyEl.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key.length !== 1 || e.key === ' ' || e.key === '/' || e.target.closest('a, button, input')) return;
+    e.stopPropagation(); // or a number would jump to a section
+    inputEl.focus({ preventScroll: true });
+  });
   inputEl.addEventListener('input', () => {
     if (search) {
       search.query = inputEl.value;
