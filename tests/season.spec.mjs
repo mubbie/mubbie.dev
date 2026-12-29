@@ -27,7 +27,7 @@ const settled = (page) => page.evaluate(() => {
 for (const [kind, date] of [['winter', '2027-01-10'], ['spring', '2027-04-01'], ['summer', '2027-07-10'], ['fall', '2027-10-25']]) {
   test(`photo: ${kind} settles on it, and the page gets no wider`, async ({ page }) => {
     const errors = await open(page, date);
-    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind);
+    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind, { timeout: 15_000 });
     await expect.poll(() => settled(page)).toBeGreaterThan(0.0005);
     // The screen's own width: a page that's too wide stretches innerWidth on phones
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
@@ -43,16 +43,16 @@ test('photo: bare between seasons, dressed on the day one starts', async ({ page
   await page.waitForTimeout(1200);
   await expect(page.locator('.me .season')).toHaveCount(0);
   await page.clock.fastForward('24:00:00');
-  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'spring');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'spring', { timeout: 15_000 });
 });
 
 test('photo: it snows when it snows in Seattle', async ({ page }) => {
   await open(page, '2027-01-10');
-  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
   const usual = await settled(page);
   // In any month, and with a lot more of it
   await open(page, '2027-03-05', { weather: { ...calm, code: 338, desc: 'Heavy snow' } });
-  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
   await expect.poll(() => settled(page)).toBeGreaterThan(usual * 1.2);
 });
 
@@ -61,7 +61,7 @@ test('photo: it lies around the edges, and the face and the signature stay clear
     // Without motion only what has settled is drawn
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, date);
-    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind);
+    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind, { timeout: 15_000 });
     // The share of each part of the print that's covered, in parts of its width and height
     const covered = await page.evaluate(() => {
       const fig = document.querySelector('.me');

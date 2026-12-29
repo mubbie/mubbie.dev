@@ -229,12 +229,12 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
     };
     put(2, 'rgba(32,52,88,.42)', 4);
     put(1, '#a9c0da', 1.2);
-    frostX.drawImage(shaded(), 0, 0, W, H);
+    frostX.drawImage(lumps3d(), 0, 0, W, H);
     frostStale = false;
     painted = t;
   }
   // The lumps with their own soft shading: the shape again, a little higher, over a pale blue one
-  function shaded() {
+  function lumps3d() {
     shadeX.save();
     shadeX.globalCompositeOperation = 'copy';
     shadeX.drawImage(heapLayer, 0, 0, W, H);
@@ -300,13 +300,29 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
   }
 
   // ── Spring and fall: pieces with a place to rest ──
+  // Blurring a shadow is slow on some computers, so each petal and leaf has its two drawn once: one for
+  // when it's lying down, and a softer one for the air
+  const [LYING, FLYING] = kind === 'spring' ? ['rgba(96,40,62,.26)', 'rgba(96,40,62,.14)'] : ['rgba(48,28,12,.34)', 'rgba(48,28,12,.16)'];
+  function shaded({ picture, size }) {
+    const shade = (colour, blur) => {
+      const z = size + 2 * blur * S;
+      const [c, x] = layer(2 * z, 2 * z);
+      x.shadowColor = colour;
+      x.shadowBlur = blur * dpr * S;
+      // Only the shadow lands here: the piece itself is drawn far off to the side
+      x.shadowOffsetX = 1000 * dpr;
+      x.drawImage(picture, z - size - 1000, z - size, 2 * size, 2 * size);
+      return { picture: c, size: z };
+    };
+    return { picture, size, lying: shade(LYING, 2.4), flying: shade(FLYING, 5) };
+  }
   let homes = [];
   const [lyingLayer, lyingX] = kind === 'spring' || kind === 'fall' ? layer(across, H + 2 * P) : [];
   let lyingStale = true;
   let art = [];
   const rest = (x, y, o) => homes.push({ x: x * S, y: y * S, a: between(0, 6.28), sq: between(0.62, 1), size: 1, art: art[Math.floor(rnd() * art.length)], on: true, off: -99, ...o });
   function spring() {
-    art = petalSprites(layer, S * (small ? 1.5 : 1.12));
+    art = petalSprites(layer, S * (small ? 1.5 : 1.12)).map(shaded);
     // Heaped along the top, more towards the left, a few on the tape
     const heap = Math.round(small ? by(20, 34) : by(44, 84));
     for (let i = 0; i < heap; i++) {
@@ -337,7 +353,7 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
     }
   }
   function fall() {
-    art = leafSprites(layer, S * (small ? 1.2 : 1));
+    art = leafSprites(layer, S * (small ? 1.2 : 1)).map(shaded);
     // Placed by hand, the ones that matter most first
     const spots = [[30, -5, -0.62, 0, 0.86], [58, -4, 1.9, 2, 0.8], [238, -5, 0.5, 1, 0.84], [24, 340, 0.9, 4, 0.95], [259, 2, 2.6, 4, 0.8], [78, -1, -2.5, 3, 0.66], [47, 353, -0.5, 3, 0.92]];
     for (const [x, y, a, i, sq] of spots) rest(x + between(-3, 3), y, { a: a + between(-0.3, 0.3), sq, art: art[i] });
@@ -474,9 +490,9 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
     for (; due > 1; due--) air.push({ passing: true, y: -P, life: 1, ...IN_AIR.make() });
     for (const f of flies) flutter(f, dt);
     if (wintry) {
-      // Brushed snow comes back a grain at a time, painted a few times a second
+      // Brushed snow comes back a grain at a time, painted twice a second
       for (let k = 0; k < 10; k++) { const q = grains[Math.floor(rnd() * grains.length)]; if (q && !q.on && t - q.off > 6) q.on = regrown = true; }
-      if (regrown && t - painted > 0.2) { regrown = false; frostStale = true; }
+      if (regrown && t - painted > 0.5) { regrown = false; frostStale = true; }
       return;
     }
     const petals = kind === 'spring';
@@ -534,19 +550,21 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
 
   // ── The picture ──
   function piece(q, alpha, lying, x = g) {
-    const z = q.art.size * (q.size ?? 1);
-    x.save();
-    x.globalAlpha = alpha;
-    // Straight down whichever way the piece is turned, softer while it's in the air
-    x.shadowColor = kind === 'spring' ? `rgba(96,40,62,${lying ? 0.26 : 0.14})` : `rgba(48,28,12,${lying ? 0.34 : 0.16})`;
-    x.shadowBlur = (lying ? 2.4 : 5) * dpr * S;
-    x.shadowOffsetX = 0.5 * dpr * S;
-    x.shadowOffsetY = (lying ? 1.6 : 5) * dpr * S;
-    x.translate(q.x, q.y);
-    x.rotate(q.a);
-    x.scale(1, lying || q.home ? q.sq : 0.55 + 0.45 * Math.abs(Math.cos(t * 1.6 + q.p)));
-    x.drawImage(q.art.picture, -z, -z, 2 * z, 2 * z);
-    x.restore();
+    const flat = lying || q.home ? q.sq : 0.55 + 0.45 * Math.abs(Math.cos(t * 1.6 + q.p));
+    const put = ({ picture, size }, dx, dy) => {
+      const z = size * (q.size ?? 1);
+      x.save();
+      x.globalAlpha = alpha;
+      x.translate(q.x + dx * S, q.y + dy * S);
+      x.rotate(q.a);
+      x.scale(1, flat);
+      x.drawImage(picture, -z, -z, 2 * z, 2 * z);
+      x.restore();
+    };
+    // The shadow falls straight down whichever way the piece is turned
+    if (lying) put(q.art.lying, 0.5, 1.6);
+    else put(q.art.flying, 0.5, 5);
+    put(q.art, 0, 0);
   }
   function paintLying() {
     lyingX.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -631,11 +649,18 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
   const spray = (o) => { if (air.length < IN_AIR.most + 260) air.push({ snow: true, flung: true, p: 0, ...o }); };
   function sweep(x, y, vx, vy) {
     let n = 0;
+    // Wiped off what's already painted, which is much quicker than painting the rest again
+    frostX.save();
+    frostX.globalCompositeOperation = 'destination-out';
+    frostX.globalAlpha = 1;
+    frostX.beginPath();
+    frostX.arc(x, y, reach, 0, 7);
+    frostX.fill();
+    frostX.restore();
     for (const q of grains) {
       if (!q.on || Math.hypot(q.x - x, q.y - y) > reach) continue;
       q.on = false;
       q.off = t;
-      frostStale = true;
       if (n++ % 9 === 0) spray({ x: q.x, y: q.y, r: q.r * 1.1, vx: vx * between(0.1, 0.34) + between(-26, 26), vy: vy * between(0.1, 0.3) + between(-46, 6), life: between(0.6, 1.1) });
     }
     for (let k = Math.max(0, Math.floor(x - reach)); k < Math.min(N, x + reach); k++) {
