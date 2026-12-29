@@ -281,8 +281,8 @@ test('credits: everyone who inspired the site has a link, once', async ({ page }
   await type(page, 'credits');
   const links = await page.locator('#terminal-history a[target="_blank"]').evaluateAll((all) => all.map((a) => [a.href, a.firstChild.textContent]));
   const people = links.filter(([href]) => !/openstreetmap|ridewithgps/.test(href));
-  expect(people).toHaveLength(38);
-  expect(new Set(people.map(([href]) => href)).size).toBe(38);
+  expect(people).toHaveLength(39);
+  expect(new Set(people.map(([href]) => href)).size).toBe(39);
   for (const host of ['vitorialima.com', 'danizer.es', 'hallee.me', 'nedimyer.xyz', 'tcosta.com', 'antwi.dev', 'landonorris.com', 'zarazhang.com', 'calissa.ai', 'fortuneking.dev', 'portfolios.here']) {
     expect(people.some(([href]) => href.includes(host)), host).toBe(true);
   }

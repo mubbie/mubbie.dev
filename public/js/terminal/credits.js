@@ -37,6 +37,7 @@ const STUDIED = [
   ['Jesse Zhou', 'https://jesse-zhou.com/'],
   ['Henry Heffernan', 'https://henryheffernan.com/'],
   ['Blood', 'https://blood-lang.org/'],
+  ['T3 Code', 'https://t3.codes/'],
 ];
 const FOUND = [
   ['portfolios.here', 'https://portfolios.here/'],

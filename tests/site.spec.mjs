@@ -860,6 +860,27 @@ test.describe('the group chat takes reactions', () => {
     await expect.poll(() => wordsHome(page)).toBe(true);
   });
 
+  test('🎉 throws its paper past the top of the chat, and the page gets no wider', async ({ page }) => {
+    await settled(page);
+    // Held at the top of its flight as soon as it's thrown
+    await page.evaluate(() => new MutationObserver(() => {
+      for (const a of document.querySelector('.paper-sky')?.getAnimations({ subtree: true }) ?? []) { a.pause(); a.currentTime = 520; }
+    }).observe(document.querySelector('.chat'), { childList: true }));
+    await react(page, '🎉', page.locator('.chat li').first().locator('.tap'));
+    await expect(page.locator('.paper-sky i')).toHaveCount(26, { timeout: 12_000 });
+    const flight = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const sky = box(document.querySelector('.paper-sky'));
+      const tops = [...document.querySelectorAll('.paper-sky i')].map((el) => box(el).top);
+      const root = document.documentElement;
+      return { above: box(document.querySelector('.chat')).top - Math.min(...tops), spare: Math.min(...tops) - sky.top, sides: [sky.left, root.clientWidth - sky.right].map(Math.round), wide: root.scrollWidth - root.clientWidth };
+    });
+    expect(flight.above).toBeGreaterThan(32);
+    expect(flight.spare).toBeGreaterThan(0);
+    expect(flight.sides).toEqual([0, 0]);
+    expect(flight.wide).toBeLessThanOrEqual(0);
+  });
+
   test('nothing moves with reduced motion, or while the invite is paused', async ({ page }) => {
     const asked = [];
     page.on('request', (r) => asked.push(r.url()));

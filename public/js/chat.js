@@ -390,13 +390,16 @@ export function initReactions(chat) {
     if (picker && !picker.el.contains(e.target) && !picker.li.contains(e.target)) closePicker();
   });
 
-  // ─── A handful of paper for 🎉, kept inside the chat ───
+  // ─── A handful of paper for 🎉, free to fly past the chat but not off the page ───
   function confetti(li) {
     const from = q('.react', li);
     if (still() || !from) return;
     const sky = document.createElement('div');
     sky.className = 'paper-sky';
     sky.setAttribute('aria-hidden', 'true');
+    const edge = chat.getBoundingClientRect();
+    sky.style.left = `${-edge.left}px`;
+    sky.style.right = `${edge.right - document.documentElement.clientWidth}px`;
     chat.append(sky);
     const around = sky.getBoundingClientRect();
     const start = from.getBoundingClientRect();
