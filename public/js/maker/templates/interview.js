@@ -8,7 +8,8 @@ const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].red
 // The longer an answer, the smaller it's set, so the biggest one never fills more than a screen
 const length = (text) => ([...text].length > 170 ? 'longest' : [...text].length > 85 ? 'long' : '');
 // One question and what they said to it. <bdi> lets a question in another language than the page keep its own direction
-const asked = (question, answer, name) => answer && html`<div${cls(name)}>
+// A row that can change places with the line lifted out says which of those lines it holds
+const asked = (question, answer, name, holds = -1) => answer && html`<div${cls(name)}${holds > -1 && html` data-holds="${holds}"`}>
 <dt><bdi>${question}</bdi></dt>
 <dd>${answer}</dd>
 </div>
@@ -54,7 +55,7 @@ ${me.lately.map((l) => html`<li>${l}</li>\n`)}</ul>`)}</dl>
 ${lift.length > 0 && pulled(lift)}
 ${(deck.length > (lift.length ? 1 : 0) || me.ask || me.links.length > 0) && html`<div class="spread">
 <dl>
-${deck.filter((d) => d !== lift[0]).map((d) => asked(d.label, d.answer))}${asked(me.words.qask, me.ask, 'last')}</dl>
+${deck.filter((d) => d !== lift[0]).map((d) => asked(d.label, d.answer, '', lift.indexOf(d)))}${asked(me.words.qask, me.ask, 'last')}</dl>
 ${find(me)}
 </div>`}
 </main>`;
