@@ -1,0 +1,37 @@
+// The small things every site can do. Each looks for its own part of the page and leaves the rest alone.
+export function everyday(doc) {
+  const win = doc.defaultView, root = doc.documentElement;
+
+  // The time where you are. Set data-clock to a time zone such as Europe/Lisbon
+  const clock = () => doc.querySelectorAll('time[data-clock]').forEach((el) => {
+    el.textContent = new Date().toLocaleTimeString(root.lang || [], { hour: 'numeric', minute: '2-digit', timeZone: el.dataset.clock || undefined });
+  });
+  clock();
+  win.setInterval(clock, 5000);
+  doc.addEventListener('redraw', clock);
+
+  // Light or dark. It follows the computer until someone picks
+  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };
+  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();
+
+  doc.addEventListener('click', async (e) => {
+    // Your hello. Each press says it another way
+    const hello = e.target.closest('[data-ways]');
+    if (hello) { const ways = hello.dataset.ways.split('|'); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }
+
+    if (e.target.closest('[data-light]')) {
+      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.dataset.theme = dark ? 'light' : 'dark';
+      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }
+      doc.dispatchEvent(new win.Event('redraw'));
+    }
+
+    // Copy an email address, and say so on the button for a moment
+    const copy = e.target.closest('[data-copy]');
+    if (copy && !copy.dataset.was) {
+      copy.dataset.was = copy.textContent;
+      try { await win.navigator.clipboard.writeText(copy.dataset.copy); copy.textContent = copy.dataset.done; } catch { copy.textContent = copy.dataset.copy; }
+      win.setTimeout(() => { copy.textContent = copy.dataset.was; delete copy.dataset.was; }, 1600);
+    }
+  });
+}
