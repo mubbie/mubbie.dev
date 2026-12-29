@@ -121,6 +121,7 @@ h1.long { font-size: clamp(1.75rem, 4.5vw, 3rem); line-height: 1.08; }
 .plate img { inline-size: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--corner); border: var(--rule) solid var(--line); }
 .plate figcaption { margin-block-start: 0.5rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--soft); }
 
+.notes > div { min-inline-size: 0; }
 .notes { display: grid; gap: 1.25rem; margin-block: 1.5rem 0; }
 .notes dt { margin-block-end: 0.25rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); text-transform: uppercase; color: var(--soft); }
 .notes dd { margin: 0; max-inline-size: 46rem; }

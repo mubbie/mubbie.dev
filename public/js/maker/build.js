@@ -9,7 +9,8 @@ import { templateOf } from './templates/index.js';
 const BASE = `*, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; overflow-x: clip; overflow-wrap: break-word; background-color: var(--paper); color: var(--ink); font: var(--text-weight) var(--text-size)/var(--text-lead) var(--text); letter-spacing: var(--text-track); }
-h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; overflow-wrap: anywhere; }
+h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
+h1, h2, h3, p, li, dt, dd, figcaption, blockquote { overflow-wrap: anywhere; }
 h1, h2, h3 { text-wrap: balance; }
 h1 { font: var(--display-weight) var(--display-size)/var(--display-lead) var(--display); letter-spacing: var(--display-track); }
 h2 { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }

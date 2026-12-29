@@ -128,3 +128,41 @@ test('make: the studio passes axe on every tab', async ({ page }, testInfo) => {
     expect(violations.map((v) => `${v.id} ${v.nodes[0].target}`), tab).toEqual([]);
   }
 });
+
+test('make: a file from somewhere else can’t change the studio', async ({ page }) => {
+  const wrong = [];
+  page.on('pageerror', (e) => wrong.push(e.message));
+  await page.goto('/make');
+  const open = (name, body) => page.locator('.st-open input').setInputFiles({ name, mimeType: 'text/html', buffer: Buffer.from(body) });
+  const note = (v) => `<!doctype html><script type="application/json" id="answers">${JSON.stringify(v).replaceAll('<', '\\u003c')}</script>`;
+  for (const bad of ['', 'plain words', note(123), note({ a: 3 }), note({ a: {}, pick: null })]) {
+    await open('index.html', bad);
+    await expect(page.locator('.st-said')).toContainText('couldn’t find');
+    await expect(page.locator('.st-room')).toBeHidden();
+  }
+  await open('index.html', note({ a: { name: 'Kofi', photo: '"><style>body{background:red}</style><b class=pwned>' }, pick: { template: 'letter', palette: '"><b class=pwned>' } }));
+  await expect(page.locator('.st-name')).toHaveText('Letter');
+  await expect(page.locator('.pwned')).toHaveCount(0);
+  expect(wrong).toEqual([]);
+});
+
+test('make: starting over in one tab clears the other', async ({ page, context }) => {
+  await start(page, 'poster');
+  const kept = () => page.evaluate(() => localStorage.getItem('mubbie-maker'));
+  await expect.poll(kept).toContain('poster');
+  const other = await context.newPage();
+  await other.goto('/make');
+  await expect(other.locator('.st-name')).toHaveText('Poster');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('button', { name: /Press again/ }).click();
+  await expect(other.locator('#st0-name')).toHaveValue('');
+  await other.close({ runBeforeUnload: true });
+  await expect.poll(kept).toBeNull();
+});
+
+test('make: a new photo asks what’s in it', async ({ page }) => {
+  await start(page, 'work');
+  await page.locator('#st-photo').setInputFiles(PHOTO);
+  await expect(page.locator('#st-photo-alt')).toBeFocused();
+});

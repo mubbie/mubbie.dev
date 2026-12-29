@@ -16,7 +16,7 @@ Every photo needs a line for people who can't see it, in the `alt` attribute.
 
 - If you can view the image, write one plain line of what you see and ask the person to correct it. You can't know who is in it, where it is or when, so ask.
 - If you can't view it, ask them. "What's in this photo, in one line?"
-- Use their words. Record the line in `me.md` under Photos as `shows`.
+- Use their words. Record the line in `me.md` as the photo's `alt`.
 - A picture that is only decoration gets `alt=""`.
 
 ## Preparing the file

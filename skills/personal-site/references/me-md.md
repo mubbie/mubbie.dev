@@ -63,6 +63,11 @@ Their answer.
 
 - Oddly good at: their answer
 
+## Photo
+
+- site/photos/me.jpg
+  - alt: what's in it
+
 ## Lately
 
 - one per line
@@ -108,7 +113,7 @@ What a visitor should do next, in one line.
 - **"Decisions"** is a dated log of choices, newest last.
 - **"Agent notes"** is yours. Guesses, plans and ideas go here. Nothing under this heading is sourced, and none of it goes on the site until the person says it themselves and you move it up.
 
-The maker reads this file back in, so keep its headings and the shape of its lists as they are.
+The maker reads this file back in, so keep its headings and the shape of its lists as they are. It carries along headings it doesn't know, such as Decisions, without showing them.
 
 A section can be missing. A section you don't recognize was added by the person or another tool. Keep it and ask what it's for.
 
@@ -117,7 +122,7 @@ A section can be missing. A section you don't recognize was added by the person 
 1. Read the whole file before asking anything.
 2. Don't ask again for what it answers well. Do ask where an answer is thin, using `references/interview.md`.
 3. If `template` is set, the person already chose a kind of page. Start from that choice. Offer one other direction at most, and say why.
-4. If an `index.html` from the maker sits beside it, the person has seen that page and may like it. Ask what they want changed before replacing anything.
+4. If the folder also holds `site/index.html` from the maker, the person has seen that page and may like it. Ask what they want changed before replacing anything.
 5. Write to the file as you learn. Add answers under the right heading in their words, move items out of "Not answered yet", add a dated line under "Decisions", and set `updated`.
 6. Keep the file private. It holds an email address, a list of things to keep off the site, and your notes. It lives outside the `site` folder. In a public code repository, add it to `.gitignore` unless the person says they want it public.
 

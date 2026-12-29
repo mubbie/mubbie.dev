@@ -22,6 +22,7 @@ const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZ
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
 // The drawings a choice is shown with
 const DRAWN = { emblem: art };
+const PLAIN = '<button type="button" class="st-link" data-plain>Use the palette’s</button>';
 const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
 // Each language by its own name
 const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
@@ -61,18 +62,19 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   let light = lightOf();
 
   // ── Keeping ──
-  let warned = false, later = 0;
+  let warned = false, later = 0, touched = false;
   const store = () => {
     const kept = { a, pick, most };
+    touched = false;
     try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {
       try { localStorage.setItem(KEY, JSON.stringify(kept, (k, v) => (k === 'photo' ? undefined : v))); if (!warned) say('Your photos are too big to keep here between visits. Take a copy before you close this.'); } catch { if (!warned) say('This browser won’t keep your answers. Take a copy before you close this.'); }
       warned = true;
     }
   };
-  const keep = () => { clearTimeout(later); later = setTimeout(store, 400); };
-  addEventListener('pagehide', () => { clearTimeout(later); store(); });
-  // Another tab changed something, and this one isn't being used
-  addEventListener('storage', (e) => { if (e.key === KEY && document.hidden && e.newValue) { ({ a, pick, most } = { ...fresh(), ...read() }); first(); wall(); if (open) enter(pick.template, false); } });
+  const keep = () => { touched = true; clearTimeout(later); later = setTimeout(store, 400); };
+  addEventListener('pagehide', () => { clearTimeout(later); if (touched) store(); });
+  // Another tab started over, so this one does too. Another tab changed something, and this one isn't being used
+  addEventListener('storage', (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most } = { ...fresh(), ...read() }); first(); wall(); if (open) enter(pick.template, false); } });
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
@@ -136,7 +138,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     // Rows, and photos, which are rows that start with a picture
     const rows = a[qn.id]?.length ? a[qn.id] : qn.kind === 'photos' ? [] : [{}];
     return `${head}<p class="st-label">${qn.ask}</p>${note}
-<ol class="st-rows">${rows.map((r, i) => `<li>${qn.kind === 'photos' ? `<img src="${r.photo}" alt="">` : ''}${qn.fields.map((f) => rowField(qn, f, r, i, at)).join('')}
+<ol class="st-rows">${rows.map((r, i) => `<li>${qn.kind === 'photos' ? `<img src="${esc(r.photo ?? '')}" alt="">` : ''}${qn.fields.map((f) => rowField(qn, f, r, i, at)).join('')}
 ${rows.length > 1 || some([r]) ? `<div class="st-row-tools">${i ? `<button type="button" data-row="up" data-of="${qn.id}" data-i="${i}">Move up</button>` : ''}<button type="button" data-row="drop" data-of="${qn.id}" data-i="${i}">Take it off</button></div>` : ''}</li>`).join('')}</ol>
 ${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" accept="image/*" multiple data-many="${qn.id}"></label>` : `<button type="button" class="st-link" data-row="add" data-of="${qn.id}">${qn.more}</button>`}${ways}<p class="st-nudge" aria-live="polite"></p></div>`;
   }
@@ -145,7 +147,7 @@ ${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" ac
     if (kind === 'photo') return `<div class="st-cell"><span class="st-small">${name}</span>${picture(id, `${qn.id}.${i}`, r.photo)}${r.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-r="${qn.id}" data-i="${i}" data-k="alt" value="${esc(r.alt ?? '')}">` : ''}</div>`;
     return `<div class="st-cell${['year', 'date', 'years'].includes(key) ? ' st-short' : ''}"><label class="st-small" for="${id}">${name}</label>${kind === 'text' || kind === 'long' ? `<textarea ${data} rows="${kind === 'long' ? 6 : 2}" placeholder="${sample}">${esc(r[key] ?? '')}</textarea>` : `<input ${data}${kind === 'date' ? ' type="date"' : ''}${kind === 'link' ? ' inputmode="url" autocapitalize="off"' : ''} value="${esc(r[key] ?? '')}" placeholder="${sample || ' '}">`}</div>`;
   }
-  const picture = (id, of, src) => `<div class="st-pick">${src ? `<img src="${src}" alt="">` : ''}<label class="st-link">${src ? 'Choose another' : 'Choose a photo'}<input id="${id}" type="file" accept="image/*" data-photo="${of}"></label>${src ? `<button type="button" class="st-link" data-off="${of}">Take it off</button>` : ''}</div>`;
+  const picture = (id, of, src) => `<div class="st-pick">${src ? `<img src="${esc(src)}" alt="">` : ''}<label class="st-link">${src ? 'Choose another' : 'Choose a photo'}<input id="${id}" type="file" accept="image/*" data-photo="${of}"></label>${src ? `<button type="button" class="st-link" data-off="${of}">Take it off</button>` : ''}</div>`;
   const became = () => lines(a.links).map((l) => { const to = toLink(l); return `<li${to ? '' : ' class="st-odd"'}>${to ? `${esc(to.name)}${to.kind === 'mail' ? ', opens their mail app' : to.kind === 'phone' ? '. Your number will be public' : ''}` : /^@/.test(l) ? `${esc(l)} needs the whole address, like instagram.com/${esc(l.slice(1))}` : `“${esc(l)}” isn’t a link yet. Paste the address of your page`}</li>`; }).join('');
   function deckOf() {
     const held = a.deck ?? [], used = held.map((d) => d.of ?? d.label), next = hand.find(([, label]) => !used.includes(label));
@@ -185,7 +187,7 @@ ${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}"
     };
     q('#st-look').innerHTML = `<div class="st-deal"><button type="button" class="st-main" data-deal-look>Surprise me</button><button type="button" class="st-link" data-undo${past.length ? '' : ' hidden'}>Go back one</button></div>
 ${LOOK.map(([k, title, set]) => `<fieldset class="st-look st-${k}"><legend>${title}</legend><div>${Object.entries(set).map(([id, s]) => `<label><input type="radio" name="${k}" value="${id}"${style[k] === id ? ' checked' : ''}>${inside[k](s)}</label>`).join('')}</div>
-${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? '<button type="button" class="st-link" data-plain>Use the palette’s</button>' : ''}</div>` : ''}</fieldset>`).join('')}`;
+${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? PLAIN : ''}</div>` : ''}</fieldset>`).join('')}`;
   }
   function deal() {
     past.push({ ...pick });
@@ -223,7 +225,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     button.disabled = true;
     try {
       const { take, scripts, fonts, skill } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
-      if (how === 'file') { give(take.oneFile(a, whole, { scripts, fonts }), 'index.html'); say('That’s your site. It’s one file called index.html. Open it to have a look.'); }
+      if (how === 'file') { const page = take.oneFile(a, whole, { scripts, fonts }); give(page, 'index.html'); say(`That’s your site. It’s one file called index.html. Open it to have a look.${take.leftOut(a, whole, page) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
       if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST.'); }
       if (how === 'words') { const { SITE_PROMPT } = await import('../terminal/commands/make.js'); await navigator.clipboard.writeText(take.forAgent(a, whole, SITE_PROMPT)); say('Copied. Paste it to your agent and it’ll start from here.'); }
     } catch (e) { console.warn(e); say(how === 'words' ? 'Your browser didn’t let me copy that.' : 'That didn’t work. Check your connection and try again.'); }
@@ -249,6 +251,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall();
     const card = q(`.st-card[data-id="${pick.template}"] button`); card?.scrollIntoView({ block: 'center', behavior: 'instant' }); card?.focus({ preventScroll: true });
   }
+  const empty = () => { ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; leave(); };
   // A desktop page is drawn at its real width and shown smaller. A phone is a phone
   function fit() {
     all('button[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
@@ -292,7 +295,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
       const list = a[r]?.length ? a[r] : (a[r] = [{}]);
       list[i] = { ...list[i], [k]: e.target.value };
       changed(); setTimeout(() => open && look(r), 200);
-    } else if (e.target.id === 'st-accent') { pick = { ...pick, accent: e.target.value }; changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
+    } else if (e.target.id === 'st-accent') { pick = { ...pick, accent: e.target.value }; if (!q('.st-own [data-plain]')) e.target.parentNode.insertAdjacentHTML('beforeend', PLAIN); changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
       past.push({ ...pick }); pick = { ...pick, [e.target.name]: e.target.value }; if (e.target.name === 'palette') delete pick.accent;
       const { name, value } = e.target; lookTab(); q(`#st-look input[name="${name}"][value="${value}"]`).focus({ preventScroll: true }); changed(true);
     }
@@ -316,13 +319,13 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
       return;
     }
     if (el.dataset.many) {
-      const id = el.dataset.many, bad = [];
+      const id = el.dataset.many, bad = [], from = a[id]?.length ?? 0;
       for (const f of [...el.files].slice(0, 30)) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
-      wordsTab(); changed(true); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : '');
+      wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : '');
       return;
     }
     const of = el.dataset.photo;
-    try { const uri = await smaller(el.files[0], of === 'photo' ? 720 : 1200), [at, key] = spot(of); at[key] = uri; wordsTab(); changed(true); say(''); } catch { el.value = ''; say('That photo wouldn’t open. Try a JPG or a PNG.'); }
+    try { const uri = await smaller(el.files[0], of === 'photo' ? 720 : 1200), [at, key] = spot(of); at[key] = uri; wordsTab(); changed(true); q(`[id="${el.id}-alt"]`)?.focus(); say(''); } catch { el.value = ''; say('That photo wouldn’t open. Try a JPG or a PNG.'); }
   });
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
@@ -354,7 +357,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     else if (d.again !== undefined) {
       if (d.sure === undefined) { d.sure = ''; b.textContent = 'Press again to clear everything'; setTimeout(() => { delete d.sure; b.textContent = 'Start over'; }, 5000); return; }
       try { localStorage.removeItem(KEY); } catch { /* nothing kept */ }
-      ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; leave(); scrollTo({ top: 0, behavior: 'instant' }); q('#st0-name').focus({ preventScroll: true }); say('Cleared.');
+      clearTimeout(later); touched = false; empty(); scrollTo({ top: 0, behavior: 'instant' }); q('#st0-name').focus({ preventScroll: true }); say('Cleared.');
     }
   });
   q('.st-tabs').addEventListener('keydown', (e) => {

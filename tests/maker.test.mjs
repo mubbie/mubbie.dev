@@ -5,12 +5,12 @@ import { mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ROWS, person, toLink } from '../public/js/maker/answers.js';
+import { ROWS, clean, person, toLink } from '../public/js/maker/answers.js';
 import { make, pageOf } from '../public/js/maker/build.js';
 import * as live from '../public/js/maker/moves.js';
 import { DECK, LIVES, QUESTIONS, nudge, shrug } from '../public/js/maker/questions.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, contrast, colorsOf, facesOf, styleOf } from '../public/js/maker/styles.js';
-import { folder, forAgent, fromMe, oneFile, toMe } from '../public/js/maker/take.js';
+import { folder, forAgent, fromMe, leftOut, oneFile, openFiles, toMe } from '../public/js/maker/take.js';
 import { WORDS } from '../public/js/maker/answers.js';
 import { TONGUES } from '../public/js/maker/tongues.js';
 import { TEMPLATES } from '../public/js/maker/templates/index.js';
@@ -124,4 +124,48 @@ test('the small words are whole in every language offered', () => {
     assert.deepEqual(words[k].match(/\{\w+\}/g), v.match(/\{\w+\}/g), `${lang} ${k}`);
   }
   assert.equal(person({ name: 'Rosa', lang: 'es-MX' }).words.made, TONGUES.es.made);
+});
+
+const file = (name, body) => ({ name, arrayBuffer: async () => { const b = typeof body === 'string' ? Buffer.from(body) : body; return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } });
+test('answers from outside are cleaned before the studio shows them', () => {
+  const a = clean({ name: 'X', photo: '"><style>body{}</style>', made: [{ name: 'A', photo: 'x" onerror="y', evil: 'z' }, null, 3], photos: 'no', words: { made: 'Mine', nope: 'x' }, days: { a: 1 }, 'on"x': 'y' });
+  assert.deepEqual(a, { name: 'X', made: [{ name: 'A' }, {}, {}], words: { made: 'Mine' } });
+  for (const odd of [null, 3, 'x', []]) assert.deepEqual(clean(odd), {});
+});
+
+test('a folder comes back whole, even squeezed again, with one photo used twice and an empty first row', async () => {
+  const OTHER = `data:image/jpeg;base64,${Buffer.from('another photo').toString('base64')}`;
+  const a = { ...ROSA, photo: PIC, alt: 'Me', made: [{}, { name: 'The porch', photo: PIC }, { name: 'A shed', photo: OTHER }] };
+  const at = await mkdtemp(join(tmpdir(), 'maker-')), made = join(at, 'made.zip');
+  await writeFile(made, Buffer.from(await folder(a, { template: 'letter' }, { scripts, fonts }).arrayBuffer()));
+  execFileSync('unzip', ['-q', made, '-d', join(at, 'out')]); execFileSync('zip', ['-qr', join(at, 'again.zip'), '.'], { cwd: join(at, 'out') });
+  for (const f of ['made.zip', 'again.zip']) {
+    const got = await openFiles([file(f, await readFile(join(at, f)))]);
+    assert.equal(got.a.photo, PIC, f); assert.equal(got.a.alt, 'Me');
+    assert.deepEqual(got.a.made, [{ name: 'The porch', photo: PIC }, { name: 'A shed', photo: OTHER }], f);
+    assert.equal(got.pick.template, 'letter');
+  }
+});
+
+test('only the photos on the page go in the folder that goes online, or in the file', async () => {
+  const HIDDEN = `data:image/jpeg;base64,${Buffer.from('kept at home').toString('base64')}`, a = { name: 'Rosa', links: 'rosa@example.com', photos: [{ photo: HIDDEN }] };
+  const pick = { template: 'card' }, at = await mkdtemp(join(tmpdir(), 'maker-')), made = join(at, 'made.zip');
+  await writeFile(made, Buffer.from(await folder(a, pick, { scripts, fonts }).arrayBuffer()));
+  const list = execFileSync('unzip', ['-Z1', made], { encoding: 'utf8' }).split('\n');
+  assert.ok(list.includes('photos/photos-1.jpg') && !list.some((f) => f.startsWith('site/photos/')));
+  assert.equal((await openFiles([file('made.zip', await readFile(made))])).a.photos[0].photo, HIDDEN);
+  const page = oneFile(a, pick, { scripts, fonts });
+  assert.ok(!page.includes(HIDDEN) && !page.includes('picture -1') && leftOut(a, pick, page));
+  assert.ok(!leftOut({ name: 'Rosa', links: 'rosa@example.com' }, pick, oneFile({ name: 'Rosa', links: 'rosa@example.com' }, pick, { scripts, fonts })));
+});
+
+test('a me.md changed by hand, or by an agent, still opens', async () => {
+  const { a, pick, known } = fromMe("---\r\nme: 1\r\ntemplate: letter  \r\npalette: 'pool'\r\n---\r\n# Rosa Delgado\r\nCalled:  Rosa \r\n\r\n## where i've lived\r\n\r\n* Nogales\r\n  * year: 1991\r\n\r\n## Lately \r\n\r\n* Pachinko\r\n\r\n## Photos\r\n\r\n- site/photos/a.jpg\r\n  - shows: A dog\r\n\r\n## Decisions\r\n\r\n- 2026-12-29 the letter\r\n\r\n## Agent notes\r\nAsk about the dog.\r\n");
+  assert.ok(known); assert.deepEqual(pick, { template: 'letter', palette: 'pool' });
+  assert.equal(a.name, 'Rosa'); assert.equal(a.lately, 'Pachinko');
+  assert.deepEqual(a.stops, [{ name: 'Nogales', year: '1991' }]); assert.deepEqual(a.photos, [{ alt: 'A dog' }]);
+  const again = toMe(a, pick);
+  assert.ok(again.includes('## Decisions\n\n- 2026-12-29 the letter') && again.includes('Ask about the dog.'));
+  assert.ok(!oneFile(a, pick, { scripts, fonts }).includes('Ask about the dog'));
+  assert.equal(await openFiles([file('list.md', '# Shopping\n\n- Milk\n')]), null, 'a shopping list isn’t a site');
 });

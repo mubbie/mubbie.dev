@@ -1,6 +1,6 @@
 // What people leave with: one file, a folder, or words for their agent. And the way back in, since a file
 // made here can be opened here again. me.md is Fable's format, described in the personal-site skill.
-import { ROWS } from './answers.js';
+import { ROWS, clean, cleanPick } from './answers.js';
 import { icon, make, pageOf } from './build.js';
 import { facesOf } from './styles.js';
 import { unzip, zip } from './zip.js';
@@ -25,82 +25,107 @@ export function toMe(a, pick, { today = new Date(), photoAt = {} } = {}) {
   for (const [id, title] of Object.entries(LISTS)) if (['hellos'].includes(id) && a[id]?.trim()) part(title, items(a[id]));
   for (const [id, title] of Object.entries(TEXTS)) if (a[id]?.trim()) part(title, [keep(a[id])]);
   for (const [id, title] of Object.entries(TABLES)) {
-    const rows = (a[id] ?? []).filter((r) => Object.values(r).some(Boolean));
+    // Each keeps the number its photo was saved with
+    const rows = (a[id] ?? []).map((r, i) => [r, i]).filter(([r]) => Object.values(r).some(Boolean));
     if (!rows.length) continue;
     const [first, ...rest] = ROWS[id];
-    part(title, rows.flatMap((r, i) => [`- ${flat(first === 'photo' ? photoAt[`${id}.${i}`] ?? 'a photo to attach' : r[first])}`, ...rest.flatMap((k) => {
+    part(title, rows.flatMap(([r, i]) => [`- ${flat(first === 'photo' ? photoAt[`${id}.${i}`] ?? 'a photo to attach' : r[first])}`, ...rest.flatMap((k) => {
       if (k === 'photo') return r.photo ? [`  - photo: ${photoAt[`${id}.${i}`] ?? 'to attach'}`] : [];
       if (!r[k]?.trim()) return [];
       return k === 'text' ? ['  - text:', ...r[k].trim().split('\n').map((l) => `    ${l}`)] : [`  - ${k}: ${flat(r[k])}`];
     })]));
   }
-  if (a.photo) part('Photo', [`- ${photoAt.photo ?? 'to attach'}`, ...(a.alt ? [`  - shows: ${flat(a.alt)}`] : [])]);
+  if (a.photo) part('Photo', [`- ${photoAt.photo ?? 'to attach'}`, ...(a.alt ? [`  - alt: ${flat(a.alt)}`] : [])]);
   if (a.deck?.some((d) => d.answer?.trim())) part('One more', a.deck.filter((d) => d.answer?.trim()).map((d) => `- ${flat(d.label)}: ${flat(d.answer)}`));
   for (const [id, title] of Object.entries(LISTS)) if (id !== 'hellos' && a[id]?.trim()) part(title, items(a[id]));
   if (a.signature) part('Signature', [a.signature]);
   const words = Object.entries(a.words ?? {}).filter(([, v]) => v?.trim());
   if (words.length) part('Words on the page', words.map(([k, v]) => `- ${k}: ${flat(v)}`));
+  // What an agent added is theirs to keep
+  if (a.rest?.trim()) out.push('', a.rest.trim());
   return `${out.join('\n')}\n`;
 }
 const items = (text) => text.split('\n').map(flat).filter(Boolean).map((l) => `- ${l}`);
 
+// People and agents edit this by hand, so it forgives another apostrophe, a * for a bullet and a stray space.
+// `at` says which file each photo is in
+const plain = (t) => t.trim().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').toLowerCase();
+const by = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [plain(v), k]));
+const BLOCKS = { ...by(TEXTS), ...by(LISTS), ...by(TABLES), signature: 'signature', 'one more': 'deck', 'words on the page': 'words', photo: 'photo' };
 export function fromMe(text) {
-  const a = {}, pick = {}, [, front = '', body = ''] = text.replace(/\r\n?/g, '\n').match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [null, '', text];
-  for (const line of front.split('\n')) { const [, k, v] = line.match(/^(\w+):\s*(.+)$/) ?? []; if (!k) continue; if (FRONT[k]) a[FRONT[k]] = v; else if (['template', 'palette', 'type', 'shape', 'space', 'paper', 'accent'].includes(k)) pick[k] = v; }
-  const [top, ...parts] = body.replace(/^<!--[\s\S]*?-->$/gm, '').split(/^## /m);
+  const a = {}, pick = {}, at = {}, [, front = '', body = ''] = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n([\s\S]*))?$/) ?? [null, '', text];
+  for (const line of front.split('\n')) { const [, k, v] = line.match(/^\s*(\w+):\s*(.+?)\s*$/) ?? []; if (!k) continue; const val = v.replace(/^(["'])(.*)\1$/, '$2'); if (FRONT[k]) a[FRONT[k]] = val; else pick[k] = val; }
+  const [top, ...parts] = body.replace(/^<!--[\s\S]*?-->$/gm, '').split(/^## /m), rest = [];
   a.full = top.match(/^# (.+)$/m)?.[1]?.trim() ?? '';
-  for (const [label, id] of Object.entries(HEADS)) a[id] = top.match(new RegExp(`^${label}: (.+)$`, 'm'))?.[1]?.trim() ?? '';
+  for (const [label, id] of Object.entries(HEADS)) a[id] = top.match(new RegExp(`^${label}:\\s*(.+)$`, 'm'))?.[1]?.trim() ?? '';
+  let known = 'me' in pick || !!a.name;
   a.name ||= a.full;
   if (a.full === a.name) a.full = '';
-  const by = (all) => Object.fromEntries(Object.entries(all).map(([k, v]) => [v, k])), texts = by(TEXTS), lists = by(LISTS), tables = by(TABLES);
   for (const part of parts) {
-    const at = part.indexOf('\n'), title = part.slice(0, at < 0 ? undefined : at).trim(), inside = at < 0 ? '' : part.slice(at + 1).trim();
-    if (texts[title]) a[texts[title]] = free(inside);
-    else if (lists[title]) a[lists[title]] = inside.split('\n').map((l) => l.replace(/^(- |> )/, '').trim()).filter(Boolean).join('\n');
-    else if (title === 'Signature') a.signature = inside;
-    else if (title === 'One more') a.deck = [...inside.matchAll(/^- ([^:\n]+): (.+)$/gm)].map(([, label, answer]) => ({ label, answer }));
-    else if (title === 'Words on the page') a.words = Object.fromEntries([...inside.matchAll(/^- (\w+): (.+)$/gm)].map(([, k, v]) => [k, v]));
-    else if (title === 'Photo') a.alt = inside.match(/^ {2}- shows: (.+)$/m)?.[1] ?? '';
-    else if (tables[title]) {
-      const id = tables[title], [first] = ROWS[id];
-      a[id] = inside.split(/^(?=- )/m).filter(Boolean).map((chunk) => {
-        const r = first === 'photo' ? {} : { [first]: chunk.match(/^- (.+)$/m)?.[1] ?? '' };
-        for (const [, k, v] of chunk.matchAll(/^ {2}- (\w+): (.+)$/gm)) if (ROWS[id].includes(k) && k !== 'photo') r[k] = v;
-        const long = chunk.match(/^ {2}- text:\n((?: {4}.*\n?|\n)+)/m);
+    const cut = part.indexOf('\n'), title = part.slice(0, cut < 0 ? undefined : cut), inside = cut < 0 ? '' : part.slice(cut + 1).replace(/\s+$/, '').replace(/^\n+/, '');
+    const id = BLOCKS[plain(title)], list = inside.replace(/^(\s*)[*•+] /gm, '$1- ');
+    if (!id) { rest.push(`## ${part.trim()}`); continue; }
+    known = true;
+    if (id in TEXTS) a[id] = free(inside);
+    else if (id in LISTS) a[id] = list.split('\n').map((l) => l.replace(/^\s*(- |> )/, '').trim()).filter(Boolean).join('\n');
+    else if (id === 'signature') a.signature = inside.trim();
+    else if (id === 'deck') a.deck = [...list.matchAll(/^- ([^:\n]+):\s*(.+)$/gm)].map(([, label, answer]) => ({ label, answer: answer.trim() }));
+    else if (id === 'words') a.words = Object.fromEntries([...list.matchAll(/^- (\w+):\s*(.+)$/gm)].map(([, k, v]) => [k, v.trim()]));
+    else if (id === 'photo') { a.alt = list.match(/^\s+- (?:alt|shows):\s*(.+)$/m)?.[1]?.trim() ?? ''; at.photo = list.match(/^- (.+)$/m)?.[1]?.trim(); }
+    else {
+      const [first] = ROWS[id];
+      a[id] = list.split(/^(?=- )/m).filter((c) => /^- /.test(c)).map((chunk, i) => {
+        const lead = chunk.match(/^- (.+)$/m)?.[1]?.trim() ?? '', r = first === 'photo' ? {} : { [first]: lead };
+        if (first === 'photo') at[`${id}.${i}`] = lead;
+        const long = chunk.match(/^\s+- text:[ \t]*\n((?: {4}.*\n?|[ \t]*\n)+)/m);
+        for (const [, k, v] of (long ? chunk.replace(long[0], '') : chunk).matchAll(/^\s+- (\w+):[ \t]*(\S.*)$/gm)) {
+          if (k === 'photo') at[`${id}.${i}`] = v.trim(); else if (k === 'shows') r.alt = v.trim(); else if (ROWS[id].includes(k)) r[k] = v.trim();
+        }
         if (long) r.text = long[1].replace(/^ {4}/gm, '').trim();
         return r;
       });
     }
   }
-  return { a, pick };
+  if (rest.length) a.rest = rest.join('\n\n');
+  return { a: clean(a), pick: cleanPick(pick), at, known };
 }
 
 // ── The one file. It carries the answers that are on the page, and only those, so it can be opened here again ──
-const pictures = (a) => [a.photo, ...['made', 'work', 'photos'].flatMap((k) => (a[k] ?? []).map((r) => r.photo))];
 const shown = (a, asks) => Object.fromEntries(Object.entries(a).filter(([k, v]) => v && v.length !== 0 && (['name', 'full', 'days', 'own', 'city', 'zone', 'ask', 'links', 'alt', 'words', 'lang', 'updated'].includes(k) || asks.includes(k))));
+const inPage = (page) => [...page.matchAll(/src="(data:image[^"]+)"/g)].map(([, src]) => src);
 export function oneFile(a, pick, { scripts, fonts }) {
-  const made = make(a, pick, { fontAt: (f) => fonts[f] }), page = pageOf(made, { scripts });
-  // Pictures are already in the page. The note only says which is which
-  const note = JSON.stringify({ a: shown(a, made.template.asks), pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? `picture ${[...page.matchAll(/src="(data:image[^"]+)"/g)].findIndex(([, src]) => src === v)}` : v)).replaceAll('<', '\\u003c');
+  const made = make(a, pick, { fontAt: (f) => fonts[f] }), page = pageOf(made, { scripts }), all = inPage(page);
+  // Pictures are already in the page. The note only says which is which, and leaves out any the page doesn't show
+  const note = JSON.stringify({ a: shown(a, made.template.asks), pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? (all.includes(v) ? `picture ${all.indexOf(v)}` : undefined) : v)).replaceAll('<', '\\u003c');
   return page.replace('</body>', () => `<!-- What you answered, so mubbie.dev/make can open this file again. You can delete it -->\n<script type="application/json" id="answers">${note}</script>\n</body>`);
+}
+// Is there anything they gave that this design has no place for?
+export function leftOut(a, pick, page) {
+  const { asks } = make(a, pick, {}).template, on = shown(a, asks), any = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v);
+  return Object.keys(a).some((k) => !['voice', 'off', 'rest', 'view', 'emblem', 'signature', 'words'].includes(k) && any(a[k]) && !(k in on)) || Object.values(on).flat().some((r) => r?.photo && !page.includes(r.photo));
 }
 export function fromPage(text) {
   const doc = new DOMParser().parseFromString(text, 'text/html'), note = doc.getElementById('answers');
   if (!note) return null;
-  const all = [...text.matchAll(/src="(data:image[^"]+)"/g)].map(([, src]) => src);
-  return JSON.parse(note.textContent, (k, v) => (k === 'photo' && /^picture -?\d+$/.test(v) ? all[v.slice(8)] ?? '' : v));
+  const all = inPage(text), got = JSON.parse(note.textContent, (k, v) => (k === 'photo' && /^picture \d+$/.test(v) ? all[v.slice(8)] ?? '' : v));
+  const a = clean(got?.a);
+  return a.name || a.days ? { a, pick: cleanPick(got.pick) } : null;
 }
 
 // ── The folder ──
 const bytes = (uri) => Uint8Array.from(atob(uri.split(',')[1]), (c) => c.charCodeAt(0));
 export function folder(a, pick, { scripts, fonts, skill = {} }) {
-  const photoAt = {}, files = {}, byUri = new Map();
-  const save = (key, uri, name) => { if (!uri) return; if (!byUri.has(uri)) { byUri.set(uri, `photos/${name}.jpg`); files[`site/photos/${name}.jpg`] = bytes(uri); } photoAt[key] = byUri.get(uri); };
+  const photoAt = {}, files = {}, byUri = new Map(), made = make(a, pick, { fontAt: (f) => `fonts/${f}` });
+  let page = pageOf(made, { css: 'style.css', js: 'script.js', iconHref: 'icon.svg' });
+  // Only the photos on the page go in the folder that goes online. The rest wait beside it
+  const save = (key, uri, name) => {
+    if (!uri) return;
+    if (!byUri.has(uri)) { const path = `${page.includes(uri) ? 'site/' : ''}photos/${name}.jpg`; byUri.set(uri, path); files[path] = bytes(uri); }
+    photoAt[key] = byUri.get(uri);
+  };
   save('photo', a.photo, 'me');
   for (const k of ['made', 'work', 'photos']) (a[k] ?? []).forEach((r, i) => save(`${k}.${i}`, r.photo, `${k}-${i + 1}`));
-  const made = make(a, pick, { fontAt: (f) => `fonts/${f}` });
-  let page = pageOf(made, { css: 'style.css', js: 'script.js', iconHref: 'icon.svg' });
-  for (const [uri, path] of byUri) page = page.replaceAll(uri, path);
+  for (const [uri, path] of byUri) page = page.replaceAll(uri, path.replace('site/', ''));
   files['site/index.html'] = page;
   files['site/style.css'] = made.css;
   files['site/script.js'] = `${made.live.map((n) => scripts[n].replace('export function', 'function').trim()).join('\n\n')}\n\n${made.live.map((n) => `${n}(document);`).join('\n')}\n`;
@@ -108,7 +133,7 @@ export function folder(a, pick, { scripts, fonts, skill = {} }) {
   const letters = facesOf(made.style).flatMap((f) => f.files.map(([file]) => file));
   for (const f of letters) files[`site/fonts/${f}`] = bytes(fonts[f]);
   if (letters.length) files['site/fonts/OFL.txt'] = fonts['OFL.txt'];
-  files['me.md'] = toMe(a, pick, { photoAt: Object.fromEntries(Object.entries(photoAt).map(([k, v]) => [k, `site/${v}`])) });
+  files['me.md'] = toMe(a, pick, { photoAt });
   for (const [path, text] of Object.entries(skill)) { files[`.claude/skills/personal-site/${path}`] = text; files[`.agents/skills/personal-site/${path}`] = text; }
   files['READ ME FIRST.md'] = `# Your website
 
@@ -127,13 +152,14 @@ export async function openFiles(list) {
   for (const f of list) Object.assign(files, /\.zip$/i.test(f.name) ? await unzip(f) : { [f.name]: new Uint8Array(await f.arrayBuffer()) });
   const text = (b) => new TextDecoder().decode(b), names = Object.keys(files), me = names.find((n) => /(^|\/)me\.md$/i.test(n)) ?? names.find((n) => /\.(md|txt)$/i.test(n) && !/READ ME/.test(n));
   if (!me) { const page = names.find((n) => /\.html?$/i.test(n)); return page ? fromPage(text(files[page])) : null; }
-  const { a, pick } = fromMe(text(files[me]));
-  // Photos kept their names, so each finds its way back to its place
-  for (const n of names) {
-    const [, kind, i] = n.match(/(?:^|\/)(me|made|work|photos)(?:-(\d+))?\.jpe?g$/i) ?? [];
-    if (!kind) continue;
-    const uri = `data:image/jpeg;base64,${btoa(Array.from(files[n], (b) => String.fromCharCode(b)).join(''))}`;
-    if (kind === 'me') a.photo = uri; else if (a[kind]?.[i - 1]) a[kind][i - 1].photo = uri;
+  const { a, pick, at, known } = fromMe(text(files[me]));
+  if (!known) return null;
+  // Each photo is named in me.md, and found by its path or, if someone moved it, by its name
+  const uri = (b, n) => `data:image/${{ png: 'png', webp: 'webp' }[n.split('.').pop().toLowerCase()] ?? 'jpeg'};base64,${btoa(Array.from(b, (c) => String.fromCharCode(c)).join(''))}`;
+  for (const [key, path] of Object.entries(at)) {
+    if (!/\.(jpe?g|png|webp)$/i.test(path ?? '')) continue;
+    const n = names.find((x) => x === path || x.endsWith(`/${path}`)) ?? names.find((x) => x.split('/').pop() === path.split('/').pop()), [id, i] = key.split('.');
+    if (n) (i === undefined ? a : a[id][i]).photo = uri(files[n], n);
   }
   return a.name || a.days ? { a, pick } : null;
 }

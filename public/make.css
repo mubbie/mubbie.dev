@@ -146,7 +146,8 @@
 
 .studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }
 .studio .st-said:empty { visibility: hidden; }
-@media (forced-colors: active) { .studio :checked + :is(i, b), .studio :checked ~ span, .studio [aria-pressed="true"] { outline: 3px solid Highlight; } .st-chip, .st-sheet, .st-views i { forced-color-adjust: none; } }
+@media (max-width: 19em), (max-height: 30em) { .st-bar { position: static; } }
+@media (forced-colors: active) { .studio .st-main { border: 1px solid; } .st-tabs button { border-color: Canvas; } .studio :checked + *, .studio [aria-pressed="true"] { outline: 3px solid Highlight; } .st-chip, .st-sheet, .st-views i { forced-color-adjust: none; } }
 
 @media (min-width: 45em) {
     .st-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 2rem; margin-top: 2rem; }

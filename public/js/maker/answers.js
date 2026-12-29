@@ -57,6 +57,23 @@ export const ROWS = {
 const row = (kind, r) => Object.fromEntries(ROWS[kind].map((k) => [k === 'link' ? 'href' : k, k === 'link' ? toLink(r.link)?.href ?? '' : k === 'photo' ? picture(r.photo) : k === 'text' ? paragraphs(r.text) : one(r[k], 600)]));
 const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ''));
 
+// Answers come back from storage and from files anyone could have changed. Only the kinds of things the
+// maker writes get through, and a picture is a picture or nothing
+const thing = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+const words = (v) => (typeof v === 'string' ? v.slice(0, 20000) : typeof v === 'number' ? String(v) : '');
+export function clean(raw) {
+  const a = {};
+  for (const [k, v] of Object.entries(thing(raw))) {
+    const keep = k === 'photo' ? picture(v) : k === 'signature' ? strokes(v)
+      : k === 'words' ? Object.fromEntries(Object.keys(WORDS).filter((w) => words(thing(v)[w])).map((w) => [w, words(v[w])]))
+        : ROWS[k] ? (Array.isArray(v) ? v : []).slice(0, 100).map((r) => Object.fromEntries([...ROWS[k], ...(k === 'deck' ? ['of'] : [])].map((f) => [f, f === 'photo' ? picture(thing(r)[f]) : words(thing(r)[f])]).filter(([, x]) => x)))
+          : /^[a-z]{2,12}$/i.test(k) ? words(v) : '';
+    if (Object.keys(keep).length) a[k] = keep;
+  }
+  return a;
+}
+export const cleanPick = (raw) => Object.fromEntries(['template', 'palette', 'type', 'shape', 'space', 'paper', 'accent'].map((k) => [k, thing(raw)[k]]).filter(([, v]) => typeof v === 'string' && /^#?[\w-]{1,24}$/.test(v)));
+
 export const zoneOk = (zone) => { try { return !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { return false; } };
 const RTL = /^(ar|arc|ckb|dv|fa|he|iw|ks|ku-arab|ps|sd|ug|ur|yi)\b/i;
 const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en'; } catch { return 'en'; } };

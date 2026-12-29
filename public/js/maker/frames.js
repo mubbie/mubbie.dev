@@ -1,4 +1,5 @@
 // Made pages, shown in frames. A frame holds no scripts. What moves in it is run from out here
+import { clean, cleanPick } from './answers.js';
 import { pageOf } from './build.js';
 import * as live from './moves.js';
 
@@ -12,6 +13,9 @@ export function fill(el, made, { light = lightOf(), onLight = () => {} } = {}) {
       if (e.target.closest('a:not([href^="#"])')) e.preventDefault();
       if (e.target.closest('[data-light]')) { e.stopPropagation(); onLight(); }
     }, true);
+    // Clocks and slow drawings wait while their frame is put away
+    const { defaultView: win } = doc, every = win.setInterval.bind(win);
+    win.setInterval = (run, ms) => every(() => { if (el.offsetParent) run(); }, ms);
     for (const n of made.live) live[n]?.(doc);
   };
   el.srcdoc = pageOf(made, { bare: true });
@@ -30,4 +34,4 @@ export function refresh(el, made, options) {
 // Kept in this browser and nowhere else, so /steal can start what /make finishes
 const KEY = 'mubbie-maker';
 export { KEY };
-export function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.a && s?.pick ? s : null; } catch { return null; } }
+export function read() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.a && s?.pick ? { a: clean(s.a), pick: cleanPick(s.pick), ...(typeof s.most === 'string' && { most: s.most }) } : null; } catch { return null; } }

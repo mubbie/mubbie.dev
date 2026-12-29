@@ -242,7 +242,7 @@ function sleeveSvg(me, h, catalog) {
     return `<rect x="${bx}" y="562" width="${bw}" height="12" fill="${i === 2 ? 'var(--s-accent)' : 'var(--s-ink)'}"/>`;
   }).join('');
 
-  return raw(`<svg class="art" viewBox="0 0 600 600" direction="ltr" role="img" aria-label="${esc(`${me.full || me.name}, ${catalog}`)}">
+  return raw(`<svg class="art" viewBox="0 0 600 600" direction="ltr" aria-hidden="true">
 <defs>
 <clipPath id="${clipId}"><rect x="44" y="32" width="512" height="512"/></clipPath>
 </defs>

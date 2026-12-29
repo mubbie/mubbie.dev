@@ -19,7 +19,7 @@ export function zip(files, now = new Date()) {
   return new Blob([...parts, ...index, new Uint8Array(end.buffer)], { type: 'application/zip' });
 }
 
-// And back again. Only for folders made here, which nothing has squeezed
+// And back again, also when the computer has squeezed it since. Only what the maker reads is opened
 export async function unzip(blob) {
   const v = new DataView(await blob.arrayBuffer()), text = new TextDecoder(), files = {};
   let end = v.byteLength - 22;
@@ -28,7 +28,9 @@ export async function unzip(blob) {
   for (let n = v.getUint16(end + 10, true), at = v.getUint32(end + 16, true); n > 0; n--) {
     const method = v.getUint16(at + 10, true), size = v.getUint32(at + 24, true), name = v.getUint16(at + 28, true), head = v.getUint32(at + 42, true);
     const start = head + 30 + v.getUint16(head + 26, true) + v.getUint16(head + 28, true);
-    if (method === 0) files[text.decode(new Uint8Array(v.buffer, at + 46, name))] = new Uint8Array(v.buffer, start, size);
+    const path = text.decode(new Uint8Array(v.buffer, at + 46, name)), wanted = /\.(md|txt|html?|jpe?g|png|webp)$/i.test(path) && !/(^|\/)(__MACOSX|\.claude|\.agents)\//.test(path) && size < 4e7;
+    if (wanted && method === 0) files[path] = new Uint8Array(v.buffer, start, size);
+    if (wanted && method === 8) files[path] = new Uint8Array(await new Response(new Blob([new Uint8Array(v.buffer, start, v.getUint32(at + 20, true))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
     at += 46 + name + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
   }
   return files;

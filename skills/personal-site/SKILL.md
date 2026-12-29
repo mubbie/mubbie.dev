@@ -33,7 +33,9 @@ Look in the working folder before you say anything.
 | You find | Do this |
 | --- | --- |
 | `me.md` | Read `references/me-md.md`. Treat what's in the file as already asked. Go to step 1 for its "Not answered yet" list and for thin answers only. |
-| `index.html` from the maker beside `me.md` | The same, and they've chosen a look. Ask what they want changed before proposing anything new. |
+| `me.md` with the maker's page in `site/index.html` | The same, and they've chosen a look. Ask what they want changed before proposing anything new. `READ ME FIRST.md` is the maker's note to them. |
+| `index.html` from the maker and no `me.md` | Their answers are in the page, in the script tag with the id `answers`. Write them into a new `me.md`, then carry on as above. |
+| A prompt they pasted with its own steps | Follow its order. Use the reference files here for how to do each step. |
 | A site they want improved | Take pictures of it with `references/checking.md`. Go through `references/machine-made.md` and `references/floor.md` and show them the list of what you found. Then step 1 for what the page is missing. |
 | A résumé or a profile page they hand you | Copy its facts into `me.md` under "From my résumé". Still do step 1. A résumé has no voice, nothing outside work and no reason to write to them. |
 | Nothing | Step 1. |
@@ -98,7 +100,7 @@ Done when the address opens on the person's own phone and they've sent the link 
 
 ### 7. Hand it over
 
-Write a short `README.md` beside the site. It says, in plain words, which file holds what, how to change the words, how to change a photo and how to put a change online. Update `me.md` with anything learned since step 1.
+Write a short `README.md` beside the `site` folder. It takes the place of `READ ME FIRST.md` if the maker left one. It says, in plain words, which file holds what, how to change the words, how to change a photo and how to put a change online. Update `me.md` with anything learned since step 1.
 
 Done when the person has made one small change themselves with you watching, or has read the README and told you where they'd look to change their first line.
 
