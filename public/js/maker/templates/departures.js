@@ -4,12 +4,11 @@ import { clock, intro, shot } from '../parts.js';
 // Longest word in whole characters, so hero split-flap tiles fill the board width without breaking short names on phone
 const flaps = (name) => Math.max(3, ...name.trim().split(/\s+/).map((w) => [...w].length));
 
-// Every row across the board shares one exact column grid: gate, destination, year, indicator.
+// The year stands where a station puts the time, then what it is. A row opens when there's more to say
 function row(item, i) {
   const label = item.name || item.alt || item.year || String(i + 1);
-  const line = html`<span class="gate split" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
-<span class="dest split">${label}</span>
-${item.year && (item.name || item.alt) && html`<span class="year split">${item.year}</span>`}`;
+  const line = html`${item.year && (item.name || item.alt) && html`<span class="year split">${item.year}</span>
+`}<span class="dest split">${label}</span>`;
   if (item.about || item.photo) return html`<details>
 <summary>${line}</summary>
 <div class="drawer">
@@ -104,7 +103,7 @@ header svg { inline-size: 1.75rem; flex: none; }
 .board.solo .hero { border-block-end: 0; padding-block-end: 0; }
 /* Hero flaps fill the full board width on both desktop and phone without awkward mid-word wraps */
 h1 {
-  font-size: clamp(2.25rem, min(72cqi / var(--flaps), 28svh), 13.5rem);
+  font-size: clamp(2.25rem, min(80cqi / var(--flaps), 42svh), 17rem);
   line-height: 1.16; letter-spacing: 0; text-wrap: wrap;
 }
 h1.long { font-size: clamp(1.6rem, min(68cqi / var(--flaps), 12svh), 4.25rem); }
@@ -119,17 +118,17 @@ h2 {
   letter-spacing: -.01em; color: var(--signal);
   padding-block-end: .65rem; border-block-end: 2px solid var(--slot);
 }
-ol { --cols: 3.6rem minmax(0, 1fr) fit-content(28%) 2.5rem; }
-li { border-block-end: 1px solid var(--slot); break-inside: avoid; }
+ol { margin-block-start: 1rem; }
+li { break-inside: avoid; }
 /* Higher specificity than BASE .find a so Find me rows align to the exact same 4-column grid */
 .board .row-plain, .board .row-link, .board summary {
-  display: grid; grid-template-columns: var(--cols); align-items: center; gap: .35rem clamp(.65rem, 1.8cqi, 1.4rem);
-  min-block-size: 3.4rem; padding-block: max(var(--row), .65rem);
-  font-size: clamp(1.05rem, 2.1cqi, 1.45rem); line-height: 1.25;
+  display: flex; align-items: center; gap: .35rem 1em;
+  min-block-size: 2.75rem; padding-block: .3rem;
+  font-size: clamp(1.1875rem, 2.9cqi, 2.375rem); line-height: 1.25;
 }
 summary { list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
-.board summary::after, .board .row-link::after { content: "+"; grid-column: 4; grid-row: 1; color: var(--signal); text-align: center; font-weight: 700; font-size: 1.15em; }
+.board summary::after, .board .row-link::after { content: "+"; margin-inline-start: auto; color: var(--signal); font-weight: 700; }
 details[open] summary::after { content: "−"; }
 .board .row-link::after { content: "↗"; }
 .board a { text-decoration: none; color: inherit; }
@@ -137,17 +136,14 @@ details[open] summary::after { content: "−"; }
 @media (hover: hover) { .board .row-link:hover, .board summary:hover { background: var(--flap-top); } }
 .board :focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
 
-.drawer { padding-block: .5rem 1.75rem; padding-inline-start: 4.9rem; max-inline-size: min(100%, 48rem); display: grid; gap: 1rem; }
+.drawer { padding-block: .5rem 1.75rem; max-inline-size: min(100%, 48rem); display: grid; gap: 1rem; }
 .drawer img { inline-size: min(100%, 30rem); }
 .drawer p { font-size: clamp(1.05rem, 1.5cqi, 1.2rem); line-height: 1.48; }
 .drawer a { display: inline-flex; min-block-size: 2.75rem; align-items: center; color: var(--signal); text-decoration: underline; text-underline-offset: .25em; }
 
 /* Flat two-tone mechanical flaps with hinge seam, side hinge pins, and flat stack thickness */
 .split { font-family: var(--display); font-weight: var(--display-weight); letter-spacing: 0; }
-.gate, .year { color: var(--signal); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
-.gate { font-size: .88em; }
-.year { font-size: .88em; justify-self: end; }
-.dest { font-weight: 600; }
+.year { flex: none; color: var(--signal); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
 .word { display: inline-block; max-inline-size: 100%; }
 .tile {
   display: inline-block; position: relative; vertical-align: middle;
@@ -156,7 +152,9 @@ details[open] summary::after { content: "−"; }
   background: var(--flap-bot);
   box-shadow: inset 0 1px 0 var(--slot), 0 .06em 0 var(--case), 0 .085em 0 var(--slot);
 }
-.dest .tile { padding-inline: .28em; text-align: start; }
+.dest { word-spacing: .3em; }
+li .tile { min-inline-size: .92em; margin: .05em .025em; }
+.whole .tile { padding-inline: .28em; }
 h1 .tile { min-inline-size: 1.02em; padding-inline: .06em; margin: .035em .04em; box-shadow: inset 0 2px 0 var(--slot), 0 .05em 0 var(--case), 0 .075em 0 var(--slot); }
 .tile::after {
   content: ""; position: absolute; inset-inline: 0; inset-block: 0 50%;
@@ -168,7 +166,6 @@ h1 .tile { min-inline-size: 1.02em; padding-inline: .06em; margin: .035em .04em;
 }
 .tile > .glyph { position: relative; z-index: 1; }
 h1 .tile::before { block-size: clamp(2px, .035em, 5px); inset-block-start: calc(50% - clamp(1px, .018em, 2.5px)); border-inline-width: clamp(3px, .06em, 8px); }
-.dest .tile::before { opacity: .42; }
 
 /* Closing announcement and boarding links */
 .closing { margin-block-start: auto; padding-block-start: clamp(2.5rem, 6cqi, 5rem); }
@@ -191,31 +188,25 @@ h1 .tile::before { block-size: clamp(2px, .035em, 5px); inset-block-start: calc(
 @keyframes drop { from { transform: perspective(6em) rotateX(90deg); } }
 
 @container (max-width: 39rem) {
-  ol { --cols: 2.9rem minmax(0, 1fr) 1.8rem; }
-  .board .row-link::after, .board summary::after { grid-column: 3; }
-  .year { grid-column: 2; justify-self: start; }
-  .drawer { padding-inline-start: 0; }
+  .board .row-plain, .board .row-link, .board summary { flex-wrap: wrap; padding-inline-end: 1.5rem; position: relative; padding-block: .6rem; }
+  .board .row-link::after, .board summary::after { position: absolute; inset-inline-end: 0; }
+  .year { inline-size: 100%; font-size: .8em; }
 }
 @container (max-width: 17rem) {
   h1, h1.long { font-size: 1.7rem; }
-  .gate { display: none; }
-  ol { --cols: minmax(0, 1fr) 1.5rem; }
-  .dest, .year { grid-column: 1; }
-  .board .row-link::after, .board summary::after { grid-column: 2; }
 }
 @media print, (forced-colors: active) {
   body, main { min-block-size: auto; display: block; background: none; color: var(--ink); }
-  header, h2, .gate, .year, .ask, .board a, .drawer a, .notice p, .notice p + p { color: var(--ink); background: none; }
-  header, .hero, h2, li { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
-  .tile, h1 .tile, .dest .tile, .word { display: inline; margin: 0; padding: 0; vertical-align: baseline; background: none; box-shadow: none; }
+  header, h2, .year, .ask, .board a, .drawer a, .notice p, .notice p + p { color: var(--ink); background: none; }
+  header, .hero, h2 { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+  .tile, h1 .tile, li .tile, .word { display: inline; margin: 0; padding: 0; vertical-align: baseline; background: none; box-shadow: none; }
   .tile::before, .tile::after, .leaf { display: none; }
 }
 @media print {
   header, .board { padding-inline: 0; }
   h1 { font-size: 3.5rem; }
   .board summary::after, .board .row-link::after { display: none; }
-  .drawer { padding-inline-start: 0; }
   .drawer img { max-inline-size: 10rem; }
-  .board .find .row-link[href^="http"]::after { display: block; content: attr(href); grid-column: 2 / -1; grid-row: 2; color: var(--ink); font-size: .85em; text-align: start; }
+  .board .find .row-link[href^="http"]::after { display: block; content: attr(href); color: var(--ink); font-size: .85em; text-align: start; }
 }`,
 };
