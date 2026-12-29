@@ -87,6 +87,7 @@ export const WORDS = {
   departures: 'Departures', service: 'Service', status: 'Status', now: 'Now', command: 'Type a command', run: 'Run',
   gazette: 'The Gazette', classified: 'Classifieds', guide: 'Field guide', plate: 'Plate', inspect: 'Look closer', weave: 'Weave another pattern',
   sideA: 'Side A', sideB: 'Side B', pull: 'Slide out record',
+  print: 'Print', qdays: 'What do you do all day?', qown: 'And when the day is yours?', qask: 'And if someone likes this page?',
 };
 
 // Leave it blank to put your initial on the poster.

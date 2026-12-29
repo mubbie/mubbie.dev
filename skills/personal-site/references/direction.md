@@ -68,6 +68,7 @@ The names in brackets are the maker's, as they appear in `me.md`.
 | Photo wall (`wall`) | Pictures first, a line under each | Six or more of their photos |
 | Portfolio of work (`work`) | Three pieces told as problem, what they did, what changed | Work they can show |
 | Writer's notebook (`notebook`) | Dated entries, the newest open at the top | Writing |
+| Interview (`interview`) | Questions on one side, their answers on the other, one answer set large | Five or more short answers that sound like them |
 | Shelf of loves (`shelf`) | Books, films, records and objects with who gave them or where | Five or more loves |
 | Terminal (`terminal`) | A prompt that answers a few words | A person who'd enjoy it, and short answers |
 | Big poster (`poster`) | Six words, huge | Almost nothing |

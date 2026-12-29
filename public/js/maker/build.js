@@ -34,7 +34,7 @@ button.hello { min-height: 2.75rem; }
   :root, :root[data-theme] { color-scheme: light; }
   body { background: none; }
   canvas, button[data-light] { display: none !important; }
-  .find a[href^="http"]::after { content: " (" attr(href) ")"; }
+  .find a[href^="http"]::after { content: "(" attr(href) ")"; margin-inline-start: 0.35em; }
 }
 `;
 
