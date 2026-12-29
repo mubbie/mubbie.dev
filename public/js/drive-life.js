@@ -219,8 +219,10 @@ export function createDriveLife({ date, season } = {}) {
       now = S.clock;
       const { P, t } = S, { dot } = pens(g), wave = levers.get('wave'), a = now - flash, blink = (v) => smooth(v / .04) * smooth((.15 - v) / .07);
       // First, how the wagon is, since the wet road shows its lights before it is drawn
-      act.arm = on('wave'); act.swing = wave ? Math.sin((now - wave.at) * 9.6) : 0;
-      act.flash = a < .5 ? Math.max(blink(a), blink(a - .27)) : 0;
+      // A wave ends before the memorial at Little Bighorn
+      const quiet = smooth((Math.abs(t - 85) - 2.7) / .5);
+      act.arm = on('wave') * quiet; act.swing = wave ? Math.sin((now - wave.at) * 9.6) : 0;
+      act.flash = a < .5 ? Math.max(blink(a), blink(a - .27)) * quiet : 0;
       // Its brake lights stay on while it waits for the bison
       act.brake = S.hold ? 1 - smooth((S.hold - .93) / .05) : t < 96 ? smooth((t - 95.45) / .2) : 0;
       // A star that's touched falls
@@ -499,8 +501,9 @@ export function createDriveLife({ date, season } = {}) {
       const { t, P, W, car } = S, X = S.sx(0), V = S.vx(0), at = (v) => X - Math.round(v * M), s = S.s / RATE, dusk = P.day < .4, near = (cx, cy, w, tall) => Math.abs(x - cx) <= w && Math.abs(y - cy) <= tall;
       // Nothing plays at Little Bighorn: there the wagon only drives on
       const solemn = Math.abs(t - 85) < 2.7;
-      if (near(car, 107, 37, 17)) {
-        if (!solemn) { pull('wave', 1.9, .28, .34); if (now - flash > .6) flash = now; if (S.hold) pull('heed', 1.4, .35, .6); }
+      // Its body, and above that only as wide as its roof, so what stands behind the hood can be tapped
+      if (near(car, 107, 37, 17) && (y >= 97 || x >= car - 14 && x < car + 29)) {
+        if (!solemn) { pull('wave', 1.9, .28, .34); if (now - flash > .6) flash = now; if (S.hold || Math.abs(t - 96) < .001) pull('heed', 1.4, .35, .6); }
         return 'go';
       }
       if (solemn || Math.abs(x - at(85)) < 112) return null;

@@ -954,8 +954,11 @@ export function mountRoadSigns(trip,place,{date}={}){
   // pauses, and sets it off if it was standing. The keyboard always plays and pauses.
   function tapped(event){
     const spot=aim(event,canvas,W,128), hit=spot&&life.scene?life.tap(...spot,life.scene):null;
+    const over=s>=END;
     if(!hit||hit==='go'&&!playing)press();
     else go();
+    // Setting off again clears the picture, so the wave starts in Boston
+    if(hit==='go'&&over)life.tap(life.scene.car,107,life.scene);
   }
   function mode(){
     playing=false;life.reset();
@@ -999,6 +1002,6 @@ export function mountRoadSigns(trip,place,{date}={}){
     stop(i){playing=false;life.reset();s=atStop(positions[i]);go();},
     run(secs,moving=true){for(let i=0;i<secs*30;i++){clock+=1/30;if(moving)s=Math.min(END,s+RATE/30);paint(g,W,land,s,again,life,clock,season);life.step(1/30,life.scene);}update();},
     tap:(x,y)=>{const hit=life.tap(x,y,life.scene);update();return hit;},
-    get scene(){return life.scene;}, get s(){return s;},
+    get scene(){return life.scene;}, get s(){return s;}, get wave(){return life.wagon.arm;},
   };
 }

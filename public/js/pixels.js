@@ -422,10 +422,12 @@ export function rider(g, x, turn, s, P, glowK, kit = ME, number = false) {
 }
 
 // Where a tap lands in a picture, or null when it's only a press of its button. The keyboard gives no
-// place, and a phone's screen reader taps the exact middle, so those always play and pause.
+// place, and a phone's screen reader taps the exact middle, of the button or of the picture in it, so those
+// always play and pause.
 export function aim(event, canvas, W, H) {
   const box = event.currentTarget.getBoundingClientRect(), at = canvas.getBoundingClientRect();
-  if (!event.detail || Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2) < 1.5) return null;
+  const middle = (r) => Math.hypot(event.clientX - r.left - r.width / 2, event.clientY - r.top - r.height / 2) < 1.5;
+  if (!event.detail || middle(box) || middle(at)) return null;
   const x = (event.clientX - at.left) / at.width * W, y = (event.clientY - at.top) / at.height * H;
   return x >= 0 && x <= W && y >= 0 && y <= H ? [x, y] : null;
 }
