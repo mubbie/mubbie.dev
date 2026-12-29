@@ -33,8 +33,8 @@ test('photo: every day of any year has an answer, and seasons come on and thin o
 });
 
 test('photo: snow in Seattle brings snow in any month', () => {
-  assert.deepEqual(seasonOn('2027-03-05', true), { kind: 'winter', amount: 1 });
-  assert.deepEqual(seasonOn('2027-11-10', true), { kind: 'winter', amount: 1 });
+  assert.deepEqual(seasonOn('2027-03-05', true), { kind: 'winter', amount: 1, much: 1 });
+  assert.deepEqual(seasonOn('2027-11-10', true), { kind: 'winter', amount: 1, much: 1 });
 });
 
 test('photo: a west wind blows to the right, and no reading means no wind', () => {

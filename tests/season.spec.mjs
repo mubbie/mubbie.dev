@@ -47,8 +47,38 @@ test('photo: bare between seasons, dressed on the day one starts', async ({ page
 });
 
 test('photo: it snows when it snows in Seattle', async ({ page }) => {
+  await open(page, '2027-01-10');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter');
+  const usual = await settled(page);
+  // In any month, and with a lot more of it
   await open(page, '2027-03-05', { weather: { ...calm, code: 338, desc: 'Heavy snow' } });
   await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter');
+  await expect.poll(() => settled(page)).toBeGreaterThan(usual * 1.2);
+});
+
+test('photo: it lies around the edges, and the face and the signature stay clear', async ({ page }) => {
+  for (const [kind, date] of [['winter', '2027-01-10'], ['spring', '2027-04-01'], ['fall', '2027-10-25']]) {
+    // Without motion only what has settled is drawn
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, date);
+    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind);
+    // The share of each part of the print that's covered, in parts of its width and height
+    const covered = await page.evaluate(() => {
+      const fig = document.querySelector('.me');
+      const c = fig.querySelector('.season');
+      const [room, dpr] = [-parseFloat(c.style.left), c.height / parseFloat(c.style.height)];
+      const part = (x, y, w, h) => {
+        const { data } = c.getContext('2d').getImageData((room + x * fig.offsetWidth) * dpr, (room + y * fig.offsetHeight) * dpr, w * fig.offsetWidth * dpr, h * fig.offsetHeight * dpr);
+        let n = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 120) n++;
+        return n / (data.length / 4);
+      };
+      return { foot: part(0.03, 0.8, 0.25, 0.14), face: part(0.3, 0.3, 0.38, 0.32), signature: part(0.45, 0.8, 0.45, 0.16) };
+    });
+    expect(covered.foot, kind).toBeGreaterThan(0.05);
+    expect(covered.face, kind).toBeLessThan(0.02);
+    expect(covered.signature, kind).toBeLessThan(0.06);
+  }
 });
 
 test('photo: a cursor brushes the leaves off, and more come down', async ({ page }, testInfo) => {

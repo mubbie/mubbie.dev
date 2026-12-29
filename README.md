@@ -35,7 +35,7 @@ public/                 the site (static, no build step)
   js/main.js            entry: starts each part on its own, global keys
   js/sections.js        writing, lately, bucket list, tool dock (from data/*.json and /api/posts)
   js/photo-season.js    the season on my photo: Seattle's calendar, real snow and wind, brushing it off
-  js/season-art.js      draws its petals, leaves and butterfly
+  js/season-art.js      draws its petals, leaves and butterflies
   js/visit.js           what this tab has seen, for the terminal's receipt (never sent)
   js/races.js           season picker, trail, full list (data/races*.json)
   js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
