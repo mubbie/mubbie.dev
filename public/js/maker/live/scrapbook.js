@@ -9,6 +9,6 @@ export function scrapbook(doc) {
     e.preventDefault();
     if (print.classList.contains('turning')) return;
     print.classList.add('turning');
-    print.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });
+    back.addEventListener('animationend', () => { back.open = false; print.classList.remove('turning'); }, { once: true });
   });
 }

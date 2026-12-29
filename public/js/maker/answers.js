@@ -74,6 +74,7 @@ export function clean(raw) {
 }
 export const cleanPick = (raw) => Object.fromEntries(['template', 'palette', 'type', 'shape', 'space', 'paper', 'accent'].map((k) => [k, thing(raw)[k]]).filter(([, v]) => typeof v === 'string' && /^#?[\w-]{1,24}$/.test(v)));
 
+const realDay = (d) => { try { return new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d; } catch { return false; } };
 export const zoneOk = (zone) => { try { return !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { return false; } };
 const RTL = /^(ar|arc|ckb|dv|fa|he|iw|ks|ku-arab|ps|sd|ug|ur|yi)\b/i;
 const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en'; } catch { return 'en'; } };
@@ -105,7 +106,7 @@ export function person(a = {}) {
     photo: picture(a.photo), alt: one(a.alt), signature: strokes(a.signature),
     to: one(a.to, 120), letter: paragraphs(a.letter), bye: one(a.bye, 120), ps: one(a.ps, 600),
     ...Object.fromEntries(Object.keys(ROWS).map((k) => [k, rows(k, a[k])])),
-    lately: lines(a.lately), no: lines(a.no), school: lines(a.school), updated: /^\d{4}-\d\d-\d\d$/.test(a.updated ?? '') ? a.updated : '',
+    lately: lines(a.lately), no: lines(a.no), school: lines(a.school), updated: realDay(a.updated) ? a.updated : '',
     secret: one(a.secret, 40), says: one(a.says, 400),
     links: apart(links), mail: links.find((l) => l.kind === 'mail')?.name ?? '',
     city: one(a.city, 80), zone: zoneOk(a.zone) ? a.zone : '', view: one(a.view, 20) || 'hills',

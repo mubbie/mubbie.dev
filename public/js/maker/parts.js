@@ -32,3 +32,7 @@ export const section = (title, inside, name) => inside && html`<section${cls(nam
 <h2>${title}</h2>
 ${inside}
 </section>`;
+// How wide the longest word of a name is, in ems, so the name can be set as big as the page allows.
+// An m is wider than an i, and Chinese, Japanese and Korean letters are square
+const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? .98 : /[ijltfrI1.,'’-]/.test(c) ? .4 : /\p{Lu}/u.test(c) ? .72 : .6);
+export const wide = (name) => Math.max(...name.split(/\s+/).map((word) => [...word].reduce((sum, c) => sum + em(c), 0))).toFixed(2);

@@ -18,16 +18,17 @@ export const PALETTES = {
 };
 
 // Letters come from the computer reading the page, or from four open fonts that travel with the site
-const face = (name, stack, ...files) => ({ stack: name ? `"${name}", ${stack}` : stack, name, files });
-const SERIF = face('Source Serif 4', 'Georgia, "Times New Roman", serif', ['source-serif-4-500.woff2', '500'], ['source-serif-4-500-italic.woff2', '500', 'italic']);
-const PLEX = face('IBM Plex Sans', 'system-ui, sans-serif', ['plex-sans-400-600.woff2', '400 600']);
-const MONO = face('IBM Plex Mono', 'ui-monospace, Consolas, monospace', ['plex-mono-400.woff2', '400'], ['plex-mono-500.woff2', '500']);
-const SCRIPT = face('Caveat', '"Segoe Print", cursive', ['caveat-500.woff2', '500']);
-const GEORGIA = face('', 'Georgia, "Times New Roman", serif');
-const ROMAN = face('', '"Times New Roman", Times, serif');
-const BOOK = face('', '"Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif');
-const GROTESK = face('', '"Helvetica Neue", Helvetica, Arial, sans-serif');
-const SYSTEM = face('', 'system-ui, sans-serif');
+// The number says how wide its letters run beside Helvetica's, for names set as big as the page
+const face = (set, name, stack, ...files) => ({ set, stack: name ? `"${name}", ${stack}` : stack, name, files });
+const SERIF = face(.95, 'Source Serif 4', 'Georgia, "Times New Roman", serif', ['source-serif-4-500.woff2', '500'], ['source-serif-4-500-italic.woff2', '500', 'italic']);
+const PLEX = face(.98, 'IBM Plex Sans', 'system-ui, sans-serif', ['plex-sans-400-600.woff2', '400 600']);
+const MONO = face(1.5, 'IBM Plex Mono', 'ui-monospace, Consolas, monospace', ['plex-mono-400.woff2', '400'], ['plex-mono-500.woff2', '500']);
+const SCRIPT = face(.7, 'Caveat', '"Segoe Print", cursive', ['caveat-500.woff2', '500']);
+const GEORGIA = face(1, '', 'Georgia, "Times New Roman", serif');
+const ROMAN = face(.84, '', '"Times New Roman", Times, serif');
+const BOOK = face(.95, '', '"Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif');
+const GROTESK = face(1, '', '"Helvetica Neue", Helvetica, Arial, sans-serif');
+const SYSTEM = face(1.02, '', 'system-ui, sans-serif');
 
 // [face, smallest px, largest px, weight, line height, letter spacing in em]
 export const TYPES = {
@@ -78,7 +79,7 @@ export const facesOf = (style) => [...new Set(['display', 'text', 'small'].map((
 export function tokens(style, fontAt = (file) => `fonts/${file}`) {
   const c = colorsOf(style), t = TYPES[style.type], shape = SHAPES[style.shape], space = SPACES[style.space], paper = PAPERS[style.paper].css;
   const fonts = facesOf(style).flatMap((f) => f.files.map(([file, weight, slant = 'normal']) => `@font-face { font-family: "${f.name}"; src: url(${fontAt(file)}) format("woff2"); font-weight: ${weight}; font-style: ${slant}; font-display: swap; }`));
-  const letters = ['display', 'text', 'small'].flatMap((k) => [`  --${k}: ${t[k][0].stack};`, `  --${k}-size: ${size(t[k])};`, `  --${k}-weight: ${t[k][3]};`, `  --${k}-lead: ${t[k][4]};`, `  --${k}-track: ${t[k][5]}em;`]);
+  const letters = ['display', 'text', 'small'].flatMap((k) => [`  --${k}: ${t[k][0].stack};`, `  --${k}-size: ${size(t[k])};`, `  --${k}-weight: ${t[k][3]};`, `  --${k}-lead: ${t[k][4]};`, `  --${k}-track: ${t[k][5]}em;`]).concat(`  --display-set: ${t.display[0].set};`);
   return `${fonts.length ? `${fonts.join('\n')}\n\n` : ''}:root {
   color-scheme: light dark;
 

@@ -1,16 +1,14 @@
 import { html } from '../html.js';
-import { clock, find, hello, list, named } from '../parts.js';
+import { clock, find, hello, list, named, wide } from '../parts.js';
 
 const cls = (name) => name && html` class="${name}"`;
-// A very long word in a name would be chopped in half at full size, so it gets a smaller one
-const step = (name) => { const longest = Math.max(...name.split(/\s+/).map((word) => [...word].length)); return longest > 20 ? 'longest' : longest > 11 ? 'long' : ''; };
 
-// A photo as a print. What's in the picture is written on the back, and pressing the print turns it over
+// A photo, held by its corners. What's in the picture is written on the back, and pressing the photo turns it over
 const print = (p, name) => html`<figure${cls(name)}>
 ${p.alt ? html`<details>
 <summary><img src="${p.photo}" alt="${p.alt}"></summary>
 <p class="back">${p.alt}</p>
-</details>` : html`<img src="${p.photo}" alt="${p.name ?? ''}">`}
+</details>` : html`<div><img src="${p.photo}" alt="${p.name ?? ''}"></div>`}
 ${p.caption && html`<figcaption>${p.caption}</figcaption>`}
 </figure>`;
 // The pen strokes from the signature pad, one path for each time the pen came down
@@ -29,9 +27,9 @@ const mixed = (prints, words) => {
 };
 
 export default {
-  id: 'scrapbook', name: 'Scrapbook', says: 'Photos and scraps laid out by hand, with something written on the back.',
+  id: 'scrapbook', name: 'Scrapbook', says: 'An album with your handwriting beside the photos and a few words on their backs.',
   asks: ['photos', 'photo', 'deck', 'loves', 'stops', 'lately', 'signature', 'hellos'],
-  style: { palette: 'marmalade', type: 'margins', shape: 'soft', space: 'regular', paper: 'fleck' },
+  style: { palette: 'marmalade', type: 'margins', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['scrapbook'],
   // Things made are left out. Their photos can go in with the others
   page: (me) => {
@@ -66,9 +64,9 @@ ${print(p)}
     return html`
 <main>
 <header>
-<div class="label">
 ${me.hellos.length > 0 && html`<p class="hi">${hello(me)}</p>`}
-<h1${cls(step(me.name))}>${me.name}</h1>
+<h1 style="--wide: ${wide(me.name)}">${me.name}</h1>
+<div class="label">
 ${me.days && html`<p>${me.days}</p>`}
 ${me.own && html`<p class="own">${me.own}</p>`}
 ${me.signature && signed(me)}
@@ -85,101 +83,100 @@ ${clock(me)}
 </main>`;
   },
   css: `
-/* A shadow has to be dark even when the paper is, so it's the one color here that isn't mixed from yours.
-   --scrap is what a scrap is made of: your paper, a shade lighter than the page when the page is dark */
-main { --scrap: light-dark(var(--paper), color-mix(in srgb, var(--paper) 94%, var(--ink))); --shade: light-dark(color-mix(in srgb, var(--ink) 26%, transparent), rgb(0 0 0 / 0.55)); --lift: 0 0.0625rem 0.125rem var(--shade), 0 0.75rem 1.5rem -0.875rem var(--shade); inline-size: min(100% - 2 * var(--gutter), 70rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 5rem); }
+main { max-inline-size: 90rem; margin-inline: auto; padding: clamp(1.25rem, 4vw, 4rem); container-type: inline-size; }
 
-/* Everything on the page is a scrap: a label, a print, a slip or a card. They share an edge and a shadow */
-.label, figure, .slip, .card, footer { border-radius: calc(var(--corner) / 3); box-shadow: var(--lift); }
-.label, figure, .card, footer { background-color: var(--scrap); outline: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+/* You write straight onto an album's page, so the words here have no box around them */
+header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+header:has(.me) { grid-template-columns: minmax(0, 1fr) minmax(0, 36cqi); column-gap: 4cqi; --room: 54cqi; }
+h1 { font-size: clamp(3.5rem, var(--room, 84cqi) / (var(--wide) * var(--display-set)), 26rem); line-height: .85; letter-spacing: calc(var(--display-track) / 2); rotate: -3deg; transform-origin: 0 100%; margin-block: .08em .22em; }
+h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.4; --display-set: 1.1; }
+.label > p { font-size: clamp(1.2rem, 1.9cqi, 1.6rem); line-height: 1.35; max-inline-size: 26em; }
+.hi, figcaption, .ask, .slip dd { font-family: var(--display); font-weight: var(--display-weight); }
+.hi { font-size: 2.1rem; }
+.label .own { margin-block-start: .5rem; }
+.signed { display: block; inline-size: min(14rem, 100%); margin-block-start: 1.25rem; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.me { grid-column: 2; grid-row: 1 / span 3; rotate: 2.5deg; }
 
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2rem; }
-.label { flex: 0 1 26rem; min-inline-size: 0; padding: clamp(1.5rem, 5vw, 2.5rem); rotate: -1.2deg; border-block-start: 0.5rem solid var(--accent); }
-.hi { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-h1 { font-size: min(var(--display-size), 20vw); }
-h1.long { font-size: calc(var(--display-size) * 0.72); }
-h1.longest { font-size: calc(var(--display-size) * 0.5); }
-.label p { margin-block-start: 0.75rem; }
-.label .hi { margin: 0; }
-.label .own { margin-block-start: 0.375rem; color: var(--soft); }
-.signed { display: block; inline-size: min(11rem, 100%); margin-block-start: 1rem; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.me { flex: 0 1 17rem; rotate: 2deg; }
-
-/* The spread. Scraps sit in rows and fill them, which is the order underneath.
+/* The spread. Everything sits in rows and fills them, which is the order underneath.
    The looseness is each one leaning and sitting a little high or low, set just below */
-.spread { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.75rem 2rem; margin-block-start: 2.5rem; }
-.spread > li { rotate: var(--lean, 0deg); translate: 0 var(--drop, 0rem); transition: rotate 0.3s, scale 0.3s; }
-.spread > :nth-child(5n + 1) { --lean: -1.4deg; --drop: 0.5rem; }
-.spread > :nth-child(5n + 2) { --lean: 0.9deg; --drop: -0.625rem; }
-.spread > :nth-child(5n + 3) { --lean: -0.5deg; --drop: 0.75rem; }
-.spread > :nth-child(5n + 4) { --lean: 1.6deg; --drop: -0.25rem; }
-.spread > :nth-child(5n + 5) { --lean: -0.9deg; --drop: 0.25rem; }
-.print { flex: 1 1 15rem; max-inline-size: 24rem; }
-.print:nth-child(3n) { flex-basis: 19rem; max-inline-size: 30rem; }
-.slip { flex: 0 1 13rem; }
-/* Cards hold lists, and a long list leaning would lean a long way, so they lie straight */
-.spread > .card { flex: 1 1 18rem; max-inline-size: 26rem; --lean: 0deg; }
+.spread { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(2.25rem, 5cqi, 4.5rem) clamp(1.5rem, 4cqi, 4rem); margin-block-start: clamp(3rem, 8cqi, 7rem); }
+.spread > li { rotate: var(--lean, 0deg); translate: 0 var(--drop, 0rem); transition: rotate .3s; }
+.spread > :nth-child(5n + 1) { --lean: -2.2deg; --drop: .75rem; }
+.spread > :nth-child(5n + 2) { --lean: 1.4deg; --drop: -1rem; }
+.spread > :nth-child(5n + 3) { --lean: -.7deg; --drop: 1.25rem; }
+.spread > :nth-child(5n + 4) { --lean: 2deg; --drop: -.5rem; }
+.spread > :nth-child(5n + 5) { --lean: -1.5deg; --drop: .5rem; }
+.print { flex: 1 1 20rem; max-inline-size: 30rem; }
+.print:nth-child(3n + 1) { flex-basis: 30rem; max-inline-size: 46rem; }
 
-/* A print: the photo, a border of paper, and room underneath to write on */
-figure { position: relative; padding: 0.625rem; }
-figure img { inline-size: 100%; }
-figcaption { padding: 0.625rem 0.125rem 0; font: var(--display-weight) 1.2em/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); }
-summary { display: block; list-style: none; cursor: pointer; }
+/* A photo is held by four paper corners. They're drawn over it, so its edges tuck in */
+figure { position: relative; }
+summary, figure > div { display: block; position: relative; list-style: none; cursor: pointer; }
+figure > div { cursor: auto; }
 summary::-webkit-details-marker { display: none; }
-summary:focus-visible { outline: none; }
-figure:has(summary:focus-visible) { outline: 2px solid var(--accent); outline-offset: 0.25rem; }
-/* The back of the print covers the whole of it. Presses go through to the photo underneath, which is what turns it */
-.back { position: absolute; inset: 0; display: grid; place-content: center; padding: 1.25rem; border-radius: inherit; background-color: color-mix(in srgb, var(--paper) 92%, var(--ink)); font: var(--display-weight) 1.35em/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); text-align: center; pointer-events: none; }
-/* Turning over: the print swings edge on, and comes back round as its other side */
-figure:has(details[open]) { animation: turn 0.6s; }
-figure:has(details[open]) .back { animation: other-side 0.6s; }
+figure img { inline-size: 100%; box-shadow: 0 .1rem .5rem rgb(0 0 0 / .22); }
+summary::after, figure > div::after { content: ""; position: absolute; inset: -.4rem; pointer-events: none; --in: var(--ink) 50%, transparent 50.5%; background: linear-gradient(135deg, var(--in)) 0 0, linear-gradient(225deg, var(--in)) 100% 0, linear-gradient(45deg, var(--in)) 0 100%, linear-gradient(315deg, var(--in)) 100% 100%; background-size: 2.1rem 2.1rem; background-repeat: no-repeat; }
+figcaption { margin-block-start: 1rem; font-size: clamp(1.6rem, 2.3cqi, 2.1rem); line-height: 1.1; }
+summary:focus-visible { outline: .2rem solid var(--accent); outline-offset: .75rem; }
+/* The back of the photo covers its front. Presses go through to the photo, which is what turns it */
+.back { position: absolute; inset: 0; z-index: 1; display: grid; place-content: safe center; overflow: auto; padding: 1.5rem; background: color-mix(in srgb, var(--paper) 90%, var(--ink)); font: var(--display-weight) 1.7em/1.15 var(--display); text-align: center; pointer-events: none; }
+details { position: relative; }
+/* Turning over: the photo swings edge on, and comes back round as its other side */
+details[open] { animation: turn .6s; }
+details[open] .back { animation: other-side .6s; }
 /* Turning back is the same swing the other way. The script asks for it, since a details shuts in an instant */
-figure.turning:has(details[open]) { animation-name: turn-back; }
-figure.turning:has(details[open]) .back { animation-name: this-side; }
+.turning details[open] { animation-name: turn-back; }
+.turning details[open] .back { animation-name: this-side; }
 @keyframes turn { 0% { transform: perspective(60rem) rotateY(0); animation-timing-function: ease-in; } 50% { transform: perspective(60rem) rotateY(90deg); } 50.01% { transform: perspective(60rem) rotateY(-90deg); animation-timing-function: ease-out; } 100% { transform: perspective(60rem) rotateY(0); } }
 @keyframes turn-back { 0% { transform: perspective(60rem) rotateY(0); animation-timing-function: ease-in; } 50% { transform: perspective(60rem) rotateY(-90deg); } 50.01% { transform: perspective(60rem) rotateY(90deg); animation-timing-function: ease-out; } 100% { transform: perspective(60rem) rotateY(0); } }
 @keyframes other-side { 0%, 50% { opacity: 0; } 50.01%, 100% { opacity: 1; } }
 @keyframes this-side { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
-@media (hover: hover) { .spread > .print:hover { rotate: 0deg; scale: 1.02; } }
 
-/* A slip is a strip of your color with paper-colored words */
-.slip { padding: 0.875rem 1rem; background-color: var(--accent); color: var(--paper); }
+/* A slip is a torn-off strip of your color. A card is a dark one, for the lists */
+.slip { flex: 0 1 19rem; padding: 1.1rem 1.4rem 1.3rem; background: var(--accent); color: var(--paper); clip-path: polygon(0 0, 100% 0, 100% 100%, 96% 95%, 91% 100%, 86% 96%, 80% 100%, 74% 95%, 67% 100%, 60% 96%, 54% 100%, 47% 95%, 41% 99%, 34% 95%, 28% 100%, 21% 96%, 15% 100%, 9% 95%, 4% 99%, 0 96%); }
 .slip dl, .slip dd { margin: 0; }
-.slip dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.slip dd { margin-block-start: 0.25rem; font: var(--display-weight) 1.45em/1.15 var(--display); letter-spacing: calc(var(--display-track) / 2); }
-
-.card { padding: 1.25rem 1.375rem; }
-h2 { margin-block-end: 0.5rem; color: var(--accent); }
-.card li { padding-block: calc(var(--row) / 2); border-block-start: var(--rule) dashed var(--line); }
-.card h3 { font-weight: 600; }
-.card h3 a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
-.card li p { color: var(--soft); }
-.year { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-/* How I got here reads like a ticket: the year on a stub, torn along the dashes */
-.stops li:has(.year) { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: 1rem; }
+.slip dd { font-size: clamp(2rem, 3cqi, 2.6rem); line-height: 1; margin-block: .2rem .3rem; }
+.spread > .card { flex: 1 1 22rem; max-inline-size: 34rem; padding: clamp(1.5rem, 3cqi, 2.5rem); background: var(--ink); color: var(--paper); --lean: 0deg; --drop: 0rem; }
+h2 { margin-block-end: 1rem; font: var(--display-weight) 2.4rem/1 var(--display); letter-spacing: 0; }
+.card li + li { margin-block-start: 1rem; }
+.card h3 { font-weight: 600; font-size: 1.1em; }
+.card a { display: inline-flex; align-items: center; min-block-size: 2.75rem; text-decoration-color: currentColor; }
+.card a:hover { color: inherit; }
+.stops li:has(.year) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; }
 .stops li > * { grid-column: 2; }
-.stops .year { grid-column: 1; grid-row: 1 / span 3; padding-block-start: 0.2em; border-inline-end: var(--rule) dashed var(--line); color: var(--accent); }
+.year { unicode-bidi: normal; }
+.stops .year { grid-column: 1; grid-row: 1 / span 3; }
 
-/* On a phone there's one scrap to a row, so prints take turns sitting left and right */
-@media (max-width: 36rem) {
-  .spread > .print { flex: 0 1 88%; }
+footer { margin-block-start: clamp(4rem, 11cqi, 9rem); }
+.ask { font-size: clamp(2.75rem, 7.4cqi, 7rem); line-height: .92; max-inline-size: 13em; rotate: -1.5deg; text-wrap: balance; }
+.find { display: flex; flex-wrap: wrap; gap: 0 1.75rem; margin-block-start: 2rem; font-size: 1.2em; }
+.find a { max-inline-size: 100%; min-inline-size: 2.75rem; }
+.clock { margin-block-start: 1rem; }
+
+/* On a phone there's one to a row, so photos take turns sitting left and right */
+@container (max-width: 38rem) {
+  header:has(.me) { grid-template-columns: minmax(0, 1fr); --room: 84cqi; }
+  .me { grid-column: 1; grid-row: auto; margin-block-start: 2.5rem; }
+  .spread { row-gap: 3.5rem; }
+  .spread > li { --drop: 0rem !important; }
+  .spread > .print { flex: 0 1 92%; }
   .spread > .print:nth-child(odd) { margin-inline-end: auto; }
   .spread > .print:nth-child(even) { margin-inline-start: auto; }
 }
-
-footer { inline-size: min(100%, 30rem); margin: 3.5rem auto 0; padding: 1.5rem; rotate: 0.6deg; }
-.ask { font: var(--display-weight) 1.5em/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); }
-.find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-block-start: 0.5rem; }
-.clock { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-
+@media (forced-colors: active) { .slip, .card { border: 1px solid; } }
 @media print {
-  .label, figure, .slip, .card, footer { box-shadow: none; outline: 1px solid var(--line); break-inside: avoid; }
-  .slip { background: none; color: var(--ink); }
-  /* On paper the back of each print is written under it */
+  main { padding: 0; font-size: 1rem; }
+  h1 { font-size: 6rem; }
+  .spread { gap: 1.5rem; margin-block-start: 2rem; }
+  .spread > li { break-inside: avoid; }
+  .print, .print:nth-child(3n + 1) { flex: 0 1 14rem; }
+  .slip, .spread > .card { background: none; color: var(--ink); clip-path: none; padding: 0; }
+  .slip dd, h2, figcaption { font-size: 1.4rem; }
+  .ask { font-size: 2.5rem; }
+  /* On paper the back of each photo is written under it */
   figure details::details-content { content-visibility: visible; }
-  .back { position: static; display: block; padding: 0.5rem 0 0; background: none; text-align: start; }
+  .back { position: static; display: block; padding: .5rem 0 0; background: none; text-align: start; font-size: 1.1rem; }
   /* One link to a line, so each address has room to be written out after its name */
-  .find { display: block; }
-  .find a { display: block; min-block-size: 0; }
+  .find, .find a { display: block; min-block-size: 0; }
 }`,
 };

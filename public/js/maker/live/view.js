@@ -29,16 +29,24 @@ export function view(doc) {
     const i = Math.floor(x / size), t = smooth(x / size - i);
     return rand(i + seed) * (1 - t) + rand(i + 1 + seed) * t;
   };
+  // How much of the page counts as bright, 0 to 1, to pick letters that can be read on it
+  const bright = (c) => rgb(c).map((v) => (v / 255) ** 2.2).reduce((n, v, i) => n + v * [.21, .72, .07][i], 0);
+  // The land is always this many squares tall. The sky takes the rest of the window
   const H = 96;
 
-  function paint(canvas, hour, t) {
-    const width = doc.documentElement.clientWidth || win.innerWidth;
-    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale);
-    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    canvas.style.blockSize = `${H * scale}px`;
-    const g = canvas.getContext('2d'), mid = W >> 1;
+  // Two sheets, the sky behind the name and the land in front of it
+  function paint(outside, hour, t) {
+    const [back, front] = outside.querySelectorAll('canvas'), { width, height } = outside.getBoundingClientRect();
+    const scale = width < 600 ? 2 : width < 1000 ? 3 : 4, W = Math.ceil(width / scale), up = Math.max(0, Math.ceil(height / scale) - H);
+    for (const [sheet, tall] of [[back, H + up], [front, H]]) {
+      if (sheet.width !== W || sheet.height !== tall) { sheet.width = W; sheet.height = tall; }
+      sheet.style.blockSize = `${tall * scale}px`;
+      sheet.getContext('2d').clearRect(0, 0, W, tall);
+    }
+    let g = back.getContext('2d');
+    const mid = W >> 1;
     const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-    g.clearRect(0, 0, W, H);
+    g.setTransform(1, 0, 0, 1, 0, up);
 
     const next = SKY.findIndex(([at]) => at > hour), a = SKY[next - 1], b = SKY[next], k = (hour - a[0]) / (b[0] - a[0]);
     const [top, middle, low] = [1, 2, 3].map((i) => mix(a[i], b[i], k));
@@ -52,17 +60,21 @@ export function view(doc) {
     }
     const LAMP = '#ffd98a', horizon = 66;
 
-    // Sky in soft bands. The top dissolves into the page
+    const letters = (behind) => (bright(behind) > .184 ? '#05070f' : '#ffffff');
+    outside.style.setProperty('--on-top', letters(top));
+    outside.style.setProperty('--on-sky', letters(middle));
+
+    // Sky in soft bands
     const bands = Array.from({ length: 23 }, (_, n) => n < 12 ? mix(top, middle, n / 12) : mix(middle, low, (n - 12) / 10));
-    for (let y = 0; y < H; y++) {
-      const v = Math.min(1, y / horizon), band = Math.floor(v * 22), at = v * 22 - band;
+    for (let y = -up; y < H; y++) {
+      const v = Math.min(1, (y + up) / (horizon + up)), band = Math.floor(v * 22), at = v * 22 - band;
       box(0, y, W, 1, bands[band]);
       if (at > 0.5) for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, bands[band + 1]);
     }
-    for (let i = 0; i < W / 4; i++) {
+    for (let i = 0; i < W * (H + up) / 380; i++) {
       const glow = night * (0.35 + 0.65 * rand(i * 3)) * (Math.sin(t / 900 + i * 7) > -0.92 ? 1 : 0.3);
       if (glow > 0.3) {
-        const x = rand(i) * W, y = 10 + rand(i + 500) * 42;
+        const x = rand(i) * W, y = 3 - up + rand(i + 500) * (up + 49);
         if (glow > .89) {
           box(x - 1, y, 3, 1, '#818bc1');
           box(x, y - 1, 1, 3, '#818bc1');
@@ -73,8 +85,8 @@ export function view(doc) {
     // The sun crosses by day and the moon by night
     const day = (hour - 6) / 13.4, dark = ((hour + 24 - 19.4) % 24) / 10.6;
     const orb = (p, r, c, halo) => {
-      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * 48;
-      for (const [grow, amount] of [[5, 0.16], [2, 0.34], [0, 1]]) {
+      const x = mid + (p - .5) * Math.min(W, 340) * .86, y = horizon + 4 - Math.sin(p * Math.PI) * (48 + up * .72);
+      for (const [grow, amount] of [[8, 0.12], [3, 0.28], [0, 1]]) {
         for (let j = -r - grow; j <= r + grow; j++) {
           const half = Math.floor(Math.sqrt((r + grow + 0.4) ** 2 - j * j));
           g.globalAlpha = amount * (grow ? halo : 1); box(x - half, y + j, half * 2 + 1, 1, c);
@@ -84,11 +96,11 @@ export function view(doc) {
       return x;
     };
     let light = null;
-    if (day > 0 && day < 1) light = orb(day, 6, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);
-    else if (dark > 0 && dark < 1) light = orb(dark, 4, '#f3efdd', 0.35);
+    if (day > 0 && day < 1) light = orb(day, 9, mix('#ffcf7a', '#fff7d6', smooth(Math.sin(day * Math.PI) * 1.4)), 0.8);
+    else if (dark > 0 && dark < 1) light = orb(dark, 7, '#f3efdd', 0.35);
     // A few low banks of cloud. Leave a patch of clear sky around the sun.
     for (let i = 0; i < Math.ceil(W / 80) + 1; i++) {
-      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 22 + rand(i + 9) * 20;
+      const wide = 18 + Math.round(rand(i + 40) * 22), x = ((i * 80 + rand(i) * 55 + t / 320) % (W + 80)) - 60, y = 30 - rand(i + 9) * (8 + up * .8);
       const opacity = light === null ? 1 : smooth((Math.abs(x + wide / 2 - light) - wide / 2) / 11);
       g.globalAlpha = opacity;
       const c = mix(middle, mix('#ffffff', '#5a6496', night), .72 - night * .5);
@@ -101,13 +113,16 @@ export function view(doc) {
     g.globalAlpha = 1;
     if (night < .6) {
       for (let i = 0; i < 3; i++) {
-        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (i === 1 ? 4 : 0);
+        const x = mid - Math.min(85, W * .32) + i * 8 + t / 550, y = 33 - (up * .45 | 0) - (i === 1 ? 4 : 0);
         const wing = lit('#384974', .25);
         box(x, y, 1, 1, wing);
         box(x - 2, y - 1, 2, 1, wing);
         box(x + 1, y - 1, 2, 1, wing);
       }
     }
+
+    // From here on it's the land, on the sheet in front of the name
+    g = front.getContext('2d');
 
     // Things that grow in more than one view.
     const fir = (x, y, h, c) => {
@@ -316,29 +331,19 @@ export function view(doc) {
         for (let i = 0; i < W / 22; i++) if (rand(i + 41) > 0.25) tree(i * 22 + 12, 90, 6 + (rand(i + 6) * 3 | 0), lit('#35663f'));
       },
     };
-    const scene = canvas.dataset.view;
+    const scene = outside.dataset.view;
     if (Object.hasOwn(scenes, scene)) scenes[scene]();
     else scenes.hills();
-
-    // Feather the top edge into the paper in rows of half-tone dots.
-    g.globalCompositeOperation = 'destination-out';
-    for (let y = 0; y < 22; y++) {
-      g.globalAlpha = 1 - smooth(y / 22);
-      box(0, y, W, 1, top);
-      g.globalAlpha = .24 * (1 - y / 22);
-      for (let x = y % 2; x < W; x += 2) box(x, y, 1, 1, top);
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
   }
 
   // A quiet view costs one painting a minute. Only a press needs animation frames.
   let frame = 0, back = 0;
   function show(hours = 0) {
-    const canvas = doc.querySelector('canvas.view');
-    if (!canvas) return;
-    paint(canvas, (hourThere(canvas.dataset.clock) + hours) % 24, 0);
-    canvas.parentElement.hidden = false;
+    const outside = doc.querySelector('.outside');
+    if (!outside) return;
+    outside.classList.add('ready');
+    paint(outside, (hourThere(outside.dataset.clock) + hours) % 24, 0);
+    outside.querySelector('.day').hidden = false;
   }
   function reset() {
     win.cancelAnimationFrame(frame);
@@ -347,20 +352,20 @@ export function view(doc) {
     show();
   }
   doc.addEventListener('click', (event) => {
-    if (!event.target.closest('.outside') || frame) return;
+    if (!event.target.closest('.day') || frame) return;
     if (still.matches) {
       show(6);
       win.clearTimeout(back);
       back = win.setTimeout(reset, 4000);
       return;
     }
-    const canvas = doc.querySelector('canvas.view'), hour = hourThere(canvas.dataset.clock);
+    const outside = doc.querySelector('.outside'), hour = hourThere(outside.dataset.clock);
     const start = win.performance.now();
     function day(now) {
       const progress = (now - start) / 4000;
-      if (progress >= 1 || !canvas.isConnected || still.matches) return reset();
+      if (progress >= 1 || !outside.isConnected || still.matches) return reset();
       const elapsed = smooth(progress);
-      paint(canvas, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));
+      paint(outside, (hour + 24 * elapsed) % 24, 4000 * Math.sin(elapsed * Math.PI));
       frame = win.requestAnimationFrame(day);
     }
     frame = win.requestAnimationFrame(day);
@@ -369,10 +374,4 @@ export function view(doc) {
   win.addEventListener('resize', reset);
   win.setInterval(() => { if (!frame && !back) show(); }, 60000);
   show();
-
-  // Uncover the horizon once, never while someone edits the page.
-  const sky = doc.querySelector('canvas.view');
-  if (sky && !still.matches) {
-    sky.animate({ clipPath: ['inset(100% 0 0)', 'inset(0% 0 0)'] }, { duration: 480, easing: 'cubic-bezier(.22,.72,.24,1)' });
-  }
 }

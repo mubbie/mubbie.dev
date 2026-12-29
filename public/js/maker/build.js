@@ -18,6 +18,7 @@ h3 { font: inherit; }
 p { text-wrap: pretty; }
 ul, ol { list-style: none; }
 h3, p, li, dd, blockquote { unicode-bidi: plaintext; }
+:is(h3, p, li):has(> :is(a, button):only-child) { unicode-bidi: normal; }
 img { display: block; max-width: 100%; height: auto; }
 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
