@@ -7,7 +7,7 @@
 .studio { --edge: color-mix(in srgb, var(--ink) 48%, var(--bg)); scroll-margin-top: 0.5rem; }
 .studio section { padding: 0; border: 0; }
 .studio p { max-width: 36rem; font-size: 1rem; }
-.studio button { min-height: 2.75rem; }
+.studio button { min-width: 2.75rem; min-height: 2.75rem; }
 .studio button:disabled { opacity: 0.5; cursor: progress; }
 .studio :is(fieldset, ol, ul) { min-width: 0; margin: 0; padding: 0; border: 0; list-style: none; }
 .studio .st-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; color: var(--ink); font-weight: 500; text-align: start; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.3125rem; cursor: pointer; }
@@ -34,10 +34,14 @@
 .studio ::placeholder { color: var(--muted); opacity: 1; }
 .studio :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .studio .st-way { min-height: 2.75rem; color: var(--muted); font-size: 0.9375rem; }
+.studio .st-link + .st-way { margin-inline-start: 1.25rem; }
+.st-q:has(> .st-way) { margin-bottom: 1rem; }
 .st-place { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
 .st-became { display: grid; gap: 0.125rem; margin-top: 0.5rem !important; color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
 .st-became .st-odd { color: var(--hot); }
 .st-rows > li { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.625rem; margin-top: 0.75rem; padding: 0.875rem; border-radius: 0.875rem; background: var(--surface); }
+/* The rest of a thing's boxes come once it has a name */
+.st-rows > li:not(:has(img)):has(> .st-cell:first-child :placeholder-shown) > .st-cell:nth-child(n + 3) { display: none; }
 .st-rows > li > * { grid-column: 1 / -1; }
 .st-rows > li > img { width: 100%; max-height: 14rem; object-fit: contain; border-radius: 0.375rem; }
 .st-row-tools { display: flex; gap: 1.25rem; }
@@ -99,6 +103,11 @@
 .st-frame[data-size="phone"] { max-width: 390px; margin-inline: auto; border-radius: 1.75rem; }
 .st-frame[data-size="phone"] iframe { width: 390px; }
 
+.st-more, .st-agent { margin: 0 0 1.75rem; }
+.studio summary { min-height: 2.75rem; color: var(--ink); font-size: 1.0625rem; font-weight: 600; }
+.st-more .st-cell { margin-top: 1rem; }
+.st-more .st-q { margin-bottom: 0; }
+
 /* The look */
 .st-deal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-bottom: 1.75rem; }
 .st-look { margin-bottom: 2rem !important; }
@@ -125,7 +134,6 @@
 .st-way-out { margin-bottom: 2rem; }
 .st-way-out h3 { font: 500 1.5rem/1.2 var(--news); letter-spacing: -0.015em; }
 .st-way-out p { margin: 0.375rem 0 0.875rem; }
-.st-agent { margin-bottom: 1.75rem; }
 .st-agent .st-q { margin-top: 0.75rem; }
 
 .studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }

@@ -2,7 +2,7 @@
 // opens beside the questions it can use, the ways it can look, and the ways to take it with you.
 // Nothing is sent anywhere. Answers stay in this browser until "Start over".
 import { esc } from './html.js';
-import { lines, toLink, zoneOk } from './answers.js';
+import { WORDS, lines, toLink, zoneOk } from './answers.js';
 import { make, pageOf } from './build.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
 import { mountPad } from './pad.js';
@@ -18,7 +18,10 @@ const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
 const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
-const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => k !== 'label' && x)) : !!v?.trim?.());
+const TONGUES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
+// Each language by its own name
+const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
+const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
 
@@ -155,13 +158,13 @@ ${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" ac
   function rowField(qn, [key, name, kind, samples], r, i, at) {
     const id = `${at}-${qn.id}-${i}-${key}`, data = `id="${id}" data-r="${qn.id}" data-i="${i}" data-k="${key}"`, sample = esc(samples?.[life % samples.length] ?? '');
     if (kind === 'photo') return `<div class="st-cell"><span class="st-small">${name}</span>${picture(id, `${qn.id}.${i}`, r.photo)}${r.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-r="${qn.id}" data-i="${i}" data-k="alt" value="${esc(r.alt ?? '')}">` : ''}</div>`;
-    return `<div class="st-cell${['year', 'date', 'years'].includes(key) ? ' st-short' : ''}"><label class="st-small" for="${id}">${name}</label>${kind === 'text' || kind === 'long' ? `<textarea ${data} rows="${kind === 'long' ? 6 : 2}" placeholder="${sample}">${esc(r[key] ?? '')}</textarea>` : `<input ${data}${kind === 'date' ? ' type="date"' : ''}${kind === 'link' ? ' inputmode="url" autocapitalize="off"' : ''} value="${esc(r[key] ?? '')}" placeholder="${sample}">`}</div>`;
+    return `<div class="st-cell${['year', 'date', 'years'].includes(key) ? ' st-short' : ''}"><label class="st-small" for="${id}">${name}</label>${kind === 'text' || kind === 'long' ? `<textarea ${data} rows="${kind === 'long' ? 6 : 2}" placeholder="${sample}">${esc(r[key] ?? '')}</textarea>` : `<input ${data}${kind === 'date' ? ' type="date"' : ''}${kind === 'link' ? ' inputmode="url" autocapitalize="off"' : ''} value="${esc(r[key] ?? '')}" placeholder="${sample || ' '}">`}</div>`;
   }
   const picture = (id, of, src) => `<div class="st-pick">${src ? `<img src="${src}" alt="">` : ''}<label class="st-link">${src ? 'Choose another' : 'Choose a photo'}<input id="${id}" type="file" accept="image/*" data-photo="${of}"></label>${src ? `<button type="button" class="st-link" data-off="${of}">Take it off</button>` : ''}</div>`;
   const became = () => lines(a.links).map((l) => { const to = toLink(l); return `<li${to ? '' : ' class="st-odd"'}>${to ? `${esc(to.name)}${to.kind === 'mail' ? ', opens their mail app' : to.kind === 'phone' ? '. Your number will be public' : ''}` : /^@/.test(l) ? `${esc(l)} needs the whole address, like instagram.com/${esc(l.slice(1))}` : `“${esc(l)}” isn’t a link yet. Paste the address of your page`}</li>`; }).join('');
   function deckOf() {
-    const held = a.deck ?? [], used = held.map((d) => d.label), next = hand.find(([, label]) => !used.includes(label));
-    return `<ol class="st-deck">${held.map((d, i) => `<li><label class="st-small" for="st-deck-${i}">${DECK.find(([, l]) => l === d.label)?.[0] ?? esc(d.label)}</label><input id="st-deck-${i}" data-r="deck" data-i="${i}" data-k="answer" value="${esc(d.answer ?? '')}"><button type="button" class="st-link" data-row="drop" data-of="deck" data-i="${i}">Take it off</button></li>`).join('')}</ol>
+    const held = a.deck ?? [], used = held.map((d) => d.of ?? d.label), next = hand.find(([, label]) => !used.includes(label));
+    return `<ol class="st-deck">${held.map((d, i) => `<li><label class="st-small" for="st-deck-${i}">${(DECK.find(([, l]) => l === d.label) ?? DECK.find(([, l]) => l === d.of))?.[0] ?? esc(d.label)}</label><input id="st-deck-${i}" data-r="deck" data-i="${i}" data-k="answer" value="${esc(d.answer ?? '')}">${a.lang && a.lang !== 'en' ? `<label class="st-small" for="st-deck-${i}-label">What the page calls it</label><input id="st-deck-${i}-label" data-r="deck" data-i="${i}" data-k="label" value="${esc(d.label ?? '')}">` : ''}<button type="button" class="st-link" data-row="drop" data-of="deck" data-i="${i}">Take it off</button></li>`).join('')}</ol>
 ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type="button" data-deal="keep">Answer it</button><button type="button" class="st-link" data-deal="next">Deal another</button></div>` : ''}`;
   }
   function wordsTab() {
@@ -170,8 +173,18 @@ ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type
     q('#st-words').innerHTML = `<p class="st-note">Only your name is needed. Answer badly. You can fix it later, and three answers make a page.</p>
 <form novalidate>${on.map((qn) => field(qn)).join('')}</form>
 ${kept.length ? `<p class="st-note">${templateOf(pick.template).name} doesn’t show ${kept.map((qn) => `“${qn.ask}”`).join(', ')}. Your answers are kept for the designs that do.</p>` : ''}
+${small()}
 <div class="st-friend"><p>Stuck? People describe their friends better than themselves.</p><button type="button" class="st-link" data-copy-friend>Copy a message to send a friend</button></div>`;
     all('[data-pad]').forEach((el) => mountPad(el, a.signature, (path) => { a.signature = path; changed(); }));
+  }
+
+  // The few words the design adds around theirs. Only the ones on this page, found by swapping each for a mark
+  function small() {
+    const marked = make({ ...a, name: a.name || 'x', words: Object.fromEntries(Object.keys(WORDS).map((k) => [k, `§${k}§`])) }, { ...pick }).body;
+    const on = Object.keys(WORDS).filter((k) => marked.includes(`§${k}§`));
+    return `<details class="st-more"${a.lang && a.lang !== 'en' ? ' open' : ''}><summary>Another language, or other small words</summary>
+<div class="st-q"><label for="st-lang">Your page is in</label><select id="st-lang" data-a="lang">${TONGUES.map((c) => `<option value="${c}"${(a.lang || 'en') === c ? ' selected' : ''}>${esc(tongue(c))}</option>`).join('')}</select></div>
+${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}">In place of “${esc(WORDS[k])}”</label><input id="st-word-${k}" data-w="${k}" maxlength="80" value="${esc(a.words?.[k] ?? '')}" placeholder="${esc(WORDS[k])}"></div>`).join('')}</details>`;
   }
 
   // ── The look ──
@@ -204,7 +217,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <details class="st-agent"><summary>Two more things an agent should know</summary>
 <div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
 <div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details>
-<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere. <a href="/steal#online">How to put it online for free</a></p>
+<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere. <a class="st-link" href="/steal#online">How to put it online for free</a></p>
 <p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
   }
   let packed = null;
@@ -253,8 +266,8 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
   }
   // A desktop page is drawn at its real width and shown smaller. A phone is a phone
   function fit() {
-    all('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
-    all('[data-light]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.light === light));
+    all('button[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
+    all('button[data-light]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.light === light));
     q('.st-frame').dataset.size = size;
     const w = q('.st-frame').clientWidth;
     if (w) q('.st-frame').style.setProperty('--k', size === 'wide' ? Math.min(1, w / 1200) : Math.min(1, w / 390));
@@ -276,9 +289,10 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 
   root.addEventListener('submit', (e) => e.preventDefault());
   root.addEventListener('input', (e) => {
-    const { a: id, r, i, k } = e.target.dataset;
+    const { a: id, r, i, k, w } = e.target.dataset;
     if (e.target.type === 'file') return;
     if (e.target.name === 'most') { most = e.target.value; wall(); keep(); return; }
+    if (w) { a.words = { ...a.words, [w]: e.target.value }; changed(); return; }
     if (id) {
       if (id === 'zone' && (!a.city || [here, ...zones].some((z) => cityOf(z) === a.city))) { const city = e.target.closest('.st-place').querySelector('input'); city.value = a.city = cityOf(e.target.value); }
       a[id] = e.target.value;
@@ -297,6 +311,8 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     }
   });
   const spot = (of) => { const [kind, i] = of.split('.'); return i === undefined ? [a, 'photo'] : [(a[kind]?.length ? a[kind] : (a[kind] = [{}]))[i], 'photo']; };
+  // Its list follows the page, so it's made again each time it opens
+  root.addEventListener('toggle', (e) => { if (e.target.matches('.st-more[open]') && !e.target.contains(document.activeElement?.closest('input, select'))) { const now = document.createElement('div'); now.innerHTML = small(); e.target.replaceChildren(...now.firstChild.childNodes); q('summary', e.target).focus({ preventScroll: true }); } }, true);
   root.addEventListener('change', async (e) => {
     const el = e.target;
     if (el.type !== 'file' || !el.files.length) return;
@@ -343,8 +359,8 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
       wordsTab(); changed(true);
       const rows = all(`[data-q="${d.of}"] li`); (d.row === 'add' ? q('input, textarea', rows.at(-1)) : q('input, button, textarea', rows[Math.max(0, i - 1)] ?? q(`[data-q="${d.of}"]`)))?.focus();
     } else if (d.deal) {
-      const used = (a.deck ?? []).map((x) => x.label), at = hand.findIndex(([, l]) => !used.includes(l));
-      if (d.deal === 'keep') (a.deck ??= []).push({ label: hand[at][1], answer: '' }); else hand.push(hand.splice(at, 1)[0]);
+      const used = (a.deck ?? []).map((x) => x.of ?? x.label), at = hand.findIndex(([, l]) => !used.includes(l));
+      if (d.deal === 'keep') (a.deck ??= []).push({ label: hand[at][1], of: hand[at][1], answer: '' }); else hand.push(hand.splice(at, 1)[0]);
       const box = b.closest('.st-q'); box.outerHTML = field(questionOf('deck')); (d.deal === 'keep' ? all('.st-deck input').at(-1) : q('[data-deal=next]'))?.focus();
     } else if (d.copyFriend !== undefined) navigator.clipboard.writeText('I’m making a website about me. What three things would you tell a stranger about me?').then(() => say('Copied. Send it to someone who knows you.'), () => say('Your browser didn’t let me copy that.'));
     else if (d.again !== undefined) {
