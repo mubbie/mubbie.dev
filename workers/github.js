@@ -111,9 +111,13 @@ async function done(request, env) {
   let off = true;
   // The app comes off their account first, while the key can still say which one is theirs
   try {
-    const res = await fetch(`${apiOf(env)}/user/installations?per_page=100`, { headers: { ...HEADERS, Authorization: `Bearer ${token}` } });
-    if (!res.ok) throw new Error(`installations ${res.status}`);
-    const mine = (await res.json()).installations.filter((i) => i.app_slug === env.GITHUB_APP && i.target_type === 'User');
+    const [me, all] = await Promise.all(['/user', '/user/installations?per_page=100'].map(async (path) => {
+      const res = await fetch(apiOf(env) + path, { headers: { ...HEADERS, Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error(`${path} ${res.status}`);
+      return res.json();
+    }));
+    // The list also has accounts they only share a repository with, and those aren't theirs to touch
+    const mine = me.id ? all.installations.filter((i) => i.app_slug === env.GITHUB_APP && i.target_type === 'User' && i.account?.id === me.id) : [];
     const pass = mine.length && await passFor(env);
     for (const { id } of mine) {
       const gone = await fetch(`${apiOf(env)}/app/installations/${Number(id)}`, { method: 'DELETE', headers: { ...HEADERS, Authorization: `Bearer ${pass}` } });

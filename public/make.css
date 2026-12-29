@@ -208,6 +208,7 @@ span.st-next { margin-block: 0.25rem 0.5rem; }
 .st-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
 .st-foot span { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .st-foot > a { margin-inline-start: auto; }
+@media (max-width: 26.5rem) { .st-foot > a { margin-inline-start: 0; } }
 .st-foot a { font: inherit; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); text-underline-offset: 0.25rem; }
 
 .studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom) + var(--up, 0px)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }

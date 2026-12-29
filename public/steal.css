@@ -1134,6 +1134,11 @@
 .steal-footer > a {
   margin-left: auto;
 }
+@media (max-width: 23rem) {
+  .steal-footer > a {
+    margin-inline-start: 0;
+  }
+}
 .steal-footer a {
   color: var(--muted);
   min-height: 2.75rem;

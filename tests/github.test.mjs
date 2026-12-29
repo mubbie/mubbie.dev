@@ -85,13 +85,16 @@ test('github: the app’s pass is signed, from either wrapping of its key', asyn
 });
 
 test('github: giving it back takes off this app only, and only from the person', async () => {
-  const list = { installations: [{ id: 1, app_slug: 'an-app', target_type: 'User' }, { id: 2, app_slug: 'an-app', target_type: 'Organization' }, { id: 3, app_slug: 'other', target_type: 'User' }] };
+  const list = { installations: [{ id: 1, app_slug: 'an-app', target_type: 'User', account: { id: 70 } }, { id: 2, app_slug: 'an-app', target_type: 'Organization', account: { id: 71 } }, { id: 3, app_slug: 'other', target_type: 'User', account: { id: 70 } },
+    // A friend's, listed because the two of them share a repository
+    { id: 4, app_slug: 'an-app', target_type: 'User', account: { id: 72 } }] };
+  const read = (r) => answer(r.url.endsWith('/user') ? { id: 70, login: 'kofi' } : list);
   const give = (reply) => against(reply, () => handleGithub(at('/done', { method: 'POST', body: JSON.stringify({ token: 'ghu_abcdefghij' }) }), env));
-  const { got, asked } = await give((r) => (r.method === 'GET' ? answer(list) : answer(null, 204)));
+  const { got, asked } = await give((r) => (r.method === 'GET' ? read(r) : answer(null, 204)));
   assert.deepEqual(await got.json(), { off: true, revoked: true });
   assert.deepEqual(asked.filter((r) => r.method === 'DELETE').map((r) => new URL(r.url).pathname), ['/app/installations/1', '/applications/an-id/grant']);
   // The yes is taken back even when the app won't come off
-  const bad = await give((r) => (r.url.includes('/app/installations/') ? answer({}, 500) : r.method === 'GET' ? answer(list) : answer(null, 204)));
+  const bad = await give((r) => (r.url.includes('/app/installations/') ? answer({}, 500) : r.method === 'GET' ? read(r) : answer(null, 204)));
   assert.deepEqual(await bad.got.json(), { off: false, revoked: true });
   for (const body of ['', '{}', '{"token":"no spaces allowed"}']) assert.equal((await handleGithub(at('/done', { method: 'POST', body }), env)).status, 400);
 });
