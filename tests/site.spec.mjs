@@ -651,7 +651,11 @@ test.describe('the group chat takes reactions', () => {
     await expect(page.locator('.chat .add')).toBeVisible();
   };
   const react = async (page, emoji, from = page.locator('.chat .add')) => {
-    await from.click();
+    // A message can slide away under the mouse when Always Late answers. Anyone would tap again
+    await expect(async () => {
+      if (!(await page.locator('.picker').count())) await from.click({ timeout: 2000 });
+      await expect(page.locator('.picker')).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     const choice = page.locator('.picker button', { hasText: emoji });
     if (!(await choice.count())) await page.locator('.picker .plus').click();
     await choice.click();
