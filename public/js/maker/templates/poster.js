@@ -52,7 +52,7 @@ ${!me.emblem && html`<text x="0" y="64" text-anchor="middle" fill="currentColor"
 }
 
 export default {
-  id: 'poster', name: 'Poster', says: 'Your name in big type beside a turning emblem or your initial.',
+  id: 'poster', name: 'Poster', says: 'Your name fills a poster beside an emblem that spins.',
   asks: ['line', 'emblem'],
   style: { palette: 'tomato', type: 'broadside', shape: 'block', space: 'regular', paper: 'plain' },
   live: ['poster'],

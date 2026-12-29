@@ -19,7 +19,10 @@ export function work(doc) {
       else p.removeAttribute('aria-current');
     });
     studies.forEach((s, i) => s.classList.toggle('is-on', i === at));
-    const count = board.closest('.cases')?.querySelector('.count');
+    // Collapsing the preceding study can take the chosen title off the screen.
+    const pick = picks[at], box = pick.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > doc.defaultView.innerHeight) pick.scrollIntoView({ block: 'nearest' });
+    const count = board.querySelector('.count');
     if (count) count.textContent = `${pad(at)} / ${pad(picks.length - 1)}`;
   };
 

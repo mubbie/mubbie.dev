@@ -32,7 +32,7 @@ ${me.signature.split(/(?=M)/).map((stroke) => html`<path d="${stroke}" pathLengt
 </button>`;
 
 export default {
-  id: 'letter', name: 'Letter', says: 'A letter with a postage stamp and your signature in ink or type.',
+  id: 'letter', name: 'Letter', says: 'Your letter ends with a signature in type or your own handwriting.',
   asks: ['to', 'letter', 'bye', 'signature', 'ps'],
   style: { palette: 'postmark', type: 'dispatch', shape: 'cut', space: 'regular', paper: 'fleck' },
   live: ['letter'],

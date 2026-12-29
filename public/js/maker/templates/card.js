@@ -9,7 +9,7 @@ function monogram(me) {
 }
 
 export default {
-  id: 'card', name: 'Card', says: 'A visiting card with your initials and an email address people can copy.',
+  id: 'card', name: 'Card', says: 'A small card holds your initials, a few words and your links.',
   asks: ['links'],
   style: { palette: 'pool', type: 'signal', shape: 'soft', space: 'regular', paper: 'plain' },
   live: ['card'],

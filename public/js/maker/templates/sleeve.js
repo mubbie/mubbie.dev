@@ -232,7 +232,7 @@ function artPlate(h, rand, seedText) {
   return parts.join('\n');
 }
 
-function sleeveSvg(me, h, catalog) {
+function sleeveSvg(me, h) {
   const rand = mulberry(h);
   const clipId = `plate-${h}`;
   const art = artPlate(h, rand, me.full || me.name || 'LP');
@@ -255,11 +255,11 @@ ${art}
 <line x1="18" y1="0" x2="18" y2="600" stroke="var(--s-paper)" stroke-width="1" opacity="0.5"/>
 <path d="M34 32h6M44 22v6M566 32h-6M556 22v6M34 544h6M44 554v-6M566 544h-6M556 554v-6" stroke="var(--s-ink)" stroke-width="0.9" fill="none"/>
 ${bars}
-<text x="556" y="572" text-anchor="end" direction="ltr" unicode-bidi="isolate" font-family="ui-monospace, Consolas, monospace" font-size="11" letter-spacing="2" fill="var(--s-ink)">CAT. ${esc(catalog)} · 33⅓ RPM</text>
+<text x="556" y="572" text-anchor="end" direction="ltr" unicode-bidi="isolate" font-family="ui-monospace, Consolas, monospace" font-size="11" letter-spacing="2" fill="var(--s-ink)">33⅓ RPM</text>
 </svg>`);
 }
 
-function discSvg(me, catalog) {
+function discSvg(me) {
   const [seg] = new Intl.Segmenter(me.lang, { granularity: 'grapheme' }).segment(me.name || 'A');
   const mark = (seg?.segment ?? 'A').toLocaleUpperCase(me.lang);
   const grooves = Array.from({ length: 16 }, (_, i) => {
@@ -274,7 +274,7 @@ function discSvg(me, catalog) {
 ${grooves}
 <circle cx="200" cy="200" r="70" fill="var(--accent)"/>
 <circle cx="200" cy="200" r="63" fill="none" stroke="var(--paper)" stroke-width="1" opacity="0.7"/>
-<text x="200" y="166" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" letter-spacing="2" fill="var(--paper)">${esc(catalog)}</text>
+<text x="200" y="166" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-size="10" letter-spacing="2" fill="var(--paper)">LP</text>
 <text x="200" y="246" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="16" fill="var(--paper)">${esc(mark)}</text>
 <circle cx="200" cy="200" r="9" fill="var(--paper)"/>
 </svg>`);
@@ -291,7 +291,8 @@ ${rows.map((r, i) => html`<li>
 <div class="track" data-track="${offset + i}">
 <button class="track-num" type="button" data-play="${offset + i}" aria-pressed="false">${pad(offset + i)}</button>
 <div class="track-body">
-<p class="track-name">${named(r)}</p>
+${r.name && html`<p class="track-name">${named(r)}</p>`}
+${r.photo && html`<img src="${r.photo}" alt="${r.alt}" loading="lazy">`}
 ${r[field] && html`<p class="track-note">${r[field]}</p>`}
 </div>
 ${r.year && html`<span class="track-yr">${r.year}</span>`}
@@ -303,36 +304,35 @@ ${r.year && html`<span class="track-yr">${r.year}</span>`}
 }
 
 export default {
-  id: 'sleeve', name: 'Sleeve', says: 'A record sleeve drawn from your answers, with a sliding disc and liner notes.',
+  id: 'sleeve', name: 'Sleeve', says: 'A record slides out beside your work and favorites, listed as tracks.',
   asks: ['made', 'loves', 'hellos', 'photo', 'deck'],
   style: { palette: 'bindery', type: 'almanac', shape: 'cut', space: 'regular', paper: 'fleck' },
   live: ['sleeve'],
   page: (me) => {
     const seedText = [me.full, me.days, me.own, me.city, ...me.made.map((r) => r.name), ...me.loves.map((r) => r.name)].join('|');
     const h = fnv(seedText);
-    const catalog = `LP-${100 + (h % 899)}`;
     const long = me.name.length > 22;
 
     const sideA = me.made.length ? { rows: me.made, heading: me.words.made, field: 'about' }
       : me.loves.length ? { rows: me.loves, heading: me.words.loves, field: 'why' }
-        : me.work.length ? { rows: me.work, heading: me.words.work, field: 'about' }
-          : null;
+        : null;
     const sideB = me.made.length && me.loves.length ? { rows: me.loves, heading: me.words.loves, field: 'why' } : null;
 
     return html`
 <main class="spread">
 <div class="object">
 <div class="stage" data-stage>
-<div class="disc">${discSvg(me, catalog)}</div>
+<div class="disc">${discSvg(me)}</div>
 <button class="jacket" type="button" data-pull aria-expanded="false" aria-label="${me.words.pull}">
-${sleeveSvg(me, h, catalog)}
+${sleeveSvg(me, h)}
 </button>
 </div>
-<p class="edition" aria-hidden="true">${catalog} · ${me.city || '33⅓ RPM'}</p>
+${clock(me)}
 </div>
 
 <div class="liner">
 <header class="mast${!sideA && !me.photo && !me.deck.length && !me.ask && !me.links.length ? ' solo' : ''}">
+${photo(me)}
 ${hello(me)}
 <h1${long && raw(' class="long"')}>${me.name}</h1>
 ${me.days && html`<p class="days">${me.days}</p>`}
@@ -342,12 +342,10 @@ ${me.own && html`<p class="own">${me.own}</p>`}
 ${sideA && trackBlock(me.words.sideA, sideA.heading, sideA.rows, 0, sideA.field)}
 ${sideB && trackBlock(me.words.sideB, sideB.heading, sideB.rows, sideA.rows.length, sideB.field)}
 
-${(me.photo || me.deck.length > 0 || me.ask || me.links.length > 0 || me.city) && html`<footer class="credits">
-${me.photo && html`<figure class="insert">${photo(me, 'me')}${me.alt && html`<figcaption>${me.alt}</figcaption>`}</figure>`}
+${(me.deck.length > 0 || me.ask || me.links.length > 0) && html`<footer class="credits">
 ${deck(me)}
 ${me.ask && html`<p class="ask">${me.ask}</p>`}
 ${find(me)}
-${clock(me)}
 </footer>`}
 </div>
 </main>`;
@@ -372,10 +370,10 @@ main.spread { inline-size: min(100% - 2 * var(--gutter), 76rem); margin-inline: 
 
 .object { min-inline-size: 0; }
 /* Reserve slide-out room inside the stage so the emerging vinyl disc reveals its center label cleanly */
-.stage { --dir: 1; position: relative; inline-size: 100%; max-inline-size: 33rem; padding-inline-end: 30%; }
+.stage { --dir: 1; position: relative; inline-size: 100%; max-inline-size: 33rem; padding-inline-end: min(34%, 11.22rem); }
 [dir="rtl"] .stage { --dir: -1; }
 
-.jacket { position: relative; z-index: 2; display: block; inline-size: 100%; padding: 0; border: var(--rule) solid var(--line); border-radius: var(--corner); overflow: hidden; box-shadow: 0 1.25rem 2.5rem -1.25rem rgb(0 0 0 / 0.38); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.jacket { position: relative; z-index: 2; display: block; inline-size: 100%; padding: 0; border: var(--rule) solid var(--line); border-radius: var(--corner); overflow: hidden; box-shadow: 0 1.25rem 2.5rem -1.25rem color-mix(in srgb, var(--ink) 32%, transparent); transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 .jacket .art { display: block; inline-size: 100%; block-size: auto; }
 @media (hover: hover) {
   .jacket:hover { transform: translateY(-2px); }
@@ -383,13 +381,13 @@ main.spread { inline-size: min(100% - 2 * var(--gutter), 76rem); margin-inline: 
 }
 
 .disc { position: absolute; z-index: 1; inset-block: 3%; inset-inline-start: 0; aspect-ratio: 1; block-size: 94%; transform: translateX(calc(var(--dir) * 14%)); transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
-.disc-svg { display: block; inline-size: 100%; block-size: 100%; filter: drop-shadow(0 0.75rem 1.25rem rgb(0 0 0 / 0.34)); }
-.stage.is-open .disc { transform: translateX(calc(var(--dir) * 44%)) rotate(calc(var(--dir) * 32deg)); }
+.disc-svg { display: block; inline-size: 100%; block-size: 100%; filter: drop-shadow(0 0.75rem 1.25rem color-mix(in srgb, var(--ink) 23%, transparent)); }
+.stage.is-open .disc { transform: translateX(calc(var(--dir) * 60%)) rotate(calc(var(--dir) * 32deg)); }
 
-.edition { margin-block-start: 0.75rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); color: var(--soft); font-variant-numeric: tabular-nums; }
+.clock { margin-block-start: 0.75rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); color: var(--soft); font-variant-numeric: tabular-nums; }
 
 .liner { min-inline-size: 0; display: grid; gap: var(--gap); }
-.mast { padding-block-end: 1.5rem; border-block-end: var(--rule) solid var(--ink); }
+.mast { display: flow-root; padding-block-end: 1.5rem; border-block-end: var(--rule) solid var(--ink); }
 .mast.solo { border-block-end: 0; padding-block-start: clamp(0.5rem, 3vw, 2rem); }
 .mast .hello { display: inline-flex; align-items: center; max-inline-size: 100%; overflow-wrap: anywhere; margin-block-end: 0.25rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 h1 { font-size: min(var(--display-size), 4.75rem); }
@@ -403,30 +401,33 @@ h1.long { font-size: clamp(1.75rem, 4.5vw, 2.75rem); line-height: 1.08; }
 .side-head h2 { color: var(--soft); }
 
 .tracks > li { border-block-end: var(--rule) solid var(--line); }
-.track { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: start; gap: 0.25rem 0.75rem; padding-block: 0.375rem; transition: background-color 160ms ease; }
+.track { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) fit-content(25%); overflow-wrap: anywhere; align-items: start; gap: 0.25rem 0.75rem; padding-block: 0.375rem; transition: background-color 160ms ease; }
 .track.is-playing { background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .track-num { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.75rem; min-block-size: 2.75rem; font: var(--small-weight) var(--small-size)/1 var(--small); font-variant-numeric: tabular-nums; color: var(--soft); border-radius: var(--corner); }
 .track.is-playing .track-num { color: var(--accent); font-weight: 700; }
 .track-body { min-inline-size: 0; padding-block: 0.55rem; }
+.track-body img { float: inline-end; inline-size: min(28%, 4rem); margin-inline-start: .5rem; margin-block-start: .25rem; border-radius: var(--corner); }
 .track-name { font-weight: 500; }
-.track-name a { display: inline; overflow-wrap: anywhere; }
+.track-name a { display: inline-flex; min-block-size: 2.75rem; align-items: center; overflow-wrap: anywhere; }
 .track-note { margin-block-start: 0.25rem; color: var(--soft); }
 .track-yr { padding-block-start: 0.72rem; padding-inline-end: 0.25rem; font: var(--small-weight) var(--small-size)/1 var(--small); font-variant-numeric: tabular-nums; color: var(--soft); }
 
 .credits { padding-block-start: 1.5rem; border-block-start: var(--rule) solid var(--line); display: grid; gap: 1.5rem; }
-.insert { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; }
-.insert .me { inline-size: clamp(5rem, 16vw, 7.5rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--corner); border: var(--rule) solid var(--line); }
-.insert figcaption { flex: 1 1 12rem; font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--soft); }
+.me { float: inline-end; inline-size: min(25%, 6.5rem); margin-inline-start: 1rem; margin-block-end: .5rem; aspect-ratio: 1; object-fit: cover; border-radius: var(--corner); }
 .deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 1rem 1.5rem; margin: 0; }
 .deck dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); margin-block-end: 0.25rem; }
 .ask { max-inline-size: 38rem; font-size: 1.2em; }
 .find { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
-.clock { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); color: var(--soft); }
 
+@media (max-width: 24rem) {
+  .track-yr { grid-column: 2 / -1; padding-block: 0 .5rem; }
+  .track-body { grid-column: 2 / -1; }
+}
 @media print {
   main.spread { display: block; }
   .object { max-inline-size: 24rem; margin-block-end: 2rem; break-inside: avoid; }
   .jacket { box-shadow: none; }
+  .find a { display: block; }
   .disc { transform: translateX(calc(var(--dir) * 24%)); }
 }`,
 };
