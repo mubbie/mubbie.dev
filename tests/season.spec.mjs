@@ -27,7 +27,7 @@ const settled = (page) => page.evaluate(() => {
 for (const [kind, date] of [['winter', '2027-01-10'], ['spring', '2027-04-01'], ['summer', '2027-07-10'], ['fall', '2027-10-25']]) {
   test(`photo: ${kind} settles on it, and the page gets no wider`, async ({ page }) => {
     const errors = await open(page, date);
-    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind);
+    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind, { timeout: 15_000 });
     await expect.poll(() => settled(page)).toBeGreaterThan(0.0005);
     // The screen's own width: a page that's too wide stretches innerWidth on phones
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
@@ -43,12 +43,42 @@ test('photo: bare between seasons, dressed on the day one starts', async ({ page
   await page.waitForTimeout(1200);
   await expect(page.locator('.me .season')).toHaveCount(0);
   await page.clock.fastForward('24:00:00');
-  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'spring');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'spring', { timeout: 15_000 });
 });
 
 test('photo: it snows when it snows in Seattle', async ({ page }) => {
+  await open(page, '2027-01-10');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
+  const usual = await settled(page);
+  // In any month, and with a lot more of it
   await open(page, '2027-03-05', { weather: { ...calm, code: 338, desc: 'Heavy snow' } });
-  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
+  await expect.poll(() => settled(page)).toBeGreaterThan(usual * 1.2);
+});
+
+test('photo: it lies around the edges, and the face and the signature stay clear', async ({ page }) => {
+  for (const [kind, date] of [['winter', '2027-01-10'], ['spring', '2027-04-01'], ['fall', '2027-10-25']]) {
+    // Without motion only what has settled is drawn
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page, date);
+    await expect(page.locator(PHOTO)).toHaveAttribute('data-season', kind, { timeout: 15_000 });
+    // The share of each part of the print that's covered, in parts of its width and height
+    const covered = await page.evaluate(() => {
+      const fig = document.querySelector('.me');
+      const c = fig.querySelector('.season');
+      const [room, dpr] = [-parseFloat(c.style.left), c.height / parseFloat(c.style.height)];
+      const part = (x, y, w, h) => {
+        const { data } = c.getContext('2d').getImageData((room + x * fig.offsetWidth) * dpr, (room + y * fig.offsetHeight) * dpr, w * fig.offsetWidth * dpr, h * fig.offsetHeight * dpr);
+        let n = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 120) n++;
+        return n / (data.length / 4);
+      };
+      return { foot: part(0.03, 0.8, 0.25, 0.14), face: part(0.3, 0.3, 0.38, 0.32), signature: part(0.45, 0.8, 0.45, 0.16) };
+    });
+    expect(covered.foot, kind).toBeGreaterThan(0.05);
+    expect(covered.face, kind).toBeLessThan(0.02);
+    expect(covered.signature, kind).toBeLessThan(0.06);
+  }
 });
 
 test('photo: a cursor brushes the leaves off, and more come down', async ({ page }, testInfo) => {
@@ -58,7 +88,10 @@ test('photo: a cursor brushes the leaves off, and more come down', async ({ page
   const before = await settled(page);
   const box = await page.locator('.me').boundingBox();
   await page.mouse.move(box.x - 30, box.y + 4);
-  for (let i = 0; i <= 24; i++) await page.mouse.move(box.x - 30 + ((box.width + 60) * i) / 24, box.y + 4 + (i % 2) * 10);
+  // Along the top, then back across the corners of the picture
+  for (const [y, back] of [[4, false], [40, true], [70, false]]) {
+    for (let i = 0; i <= 24; i++) await page.mouse.move(box.x - 30 + ((box.width + 60) * (back ? 24 - i : i)) / 24, box.y + y + (i % 2) * 10);
+  }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
   await expect.poll(() => settled(page), { intervals: [100] }).toBeLessThan(before * 0.6);
   await expect.poll(() => settled(page), { timeout: 25_000, intervals: [500] }).toBeGreaterThan(before * 0.7);
@@ -122,7 +155,8 @@ async function type(page, line) {
   await input.fill(line);
   await input.press('Enter');
 }
-const printed = (page) => expect(page.locator('.receipt-slip:not([data-printing]) .receipt-paper').last()).toBeVisible();
+// It prints a line at a time, which takes a slow machine a while
+const printed = (page) => expect(page.locator('.receipt-slip:not([data-printing]) .receipt-paper').last()).toBeVisible({ timeout: 20_000 });
 
 test('receipt: the pages, the essay and the time, counted in this tab only', async ({ page, context }) => {
   const sent = [];

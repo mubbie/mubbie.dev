@@ -1,9 +1,10 @@
 // ─── The photo keeps the season ───
 //
-// Snow, cherry petals, a swallowtail or maple leaves settle on the photo, by Seattle's date.
+// Snow, cherry petals, swallowtails and dandelion seeds, or maple leaves settle on the photo, by
+// Seattle's date.
 // They come on and thin out over weeks, with a bare photo in between, drift with the wind Seattle
-// has right now, and snow falls in any month it's really snowing there. A cursor or a finger
-// brushes them off, and more come down.
+// has right now. When it's really snowing there, in any month, there's a lot more snow. A cursor
+// or a finger brushes them off, and more come down.
 //
 // It's all drawn on one canvas inside the figure, so it tilts with the print. The canvas takes
 // no clicks and screen readers skip it. Nothing runs while the photo is off screen, the tab is
@@ -24,9 +25,10 @@ const CALENDAR = [
 const LEAST = 0.3; // how much there is on a season's first and last day
 const dayOf = (md) => Date.UTC(2027, md.slice(0, 2) - 1, md.slice(3)) / 864e5 - Date.UTC(2027, 0, 1) / 864e5;
 
-// What's on the photo on a date ('2027-10-20'): { kind, amount } or null. Snow outside wins
+// What's on the photo on a date ('2027-10-20'): { kind, amount } or null. Snow outside wins, and
+// brings much more of it
 export function seasonOn(iso, snowing = false) {
-  if (snowing) return { kind: 'winter', amount: 1 };
+  if (snowing) return { kind: 'winter', amount: 1, much: 1 };
   const md = iso.slice(5) === '02-29' ? '02-28' : iso.slice(5);
   for (const [kind, ...edges] of CALENDAR) {
     const [from, full, wane, gone] = edges.map(dayOf);
@@ -51,7 +53,7 @@ export function pushOf(weather) {
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 // Room for the canvas to the right of the print. It stops at the edge of the screen, tilt and all,
 // since going past it would make the whole page wider
-const around = (fig) => (fig.offsetWidth < 200 ? 46 : 104);
+const around = (fig) => (fig.offsetWidth >= 200 ? 104 : innerWidth < 900 ? 46 : 88);
 function roomRight(fig) {
   const r = fig.getBoundingClientRect();
   const corner = (fig.offsetHeight / 2 + around(fig)) * 0.08;
@@ -60,10 +62,11 @@ function roomRight(fig) {
 
 const LOST = 1.35; // seconds a brushed piece stays in the air, at most
 
-export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still = () => false }) {
+export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 0, still = () => false }) {
   let s = (seed % 2147483646) + 1;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const between = (a, b) => a + rnd() * (b - a);
+  const by = (usual, most) => usual + (most - usual) * much; // much: 0 is a usual day, 1 is a lot
   for (let i = 0; i < 5; i++) rnd(); // seeds a day apart start out alike
 
   const canvas = document.createElement('canvas');
@@ -106,7 +109,9 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   };
 
   // Fades out towards the canvas's edges, and in front of the face
-  const edge = (x, y) => clamp(Math.min(x + (small ? 14 : P), W + right - x, y + P, H + P - y) / (small ? 18 : 44));
+  // (on a phone the name is right beside it, so hardly past its left side)
+  const phone = P < 80;
+  const edge = (x, y) => clamp(Math.min(x + (phone ? 14 : P), W + right - x, y + P, H + P - y) / (phone ? 18 : 54));
   const face = (x, y) => {
     const d = Math.hypot((x - 133 * S) / (84 * S), (y - 158 * S) / (104 * S));
     return d >= 1.12 ? 1 : d <= 0.8 ? 0.12 : 0.12 + (0.88 * (d - 0.8)) / 0.32;
@@ -130,11 +135,18 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   const N = Math.round(W);
   const depth = new Float32Array(N);
   const goal = new Float32Array(N);
-  const [snowLayer, snowX] = layer(W + 8, 60);
-  const [frostLayer, frostX] = layer(W, H);
+  const wintry = kind === 'winter';
+  const [snowLayer, snowX] = wintry ? layer(W + 8, 100) : [];
+  const [frostLayer, frostX] = wintry ? layer(W, H) : [];
+  const [heapLayer, heapX] = wintry ? layer(W, H) : [];
+  const [shadeLayer, shadeX] = wintry ? layer(W, H) : [];
   let grains = [];
+  const pad = parseFloat(getComputedStyle(fig).paddingLeft) || 0;
+  const box = { x: pad, y: pad, w: W - 2 * pad, h: (W - 2 * pad) * 1.25 }; // the picture inside the print
   let snowStale = true;
   let frostStale = true;
+  let regrown = false;
+  let painted = 0;
   function winter() {
     const waves = [[0.021, between(0, 6), 0.5], [0.047, between(0, 6), 0.28], [0.11, between(0, 6), 0.14], [0.23, between(0, 6), 0.05]];
     for (let i = 0; i < N; i++) {
@@ -142,49 +154,114 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
       const fromEnd = Math.min(u, 272 - u);
       const c = Math.abs(i - W / 2);
       const step = Math.abs(c - tapeHalf) / S; // thinner where the tape makes a step
-      let h = 9.4 + 4.4 * waves.reduce((sum, [f, p, k]) => sum + Math.sin(u * f + p) * k, 0);
-      h *= Math.min(1, Math.sqrt(fromEnd / 22)) * (0.35 + 0.65 * amount); // a dusting still shows on a white page
+      let h = by(15, 23) + by(6, 8.5) * waves.reduce((sum, [f, p, k]) => sum + Math.sin(u * f + p) * k, 0);
+      h *= Math.min(1, Math.sqrt(fromEnd / by(24, 32))) * (0.35 + 0.65 * amount); // a dusting still shows on a white page
       if (step < 20) h *= 0.5 + 0.5 * (step / 20) ** 0.6;
-      if (c < tapeHalf) h *= 0.66;
+      if (c < tapeHalf + 1) h *= 0.62 * Math.min(1, Math.sqrt(Math.max(0, tapeHalf - c) / S / 12));
       goal[i] = depth[i] = Math.max(0, h * S * (small ? 1.15 : 1));
     }
-    const pad = parseFloat(getComputedStyle(fig).paddingLeft) || 0;
-    const box = { x: pad, y: pad, w: W - 2 * pad, h: (W - 2 * pad) * 1.25 };
-    const n = Math.round((small ? 260 : 900) * amount);
-    for (let i = 0; i < n * 8 && grains.length < n; i++) {
-      const x = between(box.x, box.x + box.w);
-      const y = between(box.y, box.y + box.h * 0.4);
-      const [l, r, u] = [(x - box.x) / S, (box.x + box.w - x) / S, (y - box.y) / S];
-      const near = Math.min(Math.hypot(l, u), Math.hypot(r, u));
-      const chance = Math.exp(-((near / 25) ** 1.5)) + Math.exp(-Math.min(l, r, u) / 2.6) * Math.exp(-near / 60) * 0.5;
+    // Snow blown in around the picture's own edges, deepest in the corners
+    const wave = (u, p) => 0.62 + 0.38 * Math.sin(u * 0.045 + p) * Math.sin(u * 0.019 + p * 2) + 0.18 * Math.sin(u * 0.13 + p);
+    const phase = [0, 1, 2, 3].map(() => between(0, 6));
+    const deep = by(1, 1.7) * (0.45 + 0.55 * amount);
+    const n = Math.round((small ? 620 : 1900) * by(1, 1.7) * amount);
+    // First the lumps, sitting half on the white border, then the fine grains blown further in
+    const uneven = (u, p) => 0.5 + 0.42 * Math.sin(u * 0.052 + p) + 0.3 * Math.sin(u * 0.021 + p * 3) + 0.16 * Math.sin(u * 0.17 + p * 5);
+    // put() takes how far along the edge and how far in; ends() thins a bank out, 1 is all of it
+    const lumps = (length, put, { width, corner, floor = 0, p, spill = 1.2, ends = () => 1 }) => {
+      const long = length / S;
+      for (let u = 0; u < long; u += 1.3) {
+        const heaped = corner[0] * Math.exp(-((u / 30) ** 1.3)) + corner[1] * Math.exp(-(((long - u) / 30) ** 1.3));
+        const d = deep * (width * Math.max(floor, uneven(u, p)) + heaped) * clamp(ends(u)) ** 0.7;
+        if (d < 0.9) continue;
+        for (let k = 0; k < 2; k++) {
+          const z = Math.max(0.7, d * between(0.36, 0.66));
+          const [x, y] = put(u + between(-1, 1), (d - z) * between(0.35, 1) - spill * Math.min(1, d / 4));
+          grains.push({ x, y, r: z * S, a: 1, on: true, off: 0, lump: true });
+        }
+      }
+    };
+    const [right, foot] = [box.x + box.w, box.y + box.h];
+    lumps(box.h, (u, d) => [box.x + d * S, box.y + u * S], { width: 2.9, corner: [5, 7], p: phase[0] });
+    lumps(box.h, (u, d) => [right - d * S, box.y + u * S], { width: 2.6, corner: [6, 0], p: phase[1], ends: (u) => (box.h / S - 46 - u) / 60 });
+    lumps(box.w, (u, d) => [box.x + u * S, box.y + d * S], { width: 3, corner: [4, 5], floor: 0.35, p: phase[2], ends: (u) => (Math.abs(u * S + box.x - W / 2) - tapeHalf - 5) / S / 16 });
+    lumps(box.w, (u, d) => [box.x + u * S, foot - d * S], { width: 5, corner: [9, 0], floor: 0.5, p: phase[3], spill: 0.4, ends: (u) => (106 - u) / 62 });
+    const least = grains.length;
+    for (let i = 0; i < n * 14 && grains.length < least + n; i++) {
+      // Two tries in three hug an edge, where most of it is
+      let x = between(box.x, box.x + box.w);
+      let y = between(box.y, box.y + box.h);
+      const hug = rnd() ** 2 * 34 * S;
+      const side = Math.floor(rnd() * 6);
+      if (side === 0) x = box.x + hug;
+      else if (side === 1) x = box.x + box.w - hug;
+      else if (side === 2) y = box.y + hug;
+      else if (side === 3) y = box.y + box.h - hug;
+      const [l, r, u, d] = [(x - box.x) / S, (box.x + box.w - x) / S, (y - box.y) / S, (box.y + box.h - y) / S];
+      const bank = (dist, width, along, p) => Math.exp(-((dist / (width * deep * wave(along, p))) ** 1.4));
+      const corner = (a, c, size) => Math.exp(-((Math.hypot(a, c) / (size * deep)) ** 1.6));
+      let there = Math.min(1, bank(l, 9, u, phase[0]) + bank(r, 8, u, phase[1]) + bank(u, 9, l, phase[2]) + bank(d, 13, l, phase[3])
+        + corner(l, u, 30) + corner(r, u, 34) + corner(l, d, 36) + corner(r, d, 18) * 0.6);
+      // Lighter behind the signature, so it still reads
+      if (l > 88 && d < 34) there *= 0.3;
       const taped = Math.abs(x - W / 2) < tapeHalf + 4 && y < ledge(x) + tapeH + 5 * S;
-      if (taped || rnd() > chance) continue;
-      grains.push({ x, y, r: Math.max(0.35, between(0.25, 0.8) * Math.sqrt(S)), a: between(0.15, 0.55), on: true, off: 0 });
+      if (taped || rnd() > there) continue;
+      const z = Math.sqrt(S);
+      grains.push({ x, y, r: Math.max(0.35, (between(0.3, 0.75) + there ** 2 * between(0, 0.6)) * z), a: Math.min(0.95, between(0.2, 0.5) + there ** 2 * 0.5), on: true, off: 0 });
     }
   }
   function paintFrost() {
+    const spot = (x, q) => { x.globalAlpha = q.a; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); };
+    heapX.clearRect(0, 0, W, H);
     frostX.clearRect(0, 0, W, H);
-    frostX.fillStyle = '#fff';
-    for (const q of grains) {
-      if (!q.on) continue;
-      frostX.globalAlpha = q.a;
-      frostX.beginPath();
-      frostX.arc(q.x, q.y, q.r, 0, 7);
-      frostX.fill();
-    }
+    heapX.fillStyle = frostX.fillStyle = '#fff';
+    for (const q of grains) if (q.on) spot(q.lump ? heapX : frostX, q);
+    // Lit from above, like the drift on top: blue along the lower edge of every lump, white over it
+    const put = (y, colour, blur) => {
+      frostX.save();
+      frostX.shadowColor = colour;
+      frostX.shadowBlur = blur * dpr * S;
+      frostX.shadowOffsetX = 0.3 * dpr * S;
+      frostX.shadowOffsetY = y * dpr * S;
+      frostX.globalAlpha = 1;
+      frostX.drawImage(heapLayer, 0, 0, W, H);
+      frostX.restore();
+    };
+    put(2, 'rgba(32,52,88,.42)', 4);
+    put(1, '#a9c0da', 1.2);
+    frostX.drawImage(lumps3d(), 0, 0, W, H);
     frostStale = false;
+    painted = t;
   }
-  const UP = 40; // the drift's layer starts this far above the print
+  // The lumps with their own soft shading: the shape again, a little higher, over a pale blue one
+  function lumps3d() {
+    shadeX.save();
+    shadeX.globalCompositeOperation = 'copy';
+    shadeX.drawImage(heapLayer, 0, 0, W, H);
+    shadeX.globalCompositeOperation = 'source-atop';
+    shadeX.fillStyle = '#d3e1f0';
+    shadeX.fillRect(0, 0, W, H);
+    shadeX.shadowColor = '#fff';
+    shadeX.shadowBlur = 2.2 * dpr * S;
+    // Only the shadow lands here: the shape itself is drawn far off to the side
+    shadeX.shadowOffsetX = 4000 * dpr;
+    shadeX.shadowOffsetY = -1.7 * dpr * S;
+    shadeX.drawImage(heapLayer, -4000, 0, W, H);
+    shadeX.drawImage(heapLayer, -4000, 0, W, H);
+    shadeX.restore();
+    return shadeLayer;
+  }
+  const UP = 76; // the drift's layer starts this far above the print
   function paintSnow() {
     const x = snowX;
     x.setTransform(dpr, 0, 0, dpr, 4 * dpr, UP * dpr);
-    x.clearRect(-4, -UP, W + 8, 60);
+    x.clearRect(-4, -UP, W + 8, 100);
     // In runs, so a brushed gap is a real gap
     for (let i = 0; i < N; i++) {
       if (depth[i] < 0.7) continue;
       let j = i;
-      while (j < N && depth[j] >= 0.7) j++;
-      const under = (k) => ledge(k) + Math.min(1.3 * S, depth[k] * 0.25);
+      while (j < N && depth[j] >= 0.7 && (j === i || Math.abs(ledge(j) - ledge(j - 1)) < 1.5)) j++;
+      const under = (k) => ledge(k) + Math.min((1.8 + 1.3 * Math.sin((k / S) * 0.09) * Math.sin((k / S) * 0.037 + 1)) * S, depth[k] * 0.25);
       const outline = () => {
         x.beginPath();
         x.moveTo(i, under(i));
@@ -217,58 +294,135 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
         x.fillRect(k, top - 1, 1.4, under(k) - top + 2);
       }
       x.restore();
-      i = j;
+      i = j - 1;
     }
     snowStale = false;
   }
 
   // ── Spring and fall: pieces with a place to rest ──
+  // Blurring a shadow is slow on some computers, so each petal and leaf has its two drawn once: one for
+  // when it's lying down, and a softer one for the air
+  const [LYING, FLYING] = kind === 'spring' ? ['rgba(96,40,62,.26)', 'rgba(96,40,62,.14)'] : ['rgba(48,28,12,.34)', 'rgba(48,28,12,.16)'];
+  function shaded({ picture, size }) {
+    const shade = (colour, blur) => {
+      const z = size + 2 * blur * S;
+      const [c, x] = layer(2 * z, 2 * z);
+      x.shadowColor = colour;
+      x.shadowBlur = blur * dpr * S;
+      // Only the shadow lands here: the piece itself is drawn far off to the side
+      x.shadowOffsetX = 1000 * dpr;
+      x.drawImage(picture, z - size - 1000, z - size, 2 * size, 2 * size);
+      return { picture: c, size: z };
+    };
+    return { picture, size, lying: shade(LYING, 2.4), flying: shade(FLYING, 5) };
+  }
   let homes = [];
+  const [lyingLayer, lyingX] = kind === 'spring' || kind === 'fall' ? layer(across, H + 2 * P) : [];
+  let lyingStale = true;
   let art = [];
   const rest = (x, y, o) => homes.push({ x: x * S, y: y * S, a: between(0, 6.28), sq: between(0.62, 1), size: 1, art: art[Math.floor(rnd() * art.length)], on: true, off: -99, ...o });
   function spring() {
-    art = petalSprites(layer, S * (small ? 1.5 : 1.12));
-    // Drifts along the top, more towards the left, a couple on the tape, a few in the corners
-    for (let i = 0; i < (small ? 11 : 20); i++) {
-      const left = rnd() < 0.68;
-      const x = left ? between(6, 92) * between(0.5, 1) + 3 : between(196, 262);
-      rest(x, ledge(x * S) / S - between(-1, 5.5) - (x < 62 && rnd() < 0.5 ? between(2, 6) : 0), { sq: between(0.62, 0.95), size: between(0.78, 1.12) });
+    art = petalSprites(layer, S * (small ? 1.5 : 1.12)).map(shaded);
+    // Heaped along the top, more towards the left, a few on the tape
+    const heap = Math.round(small ? by(20, 34) : by(44, 84));
+    for (let i = 0; i < heap; i++) {
+      const left = rnd() < 0.62;
+      const x = left ? 4 + 92 * rnd() ** 1.35 : 268 - 78 * rnd() ** 1.2;
+      const high = by(7, 12) * (left ? 1 - x / 130 : (x - 176) / 110) + 2;
+      rest(x, ledge(x * S) / S + 1.5 - rnd() ** 1.5 * high, { sq: between(0.58, 0.95), size: between(0.78, 1.12) });
     }
-    for (let i = 0; i < (small ? 1 : 2); i++) { const x = between(86, 184); rest(x, ledge(x * S) / S - between(0, 3), { sq: between(0.5, 0.8) }); }
-    for (const [x, y] of [[23, 36], [20, 63], [28, 338], [50, 350], [252, 44]]) if (!small || rnd() < 0.62) rest(x + between(-4, 4), y + between(-4, 4), { size: between(0.8, 1.1) });
+    for (let i = 0; i < (small ? 2 : by(4, 8)); i++) { const x = between(86, 184); rest(x, ledge(x * S) / S - between(-1, 3), { sq: between(0.5, 0.8) }); }
+    // Blown into the corners and along the sides of the picture, and heaped at its foot
+    scatter(Math.round(small ? by(15, 28) : by(36, 74)), 0.74, 1.12);
+  }
+  // Around the picture's edges: thick in the corners, thin along the sides, and clear of the signature
+  function scatter(n, from, to) {
+    const foot = box.y / S + box.h / S;
+    for (let i = 0; i < n; i++) {
+      const at = rnd();
+      const far = rnd() ** 1.7;
+      const inn = rnd() ** 1.6;
+      let x;
+      let y;
+      if (at < 0.46) [x, y] = [10 + 92 * far, foot + 24 - 40 * inn * (1 - far * 0.6)]; // the foot, on the left
+      else if (at < 0.64) [x, y] = [12 + 40 * inn * (1 - far * 0.5), 14 + 90 * far]; // top left
+      else if (at < 0.82) [x, y] = [260 - 40 * inn * (1 - far * 0.5), 14 + 96 * far]; // top right
+      else if (at < 0.91) [x, y] = [13 + 7 * inn, between(100, foot - 40)];
+      else [x, y] = [260 - 7 * inn, between(100, foot - 60)];
+      rest(x, y, { size: between(from, to) });
+    }
   }
   function fall() {
-    art = leafSprites(layer, S * (small ? 1.2 : 1));
+    art = leafSprites(layer, S * (small ? 1.2 : 1)).map(shaded);
     // Placed by hand, the ones that matter most first
     const spots = [[30, -5, -0.62, 0, 0.86], [58, -4, 1.9, 2, 0.8], [238, -5, 0.5, 1, 0.84], [24, 340, 0.9, 4, 0.95], [259, 2, 2.6, 4, 0.8], [78, -1, -2.5, 3, 0.66], [47, 353, -0.5, 3, 0.92]];
-    for (const [x, y, a, i, sq] of small ? spots.slice(0, 4) : spots) rest(x + between(-3, 3), y, { a: a + between(-0.3, 0.3), sq, art: art[i] });
+    for (const [x, y, a, i, sq] of spots) rest(x + between(-3, 3), y, { a: a + between(-0.3, 0.3), sq, art: art[i] });
+    for (let i = 0; i < (small ? by(4, 9) : by(9, 20)); i++) {
+      const left = rnd() < 0.6;
+      const x = left ? between(6, 96) : between(192, 268);
+      rest(x, ledge(x * S) / S - between(-1, by(6, 12)), { sq: between(0.6, 0.95), size: between(0.62, 1) });
+    }
+    if (!small) rest(between(110, 160), ledge(136 * S) / S - 3, { sq: 0.66, size: 0.7 });
+    scatter(Math.round(small ? by(7, 14) : by(12, 28)), 0.6, 1.02);
   }
   // Early and late in a season there are fewer places in use, and at least two
   const thin = () => { homes = homes.filter((_, i) => i < 2 || (kind === 'fall' ? i < Math.ceil(homes.length * amount) : rnd() < amount)); };
 
   // ── Summer: a western tiger swallowtail, Seattle's big yellow butterfly ──
-  let fly = null;
-  let wings = null;
+  let flies = [];
   let perches = [];
+  let seeds = [];
   function summer() {
-    wings = butterfly(layer, small ? 0.32 : 0.48, dpr);
-    perches = [[218, -5, 0.35], [34, -7, -0.5], [24, 340, 0.7], [66, 352, -0.4]].map(([x, y, a]) => ({ x: x * S, y: y * S, a }));
-    const at = Math.floor(rnd() * 2);
-    fly = { ...perches[at], at, mode: 'rest', until: between(8, 16), p: between(0, 6), vx: 0, vy: 0 };
+    perches = [[218, -5, 0.35], [34, -7, -0.5], [24, 340, 0.7], [66, 352, -0.4], [262, 92, 1.1], [134, -16, 0.1], [12, 176, -1]].map(([x, y, a]) => ({ x: x * S, y: y * S, a }));
+    const n = small ? by(2, 3) : by(3, 5);
+    const first = [0, 2, 1, 4, 5];
+    for (let i = 0; i < n; i++) {
+      const at = first[i];
+      const size = [1, 0.8, 0.66, 0.74, 0.6][i];
+      flies.push({ ...perches[at], at, wings: butterfly(layer, (small ? 0.32 : 0.48) * size, dpr), mode: 'rest', until: between(3, 8) + i * 6, p: between(0, 6), vx: 0, vy: 0 });
+    }
+    seeds = ['#fff', '#8fa0ad'].map(seedSprite);
   }
-  function takeOff(vx, vy) {
+  // A dandelion seed: a stalk, and a head of fine hairs
+  function seedSprite(c) {
+    const z = 9 * S * (small ? 1.2 : 1);
+    const [picture, x] = layer(2 * z, 2 * z);
+    x.translate(z, z);
+    x.scale(z / 9, z / 9);
+    x.strokeStyle = x.fillStyle = c;
+    x.lineCap = 'round';
+    x.lineWidth = 0.5;
+    for (let i = -5; i <= 5; i++) {
+      const w = i * 0.27;
+      x.globalAlpha = 0.85;
+      x.beginPath();
+      x.moveTo(0, 0.5);
+      x.quadraticCurveTo(Math.sin(w) * 2.6, 0.5 - Math.cos(w) * 3, Math.sin(w) * 6, -Math.cos(w) * 5.4);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+    x.beginPath();
+    x.moveTo(0, 0.5);
+    x.lineTo(0, 6);
+    x.stroke();
+    x.beginPath();
+    x.ellipse(0, 6.8, 0.7, 1.5, 0, 0, 7);
+    x.fill();
+    return { picture, size: z };
+  }
+  function takeOff(fly, vx, vy) {
     const l = Math.hypot(vx, vy) || 1;
     fly.mode = 'off';
     fly.vx = (vx / l) * 118;
     fly.vy = Math.min(-40, (vy / l) * 118);
   }
-  const lean = (k) => clamp(fly.vx / 80, -k, k);
-  function flutter(dt) {
-    const f = fly;
-    if (f.mode === 'rest') { if (t > f.until) takeOff(between(-60, 60), -90); return; }
+  function flutter(f, dt) {
+    const lean = (k) => clamp(f.vx / 80, -k, k);
+    if (f.mode === 'rest') { if (t > f.until) takeOff(f, between(-60, 60), -90); return; }
     if (f.mode === 'away') {
       if (t < f.until) return;
-      f.at = (f.at + 1 + Math.floor(rnd() * (perches.length - 1))) % perches.length;
+      const free = perches.map((_, i) => i).filter((i) => !flies.some((o) => o.at === i));
+      f.at = free[Math.floor(rnd() * free.length)];
       const to = perches[f.at];
       const side = to.x < W / 2 ? -1 : 1;
       f.x = side < 0 ? 4 - P : W + P - 4;
@@ -303,25 +457,50 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   }
 
   // ── The air ──
-  const passing = () => air.reduce((n, q) => n + (q.passing ? 1 : 0), 0);
+  // How many are falling at once (around a small print, by the room there is), and how long one takes to come down
+  const IN_AIR = {
+    winter: { most: small ? P * by(2.6, 5) : by(190, 400), secs: 23, make: flake },
+    spring: { most: small ? P * by(0.13, 0.24) : by(16, 34), secs: 24, make: petal },
+    fall: { most: small ? P * by(0.07, 0.12) : by(8, 17), secs: 18, make: loose },
+    summer: { most: small ? P * by(0.09, 0.17) : by(9, 20), secs: 46, make: seedling },
+  }[kind];
+  let due = 0;
+  // They start further upwind the harder it blows, so that side of the photo isn't left bare
+  const FAR = 220;
+  const upwind = () => clamp(push * 34 * IN_AIR.secs, -FAR, FAR);
+  const start = () => { const u = upwind(); return between(-P - 30 - Math.max(0, u), W + P + 30 - Math.min(0, u)); };
+  // Far ones are small, slow and faint; a few near ones are big and quick
+  function flake() {
+    const near = rnd() ** 1.6;
+    return { snow: true, x: start(), r: (0.55 + near * 1.95) * (small ? 0.85 : 1), dim: 0.62 + 0.38 * Math.min(1, near * 2.2), vy: 15 + near * 24 + between(-2, 2), vx: between(-3, 3), p: between(0, 6) };
+  }
+  function petal() {
+    const near = rnd();
+    return { art: art[Math.floor(rnd() * art.length)], size: 0.55 + 0.6 * near, x: start(), vx: 0, vy: 16 + near * 16, a: between(0, 6.28), va: between(-0.9, 0.9), p: between(0, 6.28) };
+  }
+  function loose() {
+    const near = rnd();
+    return { art: art[Math.floor(rnd() * art.length)], size: 0.55 + 0.45 * near, x: start(), vx: 0, vy: 24 + near * 14, a: between(0, 6.28), va: between(-0.9, 0.9), p: between(0, 6.28) };
+  }
+  function seedling() {
+    return { seed: true, size: between(0.6, 1.1), x: start(), vx: between(-3, 5), vy: between(9, 15), a: between(-0.4, 0.4), va: 0, p: between(0, 6.28) };
+  }
   function moreToCome(dt) {
-    if (kind === 'summer') { flutter(dt); return; }
-    if (kind === 'winter') {
-      const most = (small ? 14 : 38) * (0.5 + 0.5 * amount);
-      if (passing() < most && rnd() < dt * most * 0.21) air.push({ snow: true, passing: true, x: between(-P, W + P) - push * 60, y: -P, r: between(0.7, 1.9) * (small ? 0.85 : 1), vy: between(13, 27), vx: between(-3, 3), p: between(0, 6), life: 1 });
-      // Brushed frost comes back a grain at a time
-      for (let k = 0; k < 3; k++) { const q = grains[Math.floor(rnd() * grains.length)]; if (q && !q.on && t - q.off > 6) { q.on = true; frostStale = true; } }
+    due += (dt * IN_AIR.most * (0.5 + 0.5 * amount) * (1 + Math.abs(upwind()) / (W + 2 * P))) / IN_AIR.secs;
+    for (; due > 1; due--) air.push({ passing: true, y: -P, life: 1, ...IN_AIR.make() });
+    for (const f of flies) flutter(f, dt);
+    if (wintry) {
+      // Brushed snow comes back a grain at a time, painted twice a second
+      for (let k = 0; k < 10; k++) { const q = grains[Math.floor(rnd() * grains.length)]; if (q && !q.on && t - q.off > 6) q.on = regrown = true; }
+      if (regrown && t - painted > 0.5) { regrown = false; frostStale = true; }
       return;
     }
     const petals = kind === 'spring';
     const free = homes.filter((h) => !h.on && !h.due && t - h.off > 2);
-    if (free.length && rnd() < dt * (petals ? 1.6 : 0.8)) {
+    if (free.length && rnd() < dt * (petals ? 4 : 2)) {
       const h = free[Math.floor(rnd() * free.length)];
       h.due = true;
       air.push({ art: h.art, size: h.size, sq: h.sq, home: h, x: h.x + between(-34, 34) * S - push * 70, y: -P, vx: 0, vy: petals ? between(20, 30) : between(27, 38), a: between(0, 6.28), va: between(-0.8, 0.8), p: between(0, 6.28), life: 1 });
-    } else if (!small && passing() < (petals ? 3 : 1) * (0.4 + amount) && rnd() < dt * (petals ? 0.5 : 0.16)) {
-      // One that misses the photo. On phones there's only the name beside it, so none do
-      air.push({ art: art[Math.floor(rnd() * art.length)], size: between(0.8, 1), passing: true, x: (rnd() < 0.5 ? between(-P, -8) : between(W + 8, W + P)) - push * 50, y: -P, vx: 0, vy: petals ? between(18, 28) : between(26, 34), a: between(0, 6.28), va: between(-0.8, 0.8), p: between(0, 6.28), life: 1 });
     }
   }
   // true once the piece is done
@@ -342,19 +521,18 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
       q.x += (h.x - q.x) * Math.min(1, (dt * q.vy) / Math.max(12, left)) + Math.sin(t * 1.7 + q.p) * clamp(left / 40) * 16 * dt;
       if (left > 26) q.a += q.va * dt;
       else q.a += (((((h.a - q.a) % 6.283) + 9.425) % 6.283) - 3.1416) * Math.min(1, dt * 5);
-      if (q.y >= h.y) { Object.assign(h, { on: true, due: false, a: q.a }); return true; }
+      if (q.y >= h.y) { Object.assign(h, { on: true, due: false, a: q.a }); lyingStale = true; return true; }
     } else {
       q.y += q.vy * dt;
       q.x += (q.vx + push * (q.snow ? 44 : 30) + Math.sin(t * 0.9 + q.p) * (q.snow ? 5 : 17)) * dt;
-      q.a += (q.va ?? 0) * dt;
+      if (q.va) q.a += q.va * dt;
       const k = Math.round(q.x);
       if (q.snow && k > 0 && k < N - 1 && q.y > ledge(k) - depth[k] && q.y < ledge(k) + 8) {
-        for (let i = Math.max(0, k - 7); i <= Math.min(N - 1, k + 7); i++) if (depth[i] < goal[i]) depth[i] = Math.min(goal[i], depth[i] + 0.62 * Math.exp(-((i - k) ** 2) / 14));
-        snowStale = true;
+        for (let i = Math.max(0, k - 7); i <= Math.min(N - 1, k + 7); i++) if (depth[i] < goal[i]) { depth[i] = Math.min(goal[i], depth[i] + 0.62 * Math.exp(-((i - k) ** 2) / 14)); snowStale = true; }
         return true;
       }
     }
-    if (q.life > 0 && q.y < H + P && q.x > -P - 80 && q.x < W + P + 80) return false;
+    if (q.life > 0 && q.y < H + P && q.x > -P - FAR - 40 && q.x < W + P + FAR + 40) return false;
     if (q.home) q.home.due = false;
     return true;
   }
@@ -371,20 +549,29 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   }
 
   // ── The picture ──
-  function piece(q, alpha, lying) {
-    const z = q.art.size * (q.size ?? 1);
-    g.save();
-    g.globalAlpha = alpha;
-    // Straight down whichever way the piece is turned, softer while it's in the air
-    g.shadowColor = kind === 'spring' ? `rgba(96,40,62,${lying ? 0.26 : 0.14})` : `rgba(48,28,12,${lying ? 0.34 : 0.16})`;
-    g.shadowBlur = (lying ? 2.4 : 5) * dpr * S;
-    g.shadowOffsetX = 0.5 * dpr * S;
-    g.shadowOffsetY = (lying ? 1.6 : 5) * dpr * S;
-    g.translate(q.x, q.y);
-    g.rotate(q.a);
-    g.scale(1, lying || q.home ? q.sq : 0.55 + 0.45 * Math.abs(Math.cos(t * 1.6 + q.p)));
-    g.drawImage(q.art.picture, -z, -z, 2 * z, 2 * z);
-    g.restore();
+  function piece(q, alpha, lying, x = g) {
+    const flat = lying || q.home ? q.sq : 0.55 + 0.45 * Math.abs(Math.cos(t * 1.6 + q.p));
+    const put = ({ picture, size }, dx, dy) => {
+      const z = size * (q.size ?? 1);
+      x.save();
+      x.globalAlpha = alpha;
+      x.translate(q.x + dx * S, q.y + dy * S);
+      x.rotate(q.a);
+      x.scale(1, flat);
+      x.drawImage(picture, -z, -z, 2 * z, 2 * z);
+      x.restore();
+    };
+    // The shadow falls straight down whichever way the piece is turned
+    if (lying) put(q.art.lying, 0.5, 1.6);
+    else put(q.art.flying, 0.5, 5);
+    put(q.art, 0, 0);
+  }
+  function paintLying() {
+    lyingX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lyingX.clearRect(0, 0, across, H + 2 * P);
+    lyingX.translate(P, P);
+    for (const h of homes) if (h.on) piece(h, 1, true, lyingX);
+    lyingStale = false;
   }
   function draw() {
     if (t - asked > 1) look();
@@ -397,21 +584,35 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
       g.drawImage(frostLayer, 0, 0, frostLayer.width / dpr, frostLayer.height / dpr);
       g.drawImage(snowLayer, -4, -UP, snowLayer.width / dpr, snowLayer.height / dpr);
     }
-    for (const h of homes) if (h.on) piece(h, 1, true);
+    if (homes.length) {
+      if (lyingStale) paintLying();
+      g.drawImage(lyingLayer, -P, -P, lyingLayer.width / dpr, lyingLayer.height / dpr);
+    }
     for (const q of air) {
       const a = clamp(q.life * 1.6) * edge(q.x, q.y);
+      if (q.seed) {
+        const z = seeds[0].size * q.size;
+        const over = q.x > 0 && q.x < W && q.y < H && q.y > 0;
+        g.save();
+        g.globalAlpha = a * face(q.x, q.y) * (dark || over ? 0.85 : 0.8);
+        g.translate(q.x, q.y);
+        g.rotate(q.a + Math.sin(t * 0.8 + q.p) * 0.3);
+        g.drawImage(seeds[dark || over ? 0 : 1].picture, -z, -z, 2 * z, 2 * z);
+        g.restore();
+        continue;
+      }
       if (!q.snow) { piece(q, a * (q.home ? Math.max(0.25, face(q.x, q.y)) : face(q.x, q.y)), false); continue; }
       // White over the photo and at night. On a white page a flake is only a pale blue-gray
       const over = q.x > 0 && q.x < W && q.y < H && q.y > ledge(q.x);
       const white = dark || over;
-      g.globalAlpha = a * (white ? 0.9 * (over ? face(q.x, q.y) : 1) : 0.6);
+      g.globalAlpha = a * (q.dim ?? 1) * (white ? 0.9 * (over ? face(q.x, q.y) : 1) : 0.6);
       g.fillStyle = white ? '#fff' : '#c3d2e4';
       g.beginPath();
       g.arc(q.x, q.y, q.r, 0, 7);
       g.fill();
     }
     g.globalAlpha = 1;
-    if (fly && fly.mode !== 'away') drawButterfly(g, wings, fly, t, S, fly.mode === 'rest' ? 1 : edge(fly.x, fly.y) * face(fly.x, fly.y));
+    for (const f of flies) if (f.mode !== 'away') drawButterfly(g, f.wings, f, t, S, f.mode === 'rest' ? 1 : edge(f.x, f.y) * face(f.x, f.y));
   }
 
   // ── The brush ──
@@ -431,10 +632,7 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
     const from = was;
     was = now;
     if (!now) return;
-    if (fly && fly.mode !== 'away' && fly.mode !== 'off' && Math.hypot(fly.x - now.x, fly.y - now.y) < (small ? 38 : 52)) {
-      if (still()) return;
-      takeOff(fly.x - now.x + between(-14, 14), fly.y - now.y - 26);
-    }
+    for (const f of flies) if (!still() && (f.mode === 'rest' || f.mode === 'home') && Math.hypot(f.x - now.x, f.y - now.y) < (small ? 38 : 52)) takeOff(f, f.x - now.x + between(-14, 14), f.y - now.y - 26);
     if (!from || now.at - from.at > 140) return;
     const secs = Math.max(0.008, (now.at - from.at) / 1000);
     const vx = clamp((now.x - from.x) / secs, -900, 900);
@@ -448,15 +646,22 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
     }
     if (still()) { air = []; draw(); }
   }
-  const spray = (o) => { if (air.length < 260) air.push({ snow: true, flung: true, p: 0, ...o }); };
+  const spray = (o) => { if (air.length < IN_AIR.most + 260) air.push({ snow: true, flung: true, p: 0, ...o }); };
   function sweep(x, y, vx, vy) {
     let n = 0;
+    // Wiped off what's already painted, which is much quicker than painting the rest again
+    frostX.save();
+    frostX.globalCompositeOperation = 'destination-out';
+    frostX.globalAlpha = 1;
+    frostX.beginPath();
+    frostX.arc(x, y, reach, 0, 7);
+    frostX.fill();
+    frostX.restore();
     for (const q of grains) {
       if (!q.on || Math.hypot(q.x - x, q.y - y) > reach) continue;
       q.on = false;
       q.off = t;
-      frostStale = true;
-      if (n++ % 5 === 0) spray({ x: q.x, y: q.y, r: q.r * 1.1, vx: vx * between(0.1, 0.34) + between(-26, 26), vy: vy * between(0.1, 0.3) + between(-46, 6), life: between(0.6, 1.1) });
+      if (n++ % 9 === 0) spray({ x: q.x, y: q.y, r: q.r * 1.1, vx: vx * between(0.1, 0.34) + between(-26, 26), vy: vy * between(0.1, 0.3) + between(-46, 6), life: between(0.6, 1.1) });
     }
     for (let k = Math.max(0, Math.floor(x - reach)); k < Math.min(N, x + reach); k++) {
       const top = ledge(k) - depth[k];
@@ -469,6 +674,7 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
     }
   }
   function flick(h, vx, vy, secs) {
+    lyingStale = true;
     // A slow touch only nudges it
     if (Math.hypot(vx, vy) < 140 && !still()) {
       h.x += vx * secs * 0.5;
@@ -490,7 +696,7 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   function tick(now) {
     frame = running() ? requestAnimationFrame(tick) : 0;
     // Thirty a second is plenty for things that drift; what was just brushed, or a wingbeat, gets every frame
-    const quick = air.some((q) => q.flung) || (fly && fly.mode !== 'rest' && fly.mode !== 'away');
+    const quick = air.some((q) => q.flung) || flies.some((f) => f.mode !== 'rest' && f.mode !== 'away');
     if (!quick && now - last < 30) return;
     step(Math.min(0.05, (now - last) / 1000));
     last = now;
@@ -504,8 +710,14 @@ export function dress(fig, { kind, amount = 1, seed = 1, wind = () => 0, still =
   look();
   ({ winter, spring, summer, fall })[kind]();
   if (homes.length) thin();
-  // Start with some already on the way down
-  if (!still() && kind !== 'summer') for (let i = 0; i < 200; i++) step(0.04);
+  // Start with them already falling, all the way down
+  if (!still()) {
+    const waiting = flies;
+    flies = [];
+    for (let i = 0; i < IN_AIR.secs * 14; i++) step(0.07);
+    flies = waiting;
+    for (const f of flies) f.until += t;
+  }
   draw();
   const seen = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; play(); });
   seen.observe(fig);
@@ -537,7 +749,7 @@ export function initPhotoSeason(fig) {
   function sync() {
     const today = seattleDate();
     const now = seasonOn(today, weatherNow()?.sky === 'snow');
-    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, fig.offsetWidth, roomRight(fig), devicePixelRatio].join() : '';
+    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, now.much, fig.offsetWidth, roomRight(fig), devicePixelRatio].join() : '';
     if (wants === wearing) return;
     wearing = wants;
     on?.stop();
