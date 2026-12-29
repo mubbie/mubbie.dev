@@ -50,8 +50,8 @@ const BARNS = [
 const HERDS = [
   { id: 'h0', day: 1, kind: 'cow', animals: [{ mile: 62.9, y: 95, dir: 1, coat: 0 }, { mile: 65.0, y: 96, dir: -1, coat: 1 }, { mile: 65.8, y: 95, dir: 1, coat: 0 }] },
   { id: 'h1', day: 1, kind: 'cow', animals: [{ mile: 76.9, y: 95, dir: -1, coat: 1 }, { mile: 77.6, y: 96, dir: 1, coat: 0 }] },
-  { id: 'h2', day: 2, kind: 'horse', animals: [{ mile: 123.2, y: 95, dir: 1, coat: 0 }, { mile: 124.4, y: 96, dir: -1, coat: 1 }] },
-  { id: 'h3', day: 2, kind: 'cow', animals: [{ mile: 128.4, y: 95, dir: 1, coat: 0 }, { mile: 129.4, y: 96, dir: -1, coat: 1 }] },
+  { id: 'h2', day: 2, kind: 'horse', animals: [{ mile: 122.5, y: 95, dir: 1, coat: 0 }, { mile: 124.8, y: 96, dir: -1, coat: 1 }] },
+  { id: 'h3', day: 2, kind: 'cow', animals: [{ mile: 128.0, y: 95, dir: 1, coat: 0 }, { mile: 130.0, y: 96, dir: -1, coat: 1 }] },
 ];
 
 // White Rock pier & boulder gulls (Day 2, mid-layer scale)
