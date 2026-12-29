@@ -18,3 +18,18 @@ export function zip(files, now = new Date()) {
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, count, true); end.setUint16(10, count, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
   return new Blob([...parts, ...index, new Uint8Array(end.buffer)], { type: 'application/zip' });
 }
+
+// And back again. Only for folders made here, which nothing has squeezed
+export async function unzip(blob) {
+  const v = new DataView(await blob.arrayBuffer()), text = new TextDecoder(), files = {};
+  let end = v.byteLength - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) return files;
+  for (let n = v.getUint16(end + 10, true), at = v.getUint32(end + 16, true); n > 0; n--) {
+    const method = v.getUint16(at + 10, true), size = v.getUint32(at + 24, true), name = v.getUint16(at + 28, true), head = v.getUint32(at + 42, true);
+    const start = head + 30 + v.getUint16(head + 26, true) + v.getUint16(head + 28, true);
+    if (method === 0) files[text.decode(new Uint8Array(v.buffer, at + 46, name))] = new Uint8Array(v.buffer, start, size);
+    at += 46 + name + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+  }
+  return files;
+}

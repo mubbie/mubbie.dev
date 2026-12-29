@@ -30,6 +30,7 @@ const ENTRIES = {
   plan: 'js/plan.js',
   lena: 'js/lena.js',
   connect: 'js/connect.js',
+  make: 'js/make.js',
   'not-found': 'js/not-found.js',
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',
@@ -178,6 +179,9 @@ export async function buildSite({ quiet = false } = {}) {
   // The row builders run in the browser; give them the two things they look up there
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   globalThis.location ??= { href: 'https://mubbie.dev/' };
+  // The agent skill lives at the top of the repo, where installers look for it. The maker puts a copy in the folder people take
+  await cp(join(root, 'skills'), join(OUT, 'skills'), { recursive: true });
+  await writeFile(join(OUT, 'skills/personal-site/files.json'), JSON.stringify((await readdir(join(root, 'skills/personal-site'), { recursive: true })).filter((f) => f.endsWith('.md')).sort()));
   await buildAbout(await buildHome());
   await buildFavorites();
 

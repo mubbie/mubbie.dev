@@ -1,5 +1,7 @@
 // What people type, turned into something a template can use. Nothing here trusts its input, since answers
 // also come back from storage and from files people open.
+import { shrug } from './questions.js';
+
 const NAMES = {
   'github.com': 'GitHub', 'linkedin.com': 'LinkedIn', 'instagram.com': 'Instagram', 'x.com': 'X', 'twitter.com': 'X', 'strava.com': 'Strava', 'youtube.com': 'YouTube', 'tiktok.com': 'TikTok',
   'threads.net': 'Threads', 'threads.com': 'Threads', 'bsky.app': 'Bluesky', 'goodreads.com': 'Goodreads', 'letterboxd.com': 'Letterboxd', 'open.spotify.com': 'Spotify', 'soundcloud.com': 'SoundCloud',
@@ -13,7 +15,8 @@ export function toLink(text) {
   if (/^(mailto:)?[^\s@/:?&<>"]+@[^\s@/:?&<>"]+\.[\p{L}]{2,}$/iu.test(given)) { const mail = given.replace(/^mailto:/i, ''); return { href: `mailto:${mail}`, name: mail, kind: 'mail' }; }
   const phone = given.replace(/^tel:/i, '');
   if (/^\+?[\d\s().-]{7,20}$/.test(phone) && phone.replace(/\D/g, '').length >= 7) return { href: `tel:${phone.replace(/[^\d+]/g, '')}`, name: phone, kind: 'phone' };
-  if (!given || /\s/.test(given)) return null;
+  // A file's name or "Mr.Bubbles" looks like an address and isn't one
+  if (!given || /\s|^@/.test(given) || /^[^/]*\.(md|txt|pdf|zip|docx?|jpe?g|png)$/i.test(given) || /^[^/]*[a-z]\.[A-Z][a-z]+$/.test(given)) return null;
   try {
     const url = new URL(/^https?:\/\//i.test(given) ? given : `https://${given}`);
     if (!/^https?:$/.test(url.protocol) || !/\.\p{L}[\p{L}\d-]+$/iu.test(url.hostname) || url.hostname.includes('..') || url.username || url.password) return null;
@@ -25,7 +28,8 @@ export function toLink(text) {
 // Two GitHub links need more than "GitHub" twice, so the end of the address goes with them
 const apart = (links) => links.map((l) => {
   if (links.filter((o) => o.name === l.name && o.href !== l.href).length === 0) return l;
-  const end = decodeURI(new URL(l.href).pathname).replace(/\/$/, '').split('/').pop();
+  let end = new URL(l.href).pathname.replace(/\/$/, '').split('/').pop();
+  try { end = decodeURIComponent(end); } catch { /* shown as it came */ }
   return end ? { ...l, name: `${l.name}, ${end}` } : l;
 });
 
@@ -50,7 +54,7 @@ export const ROWS = {
   deck: ['answer', 'label'],
 };
 const row = (kind, r) => Object.fromEntries(ROWS[kind].map((k) => [k === 'link' ? 'href' : k, k === 'link' ? toLink(r.link)?.href ?? '' : k === 'photo' ? picture(r.photo) : k === 'text' ? paragraphs(r.text) : one(r[k], 600)]));
-const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => r[ROWS[kind][0]] || r.photo || r.text?.length);
+const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ''));
 
 export const zoneOk = (zone) => { try { return !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { return false; } };
 const RTL = /^(ar|arc|ckb|dv|fa|he|iw|ks|ku-arab|ps|sd|ug|ur|yi)\b/i;

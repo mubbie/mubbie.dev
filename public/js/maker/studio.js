@@ -1,0 +1,365 @@
+// The studio at /make. First your name and a line, and every template shows you in it. Pick one, and it
+// opens beside the questions it can use, the ways it can look, and the ways to take it with you.
+// Nothing is sent anywhere. Answers stay in this browser until "Start over".
+import { esc } from './html.js';
+import { lines, toLink, zoneOk } from './answers.js';
+import { make, pageOf } from './build.js';
+import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
+import { mountPad } from './pad.js';
+import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, styleOf } from './styles.js';
+import { TEMPLATES, templateOf } from './templates/index.js';
+import * as live from './live/index.js';
+
+const KEY = 'mubbie-maker', SITE = location.origin;
+const LOOK = [['palette', 'Colors', PALETTES], ['type', 'Letters', TYPES], ['paper', 'Paper', PAPERS], ['shape', 'Corners', SHAPES], ['space', 'Room', SPACES]];
+const MOST = [['photos', 'Photos', ['wall', 'scrapbook', 'work', 'sleeve']], ['words', 'Words', ['letter', 'notebook', 'now', 'index']], ['work', 'Work', ['work', 'resume', 'index', 'departures']], ['little', 'Not much yet', ['window', 'poster', 'card', 'letter', 'now']]];
+const VIEWS = ['mountains', 'city', 'sea', 'fields', 'desert', 'hills'];
+const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
+const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');
+const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
+const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
+const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => k !== 'label' && x)) : !!v?.trim?.());
+const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
+
+function read() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.a && s?.pick ? s : null; } catch { return null; }
+}
+
+export function mountStudio(root) {
+  let { a, pick, most } = { ...fresh(), ...read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
+  const life = Math.floor(Math.random() * LIVES), hand = DECK.map((d) => [Math.random(), d]).sort(([x], [y]) => x - y).map(([, d]) => d);
+  root.classList.add('studio');
+  root.innerHTML = `
+<section class="st-start" aria-label="Start">
+<form class="st-first" novalidate></form>
+<div class="st-wall" role="list"></div>
+</section>
+<section class="st-room" aria-label="Your site" hidden>
+<div class="st-bar"><button type="button" class="st-back">All<span> designs</span></button><h2 class="st-name" tabindex="-1"></h2>
+<div class="st-swap" role="group" aria-label="Show"><button type="button" data-show="write" aria-pressed="true">Write</button><button type="button" data-show="see" aria-pressed="false">Preview</button></div></div>
+<div class="st-two" data-show="write">
+<div class="st-panel">
+<div class="st-tabs" role="tablist" aria-label="Your site">${[['words', 'Words'], ['look', 'Look'], ['take', 'Take it']].map(([id, name]) => `<button type="button" role="tab" id="st-tab-${id}" aria-controls="st-${id}">${name}</button>`).join('')}</div>
+${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria-labelledby="st-tab-${id}" tabindex="-1" hidden></div>`).join('')}
+</div>
+<div class="st-see">
+<div class="st-tools"><div role="group" aria-label="Screen">${[['wide', 'Desktop'], ['phone', 'Phone']].map(([id, name]) => `<button type="button" data-size="${id}">${name}</button>`).join('')}</div><div role="group" aria-label="Light">${[['light', 'Day'], ['dark', 'Night']].map(([id, name]) => `<button type="button" data-light="${id}">${name}</button>`).join('')}</div></div>
+<div class="st-frame"><iframe title="Your site"></iframe></div>
+</div>
+</div>
+</section>
+<p class="st-said" role="status"></p>`;
+  const q = (s, el = root) => el.querySelector(s), all = (s, el = root) => [...el.querySelectorAll(s)];
+  const said = q('.st-said'), frame = q('.st-frame iframe'), room = q('.st-room');
+  let hush = 0;
+  const say = (text) => { said.textContent = ''; clearTimeout(hush); if (text) { requestAnimationFrame(() => { said.textContent = text; }); hush = setTimeout(() => { said.textContent = ''; }, 9000); } };
+  let light = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
+  // ── Keeping ──
+  let warned = false, later = 0;
+  const store = () => {
+    const kept = { a, pick, most };
+    try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {
+      try { localStorage.setItem(KEY, JSON.stringify(kept, (k, v) => (k === 'photo' ? undefined : v))); if (!warned) say('Your photos are too big to keep here between visits. Take a copy before you close this.'); } catch { if (!warned) say('This browser won’t keep your answers. Take a copy before you close this.'); }
+      warned = true;
+    }
+  };
+  const keep = () => { clearTimeout(later); later = setTimeout(store, 400); };
+  addEventListener('pagehide', () => { clearTimeout(later); store(); });
+  // Another tab changed something, and this one isn't being used
+  addEventListener('storage', (e) => { if (e.key === KEY && document.hidden && e.newValue) { ({ a, pick, most } = { ...fresh(), ...read() }); first(); wall(); if (open) enter(pick.template, false); } });
+
+  // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
+  const fontAt = (f) => `${SITE}/fonts/${f}`;
+  const build = (template) => make(a.name?.trim() ? a : { ...a, name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
+  function fill(el, made, { moves = true } = {}) {
+    el.onload = () => {
+      const doc = el.contentDocument;
+      if (!doc?.body) return;
+      doc.documentElement.dataset.theme = light;
+      doc.addEventListener('click', (e) => {
+        if (e.target.closest('a')) e.preventDefault();
+        if (e.target.closest('[data-light]')) { e.stopPropagation(); lit(light === 'dark' ? 'light' : 'dark'); }
+      }, true);
+      if (moves) for (const n of made.live) live[n]?.(doc);
+    };
+    el.srcdoc = pageOf(made, { bare: true });
+    el.dataset.of = made.template.id;
+  }
+  // The words change in place, so it stays scrolled where it was
+  function refresh(el, made) {
+    const doc = el.contentDocument;
+    if (el.dataset.of !== made.template.id || !doc?.querySelector('style')) return fill(el, made);
+    doc.documentElement.lang = made.me.lang; doc.documentElement.dir = made.me.dir;
+    doc.querySelector('style').textContent = made.css;
+    doc.body.innerHTML = made.body;
+    doc.dispatchEvent(new doc.defaultView.Event('redraw'));
+  }
+
+  // ── The start, and every template with you in it ──
+  function first() {
+    q('.st-first').innerHTML = `${['name', 'days'].map((id) => field(questionOf(id), 'st0')).join('')}
+<fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
+<p class="st-open"><label class="st-link">Open a site you made here<input type="file" multiple accept=".html,.md,.zip,.txt,image/jpeg"></label></p>`;
+  }
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '300px' });
+  function thumb(card) {
+    const el = q('iframe', card), made = build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
+    if (card.was === now) return;
+    card.was = now;
+    if (el.dataset.of) refresh(el, made); else fill(el, made, { moves: made.body.includes('<canvas') });
+    if (el.contentDocument) el.contentDocument.documentElement.dataset.theme = light;
+  }
+  const order = () => { const lead = MOST.find(([id]) => id === most)?.[2] ?? []; return [...TEMPLATES].sort((x, y) => (lead.indexOf(x.id) + 1 || 99) - (lead.indexOf(y.id) + 1 || 99)); };
+  function wall() {
+    const box = q('.st-wall');
+    if (!box.children.length) {
+      for (const t of TEMPLATES) {
+        const card = document.createElement('div');
+        card.setAttribute('role', 'listitem'); card.className = 'st-card'; card.dataset.id = t.id;
+        card.innerHTML = `<button type="button"><span class="st-mini"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span><b>${esc(t.name)}</b><small>${esc(t.says)}</small></button>`;
+        box.append(card); seen.observe(card);
+      }
+      const fit = new ResizeObserver((es) => es.forEach((e) => e.target.style.setProperty('--k', e.contentRect.width / (matchMedia('(min-width: 45em)').matches ? 1200 : 390))));
+      all('.st-mini', box).forEach((m) => fit.observe(m));
+    }
+    order().forEach((t, i) => { const card = q(`[data-id="${t.id}"]`, box); if (box.children[i] !== card) box.insertBefore(card, box.children[i]); });
+    all('.st-card', box).forEach((c) => { if (c.near) thumb(c); });
+  }
+
+  // ── The questions ──
+  const thinOf = {};
+  function field(qn, at = 'st') {
+    const id = `${at}-${qn.id}`, v = a[qn.id] ?? '', sample = qn.samples?.[life % qn.samples.length] ?? '';
+    const note = `${qn.note ? `<p id="${id}-note" class="st-note">${qn.note}</p>` : ''}`, by = qn.note ? ` aria-describedby="${id}-note"` : '';
+    const head = `<div class="st-q" data-q="${qn.id}">`, ways = qn.ways ? `<button type="button" class="st-way" data-way="${qn.id}">Ask me another way</button>` : '';
+    const label = (forId = id) => `<label for="${forId}">${qn.ask}</label>`;
+    const box = (rows) => `<textarea id="${id}" data-a="${qn.id}" rows="${rows}" placeholder="${esc(sample)}"${by}>${esc(v)}</textarea>`;
+    if (qn.kind === 'line') return `${head}${label()}${note}<input id="${id}" data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}"${by}><p class="st-nudge" aria-live="polite"></p></div>`;
+    if (qn.kind === 'text' || qn.kind === 'lines' || qn.kind === 'long') return `${head}${label()}${note}${box({ text: 2, lines: 3, long: 7 }[qn.kind])}<p class="st-nudge" aria-live="polite"></p>${ways}</div>`;
+    if (qn.kind === 'links') return `${head}${label()}${note}${box(3)}<ul class="st-became" aria-live="polite">${became()}</ul></div>`;
+    if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${z.replaceAll('_', ' ').replace('/', ', ')}</option>`).join('')}</select></div></div>`;
+    if (qn.kind === 'view') return `${head}<fieldset class="st-views"><legend>${qn.ask}</legend><div>${VIEWS.map((n, i) => `<label><input type="radio" name="view" data-a="view" value="${n}"${a.view === n ? ' checked' : ''}><i style="background-position:${i * 20}% 0"></i><span>${n[0].toUpperCase()}${n.slice(1)}</span></label>`).join('')}</div></fieldset></div>`;
+    if (qn.kind === 'photo') return `${head}${label()}${note}${picture(id, 'photo', a.photo)}${a.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-a="alt" value="${esc(a.alt ?? '')}">` : ''}</div>`;
+    if (qn.kind === 'sign') return `${head}<p class="st-label" id="${id}-label">${qn.ask}</p>${note}<div class="st-pad" data-pad></div></div>`;
+    if (qn.kind === 'choice') return `${head}<fieldset class="st-choice"><legend>${qn.ask}</legend>${note}<div>${qn.choices.map(([val, name, art]) => `<label><input type="radio" name="${qn.id}" data-a="${qn.id}" value="${esc(val)}"${(a[qn.id] ?? '') === val ? ' checked' : ''}>${art ? `<i>${art}</i>` : ''}<span>${esc(name)}</span></label>`).join('')}</div></fieldset></div>`;
+    if (qn.kind === 'deck') return `${head}<p class="st-label">${qn.ask}</p>${note}${deckOf()}</div>`;
+    // Rows, and photos, which are rows that start with a picture
+    const rows = a[qn.id]?.length ? a[qn.id] : qn.kind === 'photos' ? [] : [{}];
+    return `${head}<p class="st-label">${qn.ask}</p>${note}
+<ol class="st-rows">${rows.map((r, i) => `<li>${qn.kind === 'photos' ? `<img src="${r.photo}" alt="">` : ''}${qn.fields.map((f) => rowField(qn, f, r, i, at)).join('')}
+${rows.length > 1 || some([r]) ? `<div class="st-row-tools">${i ? `<button type="button" data-row="up" data-of="${qn.id}" data-i="${i}">Move up</button>` : ''}<button type="button" data-row="drop" data-of="${qn.id}" data-i="${i}">Take it off</button></div>` : ''}</li>`).join('')}</ol>
+${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" accept="image/*" multiple data-many="${qn.id}"></label>` : `<button type="button" class="st-link" data-row="add" data-of="${qn.id}">${qn.more}</button>`}${ways}<p class="st-nudge" aria-live="polite"></p></div>`;
+  }
+  function rowField(qn, [key, name, kind, samples], r, i, at) {
+    const id = `${at}-${qn.id}-${i}-${key}`, data = `id="${id}" data-r="${qn.id}" data-i="${i}" data-k="${key}"`, sample = esc(samples?.[life % samples.length] ?? '');
+    if (kind === 'photo') return `<div class="st-cell"><span class="st-small">${name}</span>${picture(id, `${qn.id}.${i}`, r.photo)}${r.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-r="${qn.id}" data-i="${i}" data-k="alt" value="${esc(r.alt ?? '')}">` : ''}</div>`;
+    return `<div class="st-cell${['year', 'date', 'years'].includes(key) ? ' st-short' : ''}"><label class="st-small" for="${id}">${name}</label>${kind === 'text' || kind === 'long' ? `<textarea ${data} rows="${kind === 'long' ? 6 : 2}" placeholder="${sample}">${esc(r[key] ?? '')}</textarea>` : `<input ${data}${kind === 'date' ? ' type="date"' : ''}${kind === 'link' ? ' inputmode="url" autocapitalize="off"' : ''} value="${esc(r[key] ?? '')}" placeholder="${sample}">`}</div>`;
+  }
+  const picture = (id, of, src) => `<div class="st-pick">${src ? `<img src="${src}" alt="">` : ''}<label class="st-link">${src ? 'Choose another' : 'Choose a photo'}<input id="${id}" type="file" accept="image/*" data-photo="${of}"></label>${src ? `<button type="button" class="st-link" data-off="${of}">Take it off</button>` : ''}</div>`;
+  const became = () => lines(a.links).map((l) => { const to = toLink(l); return `<li${to ? '' : ' class="st-odd"'}>${to ? `${esc(to.name)}${to.kind === 'mail' ? ', opens their mail app' : to.kind === 'phone' ? '. Your number will be public' : ''}` : /^@/.test(l) ? `${esc(l)} needs the whole address, like instagram.com/${esc(l.slice(1))}` : `“${esc(l)}” isn’t a link yet. Paste the address of your page`}</li>`; }).join('');
+  function deckOf() {
+    const held = a.deck ?? [], used = held.map((d) => d.label), next = hand.find(([, label]) => !used.includes(label));
+    return `<ol class="st-deck">${held.map((d, i) => `<li><label class="st-small" for="st-deck-${i}">${DECK.find(([, l]) => l === d.label)?.[0] ?? esc(d.label)}</label><input id="st-deck-${i}" data-r="deck" data-i="${i}" data-k="answer" value="${esc(d.answer ?? '')}"><button type="button" class="st-link" data-row="drop" data-of="deck" data-i="${i}">Take it off</button></li>`).join('')}</ol>
+${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type="button" data-deal="keep">Answer it</button><button type="button" class="st-link" data-deal="next">Deal another</button></div>` : ''}`;
+  }
+  function wordsTab() {
+    const asks = templateOf(pick.template).asks, on = QUESTIONS.filter((qn) => EVERYDAY.includes(qn.id) || asks.includes(qn.id));
+    const kept = QUESTIONS.filter((qn) => !on.includes(qn) && some(a[qn.id]) && !['view', 'signature'].includes(qn.id));
+    q('#st-words').innerHTML = `<p class="st-note">Only your name is needed. Answer badly. You can fix it later, and three answers make a page.</p>
+<form novalidate>${on.map((qn) => field(qn)).join('')}</form>
+${kept.length ? `<p class="st-note">${templateOf(pick.template).name} doesn’t show ${kept.map((qn) => `“${qn.ask}”`).join(', ')}. Your answers are kept for the designs that do.</p>` : ''}
+<div class="st-friend"><p>Stuck? People describe their friends better than themselves.</p><button type="button" class="st-link" data-copy-friend>Copy a message to send a friend</button></div>`;
+    all('[data-pad]').forEach((el) => mountPad(el, a.signature, (path) => { a.signature = path; changed(); }));
+  }
+
+  // ── The look ──
+  function lookTab() {
+    const style = styleOf(pick, templateOf(pick.template).style), name = esc(a.name?.trim() || 'Your name');
+    const face = (t) => `font: ${t.display[3]} 1.5rem/1.1 ${esc(t.display[0].stack)}; letter-spacing: ${t.display[5]}em`;
+    const inside = {
+      palette: (p) => `<i class="st-chip" style="--p:${p[light][0]};--i:${p[light][1]};--a:${p[light][4]}"></i><span>${p.name}</span>`,
+      type: (t) => `<b style='${face(t).replaceAll('&quot;', '"')}'>${name}</b><span>${t.name}</span>`,
+      paper: (p) => `<i class="st-sheet" style='${p.css ? `--ink:${PALETTES[style.palette][light][1]};background:${p.css}, ${PALETTES[style.palette][light][0]}` : `background:${PALETTES[style.palette][light][0]}`}'></i><span>${p.name}</span>`,
+      shape: (s) => `<i class="st-corner" style="--c:${s.corner};--r:${s.rule}"></i><span>${s.name}</span>`,
+      space: (s) => `<i class="st-room-i" style="--g:${s.row * 0.4}rem"></i><span>${s.name}</span>`,
+    };
+    q('#st-look').innerHTML = `<div class="st-deal"><button type="button" class="st-main" data-deal-look>Surprise me</button><button type="button" class="st-link" data-undo${past.length ? '' : ' hidden'}>Go back one</button></div>
+${LOOK.map(([k, title, set]) => `<fieldset class="st-look st-${k}"><legend>${title}</legend><div>${Object.entries(set).map(([id, s]) => `<label><input type="radio" name="${k}" value="${id}"${style[k] === id ? ' checked' : ''}>${inside[k](s)}</label>`).join('')}</div>
+${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? '<button type="button" class="st-link" data-plain>Use the palette’s</button>' : ''}</div>` : ''}</fieldset>`).join('')}`;
+  }
+  function deal() {
+    past.push({ ...pick });
+    const any = (list, not) => { const l = list.filter((x) => x !== not); return l[Math.floor(Math.random() * l.length)]; }, now = styleOf(pick, templateOf(pick.template).style), set = any(TEMPLATES).style;
+    pick = { template: pick.template, palette: any(Object.keys(PALETTES), now.palette), type: any(Object.keys(TYPES), now.type), shape: set.shape, space: set.space, paper: set.paper };
+  }
+
+  // ── Taking it ──
+  function takeTab() {
+    q('#st-take').innerHTML = `
+<div class="st-way-out"><h3>One file</h3><p>Your whole site in one file. Open it, email it, or drag it onto a free host.</p><button type="button" class="st-main" data-take="file">Download my site</button></div>
+<div class="st-way-out"><h3>A folder for you and your agent</h3><p>The site in tidy files, your answers as me.md, and a skill that teaches Claude Code, Codex or Cursor to take it further.</p><button type="button" class="st-main st-second" data-take="folder">Download the folder</button></div>
+<div class="st-way-out"><h3>Just the words</h3><p>Your answers and your look, ready to paste into any AI chat.</p><button type="button" class="st-main st-second" data-take="words">Copy it for my agent</button></div>
+<details class="st-agent"><summary>Two more things an agent should know</summary>
+<div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
+<div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details>
+<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere. <a href="/steal#online">How to put it online for free</a></p>
+<p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
+  }
+  let packed = null;
+  // Fetched as soon as the studio opens, so a download works even if the connection goes
+  function pack() {
+    const get = async (path, as) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path} ${r.status}`); return as === 'uri' ? new Promise((done) => { const f = new FileReader(); f.onload = () => done(f.result.replace(/^data:[^;,]*/, 'data:font/woff2')); r.blob().then((b) => f.readAsDataURL(b)); }) : r.text(); };
+    const every = async (names, path, as) => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(path(n), as)])));
+    packed ??= (async () => {
+      const files = [...new Set(Object.values(TYPES).flatMap((t) => [t.display[0], t.text[0], t.small[0]]).flatMap((f) => f.files.map(([n]) => n)))];
+      const [take, scripts, fonts, legal, list] = await Promise.all([import('./take.js'), every(Object.keys(live), (n) => `/js/maker/live/${n}.js`), every(files, (n) => `/fonts/${n}`, 'uri'), get('/fonts/OFL.txt'), get('/skills/personal-site/files.json').then(JSON.parse)]);
+      return { take, scripts, fonts: { ...fonts, 'OFL.txt': legal }, skill: await every(list, (n) => `/skills/personal-site/${n}`) };
+    })().catch((e) => { packed = null; throw e; });
+    return packed;
+  }
+  const give = (what, name) => { const url = URL.createObjectURL(what instanceof Blob ? what : new Blob([what], { type: 'text/html' })); Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 20000); };
+  async function takeIt(how, button) {
+    if (!a.name?.trim()) { say('It needs your name first.'); show('words'); q('#st-name')?.focus(); return; }
+    button.disabled = true;
+    try {
+      const { take, scripts, fonts, skill } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
+      if (how === 'file') { give(take.oneFile(a, whole, { scripts, fonts }), 'index.html'); say('That’s your site. It’s one file called index.html. Open it to have a look.'); }
+      if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST.'); }
+      if (how === 'words') { const { SITE_PROMPT } = await import('../terminal/commands/make.js'); await navigator.clipboard.writeText(take.forAgent(a, whole, SITE_PROMPT)); say('Copied. Paste it to your agent and it’ll start from here.'); }
+    } catch (e) { console.warn(e); say(how === 'words' ? 'Your browser didn’t let me copy that.' : 'That didn’t work. Check your connection and try again.'); }
+    button.disabled = false; button.focus();
+  }
+
+  // ── Moving around ──
+  function show(id) {
+    tab = id;
+    all('[role=tab]').forEach((t) => { const on = t.id === `st-tab-${id}`; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
+    all('[role=tabpanel]').forEach((p) => { p.hidden = p.id !== `st-${id}`; });
+    ({ words: wordsTab, look: lookTab, take: takeTab })[id]();
+  }
+  function enter(id, jump = true) {
+    pick = { ...pick, template: templateOf(id).id }; open = true;
+    q('.st-start').hidden = true; room.hidden = false;
+    q('.st-name').textContent = templateOf(id).name;
+    show(tab); fit(); fill(frame, build(pick.template)); keep();
+    pack().catch(() => { /* tried again when they press download */ });
+    if (jump) { scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
+  }
+  function leave() {
+    open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall();
+    const card = q(`.st-card[data-id="${pick.template}"] button`); card?.scrollIntoView({ block: 'center', behavior: 'instant' }); card?.focus({ preventScroll: true });
+  }
+  // A desktop page is drawn at its real width and shown smaller. A phone is a phone
+  function fit() {
+    all('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
+    all('[data-light]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.light === light));
+    q('.st-frame').dataset.size = size;
+    const w = q('.st-frame').clientWidth;
+    if (w) q('.st-frame').style.setProperty('--k', size === 'wide' ? Math.min(1, w / 1200) : Math.min(1, w / 390));
+  }
+  new ResizeObserver(fit).observe(q('.st-see'));
+  function lit(to) { light = to; for (const f of all('iframe')) if (f.contentDocument?.documentElement) f.contentDocument.documentElement.dataset.theme = to; fit(); if (tab === 'look' && open) lookTab(); all('.st-card').forEach((c) => { c.was = null; }); }
+  new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  let soon = 0;
+  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, build(pick.template)); else wall(); }, now ? 0 : 120); };
+  const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck' };
+  // Bring the part they're writing into view
+  function look(id) {
+    const doc = frame.contentDocument, win = frame.contentWindow, part = doc?.querySelector(nearTo[id] ?? '.nothing');
+    if (!part) return;
+    const r = part.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > win.innerHeight) win.scrollTo({ top: r.top + win.scrollY - win.innerHeight / 3, behavior: quiet() ? 'instant' : 'smooth' });
+  }
+
+  root.addEventListener('submit', (e) => e.preventDefault());
+  root.addEventListener('input', (e) => {
+    const { a: id, r, i, k } = e.target.dataset;
+    if (e.target.type === 'file') return;
+    if (e.target.name === 'most') { most = e.target.value; wall(); keep(); return; }
+    if (id) {
+      if (id === 'zone' && (!a.city || [here, ...zones].some((z) => cityOf(z) === a.city))) { const city = e.target.closest('.st-place').querySelector('input'); city.value = a.city = cityOf(e.target.value); }
+      a[id] = e.target.value;
+      if (id === 'links') q('.st-became').innerHTML = became();
+      const qn = questionOf(id), note = e.target.closest('.st-q')?.querySelector('.st-nudge');
+      // It goes as soon as the answer gets better, and only comes when they stop
+      if (note) { clearTimeout(thinOf[id]); if (!nudge(qn?.thin, a[id])) note.textContent = ''; thinOf[id] = setTimeout(() => { const t = nudge(qn?.thin, a[id]); if (note.textContent !== t) note.textContent = t; }, 1200); }
+      changed(); setTimeout(() => open && look(id), 200);
+    } else if (r) {
+      const list = a[r]?.length ? a[r] : (a[r] = [{}]);
+      list[i] = { ...list[i], [k]: e.target.value };
+      changed(); setTimeout(() => open && look(r), 200);
+    } else if (e.target.id === 'st-accent') { pick = { ...pick, accent: e.target.value }; changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
+      past.push({ ...pick }); pick = { ...pick, [e.target.name]: e.target.value }; if (e.target.name === 'palette') delete pick.accent;
+      const { name, value } = e.target; lookTab(); q(`#st-look input[name="${name}"][value="${value}"]`).focus({ preventScroll: true }); changed(true);
+    }
+  });
+  const spot = (of) => { const [kind, i] = of.split('.'); return i === undefined ? [a, 'photo'] : [(a[kind]?.length ? a[kind] : (a[kind] = [{}]))[i], 'photo']; };
+  root.addEventListener('change', async (e) => {
+    const el = e.target;
+    if (el.type !== 'file' || !el.files.length) return;
+    const { smaller } = await import('./photos.js');
+    if (el.closest('.st-open')) {
+      const { openFiles } = await import('./take.js');
+      let got = null;
+      try { got = await openFiles(el.files); } catch { /* said below */ }
+      el.value = '';
+      if (!got) { say('I couldn’t find a site from here in that. Try your index.html, your me.md or the whole folder.'); return; }
+      a = { ...fresh().a, ...got.a }; pick = got.pick; past = []; store();
+      if (got.pick.template) enter(got.pick.template); else { first(); wall(); }
+      say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
+      return;
+    }
+    if (el.dataset.many) {
+      const id = el.dataset.many, bad = [];
+      for (const f of [...el.files].slice(0, 30)) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
+      wordsTab(); changed(true); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : '');
+      return;
+    }
+    const of = el.dataset.photo;
+    try { const uri = await smaller(el.files[0], of === 'photo' ? 720 : 1200), [at, key] = spot(of); at[key] = uri; wordsTab(); changed(true); say(''); } catch { el.value = ''; say('That photo wouldn’t open. Try a JPG or a PNG.'); }
+  });
+  root.addEventListener('click', async (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; enter(b.parentNode.dataset.id); }
+    else if (b.classList.contains('st-back')) leave();
+    else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
+    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, build(pick.template)); }
+    else if (d.size) { size = d.size; fit(); }
+    else if (d.light) lit(d.light);
+    else if (d.take) takeIt(d.take, b);
+    else if (d.dealLook !== undefined) { deal(); lookTab(); q('[data-deal-look]').focus(); changed(true); }
+    else if (d.undo !== undefined) { pick = past.pop(); lookTab(); (q('[data-undo]:not([hidden])') ?? q('[data-deal-look]')).focus(); changed(true); }
+    else if (d.plain !== undefined) { delete pick.accent; lookTab(); q('#st-accent').focus(); changed(true); }
+    else if (d.off) { const [at] = spot(d.off); delete at.photo; delete at.alt; wordsTab(); changed(true); q(`[data-photo="${d.off}"]`)?.focus(); }
+    else if (d.way) { const qn = questionOf(d.way), label = q('label, .st-label', b.closest('.st-q')), at = [qn.ask, ...qn.ways], next = at[(at.indexOf(label.textContent) + 1) % at.length]; label.textContent = next; q('textarea, input', b.closest('.st-q')).focus(); }
+    else if (d.row) {
+      const list = (a[d.of] ??= []), i = +d.i;
+      if (d.row === 'add') { if (!list.length) list.push({}); list.push({}); } else if (d.row === 'up') [list[i - 1], list[i]] = [list[i], list[i - 1]]; else list.splice(i, 1);
+      wordsTab(); changed(true);
+      const rows = all(`[data-q="${d.of}"] li`); (d.row === 'add' ? q('input, textarea', rows.at(-1)) : q('input, button, textarea', rows[Math.max(0, i - 1)] ?? q(`[data-q="${d.of}"]`)))?.focus();
+    } else if (d.deal) {
+      const used = (a.deck ?? []).map((x) => x.label), at = hand.findIndex(([, l]) => !used.includes(l));
+      if (d.deal === 'keep') (a.deck ??= []).push({ label: hand[at][1], answer: '' }); else hand.push(hand.splice(at, 1)[0]);
+      const box = b.closest('.st-q'); box.outerHTML = field(questionOf('deck')); (d.deal === 'keep' ? all('.st-deck input').at(-1) : q('[data-deal=next]'))?.focus();
+    } else if (d.copyFriend !== undefined) navigator.clipboard.writeText('I’m making a website about me. What three things would you tell a stranger about me?').then(() => say('Copied. Send it to someone who knows you.'), () => say('Your browser didn’t let me copy that.'));
+    else if (d.again !== undefined) {
+      if (d.sure === undefined) { d.sure = ''; b.textContent = 'Press again to clear everything'; setTimeout(() => { delete d.sure; b.textContent = 'Start over'; }, 5000); return; }
+      try { localStorage.removeItem(KEY); } catch { /* nothing kept */ }
+      ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; leave(); scrollTo({ top: 0, behavior: 'instant' }); q('#st0-name').focus({ preventScroll: true }); say('Cleared.');
+    }
+  });
+  q('.st-tabs').addEventListener('keydown', (e) => {
+    const tabs = all('[role=tab]'), i = tabs.indexOf(document.activeElement), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); const t = tabs[(to + tabs.length) % tabs.length]; show(t.id.replace('st-tab-', '')); t.focus();
+  });
+
+  first(); wall();
+  // Someone who was in the middle of it comes back to where they were
+  if (pick.template && a.name) enter(pick.template, false);
+}

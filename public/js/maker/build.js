@@ -55,7 +55,7 @@ export function icon({ me, style }) {
 
 const STARTED = 'https://mubbie.dev/steal';
 // scripts is the readable text of each file in live/, by name
-export function pageOf(made, { scripts, css, js, iconHref } = {}) {
+export function pageOf(made, { scripts, css, js, iconHref, bare = false } = {}) {
   const { me } = made, says = [me.days, me.own, me.line, me.letter[0]].filter(Boolean).join(' ').slice(0, 300) || me.full;
   const code = scripts && made.live.map((n) => scripts[n].replace('export function', 'function').replaceAll('</script', '<\\/script').trim()).join('\n\n');
   return `<!DOCTYPE html>
@@ -76,7 +76,7 @@ ${css ? `<link rel="stylesheet" href="${css}">` : `<style>\n${made.css}</style>`
 </head>
 <body>
 ${made.body}
-${js ? `<script src="${js}"></script>` : `<script>\n${code}\n\n${made.live.map((n) => `${n}(document);`).join('\n')}\n</script>`}
+${bare ? '' : js ? `<script src="${js}"></script>` : `<script>\n${code}\n\n${made.live.map((n) => `${n}(document);`).join('\n')}\n</script>`}
 </body>
 </html>
 `;
