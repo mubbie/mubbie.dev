@@ -55,6 +55,10 @@ public/                 the site (static, no build step)
   js/life.js            its birds, seal, runners’ leaps, and what answers a tap
   js/ride.js            the bike ride to Vancouver on /places: the clock, the riders and what moves
   js/ride-land.js       its scenery, on one long road
+  js/ride-life.js       what answers a tap on the ride
+  js/road-signs.js      the drive from Boston to Seattle on /places
+  js/drive-life.js      what lives along that drive, and what answers a tap
+  js/drive-seasons.js   its snow, blossom and fall colors, by the date in Seattle
   js/pixels.js          the pens, light and rider the waterfront and the ride share
   js/moments.js         when its rare moments happen: New Year’s fireworks, race days
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
