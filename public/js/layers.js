@@ -43,7 +43,7 @@ const LAYER_SPECS = [
     name: 'Sky',
     side: 'right',
     anchor: [LW / 2, -24],
-    note: () => 'SunCalc tracks Seattle’s real sun and moon phase. One number from 0 to 4 blends every color across the day.',
+    note: (s) => `SunCalc gives Seattle’s real sunrise, sunset and moon. One number from 0 to 4 blends the light across the day. Right now it’s ${s.p.toFixed(2)}.`,
   },
   {
     id: 'clouds',
@@ -59,7 +59,7 @@ const LAYER_SPECS = [
     name: 'Land and city',
     side: 'right',
     anchor: [LW / 2, -2],
-    note: () => 'Rainier melts through summer, the Great Wheel turns and each seeded window lights up at its own dusk threshold.',
+    note: () => 'Rainier melts through summer, the Great Wheel turns, and every window in the city lights up at its own moment of dusk.',
   },
   {
     id: 'water',
@@ -67,7 +67,7 @@ const LAYER_SPECS = [
     name: 'Water',
     side: 'left',
     anchor: [-LW / 2, 34],
-    note: () => '32 rows of Elliott Bay, flipping the sky and skyline row by row. Wind shifts it from glass to chop and whitecaps.',
+    note: () => '32 rows of Elliott Bay, the sky and the city upside down. Wind takes it from glass to whitecaps. The ferry needs six minutes to cross.',
   },
   {
     id: 'trees',
@@ -75,7 +75,7 @@ const LAYER_SPECS = [
     name: 'Trees',
     side: 'right',
     anchor: [LW / 2, 12],
-    note: () => 'Firs cut into three horizontal bands that lean in the wind. Cherry, plum and maples follow the day of the year.',
+    note: () => 'Firs cut into three bands. The bottom one stands still and the top two lean in the wind. Cherry, plum and maples follow the day of the year.',
   },
   {
     id: 'path',
@@ -85,7 +85,7 @@ const LAYER_SPECS = [
     anchor: [-LW / 2, 42],
     note: (s) => {
       const { sport, friends, race } = s.outing ?? {}, how = sport === 'run' ? 'running' : friends ? 'on bikes' : 'on drop bars';
-      return `Me${friends ? ' and friends' : ''} ${how}${race ? ' on race day' : ''}, railing posts every 15px and two lamps. Rain leaves puddles, snow keeps the tracks.`;
+      return `Me${friends ? ' and friends' : ''} ${how}${race ? ' on race day' : ''}, railing posts every 15px and two lamps. ${s.rain > 0.05 ? 'The rain falls on this one, and leaves puddles.' : s.snow > 0.05 ? 'The snow falls on this one, and keeps the tracks.' : 'Rain leaves puddles, snow keeps the tracks.'}`;
     },
   },
 ];
@@ -119,7 +119,7 @@ export function openLayers() {
   bay.size(LW);
   const split = Object.fromEntries(LAYER_SPECS.map((l) => [l.id, makeCanvas(LW, LH)]));
 
-  const moodOf = () => `${SKY_LABELS[snap.phase] ?? 'midday'}, ${WEATHER_WORD[snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
+  const moodOf = () => `${snap.phase === 'day' ? 'daytime' : SKY_LABELS[snap.phase] ?? 'daytime'}, ${WEATHER_WORD[snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
 
   // ── Build modal sheet ──
   const dialog = document.createElement('dialog');
@@ -205,6 +205,11 @@ export function openLayers() {
 
     const note = document.createElement('span');
     note.className = 'layers-note';
+    // The name says which layer it is, and the note comes after it
+    head.id = `layers-name-${i}`;
+    note.id = `layers-note-${i}`;
+    btn.setAttribute('aria-labelledby', head.id);
+    btn.setAttribute('aria-describedby', note.id);
     btn.append(head, note);
     li.append(btn);
     list.append(li);
@@ -215,8 +220,8 @@ export function openLayers() {
   function writeWords() {
     const mood = moodOf();
     meta.textContent = mood;
-    summary.textContent = `Six painted layers of the Seattle waterfront at ${mood}, ordered from front to back. Choose a layer to inspect it on its own, or stack them back into one picture.`;
-    for (const { note, spec } of buttons) note.textContent = spec.note(s);
+    summary.textContent = `Six painted layers of the Seattle waterfront at ${mood}, ordered from front to back. Choose a layer to pick it out from the others, or stack them back into one picture.`;
+    for (const { note, spec } of buttons) note.textContent = spec.note({ ...s, ...snap.climate });
   }
   writeWords();
 
@@ -284,19 +289,21 @@ export function openLayers() {
   }
 
   function selectLayer(i, shouldAnnounce = true) {
+    if (closing) return;
     selected = selected === i ? -1 : i;
     if (selected >= 0 && !wantExploded) setExploded(true, false);
     syncSelectionUI();
     if (!shouldAnnounce) return;
     if (selected >= 0) {
       const sp = LAYER_SPECS[selected];
-      announce(`Showing layer ${sp.num}, ${sp.name}. ${sp.note(s)}`);
+      announce(`Showing layer ${sp.num}, ${sp.name}. ${sp.note({ ...s, ...snap.climate })}`);
     } else {
       announce('Showing all six layers.');
     }
   }
 
   function setExploded(next, shouldAnnounce = true) {
+    if (closing) return;
     wantExploded = next;
     toggleBtn.textContent = next ? 'Stack' : 'Pull apart';
     if (!next) {
@@ -367,7 +374,7 @@ export function openLayers() {
     const availW = Math.max(180, cssW - sideReserve);
     const availH = Math.max(180, cssH - padY * 2);
 
-    const explodedScale = Math.min(availW / stackW, availH / stackH, compact ? 0.95 : 1.12);
+    const explodedScale = Math.min(availW / stackW, availH / stackH, compact ? 0.95 : 2);
     // Snap flat scale to whole device pixels when >= 1x; let phones fill their width cleanly
     const rawFlat = Math.min((cssW - (compact ? 24 : 96)) / LW, (cssH - 64) / LH, compact ? 1.15 : 2);
     const flatScale = rawFlat >= 1 ? Math.floor(rawFlat * dpr) / dpr : rawFlat;
@@ -465,7 +472,7 @@ export function openLayers() {
     const halfStack = (g.stackW * g.open) / 2;
     const leadGap = clamp(cssW * 0.028, 22, 48);
     const margin = clamp(cssW * 0.022, 16, 44);
-    const colW = clamp(cssW / 2 - halfStack - leadGap - margin, 12 * rem, 16 * rem);
+    const colW = clamp(cssW / 2 - halfStack - leadGap - margin, 12 * rem, (cssW >= 1700 ? 20 : 16) * rem);
     const leftOuterX = Math.max(margin, g.cx - halfStack - leadGap - colW);
     const rightOuterX = Math.min(cssW - margin - colW, g.cx + halfStack + leadGap);
     const leftTipX = leftOuterX + colW + 4;
@@ -570,9 +577,9 @@ export function openLayers() {
         ctx.lineTo(bl.x, bl.y);
         ctx.closePath();
 
-        // Bare whisper of flat tint on the cel (never a gradient or blur)
+        // A flat tint on the sheet. On the dark page it's lighter, so the firs and the railing still show
         ctx.fillStyle = palette.ink;
-        ctx.globalAlpha = (palette.dark ? 0.055 : 0.022) * frameAlpha * layerAlpha[i];
+        ctx.globalAlpha = (palette.dark ? 0.12 : 0.022) * frameAlpha * layerAlpha[i];
         ctx.fill();
 
         ctx.strokeStyle = isFocused ? palette.accent : palette.muted;
@@ -956,8 +963,9 @@ export function openLayers() {
       if (!wantExploded) setExploded(true, false);
       syncSelectionUI();
       buttons[next].btn.focus({ preventScroll: true });
+      if (compact) buttons[next].btn.scrollIntoView({ block: 'nearest' });
       const sp = LAYER_SPECS[next];
-      announce(`Showing layer ${sp.num}, ${sp.name}. ${sp.note(s)}`);
+      announce(`Showing layer ${sp.num}, ${sp.name}. ${sp.note({ ...s, ...snap.climate })}`);
       if (still()) renderDiagram();
       return;
     }

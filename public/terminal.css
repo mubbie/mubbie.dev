@@ -789,7 +789,7 @@ dialog.layers-overlay .layers-title {
   transition: opacity 0.18s ease;
 }
 .layers-item.is-dim {
-  opacity: 0.3;
+  opacity: 0.6;
 }
 .layers-label {
   display: flex;
@@ -898,6 +898,13 @@ dialog.layers-overlay .layers-title {
   .layers-label:hover .layers-name,
   .layers-label:hover .layers-num {
     color: var(--accent);
+  }
+}
+/* A big screen gets a bigger picture, so the words grow with it */
+@media (min-width: 106.25rem) {
+  .layers-overlay:not(.layers-compact) .layers-label-head,
+  .layers-overlay:not(.layers-compact) .layers-note {
+    font-size: 0.9375rem;
   }
 }
 /* A phone on its side: the picture on the left, the words beside it */
