@@ -3,14 +3,15 @@
 // Nothing is sent anywhere. Answers stay in this browser until "Start over".
 import { esc } from './html.js';
 import { WORDS, lines, toLink, zoneOk } from './answers.js';
-import { make, pageOf } from './build.js';
+import { make } from './build.js';
+import { KEY, fill, lightOf, read, refresh } from './frames.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
 import { mountPad } from './pad.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, styleOf } from './styles.js';
 import { TEMPLATES, templateOf } from './templates/index.js';
 import * as live from './live/index.js';
 
-const KEY = 'mubbie-maker', SITE = location.origin;
+const SITE = location.origin;
 const LOOK = [['palette', 'Colors', PALETTES], ['type', 'Letters', TYPES], ['paper', 'Paper', PAPERS], ['shape', 'Corners', SHAPES], ['space', 'Room', SPACES]];
 const MOST = [['photos', 'Photos', ['wall', 'scrapbook', 'work', 'sleeve']], ['words', 'Words', ['letter', 'notebook', 'now', 'index']], ['work', 'Work', ['work', 'resume', 'index', 'departures']], ['little', 'Not much yet', ['window', 'poster', 'card', 'letter', 'now']]];
 const VIEWS = ['mountains', 'city', 'sea', 'fields', 'desert', 'hills'];
@@ -24,10 +25,6 @@ const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type:
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
-
-function read() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.a && s?.pick ? s : null; } catch { return null; }
-}
 
 export function mountStudio(root) {
   let { a, pick, most } = { ...fresh(), ...read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
@@ -57,7 +54,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   const said = q('.st-said'), frame = q('.st-frame iframe'), room = q('.st-room');
   let hush = 0;
   const say = (text) => { said.textContent = ''; clearTimeout(hush); if (text) { requestAnimationFrame(() => { said.textContent = text; }); hush = setTimeout(() => { said.textContent = ''; }, 9000); } };
-  let light = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  let light = lightOf();
 
   // ── Keeping ──
   let warned = false, later = 0;
@@ -76,29 +73,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
   const build = (template) => make(a.name?.trim() ? a : { ...a, name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
-  function fill(el, made, { moves = true } = {}) {
-    el.onload = () => {
-      const doc = el.contentDocument;
-      if (!doc?.body) return;
-      doc.documentElement.dataset.theme = light;
-      doc.addEventListener('click', (e) => {
-        if (e.target.closest('a')) e.preventDefault();
-        if (e.target.closest('[data-light]')) { e.stopPropagation(); lit(light === 'dark' ? 'light' : 'dark'); }
-      }, true);
-      if (moves) for (const n of made.live) live[n]?.(doc);
-    };
-    el.srcdoc = pageOf(made, { bare: true });
-    el.dataset.of = made.template.id;
-  }
-  // The words change in place, so it stays scrolled where it was
-  function refresh(el, made) {
-    const doc = el.contentDocument;
-    if (el.dataset.of !== made.template.id || !doc?.querySelector('style')) return fill(el, made);
-    doc.documentElement.lang = made.me.lang; doc.documentElement.dir = made.me.dir;
-    doc.querySelector('style').textContent = made.css;
-    doc.body.innerHTML = made.body;
-    doc.dispatchEvent(new doc.defaultView.Event('redraw'));
-  }
+  const how = (moves = true) => ({ light, moves, onLight: () => lit(light === 'dark' ? 'light' : 'dark') });
 
   // ── The start, and every template with you in it ──
   function first() {
@@ -111,7 +86,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     const el = q('iframe', card), made = build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
     if (card.was === now) return;
     card.was = now;
-    if (el.dataset.of) refresh(el, made); else fill(el, made, { moves: made.body.includes('<canvas') });
+    refresh(el, made, how(made.body.includes('<canvas')));
     if (el.contentDocument) el.contentDocument.documentElement.dataset.theme = light;
   }
   const order = () => { const lead = MOST.find(([id]) => id === most)?.[2] ?? []; return [...TEMPLATES].sort((x, y) => (lead.indexOf(x.id) + 1 || 99) - (lead.indexOf(y.id) + 1 || 99)); };
@@ -256,7 +231,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     pick = { ...pick, template: templateOf(id).id }; open = true;
     q('.st-start').hidden = true; room.hidden = false;
     q('.st-name').textContent = templateOf(id).name;
-    show(tab); fit(); fill(frame, build(pick.template)); keep();
+    show(tab); fit(); fill(frame, build(pick.template), how()); keep();
     pack().catch(() => { /* tried again when they press download */ });
     if (jump) { scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
   }
@@ -277,7 +252,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
   new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   let soon = 0;
-  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, build(pick.template)); else wall(); }, now ? 0 : 120); };
+  const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, build(pick.template), how()); else wall(); }, now ? 0 : 120); };
   const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck' };
   // Bring the part they're writing into view
   function look(id) {
@@ -344,7 +319,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; enter(b.parentNode.dataset.id); }
     else if (b.classList.contains('st-back')) leave();
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
-    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, build(pick.template)); }
+    else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, build(pick.template), how()); }
     else if (d.size) { size = d.size; fit(); }
     else if (d.light) lit(d.light);
     else if (d.take) takeIt(d.take, b);

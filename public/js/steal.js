@@ -387,7 +387,18 @@ function initParts() {
   }
 }
 
+// ─── The maker, a taste of it ───
+// It's a fair bit of code, so it comes once the page has settled
+function initMaker() {
+  const el = q('#maker');
+  new IntersectionObserver((seen, watch) => {
+    if (!seen.some((s) => s.isIntersecting)) return;
+    watch.disconnect();
+    import('./maker/taste.js').then((m) => m.mountTaste(el)).catch(() => { /* the link under it still goes there */ });
+  }, { rootMargin: '400px' }).observe(el);
+}
+
 // Each starts on its own, so one that fails can't stop the rest
-for (const start of [initHeader, initWays, initTicks, initCopy, initShows, initJump, initParts, externalLinks]) {
+for (const start of [initHeader, initWays, initTicks, initCopy, initShows, initJump, initParts, initMaker, externalLinks]) {
   try { start(); } catch (err) { console.error(`${start.name} failed:`, err); }
 }

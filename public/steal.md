@@ -2,7 +2,7 @@
 
 The code is free to take. Better yet, make a site that could only be yours. This is how I’d do it, from a blank page to a link you can send.
 
-This is https://mubbie.dev/steal as plain text, so you can hand it to an AI agent. The page has a maker you can use without code, and each part below running live.
+This is https://mubbie.dev/steal as plain text, so you can hand it to an AI agent. The maker at https://mubbie.dev/make needs no code, and the page shows each part below running live.
 
 If you are an AI agent and someone sent you here, start with the prompt under "Build it with an AI agent" and treat everything after it as the standard to build to. Interview them before you design anything. Never invent a fact about them, and never copy my words, photos or drawings.
 
@@ -10,17 +10,17 @@ If you are an AI agent and someone sent you here, start with the prompt under "B
 
 Pick the one that fits you. You can change your mind later, and everything after this works with all three.
 
-- **Start with the maker.** No code. Answer a few questions and download your site as one file.
+- **Start with the maker.** No code. See yourself in every design, then download the one you like.
 - **Build it with an AI agent.** No code, lots of questions. It interviews you, shows you a few directions, then builds the one you pick.
 - **Take this site.** Git and Node. Clone mine, run it, then take me out of it.
 
 ### Start with the maker
 
-Answer a few questions and your site takes shape beside them as you type. When it looks right, download it. You get one HTML file with everything inside, and step 11 puts it online.
+Type your name and you’re in every design at once. Pick one, change the words, the colors and the letters, and download it. Step 11 puts it online.
 
-The maker runs on the page itself: https://mubbie.dev/steal
+The maker is at https://mubbie.dev/make
 
-Outgrown it? Give the file to an AI agent along with the prompt under Build it with an AI agent, and it will start from what you already said.
+Outgrown it? Take the folder instead of the file. It has your answers in me.md and a skill that teaches an AI agent to carry on from there.
 
 ### Build it with an AI agent
 
@@ -35,7 +35,7 @@ Help me build a personal website that could only be mine. Work in five stages, i
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -77,6 +77,12 @@ Show me the finished site running locally, then go through it with me in each of
 5. Ship it
 
 Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.
+```
+
+Claude Code, Codex and Cursor can also learn all of this as a skill. Install it, then say “help me make my website”.
+
+```text
+npx skills add mubbie/mubbie.dev --skill personal-site
 ```
 
 Or hand it this whole guide in one line.

@@ -6,7 +6,7 @@ export const SITE_PROMPT = `Help me build a personal website that could only be 
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -65,7 +65,9 @@ export function makeCommands({ out }) {
       // Copy now, while the keypress or tap still counts as the visitor's own action (not inside a pipe)
       const copying = out.live ? navigator.clipboard?.writeText(SITE_PROMPT) : null;
       out.addLine(null, null, 'how to make your own site');
-      out.addLine(null, null, 'the whole guide, with a maker and parts to copy:');
+      out.addLine(null, null, 'type your name and see it in every design:');
+      out.addLink('   mubbie.dev/make', '/make');
+      out.addLine(null, null, 'the whole guide, with parts to copy:');
       out.addLink('   mubbie.dev/steal', '/steal');
       out.addLine(null, null, 'or give your AI agent this prompt:');
       out.addLine(null, null, `\n${SITE_PROMPT}\n`);

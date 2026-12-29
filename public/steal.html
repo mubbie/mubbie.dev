@@ -58,17 +58,17 @@
     <h2>Three ways <em>in</em></h2>
     <p class="intro">Pick the one that fits you. You can change your mind later, and everything after this works with all three.</p>
     <div class="ways" id="ways">
-      <a class="way-tab" id="tab-maker" href="#way-maker"><small>No code</small><b>Start with the maker</b><span>Answer a few questions and download your site as one file.</span></a>
+      <a class="way-tab" id="tab-maker" href="#way-maker"><small>No code</small><b>Start with the maker</b><span>See yourself in every design, then download the one you like.</span></a>
       <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, lots of questions</small><b>Build it with an AI agent</b><span>It interviews you, shows you a few directions, then builds the one you pick.</span></a>
       <a class="way-tab" id="tab-take" href="#way-take"><small>Git and Node</small><b>Take this site</b><span>Clone mine, run it, then take me out of it.</span></a>
     </div>
 
     <div class="way" id="way-maker" aria-labelledby="tab-maker">
       <h3>Start with the maker</h3>
-      <p>Answer a few questions and your site takes shape beside them as you type. When it looks right, download it. You get one HTML file with everything inside, and step 11 puts it online.</p>
-      <!-- Opus builds the maker in here -->
+      <p>Type your name and you’re in every design at once. Pick one, change the words, the colors and the letters, and download it. Step 11 puts it online.</p>
       <div id="maker"></div>
-      <p class="after">Outgrown it? Give the file to an AI agent along with the prompt under Build it with an AI agent, and it will start from what you already said.</p>
+      <a class="go" href="/make">Open the maker</a>
+      <p class="after">Outgrown it? Take the folder instead of the file. It has your answers in me.md and a skill that teaches an AI agent to carry on from there.</p>
     </div>
 
     <div class="way" id="way-agent" aria-labelledby="tab-agent">
@@ -83,7 +83,7 @@
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -125,6 +125,8 @@ Show me the finished site running locally, then go through it with me in each of
 5. Ship it
 
 Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.</pre></div>
+      <p class="after">Claude Code, Codex and Cursor can also learn all of this as a skill. Install it, then say “help me make my website”.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the command that installs the skill">Copy</button><pre tabindex="0" role="region" aria-label="The command that installs the skill"><code>npx skills add mubbie/mubbie.dev --skill personal-site</code></pre></div>
       <p class="after">Or hand it this whole guide in one line.</p>
       <div class="code line"><button class="copy" type="button" aria-label="Copy the one line">Copy</button><pre class="soft" tabindex="0" role="region" aria-label="One line for your AI agent">Read https://mubbie.dev/steal.md and help me make mine.</pre></div>
     </div>
