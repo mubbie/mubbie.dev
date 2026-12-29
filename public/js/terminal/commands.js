@@ -116,6 +116,7 @@ export const COMMAND_DEFS = [
   { name: 'hangout',  aliases: ['hang'],                usage: 'hangout',           help: 'roll a seattle hangout idea' },
   { name: 'popcorn',                                     usage: 'popcorn',           help: "what's poppin'" },
   { name: 'sky',                                        usage: 'sky [time]',         help: 'see seattle at another time of day' },
+  { name: 'layers',                                     usage: 'layers',             help: 'pull the waterfront apart into its layers' },
   { name: 'ssh',                                        usage: 'ssh',               help: 'connect to a remote host' },
   { name: 'tree',                                       usage: 'tree [path]',       help: 'the whole site as a tree' },
   { name: 'env',      aliases: ['printenv'],            usage: 'env',               help: 'environment variables ($USER, $PWD, …)' },
@@ -200,6 +201,7 @@ export const MAN_PAGES = {
   uniq:     'Collapse repeated adjacent lines.\n\n  Usage: … | uniq [-c]',
   export:   'Set a variable for this visit.\n\n  Usage: export NAME=value, then echo $NAME',
   sky:      'Show the Seattle waterfront at another time of day. It follows Seattle time and weather on its own.\n\n  sky sunrise    (alias: dawn)\n  sky day        (alias: midday, noon)\n  sky sunset     (alias: dusk)\n  sky night\n  sky live       back to Seattle time (also: sky)\n\n  It goes back to Seattle time after 20 seconds. Tapping the skyline moves on to the next time of day.',
+  layers:   'Pull the Seattle waterfront apart into its six painted layers, using the light and weather of right now.\n\n  Keys:\n    1 to 6      focus one layer (0 shows all)\n    Up / Down   step through the layers\n    Left / Right turn the stack (r resets)\n    Esc         stack back together and close',
   officecat: 'What officecat does. To get it, open officecat',
   sl:       'You meant ls. Here is a train anyway. Press Ctrl+C to stop it.',
   vim:      'Open vim. Getting out is your problem. Hint: :q\n\n  Alias: vi',
@@ -228,7 +230,7 @@ export const MAN_PAGES = {
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
   ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'steal', 'git', 'make', 'credits', 'disclaimer', 'claude']],
-  ['for fun', ['weather', 'sky', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
+  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));
 export const HELP_ITEMS = HELP_GROUPS.flatMap(([heading, names]) => [

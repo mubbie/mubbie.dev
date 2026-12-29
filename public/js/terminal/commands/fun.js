@@ -7,6 +7,7 @@ import { startMatrix } from '../../matrix.js';
 import { popPopcorn } from '../../popcorn.js';
 import { IDEAS } from '../../hangout.js';
 import { skyCommand } from '../../sky.js';
+import { openLayers, layersText } from '../../layers.js';
 import { printReceipt } from '../receipt.js';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -177,6 +178,17 @@ export function funCommands({ out, box }) {
       const result = skyCommand(arg);
       if (result.error) out.addLine('$', trimmed, `sky: ${result.error}`, true);
       else out.addLine('$', trimmed, result.text);
+    },
+
+    // layers: pull the waterfront apart into its six real painted layers
+    layers(trimmed) {
+      if (!out.live) {
+        out.addLine('$', trimmed, layersText());
+        return;
+      }
+      out.addLine('$', trimmed, null);
+      out.addOk('pulling the waterfront apart (esc to close)');
+      openLayers();
     },
 
     officecat(trimmed) {

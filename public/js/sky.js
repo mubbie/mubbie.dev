@@ -321,6 +321,24 @@ function exploreSky(e) {
   setSky(next === real ? 'auto' : next);
 }
 
+// What the waterfront is showing right now, for `layers` in the terminal
+export function skySnapshot() {
+  if (bay) {
+    return {
+      sky: { ...sky, dark: isDark() },
+      tick,
+      phase: skyMode === 'auto' ? (light ?? lightAt().phase) : skyMode,
+      weather: weather ?? weatherNow()?.sky ?? 'clear',
+      climate: climateNow(),
+    };
+  }
+  const now = new Date(), real = lightAt(now), w = weatherNow();
+  const c = read(w?.reading ?? {}, w?.sky);
+  const s = { ...sky, p: real.p, moonUp: realMoon(now), dark: isDark(), day: dayOfYear(now), outing: outingToday(), party: 0, still: quiet() };
+  Object.assign(s, live(c, tick, sunLow(s.p)));
+  return { sky: s, tick, phase: real.phase, weather: w?.sky ?? 'clear', climate: c };
+}
+
 // The terminal's `sky` command: returns the line to print, or { error }
 export function skyCommand(arg) {
   const word = String(arg ?? '').trim().toLowerCase();
