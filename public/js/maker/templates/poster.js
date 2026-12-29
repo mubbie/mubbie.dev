@@ -6,7 +6,7 @@ ${draw(i)}
 </g>
 `);
 
-const art = {
+export const art = {
   wheel: html`<circle r="233" stroke-width="28"/>
 <circle r="215" stroke-width="3"/>
 ${repeat(32, (i) => html`<path d="M0 -215L${i % 2 ? 31 : -31} -9" stroke-width="2"/>

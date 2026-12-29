@@ -3,7 +3,7 @@
 //   ask, note      the question and the small line under it
 //   samples        one from each of five ordinary lives, so no example looks like the right answer
 //   ways           other ways in, for someone who's stuck
-//   kind           line, text, lines (one per line), rows, photo, photos, place, view, sign or date
+//   kind           line, text, lines (one per line), rows, photo, photos, place, view, sign, choice or date
 export const LIVES = 5;
 export const QUESTIONS = [
   { id: 'name', kind: 'line', ask: 'What do people call you?', samples: ['Rosa', 'Kofi', 'Margaret', 'Mei', 'Jonas'], fill: 'given-name' },
@@ -17,6 +17,7 @@ export const QUESTIONS = [
   { id: 'hellos', kind: 'lines', ask: 'How do you say hi?', note: 'One per line. If your family has another language, put that hello in too.', samples: ['Hey\nHola', 'Hey\nEte sen', 'Well, hello there', 'Hi\nOlá\n你好', 'Hi\nHej'] },
   { id: 'place', kind: 'place', ask: 'Where are you?', note: 'Your clock keeps the time there.', samples: ['Tucson', 'Accra', 'Duluth', 'Lisbon', 'Malmö'] },
   { id: 'view', kind: 'view', ask: 'What’s out your window?' },
+  { id: 'emblem', kind: 'choice', ask: 'What’s beside your name?', choices: [['', 'Your initial'], ['wheel', 'Wheel'], ['flower', 'Flower'], ['record', 'Record'], ['orbit', 'Orbit'], ['orange', 'Orange'], ['aperture', 'Lens']] },
   { id: 'made', kind: 'rows', ask: 'What have you made, fixed, grown or kept going?', note: 'A cake counts. So does a garden, a team, or a car that should have died years ago.', more: 'Add another',
     fields: [['name', 'What is it?', 'line', ['Night shift notes', 'Sourdough number 41', 'Seven quilts', 'Lisbon at six', 'The porch']], ['about', 'One line about it', 'line', ['What I tell every new nurse on the unit', 'The first one my roommates finished', 'One for each grandchild', 'A book of empty streets', 'Two weekends and one bad cut']], ['year', 'When', 'line', ['2024', '2026', '2011 to now', '2025', '2023']], ['link', 'A link, if it has one', 'link'], ['photo', 'A picture of it', 'photo']],
     ways: ['What do people ask you to bring?', 'What have you done more than a hundred times?', 'What did you finish that you nearly quit?', 'What are you in the middle of?'] },

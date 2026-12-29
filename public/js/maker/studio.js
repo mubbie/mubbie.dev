@@ -8,6 +8,7 @@ import { KEY, fill, lightOf, read, refresh } from './frames.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
 import { mountPad } from './pad.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, styleOf } from './styles.js';
+import { art } from './templates/poster.js';
 import { TEMPLATES, templateOf } from './templates/index.js';
 import * as live from './live/index.js';
 
@@ -19,6 +20,8 @@ const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
 const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
+// The drawings a choice is shown with
+const DRAWN = { emblem: art };
 const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
 // Each language by its own name
 const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
@@ -121,7 +124,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     if (qn.kind === 'view') return `${head}<fieldset class="st-views"><legend>${qn.ask}</legend><div>${VIEWS.map((n, i) => `<label><input type="radio" name="view" data-a="view" value="${n}"${a.view === n ? ' checked' : ''}><i style="background-position:${i * 20}% 0"></i><span>${n[0].toUpperCase()}${n.slice(1)}</span></label>`).join('')}</div></fieldset></div>`;
     if (qn.kind === 'photo') return `${head}${label()}${note}${picture(id, 'photo', a.photo)}${a.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-a="alt" value="${esc(a.alt ?? '')}">` : ''}</div>`;
     if (qn.kind === 'sign') return `${head}<p class="st-label" id="${id}-label">${qn.ask}</p>${note}<div class="st-pad" data-pad></div></div>`;
-    if (qn.kind === 'choice') return `${head}<fieldset class="st-choice"><legend>${qn.ask}</legend>${note}<div>${qn.choices.map(([val, name, art]) => `<label><input type="radio" name="${qn.id}" data-a="${qn.id}" value="${esc(val)}"${(a[qn.id] ?? '') === val ? ' checked' : ''}>${art ? `<i>${art}</i>` : ''}<span>${esc(name)}</span></label>`).join('')}</div></fieldset></div>`;
+    if (qn.kind === 'choice') return `${head}<fieldset class="st-choice${DRAWN[qn.id] ? ' st-drawn' : ''}"><legend>${qn.ask}</legend>${note}<div>${qn.choices.map(([val, name]) => `<label><input type="radio" name="${qn.id}" data-a="${qn.id}" value="${esc(val)}"${(a[qn.id] ?? '') === val ? ' checked' : ''}>${DRAWN[qn.id] ? `<i>${DRAWN[qn.id][val] ? `<svg viewBox="-250 -250 500 500" aria-hidden="true" fill="none" stroke="currentColor" style="--paper:var(--bg)">${DRAWN[qn.id][val]}</svg>` : esc((a.name?.trim() || '?')[0])}</i>` : ''}<span>${esc(name)}</span></label>`).join('')}</div></fieldset></div>`;
     if (qn.kind === 'deck') return `${head}<p class="st-label">${qn.ask}</p>${note}${deckOf()}</div>`;
     // Rows, and photos, which are rows that start with a picture
     const rows = a[qn.id]?.length ? a[qn.id] : qn.kind === 'photos' ? [] : [{}];
@@ -253,7 +256,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 
   let soon = 0;
   const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (open) refresh(frame, build(pick.template), how()); else wall(); }, now ? 0 : 120); };
-  const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck' };
+  const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck', emblem: '.emblem', letter: '.letter', signature: '.signature', loves: '.loves', stops: '.stops', photos: '.photos' };
   // Bring the part they're writing into view
   function look(id) {
     const doc = frame.contentDocument, win = frame.contentWindow, part = doc?.querySelector(nearTo[id] ?? '.nothing');
