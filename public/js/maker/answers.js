@@ -43,7 +43,8 @@ const picture = (v) => (typeof v === 'string' && /^data:image\/(jpeg|png|webp);b
 // Pen strokes drawn on the signature pad, as an SVG path and nothing else
 const strokes = (v) => (typeof v === 'string' && v.length < 60000 && /^M[\d\s.,MLQC-]+$/.test(v) ? v : '');
 
-// Lists people fill in a row at a time. The first word is what a row can't do without
+// Lists people fill in a row at a time, up to this many. The first word is what a row can't do without
+export const MANY = 100;
 export const ROWS = {
   made: ['name', 'about', 'year', 'link', 'photo', 'alt'],
   work: ['name', 'about', 'did', 'after', 'year', 'link', 'photo', 'alt'],
@@ -55,7 +56,7 @@ export const ROWS = {
   deck: ['answer', 'label'],
 };
 const row = (kind, r) => Object.fromEntries(ROWS[kind].map((k) => [k === 'link' ? 'href' : k, k === 'link' ? toLink(r.link)?.href ?? '' : k === 'photo' ? picture(r.photo) : k === 'text' ? paragraphs(r.text) : one(r[k], 600)]));
-const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ''));
+const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, MANY).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ''));
 
 // Answers come back from storage and from files anyone could have changed. Only the kinds of things the
 // maker writes get through, and a picture is a picture or nothing
@@ -66,7 +67,7 @@ export function clean(raw) {
   for (const [k, v] of Object.entries(thing(raw))) {
     const keep = k === 'photo' ? picture(v) : k === 'signature' ? strokes(v)
       : k === 'words' ? Object.fromEntries(Object.keys(WORDS).filter((w) => words(thing(v)[w])).map((w) => [w, words(v[w])]))
-        : ROWS[k] ? (Array.isArray(v) ? v : []).slice(0, 100).map((r) => Object.fromEntries([...ROWS[k], ...(k === 'deck' ? ['of'] : [])].map((f) => [f, f === 'photo' ? picture(thing(r)[f]) : words(thing(r)[f])]).filter(([, x]) => x)))
+        : ROWS[k] ? (Array.isArray(v) ? v : []).slice(0, MANY).map((r) => Object.fromEntries([...ROWS[k], ...(k === 'deck' ? ['of'] : [])].map((f) => [f, f === 'photo' ? picture(thing(r)[f]) : words(thing(r)[f])]).filter(([, x]) => x)))
           : /^[a-z]{2,12}$/i.test(k) ? words(v) : '';
     if (Object.keys(keep).length) a[k] = keep;
   }

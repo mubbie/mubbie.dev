@@ -337,6 +337,7 @@ var paragraphs = (v) => str(v, 12e3).split(/\n\s*\n/).map((p) => p.trim()).filte
 var lines = (v, most = 100) => str(v, 12e3).split("\n").map((l) => l.trim()).filter(Boolean).slice(0, most);
 var picture = (v) => typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(v) ? v : "";
 var strokes = (v) => typeof v === "string" && v.length < 6e4 && /^M[\d\s.,MLQC-]+$/.test(v) ? v : "";
+var MANY = 100;
 var ROWS = {
   made: ["name", "about", "year", "link", "photo", "alt"],
   work: ["name", "about", "did", "after", "year", "link", "photo", "alt"],
@@ -348,13 +349,13 @@ var ROWS = {
   deck: ["answer", "label"]
 };
 var row = (kind, r) => Object.fromEntries(ROWS[kind].map((k) => [k === "link" ? "href" : k, k === "link" ? toLink(r.link)?.href ?? "" : k === "photo" ? picture(r.photo) : k === "text" ? paragraphs(r.text) : one(r[k], 600)]));
-var rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === "object").map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ""));
+var rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, MANY).filter((r) => r && typeof r === "object").map((r) => row(kind, r)).filter((r) => (r[ROWS[kind][0]] || r.photo || r.text?.length) && !shrug(r.name ?? ""));
 var thing = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
 var words = (v) => typeof v === "string" ? v.slice(0, 2e4) : typeof v === "number" ? String(v) : "";
 function clean(raw2) {
   const a2 = {};
   for (const [k, v] of Object.entries(thing(raw2))) {
-    const keep2 = k === "photo" ? picture(v) : k === "signature" ? strokes(v) : k === "words" ? Object.fromEntries(Object.keys(WORDS).filter((w) => words(thing(v)[w])).map((w) => [w, words(v[w])])) : ROWS[k] ? (Array.isArray(v) ? v : []).slice(0, 100).map((r) => Object.fromEntries([...ROWS[k], ...k === "deck" ? ["of"] : []].map((f) => [f, f === "photo" ? picture(thing(r)[f]) : words(thing(r)[f])]).filter(([, x]) => x))) : /^[a-z]{2,12}$/i.test(k) ? words(v) : "";
+    const keep2 = k === "photo" ? picture(v) : k === "signature" ? strokes(v) : k === "words" ? Object.fromEntries(Object.keys(WORDS).filter((w) => words(thing(v)[w])).map((w) => [w, words(v[w])])) : ROWS[k] ? (Array.isArray(v) ? v : []).slice(0, MANY).map((r) => Object.fromEntries([...ROWS[k], ...k === "deck" ? ["of"] : []].map((f) => [f, f === "photo" ? picture(thing(r)[f]) : words(thing(r)[f])]).filter(([, x]) => x))) : /^[a-z]{2,12}$/i.test(k) ? words(v) : "";
     if (Object.keys(keep2).length) a2[k] = keep2;
   }
   return a2;
@@ -3909,7 +3910,12 @@ function fromMe(text) {
     }
   }
   if (rest.length) a2.rest = rest.join("\n\n");
-  return { a: clean(a2), pick: cleanPick(pick2), at, known };
+  const kept = clean(a2);
+  for (const key of Object.keys(at)) {
+    const [id, i] = key.split(".");
+    if (i !== void 0 && !kept[id]?.[i]) delete at[key];
+  }
+  return { a: kept, pick: cleanPick(pick2), at, known };
 }
 var LINED = ["links", "hellos", "lately", "no", "school"];
 function onPage(a2, pick2) {

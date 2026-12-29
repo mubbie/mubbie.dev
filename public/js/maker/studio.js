@@ -2,7 +2,7 @@
 // opens beside the questions it can use, the ways it can look, and the ways to take it with you.
 // Nothing is sent anywhere. Answers stay in this browser until "Start over".
 import { esc } from './html.js';
-import { WORDS, lines, person, toLink, zoneOk } from './answers.js';
+import { MANY, WORDS, lines, person, toLink, zoneOk } from './answers.js';
 import { make } from './build.js';
 import { fill, lightOf, refresh } from './frames.js';
 import { KEY, forget, read, save } from './keep.js';
@@ -491,9 +491,10 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     }
     if (el.dataset.many) {
       const id = el.dataset.many, bad = [], from = a[id]?.length ?? 0;
-      if (el.files.length > 1) say('Getting your photos ready.');
-      for (const f of [...el.files].slice(0, 30)) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
-      wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : el.files.length > 30 ? 'That’s the first 30. Add the rest the same way.' : '');
+      const fits = Math.min(30, MANY - from);
+      if (el.files.length > 1 && fits > 0) say('Getting your photos ready.');
+      for (const f of [...el.files].slice(0, Math.max(0, fits))) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
+      wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : el.files.length <= fits ? '' : fits === 30 ? 'That’s the first 30. Add the rest the same way.' : `${MANY} photos is as many as fit here, so ${el.files.length - Math.max(0, fits)} didn’t go in.`);
       return;
     }
     const of = el.dataset.photo;
@@ -522,6 +523,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     else if (d.way) { const qn = questionOf(d.way), label = q('label, .st-label', b.closest('.st-q')), at = [qn.ask, ...qn.ways], next = at[(at.indexOf(label.textContent) + 1) % at.length]; label.textContent = next; q('textarea, input', b.closest('.st-q')).focus(); }
     else if (d.row) {
       const list = (a[d.of] ??= []), i = +d.i;
+      if (d.row === 'add' && list.length >= MANY) { say(`${MANY} is as many as fit here.`); return; }
       if (d.row === 'add') { if (!list.length) list.push({}); list.push({}); } else if (d.row === 'up') [list[i - 1], list[i]] = [list[i], list[i - 1]]; else list.splice(i, 1);
       wordsTab(); changed(true);
       const rows = all(`[data-q="${d.of}"] li`); // Back on a button, so a phone's keyboard stays down

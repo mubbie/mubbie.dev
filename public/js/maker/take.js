@@ -88,7 +88,10 @@ export function fromMe(text) {
     }
   }
   if (rest.length) a.rest = rest.join('\n\n');
-  return { a: clean(a), pick: cleanPick(pick), at, known };
+  // A list only goes so far, and a photo past the end of it has nowhere to go
+  const kept = clean(a);
+  for (const key of Object.keys(at)) { const [id, i] = key.split('.'); if (i !== undefined && !kept[id]?.[i]) delete at[key]; }
+  return { a: kept, pick: cleanPick(pick), at, known };
 }
 
 // ── The one file. It carries the answers that are on the page, and only those, so it can be opened here again ──

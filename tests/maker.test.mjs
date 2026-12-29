@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { ROWS, clean, person, toLink } from '../public/js/maker/answers.js';
+import { MANY, ROWS, clean, person, toLink } from '../public/js/maker/answers.js';
 import { make, pageOf } from '../public/js/maker/build.js';
 import * as live from '../public/js/maker/moves.js';
 import { AGENTS, ghName, github } from '../public/js/maker/onward.js';
@@ -152,6 +152,13 @@ test('a folder comes back whole, even squeezed again, with one photo used twice 
     assert.deepEqual(got.a.made, [{ name: 'The porch', photo: PIC }, { name: 'A shed', photo: OTHER }], f);
     assert.equal(got.pick.template, 'letter');
   }
+});
+
+test('a list with more in it than fits still opens, with everything up to there', async () => {
+  const photos = Array.from({ length: MANY + 2 }, (_, i) => ({ photo: `data:image/jpeg;base64,${Buffer.from(jpeg(i)).toString('base64')}`, alt: `Photo ${i + 1}` }));
+  const got = await openFiles([file('made.zip', Buffer.from(await folder({ ...ROSA, photos }, { template: 'wall' }, { scripts, fonts }).arrayBuffer()))]);
+  assert.deepEqual(got.a.photos, photos.slice(0, MANY));
+  assert.equal(got.missing, 0);
 });
 
 test('only the photos on the page go in the folder that goes online, or in the file', async () => {

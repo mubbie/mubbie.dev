@@ -5,6 +5,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const PHOTO = fileURLToPath(new URL('../public/img/steal/hills.jpg', import.meta.url));
+const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const wide = (page) => page.viewportSize().width >= 960;
 const touch = () => /iphone|android/.test(test.info().project.name);
 const pageIn = (page) => page.frameLocator('.st-frame iframe');
@@ -334,6 +335,19 @@ test('make: back closes a design and stays here, and a design has its own addres
   await page.reload();
   await expect(page.locator('.st-name')).toHaveText('Poster');
   await expect(page.locator('#st-name')).toHaveValue('Kofi');
+});
+
+test('make: a list says when it’s full, instead of losing what goes past the end', async ({ page }) => {
+  await start(page, 'wall');
+  const add = page.locator('[data-many="photos"]'), rows = page.locator('[data-q="photos"] li'), said = page.locator('.st-said');
+  const pick = (n) => add.setInputFiles(Array.from({ length: n }, (_, i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: DOT })));
+  for (const [n, now] of [[31, 30], [30, 60], [30, 90]]) { await pick(n); await expect(rows).toHaveCount(now, { timeout: 15_000 }); }
+  await pick(12);
+  await expect(rows).toHaveCount(100, { timeout: 15_000 });
+  await expect(said).toHaveText('100 photos is as many as fit here, so 2 didn’t go in.');
+  await pick(1);
+  await expect(said).toHaveText('100 photos is as many as fit here, so 1 didn’t go in.');
+  await expect(rows).toHaveCount(100);
 });
 
 test('make: a dozen photos are still there when the browser throws the page away', async ({ page }) => {
