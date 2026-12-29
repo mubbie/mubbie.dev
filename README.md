@@ -154,9 +154,10 @@ as Web Analytics' automatic setup.
 
 ## Save to my GitHub
 
-The button on `/make` is a GitHub App plus `workers/github.js`. It stays hidden until these
-four are set in Cloudflare, under Settings, then Variables and Secrets. Keep the last two as
-secrets.
+The button on `/make` is a GitHub App, [Mubbie Site Maker](https://github.com/apps/mubbie-site-maker), plus
+`workers/github.js`. It stays hidden until all four of these are set. The first two are public and live in
+`wrangler.jsonc`. The other two go in Cloudflare, under Settings, then Variables and Secrets, with the type
+Secret. A plain variable added there is wiped by the next deploy.
 
 | Name | What it is |
 | --- | --- |
