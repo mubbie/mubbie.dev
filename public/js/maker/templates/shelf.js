@@ -103,6 +103,12 @@ export default {
     gap:2.5rem .16rem;
     margin:0;
     padding:2.5rem var(--gutter) 0;
+  }
+  /* The board they stand on. A note opens under it */
+  .shelf ul::after{
+    content:'';
+    flex-basis:calc(100% + 2 * var(--gutter));
+    margin:-2.5rem calc(var(--gutter) * -1) 0;
     border-block-end:1rem double var(--accent);
   }
   .book{display:contents}
@@ -187,6 +193,7 @@ export default {
   .shelf .note{
     order:1;
     flex-basis:100%;
+    margin-block-start:-1rem;
     padding-block-end:var(--row);
     text-align:center;
   }

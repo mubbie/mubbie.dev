@@ -11,7 +11,7 @@ export function trail(doc) {
     const still = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
     legs.forEach((leg,i)=>{
       leg.getAnimations().forEach(a=>a.cancel());
-      leg.setAttribute('stroke-dashoffset',i<end?'0':'1');
+      leg.setAttribute('visibility',i<end?'visible':'hidden');
       if (i<end && !still) {
         const duration = 940/end;
         leg.animate({strokeDashoffset:[1,0]},{duration,delay:i*duration,fill:'backwards'});
