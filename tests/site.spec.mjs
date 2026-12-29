@@ -959,6 +959,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
 
 const conditions = (code) => ({ json: { code, desc: 'x', f: 40, c: 4, windDir: 'S', windMph: 5, humidity: 80 } });
 const frameOf = (page) => page.locator('#skyline').evaluate((c) => c.toDataURL());
+// To say it's still, poll this. The picture also changes on every half minute, with the clock
 async function moves(page) {
   const before = await frameOf(page);
   await page.waitForTimeout(500);
@@ -1107,7 +1108,7 @@ test('skyline: rain falls only on screen, and the pause button stops it', async 
   await expect.poll(() => moves(page)).toBe(true);
   await page.getByRole('button', { name: 'Pause the motion here' }).click();
   await canvas.scrollIntoViewIfNeeded();
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
   await page.getByRole('button', { name: 'Start the motion again' }).click();
   await canvas.scrollIntoViewIfNeeded();
   await expect.poll(() => moves(page)).toBe(true);
@@ -1127,11 +1128,11 @@ test('skyline: a clear day moves too, slowly, and with reduced motion nothing do
   await expect(canvas).toHaveAttribute('data-weather', 'rain');
   await canvas.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
   const before = await frameOf(page);
   await page.locator('.viewSky').click();
   expect(await frameOf(page)).not.toBe(before);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
 });
 
 test('skyline: a clear night has tonight’s moon, when it is up, and no sun in the footer', async ({ page }) => {
@@ -1212,7 +1213,7 @@ test('skyline: fireworks at New Year’s in Seattle, and not a minute before or 
   await at('2027-01-01T08:00:30Z');
   await expect(view).toHaveAttribute('aria-label', /fireworks/);
   expect(await frameOf(page)).not.toBe(dark);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
 });
 
 test('skyline: the clock and the year turn over right at midnight', async ({ page }) => {
