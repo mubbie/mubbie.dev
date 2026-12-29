@@ -12,6 +12,7 @@ const INSPIRED = [
   [['Zara Zhang', 'https://www.zarazhang.com/'], 'for seven books to read'],
   [['Calissa', 'https://calissa.ai/'], 'for five more'],
   [['Fortune Emmanuel-King', 'https://fortuneking.dev/'], 'for git log and make site'],
+  [['T3 Code', 'https://t3.codes/'], 'for steal'],
 ];
 const STUDIED = [
   ['Felix Rieseberg', 'https://felixrieseberg.com/'],

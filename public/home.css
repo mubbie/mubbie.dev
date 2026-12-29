@@ -2430,7 +2430,7 @@ body:has(dialog[open]) {
 .paper-sky {
   position: absolute;
   z-index: 4;
-  inset: -2rem 0 0;
+  inset: -12rem 0 -4rem;
   overflow: hidden;
   pointer-events: none;
 }

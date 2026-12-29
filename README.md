@@ -143,3 +143,8 @@ are allowed by hash, so after editing one, `npm test` fails and prints the hash 
 `script-src`. A new outside service (a script, an iframe, an API the page calls) needs
 its origin added there too. That includes Cloudflare features that inject scripts, such
 as Web Analytics' automatic setup.
+
+## License
+
+The code is MIT licensed, so use it for your own site. My photos, drawings, writing,
+signature and résumé aren't included. See `LICENSE`.

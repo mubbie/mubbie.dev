@@ -558,6 +558,14 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
   await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
+test('steal: opens the code, and says what stays mine', async ({ page }) => {
+  await load(page);
+  const out = await run(page, 'steal');
+  for (const words of ['the code is yours to use', 'photos, writing, signature and résumé stay mine', 'make site', 'opening mubbie/mubbie.dev']) expect(out).toContain(words);
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://github.com/mubbie/mubbie.dev']);
+  expect(await run(page, 'help')).toContain('steal');
+});
+
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -643,7 +651,11 @@ test.describe('the group chat takes reactions', () => {
     await expect(page.locator('.chat .add')).toBeVisible();
   };
   const react = async (page, emoji, from = page.locator('.chat .add')) => {
-    await from.click();
+    // A message can slide away under the mouse when Always Late answers. Anyone would tap again
+    await expect(async () => {
+      if (!(await page.locator('.picker').count())) await from.click({ timeout: 2000 });
+      await expect(page.locator('.picker')).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     const choice = page.locator('.picker button', { hasText: emoji });
     if (!(await choice.count())) await page.locator('.picker .plus').click();
     await choice.click();
@@ -860,6 +872,27 @@ test.describe('the group chat takes reactions', () => {
     await expect.poll(() => wordsHome(page)).toBe(true);
   });
 
+  test('🎉 throws its paper past the top of the chat, and the page gets no wider', async ({ page }) => {
+    await settled(page);
+    // Held at the top of its flight as soon as it's thrown
+    await page.evaluate(() => new MutationObserver(() => {
+      for (const a of document.querySelector('.paper-sky')?.getAnimations({ subtree: true }) ?? []) { a.pause(); a.currentTime = 520; }
+    }).observe(document.querySelector('.chat'), { childList: true }));
+    await react(page, '🎉', page.locator('.chat li').first().locator('.tap'));
+    await expect(page.locator('.paper-sky i')).toHaveCount(26, { timeout: 12_000 });
+    const flight = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const sky = box(document.querySelector('.paper-sky'));
+      const tops = [...document.querySelectorAll('.paper-sky i')].map((el) => box(el).top);
+      const root = document.documentElement;
+      return { above: box(document.querySelector('.chat')).top - Math.min(...tops), spare: Math.min(...tops) - sky.top, sides: [sky.left, root.clientWidth - sky.right].map(Math.round), wide: root.scrollWidth - root.clientWidth };
+    });
+    expect(flight.above).toBeGreaterThan(32);
+    expect(flight.spare).toBeGreaterThan(0);
+    expect(flight.sides).toEqual([0, 0]);
+    expect(flight.wide).toBeLessThanOrEqual(0);
+  });
+
   test('nothing moves with reduced motion, or while the invite is paused', async ({ page }) => {
     const asked = [];
     page.on('request', (r) => asked.push(r.url()));
@@ -930,6 +963,7 @@ test('skyline: follows Seattle light, a tap explores, and it comes back', async 
 
 const conditions = (code) => ({ json: { code, desc: 'x', f: 40, c: 4, windDir: 'S', windMph: 5, humidity: 80 } });
 const frameOf = (page) => page.locator('#skyline').evaluate((c) => c.toDataURL());
+// To say it's still, poll this. The picture also changes on every half minute, with the clock
 async function moves(page) {
   const before = await frameOf(page);
   await page.waitForTimeout(500);
@@ -1078,7 +1112,7 @@ test('skyline: rain falls only on screen, and the pause button stops it', async 
   await expect.poll(() => moves(page)).toBe(true);
   await page.getByRole('button', { name: 'Pause the motion here' }).click();
   await canvas.scrollIntoViewIfNeeded();
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
   await page.getByRole('button', { name: 'Start the motion again' }).click();
   await canvas.scrollIntoViewIfNeeded();
   await expect.poll(() => moves(page)).toBe(true);
@@ -1098,11 +1132,11 @@ test('skyline: a clear day moves too, slowly, and with reduced motion nothing do
   await expect(canvas).toHaveAttribute('data-weather', 'rain');
   await canvas.scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
   const before = await frameOf(page);
   await page.locator('.viewSky').click();
   expect(await frameOf(page)).not.toBe(before);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
 });
 
 test('skyline: a clear night has tonight’s moon, when it is up, and no sun in the footer', async ({ page }) => {
@@ -1183,7 +1217,7 @@ test('skyline: fireworks at New Year’s in Seattle, and not a minute before or 
   await at('2027-01-01T08:00:30Z');
   await expect(view).toHaveAttribute('aria-label', /fireworks/);
   expect(await frameOf(page)).not.toBe(dark);
-  expect(await moves(page)).toBe(false);
+  await expect.poll(() => moves(page)).toBe(false);
 });
 
 test('skyline: the clock and the year turn over right at midnight', async ({ page }) => {
@@ -1556,7 +1590,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(51);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(52);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -2441,7 +2475,7 @@ test('terminal: read latest never links a script URL', async ({ page }) => {
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
   const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
-    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'clear', 'claude', 'history',
+    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
     'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'ssh', 'rm', 'exit', 'quit',
     'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
