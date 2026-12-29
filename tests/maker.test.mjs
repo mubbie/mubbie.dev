@@ -11,6 +11,8 @@ import * as live from '../public/js/maker/live/index.js';
 import { DECK, LIVES, QUESTIONS, nudge, shrug } from '../public/js/maker/questions.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, contrast, colorsOf, facesOf, styleOf } from '../public/js/maker/styles.js';
 import { folder, forAgent, fromMe, oneFile, toMe } from '../public/js/maker/take.js';
+import { WORDS } from '../public/js/maker/answers.js';
+import { TONGUES } from '../public/js/maker/tongues.js';
 import { TEMPLATES } from '../public/js/maker/templates/index.js';
 
 const dir = new URL('../public/js/maker/', import.meta.url);
@@ -114,4 +116,12 @@ test('questions have an example from each life, and thin answers get a nudge', (
   assert.equal(new Set(DECK.map(([, label]) => label)).size, DECK.length);
   assert.ok(nudge('title', 'I’m a nurse.')); assert.ok(nudge('list', 'music')); assert.ok(shrug('nothing really')); assert.equal(nudge('title', ROSA.days), '');
   assert.equal(person({ name: 'Bo', made: [{ name: 'Nothing really' }] }).made.length, 0, 'a shrug is never printed as something they made');
+});
+
+test('the small words are whole in every language offered', () => {
+  for (const [lang, words] of Object.entries(TONGUES)) for (const [k, v] of Object.entries(WORDS)) {
+    assert.ok(words[k], `${lang} is missing ${k}`);
+    assert.deepEqual(words[k].match(/\{\w+\}/g), v.match(/\{\w+\}/g), `${lang} ${k}`);
+  }
+  assert.equal(person({ name: 'Rosa', lang: 'es-MX' }).words.made, TONGUES.es.made);
 });

@@ -304,8 +304,8 @@
 .tastes a { display: block; font-weight: 500; }
 .tastes .mini { position: relative; display: block; overflow: hidden; aspect-ratio: 390 / 560; margin-bottom: 0.625rem; border-radius: 0.75rem; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
 .tastes iframe { position: absolute; inset: 0 auto auto 0; width: 390px; height: 560px; border: 0; transform: scale(var(--k, 0.3)); transform-origin: 0 0; pointer-events: none; }
-.go { display: inline-grid; place-items: center; min-height: 3rem; margin: 0.25rem 0 0.75rem; padding: 0 1.375rem; border-radius: 1.5rem; background: #137a38; color: #fff; font-weight: 600; }
-@media (hover: hover) { .go:hover { background: #0e5f2b; color: #fff; } }
+#way-maker .go { display: inline-grid; place-items: center; min-height: 3rem; margin: 0.25rem 0 0.75rem; padding: 0 1.375rem; border-radius: 1.5rem; background: #137a38; color: #fff; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { #way-maker .go:hover { background: #0e5f2b; color: #fff; } }
 /* The three things to do with an agent, numbered in the margin */
 .todo {
   display: grid;

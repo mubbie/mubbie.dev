@@ -2,7 +2,7 @@
 // opens beside the questions it can use, the ways it can look, and the ways to take it with you.
 // Nothing is sent anywhere. Answers stay in this browser until "Start over".
 import { esc } from './html.js';
-import { WORDS, lines, toLink, zoneOk } from './answers.js';
+import { WORDS, lines, person, toLink, zoneOk } from './answers.js';
 import { make } from './build.js';
 import { KEY, fill, lightOf, read, refresh } from './frames.js';
 import { DECK, EVERYDAY, LIVES, QUESTIONS, nudge } from './questions.js';
@@ -19,7 +19,7 @@ const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
 const cityOf = (zone) => (zone ?? '').split('/').pop().replaceAll('_', ' ');
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
-const TONGUES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
+const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
 // Each language by its own name
 const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
@@ -156,10 +156,10 @@ ${small()}
   // The few words the design adds around theirs. Only the ones on this page, found by swapping each for a mark
   function small() {
     const marked = make({ ...a, name: a.name || 'x', words: Object.fromEntries(Object.keys(WORDS).map((k) => [k, `§${k}§`])) }, { ...pick }).body;
-    const on = Object.keys(WORDS).filter((k) => marked.includes(`§${k}§`));
+    const words = person({ lang: a.lang }).words, on = Object.keys(WORDS).filter((k) => marked.includes(`§${k}§`));
     return `<details class="st-more"${a.lang && a.lang !== 'en' ? ' open' : ''}><summary>Another language, or other small words</summary>
-<div class="st-q"><label for="st-lang">Your page is in</label><select id="st-lang" data-a="lang">${TONGUES.map((c) => `<option value="${c}"${(a.lang || 'en') === c ? ' selected' : ''}>${esc(tongue(c))}</option>`).join('')}</select></div>
-${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}">In place of “${esc(WORDS[k])}”</label><input id="st-word-${k}" data-w="${k}" maxlength="80" value="${esc(a.words?.[k] ?? '')}" placeholder="${esc(WORDS[k])}"></div>`).join('')}</details>`;
+<div class="st-q"><label for="st-lang">Your page is in</label><select id="st-lang" data-a="lang">${LANGS.map((c) => `<option value="${c}"${(a.lang || 'en') === c ? ' selected' : ''}>${esc(tongue(c))}</option>`).join('')}</select></div>
+${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}">In place of “${esc(words[k])}”</label><input id="st-word-${k}" data-w="${k}" maxlength="80" value="${esc(a.words?.[k] ?? '')}" placeholder="${esc(words[k])}"></div>`).join('')}</details>`;
   }
 
   // ── The look ──
@@ -276,6 +276,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
       // It goes as soon as the answer gets better, and only comes when they stop
       if (note) { clearTimeout(thinOf[id]); if (!nudge(qn?.thin, a[id])) note.textContent = ''; thinOf[id] = setTimeout(() => { const t = nudge(qn?.thin, a[id]); if (note.textContent !== t) note.textContent = t; }, 1200); }
       changed(); setTimeout(() => open && look(id), 200);
+      if (id === 'lang') { wordsTab(); q('.st-more').open = true; q('#st-lang').focus({ preventScroll: true }); }
     } else if (r) {
       const list = a[r]?.length ? a[r] : (a[r] = [{}]);
       list[i] = { ...list[i], [k]: e.target.value };

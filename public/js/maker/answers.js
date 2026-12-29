@@ -1,6 +1,7 @@
 // What people type, turned into something a template can use. Nothing here trusts its input, since answers
 // also come back from storage and from files people open.
 import { shrug } from './questions.js';
+import { TONGUES } from './tongues.js';
 
 const NAMES = {
   'github.com': 'GitHub', 'linkedin.com': 'LinkedIn', 'instagram.com': 'Instagram', 'x.com': 'X', 'twitter.com': 'X', 'strava.com': 'Strava', 'youtube.com': 'YouTube', 'tiktok.com': 'TikTok',
@@ -81,7 +82,7 @@ export function person(a = {}) {
     secret: one(a.secret, 40), says: one(a.says, 400),
     links: apart(links), mail: links.find((l) => l.kind === 'mail')?.name ?? '',
     city: one(a.city, 80), zone: zoneOk(a.zone) ? a.zone : '', view: one(a.view, 20) || 'hills',
-    words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, one(a.words?.[k], 80) || v])),
+    words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, one(a.words?.[k], 80) || TONGUES[lang.split('-')[0]]?.[k] || v])),
   };
 }
 
