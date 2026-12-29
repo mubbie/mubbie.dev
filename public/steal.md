@@ -290,7 +290,7 @@ You can skip this for now. Every free host gives you an address to start with.
 
 A personal site is a folder of files, and hosting a folder costs nothing.
 
-- **One file from the maker.** Name it `index.html`, put it in a folder, and drag the folder onto [Netlify Drop](https://app.netlify.com/drop) or [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away. Make a free account within the hour to keep it.
+- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. A whole folder works too, there or on [Netlify Drop](https://app.netlify.com/drop).
 - **A folder in git.** [GitHub Pages](https://docs.github.com/en/pages/quickstart) serves a public repository for free. Name it `yourname.github.io`.
 - **Something that grows.** Connect the repository to Cloudflare or Netlify, and every push goes live by itself.
 

@@ -14,9 +14,9 @@ A personal site is a folder of files, and several companies host that for free. 
 
 | The person | Use | How it goes |
 | --- | --- | --- |
-| Has no accounts and doesn't code | Netlify Drop | They drag the `site` folder onto a web page and get an address. They make a free account so the site stays theirs |
+| Has no accounts and doesn't code | Cloudflare Drop, at `https://cloudflare.com/drop` | They drag the `site` folder, or a single `.html` file, onto the page and get an address. They make a free account within the hour, or the site goes away. Netlify Drop takes a folder too |
 | Has a GitHub account, or wants the code kept with its history | GitHub Pages | The files go in a repository, and Pages is turned on in its settings |
-| Has, or wants, a domain at Cloudflare | Cloudflare Pages | Upload the folder in the dashboard, or run `npx wrangler pages deploy site` |
+| Has, or wants, a domain at Cloudflare | Cloudflare Workers | From the folder above `site`, run `npx wrangler deploy site --name their-site --compatibility-date` with today's date. It asks them to sign in the first time |
 
 Three cautions.
 
