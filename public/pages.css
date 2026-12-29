@@ -232,7 +232,7 @@ body {
 }
 .error-code,
 [data-theme="light"] .error-code {
-  font: italic 500 clamp(5.5rem, 20.2vw, 9.25rem) / 1.07 "Source Serif 4", Georgia, serif;
+  font: italic 500 clamp(3.5rem, min(20.2vw, 24vh), 9.25rem) / 1.07 "Source Serif 4", Georgia, serif;
   letter-spacing: -0.033em;
   color: var(--accent);
   opacity: 1;

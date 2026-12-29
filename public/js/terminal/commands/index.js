@@ -13,6 +13,7 @@ import { editorCommands } from './editors.js';
 import { funCommands } from './fun.js';
 import { makeCommands } from './make.js';
 import { gitCommands } from './git.js';
+import { yourIdea } from './your-idea.js';
 import { meCommands, ME_NETWORK_COMMANDS } from './me.js';
 import { NETWORK_COMMANDS as WEB_NETWORK_COMMANDS } from './web.js';
 
@@ -33,7 +34,7 @@ export function createHandlers(deps) {
     editorCommands(all),
     funCommands(all),
     makeCommands(all),
-    gitCommands(all),
+    deps.idea ? yourIdea({ ...all, onBranch: (name) => { const title = deps.box.querySelector('.bar span'); if (title) title.textContent = `~/your-idea (${name})`; } }) : gitCommands(all),
     meCommands(all),
   );
   return handlers;

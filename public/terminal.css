@@ -31,13 +31,39 @@
 
 .terminal-prompt {
   color: var(--accent);
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 .terminal-typed {
   color: var(--text);
   white-space: pre-wrap;
-  word-break: break-all;
+}
+
+/* a line of links, like credits and race next */
+.terminal-history-line a.terminal-ok {
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+
+/* More to scroll to: the last line fades. Not with the focus ring on, which would fade with it */
+.terminal-history[data-more]:not(:focus-visible) {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 2.25em), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 2.25em), transparent);
+}
+
+/* The prompt, what's typed and the drawn caret run on as one piece of text, so a long line wraps like one */
+.terminal-input-line .stream {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.terminal-input-line .stream :is(.terminal-prompt, .terminal-typed) {
+  white-space: pre-wrap;
+}
+.terminal-input-line .stream .cursor {
+  display: inline-block;
+  margin-left: 0;
+  vertical-align: -0.2em;
+  scroll-margin-block: 0.35lh;
 }
 
 .terminal-hidden-input {
@@ -361,15 +387,19 @@ body.editor-open {
 .terminal-block .terminal-history {
   max-height: 62vh;
   max-height: 62dvh;
+  max-height: round(down, 62dvh, 1lh);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
-  font: 400 0.9375rem/1.6 var(--mono);
+  font: 400 0.9375rem/1.8 var(--mono);
+}
+.terminal-block :is(.terminal-line, .terminal-history-line) {
+  line-height: 1.8;
 }
 .terminal-block .terminal-history:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 6px;
+  outline-offset: 0;
 }
 .terminal-block .terminal-input-line {
   flex-wrap: wrap;
@@ -401,7 +431,7 @@ body.editor-open {
   margin: 0 auto 0.5rem;
 }
 @media (max-width: 47.5em) {
-  .terminal-block .terminal-history {
+  .terminal-block :is(.terminal-history, .terminal-line) {
     font-size: 0.875rem;
   }
   .terminal-block .terminal-help-cmd {
@@ -537,9 +567,34 @@ body.editor-open {
   width: 1.125rem;
   height: 1.125rem;
 }
-@media (min-width: 22.5em) {
+/* By the room there is in the terminal, since the one on /connect is narrower than the page */
+.terminal-history:has(.receipt-slip) {
+  container-type: inline-size;
+}
+@container (width < 21.25rem) {
+  .receipt-slip {
+    grid-template-columns: minmax(0, 15.75rem);
+    font-size: 0.75rem;
+  }
+  .receipt-slip::before {
+    width: min(16.625rem, 100% + 0.875rem);
+  }
+  .receipt-paper {
+    padding-inline: 1rem;
+  }
+}
+@container (19.75rem <= width < 21.25rem) {
+  .receipt-slip {
+    grid-template-columns: 15.75rem max-content;
+  }
+}
+@container (width >= 21.25rem) {
   .receipt-slip {
     grid-template-columns: 17.25rem max-content;
+  }
+}
+@container (width >= 19.75rem) {
+  .receipt-slip {
     column-gap: 0.625rem;
     align-items: start;
   }
@@ -549,7 +604,7 @@ body.editor-open {
     margin: 1rem 0 0;
   }
 }
-@media (min-width: 22.5em) and (max-width: 44.3125em) {
+@container (19.75rem <= width < 31rem) {
   .receipt-save {
     justify-content: center;
     width: 2.75rem;
@@ -563,24 +618,7 @@ body.editor-open {
     clip-path: inset(50%);
   }
 }
-@media (max-width: 23.375em) {
-  .receipt-slip {
-    grid-template-columns: minmax(0, 15.75rem);
-    font-size: 0.75rem;
-  }
-  .receipt-slip::before {
-    width: min(16.625rem, 100% + 0.875rem);
-  }
-  .receipt-paper {
-    padding-inline: 1rem;
-  }
-}
-@media (min-width: 22.5em) and (max-width: 23.375em) {
-  .receipt-slip {
-    grid-template-columns: 15.75rem max-content;
-  }
-}
-@media (min-width: 44.375em) {
+@container (width >= 31rem) {
   .receipt-slip {
     column-gap: 1.75rem;
   }
@@ -588,5 +626,28 @@ body.editor-open {
 @media (forced-colors: active) {
   .receipt-paper {
     forced-color-adjust: none;
+  }
+}
+
+/* Very large text on a phone: each command sits above what it does */
+@media (max-width: 19.9em) {
+  .terminal-history .terminal-help-row {
+    flex-direction: column;
+  }
+  .terminal-history .terminal-help-cmd {
+    width: auto;
+  }
+}
+
+/* High contrast drops backgrounds, and the caret is only a background */
+@media (forced-colors: active) {
+  .cursor,
+  .term .caret {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .terminal-block:focus-within,
+  .term:has(.terminal-hidden-input:focus-visible) {
+    border-color: Highlight;
   }
 }

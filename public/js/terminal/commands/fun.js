@@ -48,7 +48,7 @@ const TRAIN = [
   '  \\_/      \\O=====O=====O=====O_/      \\_/            ',
 ];
 
-export function funCommands({ out }) {
+export function funCommands({ out, box }) {
   return {
     sudo(trimmed, arg) {
       const lower = arg.toLowerCase();
@@ -137,6 +137,7 @@ export function funCommands({ out }) {
     sl(trimmed) {
       out.addLine('$', trimmed, null);
       const el = out.addLine(null, null, TRAIN.join('\n'));
+      if (el) el.ariaHidden = 'true'; // or a screen reader reads every frame
       if (!el || !out.live || reducedMotion()) return;
       const width = 46;
       for (let f = 0; f <= width + TRAIN[0].length; f += 2) {
@@ -185,7 +186,7 @@ export function funCommands({ out }) {
     popcorn(trimmed) {
       out.addLine('$', trimmed, null);
       out.addOk("what's poppin'");
-      if (out.live) popPopcorn(document.getElementById('terminal'));
+      if (out.live) popPopcorn(box);
     },
 
     receipt(trimmed) {

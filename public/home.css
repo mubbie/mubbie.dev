@@ -625,6 +625,7 @@ body:has(dialog[open]) {
   overflow: hidden;
 }
 #console {
+  min-width: 0;
   width: min(100%, 55rem);
   background: var(--bg);
   color: var(--ink);
@@ -641,6 +642,7 @@ body:has(dialog[open]) {
 .termTop {
   border-bottom: 1px solid var(--line);
   flex: none;
+  flex-wrap: wrap; /* only very large text needs it */
   gap: 1rem;
 }
 .termTop span {

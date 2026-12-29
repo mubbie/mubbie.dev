@@ -47,6 +47,7 @@ function argCandidates(cmd, word, ctx) {
     const extra = cmd === 'cat' ? starts(Object.keys(FILES).filter((f) => f.startsWith('/'))) : [];
     return [...new Set([...pathCandidates(ctx.cwd, word, false), ...extra])];
   }
+  if (cmd === 'git') return starts(ctx.git?.(ctx.words) ?? ['log', 'status']);
   if (cmd === 'open') return starts([...OPENABLES.map((x) => x.name), 'latest']);
   if (cmd === 'theme') return starts(['dark', 'light', 'default']);
   if (cmd === 'man' || cmd === 'which') return starts(ctx.commands);
@@ -86,7 +87,7 @@ export function tabComplete(input, ctx) {
 
   const candidates = typingCommand
     ? ctx.commands.filter((c) => c.startsWith(word.toLowerCase()))
-    : argCandidates(cmd, word, ctx);
+    : argCandidates(cmd, word, { ...ctx, words });
   if (!candidates.length) return null;
 
   if (candidates.length === 1) {

@@ -34,8 +34,8 @@
   <main class="four-oh-four">
     <div>
       <h1 class="error-code">404</h1>
-      <div class="terminal-block" id="terminal">
-        <div class="terminal-history" id="terminal-history">
+      <div class="terminal-block" id="terminal" role="group" aria-label="Terminal">
+        <div class="terminal-history" id="terminal-history" role="log" aria-label="Session output" aria-live="polite" aria-relevant="additions">
           <div class="terminal-line">
             <span class="prompt">$ </span><span class="cmd">cd <span class="path">/this-page</span></span>
           </div>
@@ -43,7 +43,7 @@
             <span class="err">bash: cd: <span class="path">/this-page</span>: No such file or directory</span>
           </div>
         </div>
-        <div class="terminal-line terminal-input-line"><span class="prompt terminal-prompt">$ </span><span class="terminal-typed" id="terminal-typed" aria-hidden="true"></span><span class="cursor" aria-hidden="true"></span><span class="terminal-typed" id="terminal-typed-after" aria-hidden="true"></span><input type="text" id="terminal-input" class="terminal-hidden-input" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command input" disabled></div>
+        <div class="terminal-line terminal-input-line"><span class="stream"><span class="prompt terminal-prompt">$ </span><span class="terminal-typed" id="terminal-typed" aria-hidden="true"></span><span class="cursor" aria-hidden="true"></span><span class="terminal-typed" id="terminal-typed-after" aria-hidden="true"></span></span><input type="text" id="terminal-input" class="terminal-hidden-input" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Terminal command input" disabled></div>
       </div>
       <br>
       <a class="home-link" href="/" aria-label="cd ~, back to mubbie.dev">cd ~</a>

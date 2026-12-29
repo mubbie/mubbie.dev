@@ -27,23 +27,29 @@ const DEFAULT_FORTUNES = [
   'have you tried turning it off and on again?',
 ];
 
-// away: not on the home page, so a cd has no section to scroll to (js/not-found.js)
-export function initTerminal({ away = false } = {}) {
+// away: not on the home page, so a cd has no section to scroll to (js/inline-terminal.js).
+// idea: git works on a small repo of the visitor's own, as on /connect.
+// box: the terminal's element. A page can have two
+export function initTerminal({ away = false, idea = false, box = document.getElementById('terminal') } = {}) {
+  const find = (selector) => box?.querySelector(selector) ?? null;
+  const [typedEl, typedAfterEl] = box?.querySelectorAll('.terminal-typed') ?? [];
   const els = {
-    terminalEl: document.getElementById('terminal'),
-    historyEl: document.getElementById('terminal-history'),
-    typedEl: document.getElementById('terminal-typed'),
-    typedAfterEl: document.getElementById('terminal-typed-after'),
-    inputEl: document.getElementById('terminal-input'),
-    promptEl: document.querySelector('.terminal-input-line .terminal-prompt'),
-    inputLine: document.querySelector('.terminal-input-line'),
+    terminalEl: box,
+    historyEl: find('.terminal-history'),
+    typedEl,
+    typedAfterEl,
+    caretEl: find('.cursor'),
+    inputEl: find('.terminal-hidden-input'),
+    promptEl: find('.terminal-input-line .terminal-prompt'),
+    inputLine: find('.terminal-input-line'),
   };
   if (!els.terminalEl || !els.inputEl) return null;
 
   const sh = createShellState();
   const promptText = () => (away && sh.cwd === HOME ? '$' : `${displayPath(sh.cwd)} $`);
-  const base = createOutput(els.historyEl, promptText);
-  const history = createHistory();
+  const base = createOutput(els.historyEl);
+  // The lines the page has typed in the window on /connect
+  const history = createHistory(idea ? ['git push -u origin with-mubbie', 'git commit -m "half works, ship it"', 'git checkout -b with-mubbie'] : []);
   const router = createRouter(base);
 
   let fortunes = DEFAULT_FORTUNES;
@@ -51,6 +57,8 @@ export function initTerminal({ away = false } = {}) {
 
   const handlers = createHandlers({
     away,
+    idea,
+    box,
     out: router.out,
     sh,
     history,
@@ -68,7 +76,7 @@ export function initTerminal({ away = false } = {}) {
     history,
     base,
     promptText,
-    getCompletionContext: () => ({ cwd: sh.cwd, commands: commandNames }),
+    getCompletionContext: () => ({ cwd: sh.cwd, commands: commandNames, git: handlers.git.complete }),
     onSubmit: run,
     onInterrupt(typed) {
       base.cancelPending();

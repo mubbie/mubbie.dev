@@ -633,7 +633,8 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
     was = now;
     if (!now) return;
     for (const f of flies) if (!still() && (f.mode === 'rest' || f.mode === 'home') && Math.hypot(f.x - now.x, f.y - now.y) < (small ? 38 : 52)) takeOff(f, f.x - now.x + between(-14, 14), f.y - now.y - 26);
-    if (!from || now.at - from.at > 140) return;
+    // A slow computer reports the pointer only a few times a second, and that is still one movement
+    if (!from || now.at - from.at > 400) return;
     const secs = Math.max(0.008, (now.at - from.at) / 1000);
     const vx = clamp((now.x - from.x) / secs, -900, 900);
     const vy = clamp((now.y - from.y) / secs, -900, 900);

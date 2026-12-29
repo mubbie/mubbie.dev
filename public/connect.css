@@ -1208,12 +1208,102 @@
 .build .term {
   align-self: start;
 }
+.term .bar i {
+  flex: none;
+}
 .term .bar span {
   margin-left: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.term {
+  --accent: #22c55e;
+  --text: #e8e8ed;
+  --text-dim: #a0a0ac;
+  --hot: #f97316;
+  --border: #2a2a31;
+  --surface: #17171b;
+  --pad: 1.125rem;
+  font: 400 0.875rem/1.75 var(--mono);
+  cursor: text;
+}
+.term .terminal-history {
+  /* The gap under the title bar stays put, and the height is whole lines, so none is cut in half */
+  margin-top: 1.125rem;
+  max-height: 13.875rem;
+  max-height: round(down, 13.875rem, 1lh);
+  padding: 0 var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.term .terminal-history:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+/* The real input is invisible, so the window shows when it has the keyboard */
+.term:has(.terminal-hidden-input:focus-visible) {
+  border-color: var(--accent);
+}
+.term .terminal-input-line:has(.terminal-hidden-input:focus-visible) {
+  box-shadow: none;
+}
+.term .terminal-history-line,
+.term .terminal-input-line {
+  line-height: 1.75;
+}
+.term .terminal-input-line {
+  flex-wrap: wrap;
+  padding: 0 var(--pad) 1.375rem;
+}
+.term .terminal-hidden-input {
+  padding: 0;
+  font: 1rem var(--mono);
+  outline: none;
+}
+.term .cursor {
+  width: 0.5rem;
+  height: 1.1em;
+  background: var(--accent);
+  animation: blink 1s steps(1) 5;
+}
+.term .terminal-input-line:focus-within .cursor {
+  animation: none;
+}
+/* Outlined while you're somewhere else, like a Mac's */
+.term[data-ready] .terminal-input-line:not(:focus-within) .cursor {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* The line to type on waits for the page to finish its own typing */
+.term.typing .terminal-input-line {
+  opacity: 0;
+}
+/* and its caret starts blinking then */
+.term.typing .cursor {
+  animation: none;
+}
+@media (max-width: 56.25em) {
+  .term .terminal-help-cmd {
+    min-width: 0;
+    width: 40%;
+    margin-right: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .term .terminal-help-row {
+    padding: 0.25rem 0;
+    line-height: 1.45;
+  }
+}
+/* It says to press /, which is home's */
+.term [data-keys] {
+  display: none;
 }
 .term pre {
-  padding: 1.125rem 1.125rem 1.375rem;
-  font: 400 0.875rem/1.75 var(--mono);
+  margin: 0;
+  font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1690,8 +1780,8 @@ span.slot {
     font-size: min(1.5rem, 8.5vw);
   }
   /* Each git line fits on one line down to a 375px phone */
-  .term pre {
-    padding-inline: 0.875rem;
+  .term {
+    --pad: 0.875rem;
     font-size: 0.75rem;
   }
   .snaps {
@@ -1719,7 +1809,7 @@ span.slot {
 }
 /* Two narrow columns, so the git lines still fit on one line each */
 @media (min-width: 47.5625em) and (max-width: 56.25em) {
-  .term pre {
+  .term {
     font-size: 0.75rem;
   }
 }
@@ -1763,7 +1853,8 @@ span.slot {
   .week .slot {
     transition: none;
   }
-  .term .caret {
+  .term .caret,
+  .term .cursor {
     animation: none;
   }
 }

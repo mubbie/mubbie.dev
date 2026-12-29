@@ -3,9 +3,8 @@
 import { safeUrl } from './args.js';
 import { externalLinks } from '../util.js';
 
-// getPrompt: the live prompt ("~/mubbie/races $"). A prompt argument of '$' means
-// "use the live prompt"; any other string is printed as-is (the prompt a line was typed at).
-export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
+// The prompt given to addLine is the one the line was typed at
+export function createOutput(historyEl) {
   // Timers for multi-step animations (sudo, coffee, ssh…), cancelled by clear(). Each keeps
   // what to do if that happens, if anything
   const pending = new Map();
@@ -24,10 +23,14 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
   // The line of the command that's running. Its answer is read from the top, so once the
   // answer is taller than the screen, the command stays at the top instead of scrolling past.
   let asked = null;
+  // While there's more below, the last line fades instead of being cut in half (terminal.css)
+  const markMore = () => historyEl.toggleAttribute('data-more', historyEl.scrollHeight - historyEl.clientHeight - historyEl.scrollTop > 4);
+  historyEl.addEventListener('scroll', markMore, { passive: true });
   function scrollToBottom() {
     const end = historyEl.scrollHeight - historyEl.clientHeight;
     const top = asked?.isConnected ? historyEl.scrollTop + asked.getBoundingClientRect().top - historyEl.getBoundingClientRect().top : end;
     historyEl.scrollTop = Math.min(end, top);
+    markMore();
   }
 
   // Returns the output element (or null), e.g. for sl to animate its train
@@ -38,7 +41,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       line.className = 'terminal-history-line';
       const promptSpan = document.createElement('span');
       promptSpan.className = 'terminal-prompt';
-      promptSpan.textContent = `${prompt === '$' ? getPrompt() : prompt} `;
+      promptSpan.textContent = `${prompt} `;
       const cmdSpan = document.createElement('span');
       cmdSpan.className = 'terminal-cmd';
       cmdSpan.textContent = cmd;
@@ -105,6 +108,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     // The list is long, so start at its top, with the "$ help" line above it, not at its end
     const start = table.previousElementSibling ?? table;
     historyEl.scrollTop += start.getBoundingClientRect().top - historyEl.getBoundingClientRect().top;
+    markMore();
   }
 
   function addImage(src, alt, href) {
@@ -154,7 +158,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
   }
 
   // One line of text and links, after an arrow: ['docs at ', { text, href }].
-  // Pages on this site open in the same tab, everything else in a new one.
+  // Pages on this site and emails to me open from the same tab, everything else in a new one.
   function addLinks(parts) {
     const line = document.createElement('div');
     line.className = 'terminal-history-line';
@@ -163,7 +167,8 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     span.append('→ ');
     for (const part of parts) {
       // a link we wouldn't open (javascript:, http:) shows as plain text
-      const href = typeof part === 'string' ? null : safeUrl(part.href);
+      const mail = typeof part !== 'string' && part.href.startsWith('mailto:hi@mubbie.dev?');
+      const href = typeof part === 'string' ? null : mail ? part.href : safeUrl(part.href);
       if (!href) {
         span.append(typeof part === 'string' ? part : part.text);
         continue;
@@ -171,7 +176,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       const link = document.createElement('a');
       link.className = 'terminal-ok';
       link.href = href;
-      if (new URL(href, location.href).origin !== location.origin) {
+      if (!mail && new URL(href, location.href).origin !== location.origin) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
@@ -200,6 +205,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     const hadFocus = historyEl.contains(document.activeElement) && document.activeElement !== historyEl;
     historyEl.replaceChildren(...(intro ? [intro.cloneNode(true)] : []));
     if (hadFocus) historyEl.focus({ preventScroll: true });
+    markMore();
   }
 
   return { addLine, addOk, addHelpTable, addImage, addNode, follow: scrollToBottom, addLink, addLinks, later, cancelPending, clear, generation: () => generation };

@@ -16,7 +16,7 @@ function formatListing(entries, flags) {
   return entries.join('  ');
 }
 
-export function fileCommands({ out, sh, away }) {
+export function fileCommands({ out, sh, away, idea }) {
   // Change directory, and scroll the page to the section it stands for
   function goTo(dest) {
     if (dest !== sh.cwd) sh.prevCwd = sh.cwd;
@@ -98,7 +98,7 @@ export function fileCommands({ out, sh, away }) {
       if (dest === '/dev') sh.visitedDev = true;
       goTo(dest);
       // On the 404 page, cd ~ is the way back to the site
-      if (away && out.live && (!target || target === '~')) location.assign('/');
+      if (away && !idea && out.live && (!target || target === '~')) location.assign('/');
       // cd - prints where it went, like bash; the secret directory gets a welcome
       if (target === '-') out.addLine('$', trimmed, displayPath(dest));
       else out.addLine('$', trimmed, firstDevVisit ? 'you found the secret directory. try ls' : null);
@@ -117,7 +117,7 @@ export function fileCommands({ out, sh, away }) {
     },
 
     pwd(trimmed) {
-      out.addLine('$', trimmed, displayPath(sh.cwd));
+      out.addLine('$', trimmed, idea && sh.cwd === HOME ? '~/your-idea' : displayPath(sh.cwd));
     },
 
     tree(trimmed, arg) {
