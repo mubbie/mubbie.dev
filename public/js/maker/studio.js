@@ -89,7 +89,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   function first() {
     q('.st-first').innerHTML = `${['name', 'days'].map((id) => field(questionOf(id), 'st0')).join('')}
 <fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
-<p class="st-open"><label class="st-link">Open a site you made here<input type="file" multiple accept=".html,.md,.zip,.txt,image/jpeg"></label></p>`;
+<p class="st-open">Already started one here? <label class="st-link">Open your file<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>`;
   }
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
