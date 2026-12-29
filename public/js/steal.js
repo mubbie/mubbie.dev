@@ -25,7 +25,7 @@ function initWays() {
     tab.setAttribute('aria-controls', panels[i].id);
     panels[i].setAttribute('role', 'tabpanel');
     panels[i].setAttribute('aria-labelledby', tab.id);
-    panels[i].tabIndex = 0;
+    panels[i].tabIndex = -1;
     // The chosen tab now reads as the panel's title, so its own title is only for screen readers
     q('h3', panels[i]).classList.add('sr-only');
   });
@@ -61,10 +61,18 @@ function initWays() {
     const i = panels.findIndex((panel) => target && panel.contains(target));
     if (i < 0) return false;
     choose(i);
-    (target === panels[i] ? q('#start') : target).scrollIntoView();
+    // Land on the three choices with this one lit, not under them. The browser scrolls to the
+    // hash again once the page has loaded, so the room is kept on the panel itself
+    const room = parseFloat(getComputedStyle(q('#start')).scrollMarginTop) || 0;
+    panels[i].style.scrollMarginTop = `${panels[i].getBoundingClientRect().top - q('#start').getBoundingClientRect().top + room}px`;
+    target.scrollIntoView();
     return true;
   };
   addEventListener('hashchange', fromHash);
+  // The letters arriving moves the page, so land once more unless the reader has already moved
+  let scrolled = false;
+  document.fonts?.ready.then(() => { if (!scrolled) fromHash(); });
+  for (const kind of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(kind, () => { scrolled = true; }, { once: true, passive: true });
   if (fromHash()) return;
   let kept = null;
   try { kept = localStorage.getItem(WAY_KEY); } catch { /* storage blocked */ }
@@ -84,8 +92,8 @@ function initTicks() {
   const again = q('#again');
   const show = () => {
     const n = steps.filter((box) => box.checked).length;
-    count.textContent = `${n} of ${steps.length}`;
-    count.setAttribute('aria-label', `${n} of ${steps.length} steps done`);
+    count.textContent = `${n} of ${steps.length} done`;
+    count.hidden = !n;
     q('#bar').style.width = `${(n / steps.length) * 100}%`;
     for (const box of steps) box.closest('.step').classList.toggle('done', box.checked);
     q('#finished').hidden = n < steps.length;
@@ -105,7 +113,6 @@ function initTicks() {
     q('#yours').scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     q('#yours').focus({ preventScroll: true });
   });
-  count.hidden = false;
   show();
 }
 

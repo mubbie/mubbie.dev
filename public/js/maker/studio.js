@@ -121,12 +121,16 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   function first() {
     q('.st-first').innerHTML = `${['name', 'days'].map((id) => field(questionOf(id), 'st0')).join('')}
 <fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
-<p class="st-open">Already started one here? <label class="st-link">Open your file<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
+<p class="st-open">Made a site here before? <label class="st-link">Open its file to change it<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
   }
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
   const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } if (open) refresh(frame, page(), how()); } };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '600px' });
+  // A few designs a frame, never all of them at once, so typing and scrolling stay smooth
+  const line = new Set();
+  const draw = (card) => { if (!line.size) requestAnimationFrame(next); line.add(card); };
+  const next = () => { const by = performance.now() + 6; for (const card of line) { line.delete(card); if (card.near) thumb(card); if (performance.now() > by) break; } if (line.size) requestAnimationFrame(next); };
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) draw(e.target); }), { rootMargin: '600px' });
   // Twenty pages at once is a lot for a phone, so the ones far from the screen are let go
   const far = touch && new IntersectionObserver((es) => es.forEach((e) => { const el = q('iframe', e.target); if (e.isIntersecting || !el.dataset.of) return; const next = el.cloneNode(); next.removeAttribute('srcdoc'); delete next.dataset.of; el.replaceWith(next); e.target.was = null; }), { rootMargin: '2000px' });
   function thumb(card) {
@@ -153,7 +157,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
       all('.st-mini', box).forEach((m) => fit.observe(m));
     }
     order().forEach((t, i) => { const card = q(`[data-id="${t.id}"]`, box); if (box.children[i] !== card) box.insertBefore(card, box.children[i]); });
-    all('.st-card', box).forEach((c) => { if (c.near) thumb(c); });
+    all('.st-card', box).forEach((c) => { if (c.near) draw(c); });
   }
 
   // ── The questions ──
@@ -381,6 +385,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     if (w) q('.st-frame').style.setProperty('--k', size === 'wide' ? Math.min(1, w / 1200) : Math.min(1, w / 390));
   }
   new ResizeObserver(fit).observe(q('.st-see'));
+  new ResizeObserver(([e]) => { const h = e.target.offsetHeight; if (h) room.style.setProperty('--bar', `${h}px`); }).observe(q('.st-bar'));
   function lit(to) { light = to; for (const f of all('iframe')) if (f.contentDocument?.documentElement) { f.contentDocument.documentElement.dataset.theme = to; if (sky && f.dataset.of === 'window') { f.contentDocument.documentElement.dataset.sky = sky; f.contentDocument.dispatchEvent(new f.contentWindow.Event('redraw')); } } fit(); if (tab === 'look' && open) lookTab(); all('.st-card').forEach((c) => { c.was = null; }); }
   new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 

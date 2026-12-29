@@ -107,8 +107,8 @@ footer { padding: clamp(1.25rem, 3.2cqi, 3rem); background: var(--slab); color: 
 .ask { max-inline-size: 24em; margin: .5rem auto; font: var(--display-weight) clamp(1.75rem, 4.6cqi, 4.5rem)/1.04 var(--display); letter-spacing: var(--display-track); text-wrap: balance; }
 .find { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.75rem; }
 .find a { max-inline-size: 100%; text-decoration-color: currentColor; }
-footer :focus-visible { outline-color: var(--paper); }
-@media (hover: hover) { footer a:hover { color: var(--paper); text-decoration-thickness: .25em; } }
+footer :focus-visible { outline-color: var(--on-slab); }
+@media (hover: hover) { footer a:hover { color: var(--on-slab); text-decoration-thickness: .25em; } }
 
 /* On a wide paper the stories stand in columns with a rule between */
 @container (min-width: 46rem) {

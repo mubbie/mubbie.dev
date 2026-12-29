@@ -33,7 +33,7 @@ export function saveNow(kept) {
 // Puts new photos on the shelf first. Says how much of it is safe: all, words or nothing
 export async function save(kept) {
   const how = saveNow(kept), now = photosIn(kept.a);
-  if (how === 'nothing' || now.every((v) => ids.has(v))) return how;
+  if (how === 'nothing') return how;
   try {
     for (const uri of new Set(now)) if (!ids.has(uri)) { const id = crypto.randomUUID(); await on('readwrite', (s) => s.put(uri, id)); ids.set(uri, id); }
   } catch { return how; }

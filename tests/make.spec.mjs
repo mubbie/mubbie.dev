@@ -433,3 +433,32 @@ test('steal: the skill for the Claude app is a zip with its folder inside', asyn
   expect(zip.subarray(0, 2).toString()).toBe('PK');
   expect(zip.includes('personal-site/SKILL.md') && zip.includes('personal-site/scripts/draft.mjs')).toBe(true);
 });
+
+const kept = (page) => page.evaluate(() => new Promise((done) => { const r = indexedDB.open('mubbie-maker'); r.onsuccess = () => { const n = r.result.transaction('photos').objectStore('photos').count(); n.onsuccess = () => { r.result.close(); done(n.result); }; }; }));
+test('make: a photo taken off isn’t kept in the browser either', async ({ page }) => {
+  await start(page);
+  await page.locator('#st-photo').setInputFiles(PHOTO);
+  await expect(page.locator('#st-photo-alt')).toBeVisible();
+  // Its place is written down once the photo is on the shelf. Looking before that would make an empty shelf
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('mubbie-maker') ?? '')).toContain('on the shelf');
+  expect(await kept(page)).toBe(1);
+  await page.getByRole('button', { name: /take it off/i }).first().click();
+  await expect.poll(() => kept(page)).toBe(0);
+});
+
+test('make: a long name stays in one piece beside the clock', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await start(page, 'now');
+  await page.getByLabel('What do people call you?').last().fill('Bartholomew');
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByText('Ledger', { exact: true }).click();
+  const lines = () => page.frameLocator('.st-frame iframe').locator('h1').evaluate((h) => { const t = [...h.childNodes].at(-1), at = t.data.indexOf('Bartholomew'); if (at < 0) return 0; const range = h.ownerDocument.createRange(); range.setStart(t, at); range.setEnd(t, at + 11); return new Set([...range.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; });
+  await expect.poll(lines).toBe(1);
+});
+
+test('steal: a way opened by its link shows the three choices, with that one chosen', async ({ page }) => {
+  await page.goto('/steal#way-agent');
+  await expect(page.locator('#tab-agent')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#start h2')).toBeInViewport();
+  await expect(page.locator('#tab-agent')).toBeInViewport({ ratio: 0.9 });
+});

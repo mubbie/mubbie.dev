@@ -12,7 +12,8 @@ export function everyday(doc) {
   doc.addEventListener('redraw', clock);
 
   // A name as big as the page is sized by a guess at its letters. Some phones have wider ones, so a name
-  // that breaks inside a word comes down until it doesn't. One that never fits is left as it was
+  // that breaks inside a word comes down until it doesn't. Where the design has a smallest size, it goes
+  // under it. One that never fits is left as it was
   const broken = (el) => {
     const walk = doc.createTreeWalker(el, 4), range = doc.createRange();
     while (walk.nextNode()) for (const word of walk.currentNode.data.matchAll(/[^\s-]+/g)) {
@@ -25,11 +26,12 @@ export function everyday(doc) {
   };
   const fit = () => doc.querySelectorAll('[style*="--wide"]').forEach((el) => {
     const guess = el.dataset.wide ??= el.style.getPropertyValue('--wide');
+    const size = () => parseFloat(win.getComputedStyle(el).fontSize);
     el.style.setProperty('--wide', guess);
-    for (let more = 1.04; broken(el); more += 0.04) {
-      el.style.setProperty('--wide', more > 1.6 ? guess : (guess * more).toFixed(2));
-      if (more > 1.6) break;
-    }
+    el.style.fontSize = '';
+    for (let more = 1.04; more < 1.6 && broken(el); more += 0.04) el.style.setProperty('--wide', (guess * more).toFixed(2));
+    for (let px = size() * 0.96; px > 20 && broken(el); px *= 0.96) el.style.fontSize = `${px.toFixed(1)}px`;
+    if (broken(el)) { el.style.setProperty('--wide', guess); el.style.fontSize = ''; }
   });
   fit();
   doc.fonts?.ready.then(fit);

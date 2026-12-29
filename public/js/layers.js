@@ -267,6 +267,7 @@ export function openLayers() {
   let closing = false;
   let wantExploded = true;
   let cssW = 0, cssH = 0, dpr = 1, unit = 0;
+  let res = 1; // the canvas's own sharpness, which is the screen's unless the computer can't keep up
   let changed = true; // something other than the weather moved, so the plates need drawing again
   let selected = -1; // pinned via click or keyboard
   let hovered = -1; // pointer hover on desktop
@@ -367,8 +368,13 @@ export function openLayers() {
       for (const c of Object.values(split)) c.width = W;
       painted = false;
     }
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
+    sharpen(dpr);
+  }
+  function sharpen(to) {
+    res = to;
+    canvas.width = Math.round(cssW * res);
+    canvas.height = Math.round(cssH * res);
+    changed = true;
   }
 
   function computeGeometry() {
@@ -582,7 +588,7 @@ export function openLayers() {
     const one = 1 - smooth(g.e / NEAR); // 1 when it's one picture again
     const desktopInfo = layoutDesktopLabels(g);
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(res, 0, 0, res, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
     // 1. Vertical dashed registration lines linking the 4 corners from bottom (Sky) to top (Path)
@@ -650,7 +656,7 @@ export function openLayers() {
 
       // The real pixel art layer
       ctx.save();
-      ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * ox, dpr * oy);
+      ctx.setTransform(res * a, res * b, res * c, res * d, res * ox, res * oy);
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = layerAlpha[i] * (1 - one);
       if (one < 1) ctx.drawImage(split[LAYER_SPECS[i].id], 0, 0);
@@ -660,7 +666,7 @@ export function openLayers() {
     if (one > 0) {
       const { a, b, c, d, ox, oy } = g.layerTransform(2.5);
       ctx.save();
-      ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * ox, dpr * oy);
+      ctx.setTransform(res * a, res * b, res * c, res * d, res * ox, res * oy);
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = one;
       ctx.drawImage(host, 0, 0);
@@ -670,7 +676,7 @@ export function openLayers() {
     // 3. Thin leader lines & terminal dots
     if (desktopInfo && desktopInfo.labelAlpha > 0.02) {
       ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(res, 0, 0, res, 0, 0);
       for (let i = 0; i < LAYER_SPECS.length; i++) {
         const t = desktopInfo.targets[i];
         if (!t) continue;
@@ -710,7 +716,7 @@ export function openLayers() {
       const tagAlpha = smooth((g.e - 0.45) / 0.4);
       const px = Math.round(clamp(rem * 0.68, 11, 16));
       ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(res, 0, 0, res, 0, 0);
       ctx.font = `500 ${px}px "IBM Plex Mono", monospace`;
       ctx.textBaseline = 'middle';
       for (let i = 0; i < LAYER_SPECS.length; i++) {
@@ -748,6 +754,7 @@ export function openLayers() {
   let nap = 0;
   let lastNow = 0;
   let simAcc = 0;
+  let steady = false, late = 0, slow = false; // frames one after another, how many came late, and whether that's usual here
   let untilStar = 300 + 1500 * Math.random(), untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 
   function renderFrame(dtSim, again = false) {
@@ -762,6 +769,8 @@ export function openLayers() {
     if (!dialog.open || document.hidden) return;
     const ms = lastNow ? Math.min(100, now - lastNow) : 16;
     lastNow = now;
+    if (steady && dpr > 1) late = ms > 26 ? late + 1 : Math.max(0, late - 1);
+    slow ||= late > 4;
 
     if (anim) {
       changed = true;
@@ -811,13 +820,18 @@ export function openLayers() {
       if (untilOrca < 0 && !s.party) { untilOrca = Infinity; bay.orca(); }
     }
 
+    // On a computer that's falling behind, it's drawn softer while it moves and sharp once it's at rest
+    const want = slow && (changed || anim || drag || run) ? 1 : dpr;
+    if (want !== res) sharpen(want);
+
     renderFrame(dtSim);
     wake();
   }
 
   // Every frame while it turns or opens. The rest of the time only the weather moves, 15 times a second
   function wake() {
-    if (changed || anim || drag || run || bay.busy()) raf = requestAnimationFrame(loop);
+    steady = !!(changed || anim || drag || run || bay.busy());
+    if (steady) raf = requestAnimationFrame(loop);
     else nap = setTimeout(() => { raf = requestAnimationFrame(loop); }, TICK_MS - 9);
   }
   function rest() {
@@ -827,6 +841,7 @@ export function openLayers() {
   function start() {
     rest();
     lastNow = 0;
+    steady = false;
     if (!still() && !document.hidden) raf = requestAnimationFrame(loop);
   }
 
@@ -1066,9 +1081,11 @@ export function openLayers() {
   });
 
   // ── Respond to resize, theme and motion changes ──
+  // A new size can empty the plates, and with less motion no frame comes along to paint them again
   const onResize = () => {
     measureStage();
-    renderDiagram();
+    changed = true;
+    renderFrame(0);
   };
   const ro = new ResizeObserver(onResize);
   ro.observe(stage);

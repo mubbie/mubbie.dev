@@ -1,4 +1,4 @@
-# Steal this site
+# Steal this site (legally)
 
 The code is free to take. Better yet, make a site that could only be yours. This is how I’d do it, from a blank page to a link you can send.
 

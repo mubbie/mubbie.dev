@@ -19,6 +19,16 @@
   color: var(--accent);
   font-style: italic;
 }
+/* Said out of the side of the mouth, in my handwriting */
+.mast h1 small {
+  display: inline-block;
+  font: 500 0.42em/1 Caveat, cursive;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--hot);
+  rotate: -4deg;
+  translate: 0 -0.15em;
+}
 .mast .lede {
   margin-bottom: 1.125rem;
   font: 400 calc(1.125rem * var(--h-mid)) / 1.45 var(--sans);
@@ -272,6 +282,17 @@
 .way {
   padding-top: 2rem;
 }
+/* Only the first way shows while the tabs are being set up, so the page doesn't jump. With
+   JavaScript off all three stay open */
+@media (scripting: enabled) {
+  .ways:not([role]) ~ .way:not(#way-maker, :target),
+  .ways:not([role]):has(~ .way:not(#way-maker):target) ~ #way-maker {
+    display: none;
+  }
+  .ways:not([role]) ~ #way-maker > h3 {
+    display: none;
+  }
+}
 .way > h3 {
   font: 500 calc(1.75rem * var(--h-mid)) / 1.15 var(--news);
   letter-spacing: -0.015em;
@@ -292,12 +313,13 @@
 .way h4 + p {
   margin-bottom: 0.75rem;
 }
-.way:focus-visible {
-  outline-offset: 0.5rem;
-  border-radius: 0.25rem;
-}
 /* Your name in a few designs. js/maker/taste.js draws them */
 #maker { margin-top: 1.5rem; }
+/* The room its three pictures will take, so nothing below them moves */
+@media (scripting: enabled) {
+  #maker:empty { padding-top: 10.125rem; }
+  #maker:empty::before { content: ""; display: block; width: calc((100% - 2 * clamp(0.625rem, 2.5vw, 1.5rem)) / 3); aspect-ratio: 390 / 560; }
+}
 #maker label { display: block; font-weight: 600; }
 #maker input { width: min(100%, 24rem); min-height: 2.875rem; margin-top: 0.5rem; padding: 0.5rem 0.8125rem; border: 1px solid color-mix(in srgb, var(--ink) 48%, var(--bg)); border-radius: 0.625rem; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
 .tastes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.625rem, 2.5vw, 1.5rem); margin: 1.5rem 0; padding: 0; list-style: none; }
@@ -884,6 +906,17 @@
   font: inherit;
   overflow-wrap: normal;
 }
+/* A one-line command wraps, so a phone shows all of it. Copying it still gives one line */
+.code.line pre code {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code.line .copy {
+  top: 0.6875rem;
+  right: 0.6875rem;
+  box-shadow: 0 0 0 1px var(--line);
+}
 /* Words to hand to an agent wrap like words. The long prompt is set to be read, too */
 .code :is(.prose, .soft) {
   padding-right: 5.5rem;
@@ -906,7 +939,7 @@
   border-radius: 0.5rem;
   background: var(--bg);
   /* The wide edge is the box's own color, and hides any code that runs under the button */
-  box-shadow: 0 0 0 1px var(--line), 0 0 0 0.5rem var(--surface);
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 0.4375rem var(--surface);
   font: 500 0.75rem/1.4 var(--mono);
   color: var(--muted);
   transition: color 0.2s, var(--press);
@@ -1192,3 +1225,6 @@
   }
 }
 .way .after + .code { margin-top: 0.75rem; }
+/* Longer code begins under the copy button, so none of its first line is behind it */
+.code:not(.line) pre:not(.prose, .soft) { padding-top: 3rem; }
+.code .whole { white-space: nowrap; }

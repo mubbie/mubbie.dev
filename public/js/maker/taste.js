@@ -8,7 +8,7 @@ const LEAD = ['poster', 'window', 'letter'];
 export async function mountTaste(root) {
   const kept = await read() ?? { a: {}, pick: {} }, some = LEAD.map((id) => TEMPLATES.find((t) => t.id === id)).filter(Boolean);
   root.innerHTML = `<label for="taste-name">What do people call you?</label><input id="taste-name" autocomplete="given-name">
-<ul class="tastes">${some.map((t) => `<li><a href="/make" data-id="${t.id}"><span class="mini"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span>${t.name}</a></li>`).join('')}</ul>`;
+<ul class="tastes">${some.map((t) => `<li><a href="/make#${t.id}" data-id="${t.id}"><span class="mini"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span>${t.name}</a></li>`).join('')}</ul>`;
   const input = root.querySelector('input'), frames = [...root.querySelectorAll('iframe')];
   input.value = kept.a.name ?? '';
   const draw = () => frames.forEach((el, i) => {

@@ -348,15 +348,19 @@ export function view(doc) {
     if (!h1 || !W) return;
     const words = doc.createRange(), box = outside.getBoundingClientRect(), scale = box.width / W;
     words.selectNodeContents(h1);
-    const line = [...words.getClientRects()].at(-1);
-    if (!line) return;
-    const from = Math.max(0, Math.floor((line.left - box.left) / scale)), to = Math.min(W, Math.ceil((line.right - box.left) / scale));
-    if (to <= from) return;
-    const { data } = front.getContext('2d').getImageData(from, 0, to - from, H), high = [];
-    for (let x = 0; x < to - from; x++) { let y = 0; while (y < H && !data[(y * (to - from) + x) * 4 + 3]) y++; high.push((H - y) * scale); }
-    high.sort((a, b) => a - b);
-    const tall = parseFloat(win.getComputedStyle(h1).fontSize) * .72, most = high.at(-1), usual = high[Math.floor(high.length * .6)];
-    outside.style.setProperty('--lift', `${Math.round(Math.max(most - tall * .42, usual - tall * .14))}px`);
+    const lines = [...words.getClientRects()].filter((line) => line.width > 1), low = lines.at(-1)?.bottom;
+    const tall = parseFloat(win.getComputedStyle(h1).fontSize) * .72, lifts = [];
+    for (const line of lines) {
+      const from = Math.max(0, Math.floor((line.left - box.left) / scale)), to = Math.min(W, Math.ceil((line.right - box.left) / scale));
+      if (to <= from) continue;
+      const { data } = front.getContext('2d').getImageData(from, 0, to - from, H), high = [];
+      for (let x = 0; x < to - from; x++) { let y = 0; while (y < H && !data[(y * (to - from) + x) * 4 + 3]) y++; high.push((H - y) * scale); }
+      high.sort((a, b) => a - b);
+      const most = high.at(-1), usual = high[Math.floor(high.length * .6)];
+      // A line above the last one already stands that much higher
+      lifts.push(Math.max(most - tall * .42, usual - tall * .14) - (low - line.bottom));
+    }
+    if (lifts.length) outside.style.setProperty('--lift', `${Math.round(Math.max(...lifts))}px`);
   }
 
   // A quiet view costs one painting a minute. Only a press needs animation frames.

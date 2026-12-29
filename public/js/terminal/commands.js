@@ -101,7 +101,7 @@ export const COMMAND_DEFS = [
   { name: 'date',                                       usage: 'date',               help: 'current date and time' },
   { name: 'pwd',                                        usage: 'pwd',                help: 'print working directory' },
   { name: 'repo',                                       usage: 'repo',               help: 'open the site repo' },
-  { name: 'steal',                                      usage: 'steal',              help: 'take the code, it\'s yours' },
+  { name: 'steal',                                      usage: 'steal',              help: 'take this site (legally)' },
   { name: 'clear',    aliases: ['c', 'cls'],            usage: 'clear',              help: 'clear the screen' },
   { name: 'claude',                                     usage: 'claude',             help: 'who helped build this' },
   { name: 'credits',                                    usage: 'credits',            help: 'who inspired this site' },

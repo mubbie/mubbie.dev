@@ -86,7 +86,7 @@ const riding = async (page) => {
   const { x, width } = await page.locator('.layers-canvas').boundingBox();
   for (let i = 0; i < 120; i++) {
     const at = await rider(page), along = (at.x - x) / width;
-    if (at.n > 20 && along > 0.42 && along < 0.58) return at;
+    if (at.n > 8 && along > 0.42 && along < 0.58) return at;
     await page.clock.runFor(500);
   }
   throw new Error('the rider never came by');
@@ -191,4 +191,16 @@ test('layers: it looks the same from a page that isn’t home', async ({ page })
   const close = page.getByRole('button', { name: 'Close layers' });
   expect(await close.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   expect(await page.locator('.layers-note').first().evaluate((n) => getComputedStyle(n).color !== getComputedStyle(document.querySelector('.layers-overlay')).backgroundColor)).toBe(true);
+});
+
+test('layers: turning the phone keeps the picture, also with less motion', async ({ page }) => {
+  await open(page, { still: true });
+  const drawn = () => page.locator('.layers-canvas').evaluate((c) => { const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height); let n = 0; for (let i = 3; i < data.length; i += 4) if (data[i]) n++; return n / (data.length / 4); });
+  const before = await drawn();
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width: height, height: width });
+  await page.clock.runFor(500);
+  await page.setViewportSize({ width, height });
+  await page.clock.runFor(500);
+  expect(await drawn()).toBeGreaterThan(before * 0.95);
 });

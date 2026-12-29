@@ -6,6 +6,8 @@
 .make h1 em { color: var(--accent); }
 .make #subtitle { max-width: 34rem; margin-top: 1.25rem; font-size: 1.1875rem; color: var(--muted); text-wrap: pretty; }
 .studio { --edge: color-mix(in srgb, var(--ink) 48%, var(--bg)); scroll-margin-top: 0.5rem; }
+/* Room for the maker before it's here, so the last line doesn't show and then drop away */
+@media (scripting: enabled) { #studio:not(.studio) { min-height: 100vh; } }
 .studio section { padding: 0; border: 0; }
 .studio p { max-width: 36rem; font-size: 1rem; }
 .studio button { min-width: 2.75rem; min-height: 2.75rem; }
@@ -104,7 +106,7 @@
 /* On a phone the page itself stays in sight while you pick its colors and letters */
 @media (max-width: 59.99rem) and (min-height: 34rem) {
   .st-two[data-show="write"][data-tab="look"] { display: flex; flex-direction: column; }
-  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; order: -1; position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem 0 1rem; padding: 0.875rem 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; order: -1; position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem -0.875rem 1rem; padding: 0.875rem; border-bottom: 1px solid var(--line); background: var(--bg); }
   .st-two[data-show="write"][data-tab="look"] :is(.st-tools, .st-hers) { display: none; }
   .st-two[data-show="write"][data-tab="look"] .st-frame { width: 13.5rem; height: min(17rem, 34svh); min-height: 0; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
   /* Whatever the keyboard lands on comes out from under it */
@@ -216,6 +218,7 @@ span.st-next { margin-block: 0.25rem 0.5rem; }
   .make .mast { grid-area: 1 / 1; padding: 0.5rem 0 5rem; }
   .make .st-first { grid-area: 1 / 2; }
   .make :is(.st-wall, .st-who) { grid-column: 1 / -1; }
+  .make .st-foot { grid-column: 1 / -1; }
   .make .st-who { grid-area: 1 / 1; align-self: end; }
   .st-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .st-swap, .studio .st-onto { display: none; }

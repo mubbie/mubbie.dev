@@ -65,7 +65,7 @@ h1 { flex: 100%; margin-inline-start: max(-.04em, -.5rem); font-size: var(--big)
 .clock, header > p:last-child { color: var(--soft); font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 
 /* With a date, the month is the picture and the name steps back to the top line */
-header:has(.month) h1 { flex: 1; margin: 0; font: var(--small-weight) clamp(1.15rem, 1rem + .6vw, 1.5rem)/1.3 var(--small); letter-spacing: var(--small-track); }
+header:has(.month) h1 { flex: 0 1 auto; max-inline-size: 100%; margin: 0; font: var(--small-weight) clamp(1.15rem, 1rem + .6vw, 1.5rem)/1.3 var(--small); letter-spacing: var(--small-track); }
 header:has(.month) .hello { display: inline; margin-inline-end: .2em; color: var(--soft); font: inherit; }
 header:has(.month) .clock { margin: 0; }
 .month { display: table; margin-block-start: clamp(.75rem, 2cqi, 1.75rem); padding-block-end: .13em; color: var(--accent); font-size: var(--big); line-height: .8; }
