@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Steal this site · Mubbie Idoko</title>
+  <meta name="description" content="How to make a personal site that could only be yours. Three ways to start, thirteen steps, and eight small parts of mine to copy.">
+  <meta property="og:title" content="Steal this site · Mubbie Idoko">
+  <meta property="og:description" content="How to make a personal site that could only be yours. Three ways to start, thirteen steps, and eight small parts of mine to copy.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/steal">
+  <meta property="og:image" content="https://mubbie.dev/og-steal.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Steal this site. A pixel sunset over a skyline, above a few lines of the code that draws it.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-steal.png">
+  <meta name="twitter:image:alt" content="Steal this site. A pixel sunset over a skyline, above a few lines of the code that draws it.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/steal">
+  <link rel="alternate" type="text/markdown" href="/steal.md" title="This guide as plain text">
+  <link rel="preload" href="/fonts/plex-sans-400-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/steal.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="steal">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header id="top">
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside role="none"><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap">
+  <div class="mast">
+    <h1>Steal <em>this site</em></h1>
+    <p class="lede">The code is free to take. Better yet, make a site that could only be yours. This is how I’d do it, from a blank page to a link you can send.</p>
+    <a class="shelfLink mdLink" href="/steal.md"><span class="sheets" aria-hidden="true"><span class="sheet back"></span><span class="sheet"><i></i><i></i><i></i><b>.md</b></span></span><u>steal.md, for your AI agent</u></a>
+  </div>
+  <nav class="jump" id="jump" aria-label="Parts of the guide"><div class="tabs"><a href="#start">Start</a><a href="#yours">Make it yours</a><a href="#build">Build it well</a><a href="#ship">Put it online</a><a href="#parts">Parts to steal</a></div><p class="count" id="count" role="status" hidden></p><span class="bar" aria-hidden="true"><i id="bar"></i></span></nav>
+
+  <!-- ─── Three ways in. js/steal.js turns the three links into tabs ─── -->
+  <section id="start" tabindex="-1">
+    <h2>Three ways <em>in</em></h2>
+    <p class="intro">Pick the one that fits you. You can change your mind later, and everything after this works with all three.</p>
+    <div class="ways" id="ways">
+      <a class="way-tab" id="tab-maker" href="#way-maker"><small>No code</small><b>Start with the maker</b><span>Answer a few questions and download your site as one file.</span></a>
+      <a class="way-tab" id="tab-agent" href="#way-agent"><small>No code, lots of questions</small><b>Build it with an AI agent</b><span>It interviews you, shows you a few directions, then builds the one you pick.</span></a>
+      <a class="way-tab" id="tab-take" href="#way-take"><small>Git and Node</small><b>Take this site</b><span>Clone mine, run it, then take me out of it.</span></a>
+    </div>
+
+    <div class="way" id="way-maker" aria-labelledby="tab-maker">
+      <h3>Start with the maker</h3>
+      <p>Answer a few questions and your site takes shape beside them as you type. When it looks right, download it. You get one HTML file with everything inside, and step 11 puts it online.</p>
+      <!-- Opus builds the maker in here -->
+      <div id="maker"></div>
+      <p class="after">Outgrown it? Give the file to an AI agent along with the prompt under Build it with an AI agent, and it will start from what you already said.</p>
+    </div>
+
+    <div class="way" id="way-agent" aria-labelledby="tab-agent">
+      <h3>Build it with an AI agent</h3>
+      <p>Any coding agent will do. This prompt has it interview you first, mock up a few directions, then build the one you pick. The interview is what makes the site yours, so take your time with it.</p>
+      <ol class="todo">
+        <li>Make an empty folder and open your agent in it.</li>
+        <li>Paste the prompt.</li>
+        <li>Answer the way you’d talk to a friend. Long answers make a better site.</li>
+      </ol>
+      <div class="code tall"><button class="copy" type="button" aria-label="Copy the prompt">Copy</button><pre class="prose" id="prompt" tabindex="0" role="region" aria-label="The prompt for your AI agent">Help me build a personal website that could only be mine. Work in five stages, in order, and wait for my go-ahead before each new stage. These stages come from the guide at https://mubbie.dev/steal.md. If you can open links, read it first.
+
+1. Interview me
+
+Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
+
+Cover all of these, in any order:
+- Work: what I do, what I'm proud of, what I'd want a stranger to remember.
+- Off the clock: hobbies, sports, places I love, communities I belong to or run, what my friends know me for.
+- Lately: what I'm reading, watching, playing, listening to, learning and planning.
+- Voice: how I talk and write, my jokes, phrases I overuse. Ask me to paste a few messages or posts so you can hear me.
+- Visitors: who will land on the site and what I want them to do next (say hi, hire me, join something, read my writing).
+- Taste: two or three personal sites I love and why. If I have none, send me to https://portfolios.here/ to find some. Colors, type and things that annoy me on websites.
+- Material: photos, drawings, projects, links, and a résumé if I want one on there.
+- Practical: my domain (if I don't have one, recommend buying it from Cloudflare, which sells domains at cost: https://www.cloudflare.com/domains/), where it will be hosted, and how often I'll really update it.
+
+Then test what you have. List every line you plan to put on the site and mark each one that could sit unchanged on someone else's. For each of those, ask me for a name, a number, a place or a story to replace it, or cut it.
+
+Keep credits.md as we go. It lists every site an idea came from, by name, with a link.
+
+This stage is done when you can write one paragraph about me that I'd forward to a friend. Write it, show me, and keep asking until I say it's right.
+
+2. Mock it up
+
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
+
+3. Build it
+
+- Plain HTML, CSS and a little JavaScript unless I ask for a framework. It loads fast, and the words still show with JavaScript off.
+- Phones first, then desktop. Nothing scrolls sideways at 320 pixels wide, and anything I can tap is at least 44 pixels tall.
+- Every fact comes from me. When you need one you don't have, ask. Never invent a job, a number, a quote or a photo.
+- Short, specific copy in my words: names, numbers and places over adjectives.
+- One accent color and two or three typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
+- Real headings, links and buttons, alt text on images, visible keyboard focus, text contrast of at least 4.5 to 1, and less motion for anyone who asks for it (prefers-reduced-motion).
+- A link preview on every page: a title, one line, and a 1200 by 630 picture at a full https address.
+- Surprises are never labeled, never make a sound, and work by keyboard.
+- Content I'll update (projects, the lately list) lives in one easy-to-edit file.
+- A credits page or section, from credits.md.
+
+4. Check it
+
+Show me the finished site running locally, then go through it with me in each of these ways and fix what fails. At 320 pixels wide and on a desktop. In light and in dark. With the keyboard only. With text at 200%. With reduced motion on. With JavaScript off. With every link clicked. With the link preview tags read back to me. Then ask what to change.
+
+5. Ship it
+
+Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.</pre></div>
+      <p class="after">Or hand it this whole guide in one line.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the one line">Copy</button><pre class="soft" tabindex="0" role="region" aria-label="One line for your AI agent">Read https://mubbie.dev/steal.md and help me make mine.</pre></div>
+    </div>
+
+    <div class="way" id="way-take" aria-labelledby="tab-take">
+      <h3>Take this site</h3>
+      <p>The code is MIT licensed, so it’s yours to use if you keep my name in the license. Know this first. Most of this site is about me, so most of what you clone you will take out. If you only want a piece, the <a href="#parts">parts to steal</a> are quicker.</p>
+      <h4>Run it</h4>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the commands">Copy</button><pre tabindex="0" role="region" aria-label="Commands to run the site"><code>git clone https://github.com/mubbie/mubbie.dev.git my-site
+cd my-site
+npm install
+cp .dev.vars.example .dev.vars
+npm run dev</code></pre></div>
+      <p class="after">Then open <code>http://localhost:8787</code>. You need git and Node. There is no framework. <code>scripts/build.mjs</code> bundles <code>public/</code> into <code>dist/</code>, and runs again each time you save.</p>
+
+      <h4>Which file holds what</h4>
+      <dl class="map">
+        <div><dt><code>public/index.html</code></dt><dd>The home page, and every word on it.</dd></div>
+        <div><dt><code>public/base.css</code></dt><dd>Fonts, colors and the header. The green is <code>--accent</code>.</dd></div>
+        <div><dt><code>public/home.css</code></dt><dd>The home page’s own styles.</dd></div>
+        <div><dt><code>public/data/</code></dt><dd>The lists that change often. Tools, races, the bucket list, favorites.</dd></div>
+        <div><dt><code>public/js/main.js</code></dt><dd>Starts each part of the home page by itself, so one that breaks can’t stop the rest.</dd></div>
+        <div><dt><code>public/js/terminal/</code></dt><dd>The terminal. Its commands are in <code>commands/</code>.</dd></div>
+        <div><dt><code>public/js/sky.js</code></dt><dd>The pixel waterfront. <code>waterfront.js</code> draws it.</dd></div>
+        <div><dt><code>workers/</code></dt><dd>The small server. Posts, the weather and the guestbook.</dd></div>
+        <div><dt><code>scripts/build.mjs</code></dt><dd>The build.</dd></div>
+        <div><dt><code>public/_headers</code></dt><dd>Security headers. Every outside service a page loads is listed there.</dd></div>
+        <div><dt><code>wrangler.jsonc</code></dt><dd>Cloudflare’s settings, with my IDs in them.</dd></div>
+        <div><dt><code>tests/</code></dt><dd>Unit and browser tests. They check my words too, so expect to rewrite them.</dd></div>
+      </dl>
+
+      <h4>Swap these for yours</h4>
+      <ul class="ticks">
+        <li><label class="tick"><input type="checkbox" data-tick="swap-wrangler"><span>In <code>wrangler.jsonc</code>, the name and every ID and address. Set <code>workers_dev</code> to <code>true</code> or add your own domain, or a deploy goes nowhere.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-words"><span>Every word in <code>public/*.html</code> and <code>public/data/</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-pictures"><span>Everything in <code>public/img/</code>, the <code>og-*.png</code> link previews and the three favicon files.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-accounts"><span>The links to my accounts, in the pages and in <code>public/js/terminal/commands.js</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-notebook"><span>My notebook’s address, in <code>scripts/build.mjs</code> and <code>workers/posts.js</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-city"><span>The city. <code>SEATTLE</code> and <code>PACIFIC</code> in <code>public/js/sky.js</code>, and the weather address in <code>workers/weather.js</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-address"><span><code>https://mubbie.dev</code> in the head of each page, <code>public/sitemap.xml</code> and <code>public/robots.txt</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="swap-license"><span>In <code>LICENSE</code>, keep my copyright line and add your own.</span></label></li>
+      </ul>
+
+      <h4>Delete these</h4>
+      <ul class="ticks">
+        <li><label class="tick"><input type="checkbox" data-tick="cut-pages"><span>The pages that only make sense for me. <code>lena</code>, <code>connect</code>, <code>places</code>, <code>plan</code> and <code>favorites</code>, each with its styles, scripts and data.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="cut-resume"><span><code>public/resume.pdf</code>, and its lines in <code>public/_redirects</code> and <code>public/_headers</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="cut-guestbook"><span>The guestbook, unless you will read every note. <code>workers/guestbook*.js</code>, <code>public/js/guestbook.js</code>, <code>public/admin/</code> and its parts of <code>wrangler.jsonc</code>.</span></label></li>
+      </ul>
+
+      <h4>Not yours to take</h4>
+      <p>The license covers the code and nothing else. These stay mine, so take them out before you put anything online.</p>
+      <ul class="ticks">
+        <li><label class="tick"><input type="checkbox" data-tick="mine-words"><span>My words, on every page and in <code>public/data/</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="mine-photos"><span>My photos, in <code>public/img/</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="mine-drawings"><span>My drawings. The pictures over the words in my intro, the stamps on <code>/places</code>, and me on the bike.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="mine-signature"><span>My signature, <code>public/img/signature.svg</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="mine-resume"><span>My résumé, <code>public/resume.pdf</code>.</span></label></li>
+        <li><label class="tick"><input type="checkbox" data-tick="mine-ids"><span>My email addresses, and the IDs in <code>wrangler.jsonc</code>.</span></label></li>
+      </ul>
+      <p class="after">Book, film, game and album covers, logos and map data belong to their owners. The fonts are open, and their license is <code>public/fonts/OFL.txt</code>.</p>
+      <p class="after">This lists every file that still names me. When it prints nothing, I’m out.</p>
+      <div class="code line"><button class="copy" type="button" aria-label="Copy the command">Copy</button><pre tabindex="0" role="region" aria-label="Command to find what is left"><code>grep -rIil mubbie public workers scripts wrangler.jsonc</code></pre></div>
+    </div>
+  </section>
+
+  <!-- ─── The thirteen steps. Each ends in one thing to do, and its tick is kept in this browser ─── -->
+  <section id="yours" tabindex="-1">
+    <h2>Make it <em>yours</em></h2>
+    <p class="intro">Do these before you pick a color. They decide whether anyone remembers the site.</p>
+
+    <article class="step" id="say">
+      <div class="head"><span class="num">1</span><h3>Find what only you can say</h3>
+        <figure class="show cut" aria-label="Part of my list, with the common lines crossed out">
+          <ul>
+            <li><s><span class="sr-only">Crossed out. </span>I’m a software engineer.</s></li>
+            <li><s><span class="sr-only">Crossed out. </span>I live in Seattle.</s></li>
+            <li>I ran my first marathon in November.</li>
+            <li><s><span class="sr-only">Crossed out. </span>I work at Microsoft.</s></li>
+            <li>I use Emacs.</li>
+            <li>A friend is saved as Always Late.</li>
+          </ul>
+        </figure>
+      </div>
+      <div class="body">
+        <p>Most personal sites say the same four things. A job title, a list of skills, a row of logos, a contact form. Nobody remembers them.</p>
+        <p>Write down twenty true things about you. Then cross out every line someone else could put on their site. What’s left is your site.</p>
+        <p>Mine are small. I ran my first marathon in November. I’m biking from Seattle to Vancouver in August. I use Emacs. A friend in my group chat is saved as Always Late.</p>
+        <label class="tick"><input type="checkbox" data-step="say"><span>Write twenty true things, then cross out the common ones.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="credit">
+      <div class="head"><span class="num">2</span><h3>Steal ideas well, and say whose they were</h3>
+        <figure class="show thanks" aria-label="Three lines from my credits">
+          <p>credits</p>
+          <ul>
+            <li><a href="https://www.vitorialima.com/">Vitoria Lima</a> for the dock</li>
+            <li><a href="https://www.danizer.es/">Dani Bauer</a> for the season on my photo</li>
+            <li><a href="https://hallee.me/">Hal Lee</a> for the receipt</li>
+          </ul>
+        </figure>
+      </div>
+      <div class="body">
+        <p>Almost every part of this site started on someone else’s. The dock of tools, the receipt, the season on my photo. I thank each person by name. Open the terminal on <a href="/">my home page</a> and type <code>credits</code>.</p>
+        <p>Stealing well is taking the idea and making it again your way, about your life. Copying is taking their words, their pictures or their whole look.</p>
+        <p>Look at a lot of sites first. I found mine through <a href="https://portfolios.here/">portfolios.here</a>, <a href="https://brianlovin.com/sites">Brian Lovin’s list</a> and <a href="https://99sites.netlify.app/">99 Sites</a>. Keep a note of what you liked and whose it was, then put that note on your site.</p>
+        <label class="tick"><input type="checkbox" data-step="credit"><span>Save five sites you love, with one idea from each and whose it is.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="words">
+      <div class="head"><span class="num">3</span><h3>Write like you talk</h3></div>
+      <div class="body">
+        <p>Short words, first person. A name, a number or a place does more than an adjective. “I build software to catch cyberattacks” beats “passionate security engineer”.</p>
+        <p>Give each thing you made one line that a stranger would get. “Find out who’s hogging port 3000.”</p>
+        <p>Then read it all out loud. Cut any line you wouldn’t say to a friend.</p>
+        <label class="tick"><input type="checkbox" data-step="words"><span>Write your first three sentences and read them out loud.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="photos">
+      <div class="head"><span class="num">4</span><h3>Use one good photo</h3></div>
+      <div class="body">
+        <p>One photo where you look like yourself beats ten that look like a brochure. In mine I’m in a Yankees cap, mid laugh.</p>
+        <p>Start from the original file, never a screenshot. Save a small copy for phones and a large one for sharp screens. Mine go from 320 to 960 pixels wide.</p>
+        <p>Describe each photo in its alt text, the way you’d describe it to a friend on the phone. And only use photos you took or have the right to use.</p>
+        <label class="tick"><input type="checkbox" data-step="photos"><span>Pick the photo and write its alt text.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="surprises">
+      <div class="head"><span class="num">5</span><h3>Hide a few small surprises</h3></div>
+      <div class="body">
+        <p>Leave things for people to find, and don’t label them. No “click me”. Whoever finds one feels the site was made for them.</p>
+        <p>Each one should come from your life. I make terminal tools, so my site has a terminal. I live in Seattle, so its waterfront runs along the bottom of my home page, in the weather Seattle has right now.</p>
+        <p>Keep them quiet. Nothing makes a sound or pops up unasked. They work by keyboard, and they hold still for people who ask for less motion.</p>
+        <label class="tick"><input type="checkbox" data-step="surprises"><span>Think of one thing a friend would smile at, and hide it.</span></label>
+      </div>
+    </article>
+  </section>
+
+  <section id="build" tabindex="-1">
+    <h2>Build it <em>well</em></h2>
+    <p class="intro">Four things that separate a site that works from one that only looks done. If an agent is building yours, read these so you can check its work.</p>
+
+    <article class="step" id="look">
+      <div class="head"><span class="num">6</span><h3>Pick fewer colors and typefaces</h3>
+        <figure class="show spec" aria-label="This site’s serif, its two IBM Plex faces and its one green">
+          <ul>
+            <li><b class="serif">Aa</b> headings</li>
+            <li><b class="sans">Aa</b> reading</li>
+            <li><b class="mono">Aa</b> labels</li>
+            <li><b class="green"></b> the green</li>
+          </ul>
+        </figure>
+      </div>
+      <div class="body">
+        <p>This site is white or black with one green. IBM Plex does the reading and the small labels, and a serif does the headings. That’s nearly all of it.</p>
+        <p>Use your accent color for links and for the one thing you most want pressed. Check it on both backgrounds. My green is darker on white and brighter on black.</p>
+        <p>Put each color in a variable once. Dark mode is then a second set of values and nothing more, as in <a href="#part-theme">the dark mode part</a> below. Host the fonts yourself, and only the weights you use.</p>
+        <label class="tick"><input type="checkbox" data-step="look"><span>Choose one accent color and two typefaces. Stop there.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="phones">
+      <div class="head"><span class="num">7</span><h3>Design for a phone first</h3></div>
+      <div class="body">
+        <p>Most people will open your link from a message, on a phone. Make that screen first and treat the desktop as the roomy version.</p>
+        <ul>
+          <li>Nothing scrolls sideways at 320 pixels wide.</li>
+          <li>Anything you tap is at least 44 pixels tall.</li>
+          <li>Body text is 16 pixels or more.</li>
+          <li>Nothing needs a hover to be found.</li>
+        </ul>
+        <p>This one line in the head is what makes a phone show the page at its own width.</p>
+        <div class="code line"><button class="copy" type="button" aria-label="Copy the viewport tag">Copy</button><pre tabindex="0" role="region" aria-label="The viewport tag"><code>&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;</code></pre></div>
+        <label class="tick"><input type="checkbox" data-step="phones"><span>Open it on a real phone, not a narrow window.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="keys">
+      <div class="head"><span class="num">8</span><h3>Make it work without a mouse</h3>
+        <p class="show keys" aria-hidden="true"><kbd data-key="Tab">tab</kbd><kbd data-key="Shift">shift</kbd><kbd data-key="Enter">enter</kbd><kbd data-key="Escape">esc</kbd></p>
+      </div>
+      <div class="body">
+        <p>Put the mouse away. With Tab, Shift and Tab, Enter and Escape you should reach everything, always see where you are, and never get stuck.</p>
+        <p>Use the real elements. A link is an <code>&lt;a&gt;</code>, a button is a <code>&lt;button&gt;</code>, and headings go in order. A screen reader gets most of what it needs from that alone.</p>
+        <p>Text needs a contrast of at least 4.5 to 1 against what’s behind it. Light gray on white fails more often than you’d think. And if anything moves, hold it still for people who ask.</p>
+        <div class="code"><button class="copy" type="button" aria-label="Copy the reduced motion rule">Copy</button><pre tabindex="0" role="region" aria-label="The reduced motion rule"><code>@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}</code></pre></div>
+        <label class="tick"><input type="checkbox" data-step="keys"><span>Go through the whole site with only the keyboard.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="previews">
+      <div class="head"><span class="num">9</span><h3>Give your link a face</h3></div>
+      <div class="body">
+        <p>When someone pastes your link into a chat, the picture and the line under it are your real front door. Without them your link is a bare address.</p>
+        <p>You need a title, one line, and a picture 1200 by 630 pixels at a full address. The tags are in <a href="#part-preview">the link preview part</a> below.</p>
+        <p>Give each page its own picture if you can. When you change one, change its address too, with <code>?v=2</code> on the end, because chat apps hold on to the old one.</p>
+        <label class="tick"><input type="checkbox" data-step="previews"><span>Paste your link into a chat with yourself and look.</span></label>
+      </div>
+    </article>
+  </section>
+
+  <section id="ship" tabindex="-1">
+    <h2>Put it <em>online</em></h2>
+    <p class="intro">Putting a site like this online is free. The only thing you might pay for is your own address.</p>
+
+    <article class="step" id="domain">
+      <div class="head"><span class="num">10</span><h3>Get a domain</h3></div>
+      <div class="body">
+        <p>Your name, if you can get it. Short, easy to say out loud and hard to misspell. Mine is the name I go by.</p>
+        <p>A domain is rented by the year. I’d buy it from <a href="https://www.cloudflare.com/domains/">Cloudflare, which sells them at cost</a>. Turn on auto renew so it never lapses.</p>
+        <p>You can skip this for now. Every free host gives you an address to start with.</p>
+        <label class="tick"><input type="checkbox" data-step="domain"><span>See if your name is free.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="host">
+      <div class="head"><span class="num">11</span><h3>Put it online for free</h3></div>
+      <div class="body">
+        <p>A personal site is a folder of files, and hosting a folder costs nothing.</p>
+        <ul>
+          <li><b>One file from the maker.</b> Name it <code>index.html</code>, put it in a folder, and drag the folder onto <a href="https://app.netlify.com/drop">Netlify Drop</a> or <a href="https://cloudflare.com/drop">Cloudflare Drop</a>. It’s live right away. Make a free account within the hour to keep it.</li>
+          <li><b>A folder in git.</b> <a href="https://docs.github.com/en/pages/quickstart">GitHub Pages</a> serves a public repository for free. Name it <code>yourname.github.io</code>.</li>
+          <li><b>Something that grows.</b> Connect the repository to Cloudflare or Netlify, and every push goes live by itself.</li>
+        </ul>
+        <p>This site runs on Cloudflare Workers. It serves the files and runs a little code of mine for the weather and the guestbook.</p>
+        <p>Then add your domain in the host’s settings. It tells you what to change and where.</p>
+        <label class="tick"><input type="checkbox" data-step="host"><span>Put it online, even unfinished.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="check">
+      <div class="head"><span class="num">12</span><h3>Check it like a stranger</h3></div>
+      <div class="body">
+        <p>Go through the whole site once in each of these ways. All of them find something.</p>
+        <ul>
+          <li>On your phone, on mobile data.</li>
+          <li>With only the keyboard.</li>
+          <li>In light and in dark.</li>
+          <li>With the text at 200%.</li>
+          <li>With reduce motion turned on.</li>
+          <li>With every link clicked.</li>
+          <li>With the link pasted into a chat.</li>
+        </ul>
+        <p>Then watch a friend use it and say nothing. Ask what they remember an hour later.</p>
+        <p>My tests do most of this on every change, in five browsers. They’re in <code>tests/</code> if you want to see how.</p>
+        <label class="tick"><input type="checkbox" data-step="check"><span>Send it to one friend before you send it to everyone.</span></label>
+      </div>
+    </article>
+
+    <article class="step" id="alive">
+      <div class="head"><span class="num">13</span><h3>Keep it alive</h3></div>
+      <div class="body">
+        <p>A site you keep up beats a perfect one you never touch. Make the parts that change easy to change. Mine sit in a few small files, so a new book or race is a few lines.</p>
+        <p>Keep a short list of what you’re into lately, and change it when you are.</p>
+        <p>Every couple of months, read the site from top to bottom and fix what’s no longer true.</p>
+        <label class="tick"><input type="checkbox" data-step="alive"><span>Put a reminder in your calendar to reread it in two months.</span></label>
+      </div>
+    </article>
+    <p class="finish"><span id="finished" hidden>That’s all thirteen. Now send me the link.</span><button type="button" id="again" hidden>Clear my ticks</button></p>
+  </section>
+
+  <!-- ─── Parts to steal. js/steal.js builds each demo from the code shown beside it ─── -->
+  <section id="parts" tabindex="-1">
+    <h2>Parts to <em>steal</em></h2>
+    <p class="intro">Eight small pieces of this site, each cut down until it works by itself. Paste one into any page, inside the body unless it says otherwise, then change the words and the colors. What runs on the left is the code on the right, with my details filled in.</p>
+
+    <article class="part" id="part-clock">
+      <div class="head"><h3>The time in your city</h3><p>Tells a visitor whether it’s a good time to write to you. Mine sits at the bottom of the home page.</p><p class="from">On this site <code>public/js/sky.js</code></p></div>
+      <div class="stage" data-part="clock"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for the time in your city">Copy</button><pre tabindex="0" role="region" aria-label="Code for the time in your city"><code>&lt;p class="city-time"&gt;Seattle &lt;time id="clock"&gt;&lt;/time&gt;&lt;/p&gt;
+
+&lt;style&gt;
+  /* Every digit takes the same room, so nothing shifts when the minute turns */
+  .city-time {
+    font-variant-numeric: tabular-nums;
+  }
+&lt;/style&gt;
+
+&lt;script&gt;
+{
+  // Any city works. Look yours up in the list of tz database time zones
+  const ZONE = 'America/Los_Angeles';
+  const clock = document.getElementById('clock');
+  const tick = () =&gt; {
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString('en-GB', {
+      timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    clock.dateTime = now.toISOString();
+    // Wake up as the next minute starts, so it is never a minute behind
+    setTimeout(tick, 60000 - (now % 60000));
+  };
+  tick();
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-hello">
+      <div class="head"><h3>A greeting that changes</h3><p>A different hello on each visit. Some of mine are hellos from home, in Pidgin, Igbo, Hausa and Idoma.</p><p class="from">On this site <code>public/js/greeting.js</code></p></div>
+      <div class="stage" data-part="hello"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a greeting that changes">Copy</button><pre tabindex="0" role="region" aria-label="Code for a greeting that changes"><code>&lt;p&gt;&lt;button id="hello" type="button"&gt;Hello&lt;/button&gt;&lt;/p&gt;
+
+&lt;style&gt;
+  #hello {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: italic 500 2.5rem "Source Serif 4", Georgia, serif;
+  }
+&lt;/style&gt;
+
+&lt;script&gt;
+{
+  // The visitor's own time of day, then hellos from home. Each one has its
+  // language, so a screen reader says it right
+  const hour = new Date().getHours();
+  const HELLOS = [
+    [hour &lt; 12 ? 'Good morning' : hour &lt; 18 ? 'Good afternoon' : 'Good evening', 'en'],
+    ['What’s good', 'en'],
+    ['How far', 'pcm'],
+    ['Kedu', 'ig'],
+    ['Sannu', 'ha'],
+    ['Abólè', 'idu'],
+  ];
+  const hello = document.getElementById('hello');
+  let at = Math.floor(Math.random() * HELLOS.length);
+  const say = () =&gt; {
+    [hello.textContent, hello.lang] = HELLOS[at];
+  };
+  // A new one on every visit, and the next one on every tap
+  hello.addEventListener('click', () =&gt; {
+    at = (at + 1) % HELLOS.length;
+    say();
+  });
+  say();
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-theme">
+      <div class="head"><h3>Dark mode with no flash</h3><p>It follows the device until someone chooses, then remembers. The script runs before the page is drawn, so the wrong colors never show.</p><p class="from">On this site <code>public/js/theme.js</code> and the head of every page</p></div>
+      <div class="stage" data-part="theme"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for dark mode with no flash">Copy</button><pre tabindex="0" role="region" aria-label="Code for dark mode with no flash"><code>&lt;!-- In &lt;head&gt;, above your stylesheet, so the first paint is already right --&gt;
+&lt;script&gt;
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) { /* storage blocked */ }
+  const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+&lt;/script&gt;
+
+&lt;style&gt;
+  :root {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #1a1a1a;
+    --accent: #137a38;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000;
+    --ink: #e8e8ed;
+    --accent: #22c55e;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+&lt;/style&gt;
+
+&lt;!-- Anywhere in &lt;body&gt; --&gt;
+&lt;button id="theme" type="button"&gt;Change theme&lt;/button&gt;
+
+&lt;script&gt;
+{
+  const root = document.documentElement;
+  document.getElementById('theme').addEventListener('click', () =&gt; {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch (e) { /* lasts for this visit */ }
+  });
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-copy">
+      <div class="head"><h3>A copy button by your email</h3><p>For everyone whose email link opens an app they never set up.</p><p class="from">On this site <code>public/js/copy-mail.js</code></p></div>
+      <div class="stage" data-part="copy"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a copy button by your email">Copy</button><pre tabindex="0" role="region" aria-label="Code for a copy button by your email"><code>&lt;p class="mail"&gt;
+  &lt;a id="mail" href="mailto:you@example.com"&gt;you@example.com&lt;/a&gt;
+  &lt;button id="copy" type="button" aria-label="Copy my email address"&gt;
+    &lt;svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"&gt;
+      &lt;rect x="9" y="9" width="11" height="11" rx="2"/&gt;
+      &lt;path d="M5 15V6a2 2 0 0 1 2-2h8"/&gt;
+    &lt;/svg&gt;
+  &lt;/button&gt;
+  &lt;span id="copied" role="status"&gt;&lt;/span&gt;
+&lt;/p&gt;
+
+&lt;style&gt;
+  .mail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  /* Small to look at, 44 pixels to press */
+  #copy {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.6;
+  }
+  #copy:hover,
+  #copy:focus-visible {
+    opacity: 1;
+  }
+  #copy svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  #copied {
+    color: var(--accent, #137a38);
+    font-size: 0.8125rem;
+  }
+&lt;/style&gt;
+
+&lt;script&gt;
+{
+  const mail = document.getElementById('mail');
+  const note = document.getElementById('copied');
+  document.getElementById('copy').addEventListener('click', async () =&gt; {
+    try {
+      await navigator.clipboard.writeText(mail.textContent);
+      note.textContent = 'copied';
+    } catch {
+      // No clipboard here, so the address is picked out to copy by hand
+      getSelection().selectAllChildren(mail);
+      note.textContent = 'selected';
+    }
+    setTimeout(() =&gt; { note.textContent = ''; }, 1800);
+  });
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-peek">
+      <div class="head"><h3>A word that shows a picture</h3><p>A small picture pops up over a link, under a mouse or the Tab key. There’s no script in it.</p><p class="from">On this site <code>.peek</code> in <code>public/home.css</code></p></div>
+      <div class="stage" data-part="peek"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a word that shows a picture">Copy</button><pre tabindex="0" role="region" aria-label="Code for a word that shows a picture"><code>&lt;p&gt;
+  I went skydiving,
+  &lt;a class="peek" href="#"&gt;twice&lt;img src="skydive.jpg" alt="" width="464" height="766" loading="lazy"&gt;&lt;/a&gt;.
+&lt;/p&gt;
+
+&lt;style&gt;
+  .peek {
+    position: relative;
+  }
+  .peek img {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    width: 3.75rem;
+    height: auto;
+    border: 0.25rem solid #fff;
+    border-radius: 0.25rem;
+    box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5);
+    opacity: 0;
+    translate: -50% 0.625rem;
+    rotate: 0deg;
+    scale: 0.6;
+    transform-origin: 50% 100%;
+    transition: 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+    transition-property: translate, rotate, scale, opacity;
+    pointer-events: none;
+  }
+  /* A mouse or the Tab key brings it out. A finger goes straight to the link */
+  @media (hover: hover) and (pointer: fine) {
+    .peek:is(:hover, :focus-visible) img {
+      opacity: 1;
+      translate: -50% 0;
+      rotate: -5deg;
+      scale: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .peek img {
+      transition: none;
+    }
+  }
+&lt;/style&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-print">
+      <div class="head"><h3>A photo taped to the page</h3><p>A print with a strip of tape, a little crooked. It straightens when you pick it up.</p><p class="from">On this site <code>.me</code> in <code>public/home.css</code></p></div>
+      <div class="stage" data-part="print"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a photo taped to the page">Copy</button><pre tabindex="0" role="region" aria-label="Code for a photo taped to the page"><code>&lt;figure class="print"&gt;
+  &lt;img src="you.jpg" alt="Me in a Yankees cap, mid laugh" width="480" height="600" loading="lazy"&gt;
+&lt;/figure&gt;
+
+&lt;style&gt;
+  .print {
+    position: relative;
+    width: min(100%, 13rem);
+    margin: 1.5rem auto;
+    padding: 0.5rem 0.5rem 2.25rem;
+    border-radius: 0.25rem;
+    background: #fff;
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.05);
+    rotate: 3deg;
+    transition: 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-property: rotate, translate;
+  }
+  /* The tape */
+  .print::before {
+    content: "";
+    position: absolute;
+    top: -0.75rem;
+    left: 50%;
+    width: 5rem;
+    height: 1.5rem;
+    margin-left: -2.5rem;
+    background: var(--accent, #137a38);
+    opacity: 0.7;
+    rotate: -5deg;
+  }
+  .print img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 2px;
+  }
+  .print.up {
+    rotate: -1deg;
+    translate: 0 -0.25rem;
+  }
+  @media (hover: hover) {
+    .print:hover {
+      rotate: -1deg;
+      translate: 0 -0.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .print {
+      transition: none;
+    }
+  }
+&lt;/style&gt;
+
+&lt;script&gt;
+{
+  // A mouse only has to hover. A finger picks it up with one tap and puts it
+  // down with the next
+  const print = document.querySelector('.print');
+  print.addEventListener('click', () =&gt; print.classList.toggle('up'));
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-preview">
+      <div class="head"><h3>A link preview</h3><p>What a chat app shows when someone pastes your link. This one is built from the tags in this page’s own head.</p><p class="from">On this site the head of <code>public/index.html</code></p></div>
+      <div class="stage" data-part="preview"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a link preview">Copy</button><pre tabindex="0" role="region" aria-label="Code for a link preview"><code>&lt;!-- In &lt;head&gt;. Every address is a full one, starting with https --&gt;
+&lt;title&gt;Your Name&lt;/title&gt;
+&lt;meta name="description" content="One line about you."&gt;
+&lt;meta property="og:title" content="Your Name"&gt;
+&lt;meta property="og:description" content="One line about you."&gt;
+&lt;meta property="og:type" content="website"&gt;
+&lt;meta property="og:url" content="https://example.com/"&gt;
+&lt;meta property="og:image" content="https://example.com/preview.png"&gt;
+&lt;meta property="og:image:width" content="1200"&gt;
+&lt;meta property="og:image:height" content="630"&gt;
+&lt;meta property="og:image:alt" content="What the picture shows."&gt;
+&lt;meta name="twitter:card" content="summary_large_image"&gt;</code></pre></div>
+    </article>
+
+    <article class="part" id="part-sunset">
+      <div class="head"><h3>A pixel sunset</h3><p>A skyline drawn one small square at a time. The one on my home page follows Seattle’s sun, moon and weather. This one is about a hundred lines.</p><p class="from">On this site <code>public/js/waterfront.js</code></p></div>
+      <div class="stage" data-part="sunset"></div>
+      <div class="code"><button class="copy" type="button" aria-label="Copy the code for a pixel sunset">Copy</button><pre tabindex="0" role="region" aria-label="Code for a pixel sunset"><code>&lt;button id="sunset" type="button" aria-label="A pixel sunset over a skyline. Change the time of day"&gt;
+  &lt;canvas width="96" height="40" aria-hidden="true"&gt;&lt;/canvas&gt;
+&lt;/button&gt;
+
+&lt;style&gt;
+  #sunset {
+    display: block;
+    width: 100%;
+    max-width: 30rem;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  /* Each drawn pixel stays a sharp square, however big the picture gets */
+  #sunset canvas {
+    display: block;
+    width: 100%;
+    border-radius: 0.5rem;
+    image-rendering: pixelated;
+  }
+&lt;/style&gt;
+
+&lt;script&gt;
+{
+  const button = document.getElementById('sunset');
+  const canvas = button.querySelector('canvas');
+  const g = canvas.getContext('2d');
+  const W = 96, H = 40, SEA = 27;
+  // The same "random" numbers every time, so the skyline never changes
+  let seed = 11;
+  const rand = () =&gt; (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const towers = [];
+  for (let x = 0; x &lt; W; x += Math.floor(rand() * 2)) {
+    const w = 3 + Math.floor(rand() * 4);
+    // Mostly low roofs, and now and then a tower
+    const h = rand() &lt; 0.3 ? 9 + Math.floor(rand() * 9) : 2 + Math.floor(rand() * 5);
+    towers.push({ x, w, h, on: Array.from({ length: 60 }, rand) });
+    x += w;
+  }
+  const stars = Array.from({ length: 12 }, () =&gt; [Math.floor(rand() * W), Math.floor(rand() * 16)]);
+  const mix = (a, b, k) =&gt; a.map((v, i) =&gt; Math.round(v + (b[i] - v) * k));
+  const dot = (x, y, w, h, c) =&gt; { g.fillStyle = `rgb(${c})`; g.fillRect(x, y, w, h); };
+  // The sky from the top down to the water, at sunset and at night
+  const DUSK = [[64, 62, 128], [142, 84, 138], [226, 118, 104], [250, 170, 98], [255, 208, 128]];
+  const NIGHT = [[7, 10, 28], [10, 15, 38], [14, 22, 52], [20, 30, 68], [30, 42, 86]];
+  const sky = (y, night) =&gt; {
+    const at = Math.min(3.999, (Math.floor(y / 3) * 3 / SEA) * 4);
+    const pick = (set) =&gt; mix(set[Math.floor(at)], set[Math.floor(at) + 1], at % 1);
+    return mix(pick(DUSK), pick(NIGHT), night);
+  };
+  let night = 0, goal = 0, t = 0;
+
+  function draw() {
+    for (let y = 0; y &lt; SEA; y++) dot(0, y, W, 1, sky(y, night));
+    for (const [i, [x, y]] of stars.entries()) {
+      // One star in seven is out at any moment, so they twinkle
+      if (night &gt; 0.5 &amp;&amp; (i + Math.floor(t / 8)) % 7) dot(x, y, 1, 1, mix(sky(y, night), [255, 245, 210], night - 0.5));
+    }
+    // The sun goes down behind the city as night comes
+    const sunY = 21 + Math.round(night * 12);
+    const sun = mix([255, 236, 170], [255, 150, 90], Math.min(1, night * 2));
+    for (let dy = -5; dy &lt;= 5; dy++) {
+      const half = Math.floor(Math.sqrt(30 - dy * dy));
+      if (sunY + dy &lt; SEA) dot(60 - half, sunY + dy, half * 2 + 1, 1, sun);
+    }
+    // Water: the sky upside down and a little bluer, with the sun laid across it
+    const water = (y) =&gt; mix(sky(SEA - 1 - (y - SEA) * 2, night), [34, 44, 96], 0.22 + (y - SEA) / 60);
+    const wall = mix([46, 36, 84], [8, 10, 26], night);
+    for (let y = SEA; y &lt; H; y++) dot(0, y, W, 1, water(y));
+    for (const { x, w, h } of towers) {
+      for (let y = SEA; y &lt; Math.min(H, SEA + Math.ceil(h / 2)); y++) dot(x, y, w, 1, mix(water(y), wall, 0.3));
+    }
+    for (let y = SEA; y &lt; H; y += 2) {
+      const wide = 6 - Math.floor((y - SEA) / 3) + Math.round(Math.sin(t / 5 + y * 1.7));
+      if (sunY - 5 &lt; SEA) dot(60 - wide, y, wide * 2 + 1, 1, mix(sun, water(y), 0.2 + (y - SEA) / 26));
+    }
+    for (const { x, w, h, on } of towers) {
+      dot(x, SEA - h, w, h, wall);
+      // More windows come on as it gets dark
+      for (let wy = 1; wy &lt; h - 1; wy += 2) {
+        for (let wx = 1; wx &lt; w - 1; wx += 2) {
+          if (on[wy * 3 + wx] &gt; 0.12 + night * 0.5) continue;
+          dot(x + wx, SEA - h + wy, 1, 1, [255, 220, 136]);
+          // Each lit window lies on the water too, and comes and goes with the ripples
+          const deep = SEA + h - wy - 1;
+          if (deep &lt; H &amp;&amp; (deep + Math.floor(t / 4)) % 3) dot(x + wx, deep, 1, 1, mix([255, 200, 110], water(deep), 0.5));
+        }
+      }
+    }
+  }
+
+  // A tap turns sunset into night, and the next one brings it back
+  button.addEventListener('click', () =&gt; { goal = goal ? 0 : 1; });
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  // Nothing is drawn while it's off screen or the tab is hidden
+  let seen = false;
+  new IntersectionObserver(([entry]) =&gt; { seen = entry.isIntersecting; }).observe(canvas);
+  setInterval(() =&gt; {
+    if (!seen || document.hidden) return;
+    if (still.matches) night = goal;
+    else {
+      night += (goal - night) * 0.06;
+      t++;
+    }
+    draw();
+  }, 120);
+  draw();
+}
+&lt;/script&gt;</code></pre></div>
+    </article>
+  </section>
+
+  <section id="send" tabindex="-1">
+    <h2>Made <em>one?</em></h2>
+    <p>Send me the link at <a href="mailto:hi@mubbie.dev">hi@mubbie.dev</a>. I’d love to see it.</p>
+    <p class="fine">The code is <a href="https://github.com/mubbie/mubbie.dev">on GitHub</a> under the MIT license. My words, photos, drawings, signature and résumé aren’t part of it.</p>
+  </section>
+  <p id="said" class="sr-only" role="status"></p>
+  <footer class="steal-footer"><span><a href="/">Home</a><a href="/steal.md">steal.md</a></span><a href="#top">Back to top ↑</a></footer>
+</main>
+<script type="module" src="/js/steal.js"></script>
+</body>
+</html>

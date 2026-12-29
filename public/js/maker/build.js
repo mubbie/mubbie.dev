@@ -16,7 +16,7 @@ h2 { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small);
 h3 { font: inherit; }
 p { text-wrap: pretty; }
 ul, ol { list-style: none; }
-h1, h3, p, li, dd, blockquote { unicode-bidi: plaintext; }
+h3, p, li, dd, blockquote { unicode-bidi: plaintext; }
 img { display: block; max-width: 100%; height: auto; }
 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }

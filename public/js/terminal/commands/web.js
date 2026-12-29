@@ -13,6 +13,7 @@ import { fetchNotes, signGuestbook, byline } from '../../guestbook.js';
 export const NETWORK_COMMANDS = new Set(['weather', 'curl', 'open', 'guestbook']);
 
 const REPO = 'https://github.com/mubbie/mubbie.dev';
+const GUIDE = '/steal';
 const XKCD_MISSING = 404; // xkcd #404 intentionally doesn't exist
 
 export function webCommands({ out, focusInput }) {
@@ -69,9 +70,9 @@ export function webCommands({ out, focusInput }) {
 
     steal(trimmed) {
       out.addLine('$', trimmed, 'go ahead, the code is yours to use. keep my name in the license');
-      out.addLine(null, null, 'my photos, writing, signature and résumé stay mine');
-      out.addLine(null, null, 'to start your own from scratch: make site');
-      if (openUrl(out, REPO, 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');
+      out.addLine(null, null, 'my photos, drawings, writing, signature and résumé stay mine');
+      out.addLine(null, null, 'I wrote down how to take it, and how to make your own instead');
+      if (openUrl(out, GUIDE, 'the guide')) out.addOk('opening mubbie.dev/steal');
     },
 
     weather(trimmed) {

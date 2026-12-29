@@ -27,6 +27,8 @@ public/                 the site (static, no build step)
   favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
   plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
   lena.html/.css        /lena, three demos of what I build at Lena
+  steal.html/.css       /steal, the guide to making your own site, with parts to copy
+  steal.md              the same guide in plain text, for AI agents
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
@@ -41,6 +43,7 @@ public/                 the site (static, no build step)
   js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/lena.js            the demos: offline hand-in, load race, agent, search
+  js/steal.js           the guide: three ways in, ticks kept in the browser, each part built from its printed code
   js/page-header.js     clock and theme button for /favorites, /plan and /lena
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")

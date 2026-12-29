@@ -217,7 +217,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
 <details class="st-agent"><summary>Two more things an agent should know</summary>
 <div class="st-q"><label for="st-voice">How do you write?</label><p class="st-note" id="st-voice-note">Paste two or three texts you really sent, one per line.</p><textarea id="st-voice" data-a="voice" rows="3" aria-describedby="st-voice-note">${esc(a.voice ?? '')}</textarea></div>
 <div class="st-q"><label for="st-off">What stays off your site?</label><p class="st-note" id="st-off-note">One per line. This goes to your agent and never on the page.</p><textarea id="st-off" data-a="off" rows="3" aria-describedby="st-off-note">${esc(a.off ?? '')}</textarea></div></details>
-<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere. <a class="st-link" href="/steal#online">How to put it online for free</a></p>
+<p class="st-note">Everything happens in this browser. Your answers and photos aren’t sent anywhere. <a class="st-link" href="/steal#host">How to put it online for free</a></p>
 <p class="st-note"><button type="button" class="st-link" data-again>Start over</button></p>`;
   }
   let packed = null;
