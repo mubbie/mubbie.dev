@@ -5,7 +5,7 @@ import { tabComplete } from './completer.js';
 // els: { terminalEl, historyEl, inputEl, typedEl, typedAfterEl, promptEl, inputLine }
 // onSubmit(line) runs Enter's line; onInterrupt(typed) handles Ctrl+C.
 export function createInput({ els, history, base, promptText, getCompletionContext, onSubmit, onInterrupt }) {
-  const { inputEl, historyEl, typedEl, typedAfterEl, promptEl, inputLine } = els;
+  const { inputEl, historyEl, typedEl, typedAfterEl, caretEl, promptEl, inputLine } = els;
   let search = null; // { query, index, original } while in Ctrl+R mode
   let lastTab = null;
 
@@ -26,10 +26,32 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     if (typedAfterEl) typedAfterEl.textContent = value.slice(caret);
   }
 
+  // A line longer than its box scrolls, so the caret stays in view while you type
+  function showCaret() {
+    if (document.activeElement !== inputEl || !inputEl.value) return;
+    requestAnimationFrame(() => caretEl?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  }
+
+  // The letter under the pointer. The invisible input lays its text out on one row and the drawn line
+  // wraps, so the browser's own guess lands somewhere else
+  function letterAt({ clientX, clientY }) {
+    inputEl.style.pointerEvents = 'none';
+    const at = document.caretPositionFromPoint?.(clientX, clientY) ?? document.caretRangeFromPoint?.(clientX, clientY);
+    inputEl.style.pointerEvents = '';
+    const node = at?.offsetNode ?? at?.startContainer;
+    const n = at?.offset ?? at?.startOffset ?? 0;
+    const inText = node?.nodeType === Node.TEXT_NODE;
+    if (promptEl?.contains(node)) return 0;
+    if (typedEl.contains(node)) return inText || !n ? n : typedEl.textContent.length;
+    if (typedAfterEl?.contains(node)) return typedEl.textContent.length + (inText || !n ? n : typedAfterEl.textContent.length);
+    return caretEl?.contains(node) ? typedEl.textContent.length : inputEl.value.length;
+  }
+
   function setInput(value, caret = value.length) {
     inputEl.value = value;
     inputEl.setSelectionRange(caret, caret);
     render();
+    showCaret();
   }
 
   function startSearch() {
@@ -129,6 +151,11 @@ export function createInput({ els, history, base, promptText, getCompletionConte
     if (e.isComposing) return;
     // Shift+Tab moves focus out, like everywhere else
     if (e.key === 'Tab' && e.shiftKey) return;
+    if (e.shiftKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      e.preventDefault();
+      historyEl.scrollBy({ top: historyEl.clientHeight * (e.key === 'PageUp' ? -0.9 : 0.9), behavior: 'instant' });
+      return;
+    }
     if (e.key !== 'Tab') lastTab = null;
     const ctrl = e.ctrlKey && !e.metaKey && !e.altKey;
     const key = (e.key || '').toLowerCase();
@@ -192,7 +219,17 @@ export function createInput({ els, history, base, promptText, getCompletionConte
 
   // A click on the input line puts the caret there. So does one on the output, unless it selects
   // text or follows a link. A finger may only be scrolling, and would bring up the keyboard
-  inputLine?.addEventListener('click', () => inputEl.focus());
+  let pressed = null;
+  inputLine?.addEventListener('pointerdown', (e) => { pressed = search || e.shiftKey || e.target.closest('a') ? null : letterAt(e); });
+  inputLine?.addEventListener('click', () => {
+    inputEl.focus();
+    // a drag or a double click has selected something
+    if (pressed !== null && inputEl.selectionStart === inputEl.selectionEnd) {
+      inputEl.setSelectionRange(pressed, pressed);
+      render();
+    }
+    pressed = null;
+  });
   historyEl.addEventListener('click', (e) => {
     if (e.target.closest('a, button, input') || String(getSelection()) || matchMedia('(pointer: coarse)').matches) return;
     inputEl.focus({ preventScroll: true });
@@ -211,6 +248,7 @@ export function createInput({ els, history, base, promptText, getCompletionConte
       updatePrompt();
     }
     render();
+    showCaret();
   });
   // Keep the drawn caret in step with clicks and arrow keys
   ['keyup', 'click', 'select'].forEach((type) => inputEl.addEventListener(type, () => { if (!search) render(); }));

@@ -34,7 +34,7 @@ export function createHandlers(deps) {
     editorCommands(all),
     funCommands(all),
     makeCommands(all),
-    deps.idea ? yourIdea(all) : gitCommands(all),
+    deps.idea ? yourIdea({ ...all, onBranch: (name) => { const title = deps.box.querySelector('.bar span'); if (title) title.textContent = `~/your-idea (${name})`; } }) : gitCommands(all),
     meCommands(all),
   );
   return handlers;

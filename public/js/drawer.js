@@ -75,7 +75,6 @@ async function runShortcut(cmd) {
     // clear can take the focused suggestion away; the log keeps it without raising a phone keyboard
     else if (!els.console.contains(document.activeElement)) q('#terminal-history')?.focus({ preventScroll: true });
   }
-  scrollHistoryToEnd();
 }
 
 export function openTerminal(cmd) {

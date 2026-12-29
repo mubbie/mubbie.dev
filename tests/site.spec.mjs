@@ -5643,6 +5643,9 @@ test('connect: the terminal there works, git included, and a push opens an email
   const run = async (line) => { await page.keyboard.type(line); await page.keyboard.press('Enter'); };
   await run('git checkout -b my-app');
   await expect(history).toContainText("Switched to a new branch 'my-app'");
+  await expect(term.locator('.bar')).toHaveText('~/your-idea (my-app)');
+  await run('git push');
+  await expect(history).toContainText("nothing to push on 'my-app' yet");
   // Curly quotes, as an iPhone types them, and none at all
   await run('git commit -m “it runs”');
   await expect(history).toContainText(/\[my-app [0-9a-f]{7}\] it runs/);
@@ -5665,6 +5668,13 @@ test('connect: the terminal there works, git included, and a push opens an email
   await run('whoami');
   await expect(history).toContainText('mubbie idoko');
   if (!isMobile(testInfo)) expect(await page.locator('#build').evaluate((el) => el.offsetHeight), 'the page stays where it is').toBe(height);
+  // Long enough to be cut at 1200 letters, in the middle of an emoji
+  await run('git checkout -b long');
+  await page.keyboard.insertText(`git commit -m ${'x'.repeat(1199)}🚀🚀`);
+  await page.keyboard.press('Enter');
+  await run('git push');
+  const long = await page.evaluate(() => window.__mail.at(-1));
+  expect(new URL(long).searchParams.get('body').trim().endsWith('x🚀')).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await run('exit');
   await expect(term.locator('input')).not.toBeFocused();
@@ -5689,6 +5699,81 @@ test('terminal: a click on the output and then typing lands on the line, numbers
   await page.keyboard.type('3 cats');
   await expect(input).toHaveValue('3 cats');
   expect(await page.evaluate(() => scrollY)).toBe(y);
+});
+
+test('terminal: the help button opens at the top of the list', async ({ page }) => {
+  await load(page);
+  await openTerm(page);
+  await page.locator('.termTop [data-run="help"]').click();
+  const history = page.locator('#terminal-history');
+  await expect(history.locator('.terminal-help-table')).toBeVisible();
+  await expect(history).toHaveAttribute('data-more', '');
+  expect(await history.evaluate((el) => {
+    const asked = [...el.querySelectorAll('.terminal-cmd')].at(-1).getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return asked.top >= box.top && asked.top < box.top + 40;
+  })).toBe(true);
+});
+
+test('connect: a long line wraps as one, a click finds its letter, and the receipt fits', async ({ page }, testInfo) => {
+  await page.goto('/connect');
+  const term = page.locator('.term');
+  await term.scrollIntoViewIfNeeded();
+  const press = (locator, options) => (isMobile(testInfo) ? locator.tap(options) : locator.click(options));
+  await press(term);
+  await expect(term).toHaveAttribute('data-ready', 'true');
+  const line = term.locator('.terminal-input-line');
+  const input = term.locator('input');
+  const typed = 'git commit -m "I built a tiny app to show my friends where I run every Sunday."';
+  await page.keyboard.insertText(typed);
+  const fits = () => line.evaluate((el) => {
+    const caret = el.querySelector('.cursor').getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return caret.width > 1 && caret.right <= box.right + 1 && caret.bottom <= box.bottom + 1;
+  });
+  expect(await fits()).toBe(true);
+  for (const n of [5, 60, typed.length]) {
+    const position = await line.evaluate((el, at) => {
+      const [before, after] = el.querySelectorAll('.terminal-typed');
+      const [node, i] = at <= before.textContent.length ? [before.firstChild, at] : [after.firstChild, at - before.textContent.length];
+      const range = document.createRange();
+      range.setStart(node, i - 1);
+      range.setEnd(node, i);
+      const letter = [...range.getClientRects()].at(-1);
+      const box = el.getBoundingClientRect();
+      return { x: letter.right - 1 - box.left, y: letter.top + letter.height / 2 - box.top };
+    }, n);
+    await press(line, { position });
+    await expect.poll(() => input.evaluate((el) => el.selectionStart), `after letter ${n}`).toBe(n);
+  }
+  await input.evaluate((el) => el.select());
+  await page.keyboard.insertText('receipt');
+  await page.keyboard.press('Enter');
+  const save = term.locator('.receipt-save');
+  await expect(save).toBeVisible();
+  expect(await save.evaluate((el) => {
+    const log = el.closest('.terminal-history');
+    return [log.scrollWidth <= log.clientWidth, el.getBoundingClientRect().right <= log.getBoundingClientRect().left + log.clientWidth];
+  })).toEqual([true, true]);
+  // With answers there to read, a finger on them scrolls. Only the line brings the keyboard back
+  if (!isMobile(testInfo)) return;
+  await input.evaluate((el) => el.blur());
+  await term.locator('.terminal-history').tap({ position: { x: 8, y: 8 } });
+  await expect(input).not.toBeFocused();
+  await line.tap();
+  await expect(input).toBeFocused();
+});
+
+test('connect: a screen reader gets the terminal’s lines at once while they type', async ({ page }) => {
+  await page.goto('/connect');
+  const term = page.locator('.term');
+  await expect(term).toHaveClass(/typing/);
+  await expect(term.locator('.sr-only')).toContainText('To github.com:you/your-idea.git');
+  await expect(page.locator('#term-lines')).toHaveAttribute('aria-hidden', 'true');
+  await term.locator('input').focus();
+  await expect(term).not.toHaveClass(/typing/);
+  await expect(term.locator('.sr-only')).toHaveCount(0);
+  await expect(page.locator('#term-lines')).not.toHaveAttribute('aria-hidden');
 });
 
 test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {

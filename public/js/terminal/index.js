@@ -38,6 +38,7 @@ export function initTerminal({ away = false, idea = false, box = document.getEle
     historyEl: find('.terminal-history'),
     typedEl,
     typedAfterEl,
+    caretEl: find('.cursor'),
     inputEl: find('.terminal-hidden-input'),
     promptEl: find('.terminal-input-line .terminal-prompt'),
     inputLine: find('.terminal-input-line'),

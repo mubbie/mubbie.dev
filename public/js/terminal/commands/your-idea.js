@@ -26,19 +26,23 @@ function hashOf(text) {
   return (h >>> 0).toString(16).padStart(8, '0').slice(0, 7);
 }
 
-export function yourIdea({ out }) {
+export function yourIdea({ out, onBranch = () => {} }) {
   // The page has typed the first branch and its commit already
   const branches = new Map([['main', []], ['with-mubbie', [['7c1e9a4', 'half works, ship it']]]]);
   const pushed = new Map(); // branch → how many commits went with the last push
   let on = 'with-mubbie';
   let before = 'main';
 
-  const go = (name) => { if (name !== on) [before, on] = [on, name]; };
+  const go = (name) => {
+    if (name === on) return;
+    [before, on] = [on, name];
+    onBranch(name);
+  };
 
   function draft() {
     const own = on === 'with-mubbie' ? '' : `: ${on}`;
-    const body = branches.get(on).map(([, message]) => message).join('\r\n').slice(0, MAX_BODY);
-    return `mailto:${TO}?subject=${encodeURIComponent(`Here’s what I’m building${own}`)}&body=${encodeURIComponent(`${body}\r\n\r\n`)}`;
+    const body = branches.get(on).map(([, message]) => message).join('\r\n');
+    return `mailto:${TO}?subject=${encodeURIComponent(`Here’s what I’m building${own}`)}&body=${encodeURIComponent(`${[...body].slice(0, MAX_BODY).join('')}\r\n\r\n`)}`;
   }
 
   function change(line, sub, args) {
@@ -78,12 +82,13 @@ export function yourIdea({ out }) {
   function push(line) {
     if (on === 'main') return out.addLine('$', line, ' ! [rejected] main -> main (start a branch first)', true);
     const count = branches.get(on).length;
+    if (!count) return out.addLine('$', line, `nothing to push on '${on}' yet`, true);
     if (pushed.get(on) === count) return out.addLine('$', line, 'Everything up-to-date');
     const isNew = !pushed.has(on);
+    const href = draft();
     out.addLine('$', line, `To ${TO}\n${isNew ? ' * [new branch] ' : '   '}${on} -> ${on}`);
     if (!out.live) return undefined;
     pushed.set(on, count);
-    const href = draft();
     out.addLinks(['press send in ', { text: 'your email', href }, ' and I’ll see it']);
     // Opened like a tapped link, so the page stays where it is
     const link = Object.assign(document.createElement('a'), { href, hidden: true });

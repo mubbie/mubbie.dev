@@ -137,6 +137,7 @@ export function funCommands({ out, box }) {
     sl(trimmed) {
       out.addLine('$', trimmed, null);
       const el = out.addLine(null, null, TRAIN.join('\n'));
+      if (el) el.ariaHidden = 'true'; // or a screen reader reads every frame
       if (!el || !out.live || reducedMotion()) return;
       const width = 46;
       for (let f = 0; f <= width + TRAIN[0].length; f += 2) {

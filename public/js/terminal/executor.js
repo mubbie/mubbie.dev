@@ -96,7 +96,8 @@ export function createExecutor({ router, handlers, sh, history, base, promptText
   // promise that settles when the chain is done.
   return function run(rawInput) {
     // An iPhone turns "quotes" and --flags into curly ones and dashes
-    const typed = rawInput.trim().replace(/[“”„]/g, '"').replace(/(^|\s)—(?=[a-z])/gi, '$1--');
+    const typed = rawInput.trim().replace(/[“”„]/g, '"').replace(/(^|\s)[—–](?=[a-z](?:\s|$))/gi, '$1-').replace(/(^|\s)[—–](?=[a-z])/gi, '$1--')
+      .replace(/(^|[\s=])‘((?:[^’]|’(?=\w))*)’(?=$|[\s;|&])/g, "$1'$2'"); // an apostrophe, as in it’s, stays
     if (!typed) return;
     const prompt = promptText();
 

@@ -1208,8 +1208,14 @@
 .build .term {
   align-self: start;
 }
+.term .bar i {
+  flex: none;
+}
 .term .bar span {
   margin-left: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .term {
   --accent: #22c55e;
@@ -1223,8 +1229,11 @@
   cursor: text;
 }
 .term .terminal-history {
-  max-height: 15rem;
-  padding: 1.125rem var(--pad) 0;
+  /* The gap under the title bar stays put, and the height is whole lines, so none is cut in half */
+  margin-top: 1.125rem;
+  max-height: 13.875rem;
+  max-height: round(down, 13.875rem, 1lh);
+  padding: 0 var(--pad);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1232,7 +1241,14 @@
 }
 .term .terminal-history:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -4px;
+  outline-offset: 0;
+}
+/* The real input is invisible, so the window shows when it has the keyboard */
+.term:has(.terminal-hidden-input:focus-visible) {
+  border-color: var(--accent);
+}
+.term .terminal-input-line:has(.terminal-hidden-input:focus-visible) {
+  box-shadow: none;
 }
 .term .terminal-history-line,
 .term .terminal-input-line {
@@ -1259,6 +1275,22 @@
 /* The line to type on waits for the page to finish its own typing */
 .term.typing .terminal-input-line {
   opacity: 0;
+}
+/* and its caret starts blinking then */
+.term.typing .cursor {
+  animation: none;
+}
+@media (max-width: 56.25em) {
+  .term .terminal-help-cmd {
+    min-width: 0;
+    width: 40%;
+    margin-right: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+  .term .terminal-help-row {
+    padding: 0.25rem 0;
+    line-height: 1.45;
+  }
 }
 /* It says to press /, which is home's */
 .term [data-keys] {
@@ -1746,12 +1778,6 @@ span.slot {
   .term {
     --pad: 0.875rem;
     font-size: 0.75rem;
-  }
-  .term .terminal-help-cmd {
-    min-width: 0;
-    width: 40%;
-    margin-right: 0.75rem;
-    overflow-wrap: anywhere;
   }
   .snaps {
     justify-content: center;

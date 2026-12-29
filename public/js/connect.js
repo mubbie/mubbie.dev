@@ -604,6 +604,10 @@ const pre = $('term-lines');
 if (term && document.documentElement.classList.contains('animate')) {
   const lines = pre.textContent.split('\n').map((text) => ({ cmd: text.startsWith('$ '), text: text.replace(/^\$ /, '') }));
   const written = pre.innerHTML;
+  // A screen reader gets all of it at once, not letter by letter
+  const whole = Object.assign(document.createElement('div'), { className: 'sr-only', textContent: pre.textContent });
+  term.prepend(whole);
+  pre.ariaHidden = 'true';
   // The line to type on takes over where the typing ends
   term.classList.add('typing');
   // Hold the finished height so nothing below moves while it types
@@ -658,6 +662,8 @@ if (term && document.documentElement.classList.contains('animate')) {
     back.disconnect();
     pre.innerHTML = written;
     pre.style.minHeight = '';
+    pre.removeAttribute('aria-hidden');
+    whole.remove();
     term.classList.remove('typing');
   };
   term.addEventListener('pointerdown', finish);

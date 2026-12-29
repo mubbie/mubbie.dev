@@ -43,8 +43,6 @@ export function inlineTerminal(box, { options = {}, onClose } = {}) {
         Promise.race([home, new Promise((done) => { setTimeout(done, 1500); })]),
       ]);
       if (!q('#matrix-canvas')) document.body.append(Object.assign(document.createElement('canvas'), { id: 'matrix-canvas', ariaHidden: 'true' }));
-      log.setAttribute('role', 'log');
-      log.setAttribute('aria-label', 'Session output');
       log.tabIndex = 0;
       const s = initTerminal({ away: true, box, ...options });
       ready = true;
@@ -67,10 +65,12 @@ export function inlineTerminal(box, { options = {}, onClose } = {}) {
   input.disabled = false;
   // Tabbing past it loads nothing
   const start = () => { if (!ready) load().catch((err) => console.error('terminal failed to load:', err)); };
-  // A tap anywhere in the box starts typing, unless it's to select text or follow a link
+  // A tap anywhere in the box starts typing, unless it's to select text or follow a link. Once there are
+  // answers to read, a finger on them only scrolls, and the line itself is what brings up the keyboard
   box.addEventListener('click', (e) => {
     start();
     if (e.target.closest('a, button') || String(getSelection())) return;
+    if (box.classList.contains('answered') && matchMedia('(pointer: coarse)').matches && !e.target.closest('.terminal-input-line')) return;
     input.focus({ preventScroll: true });
   });
 
