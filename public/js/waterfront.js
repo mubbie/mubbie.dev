@@ -90,6 +90,9 @@ function lights(homes, dt, P) {
 // The water gets the sky's color and glow but not the sun or moon itself: their light path says it better
 function paintSky(c, L, s, P, water = false) {
   const W = c.width, R = L + W, g = c.getContext('2d');
+  // All of it, or a low sun from the last light stays under the horizon, where only layers can see it
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (!water) g.clearRect(0, 0, W, c.height);
   g.setTransform(1, 0, 0, 1, -L, 0);
   const { box, dot, disc, glow } = pens(g), { sky } = P;
   for (let y = 0; y < 90; y++) {

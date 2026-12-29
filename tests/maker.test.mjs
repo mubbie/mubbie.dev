@@ -15,7 +15,7 @@ import { strip } from '../public/js/maker/strip.js';
 import { FONTS, bundle } from '../scripts/skill/build.mjs';
 import { DECK, LIVES, QUESTIONS, nudge, shrug } from '../public/js/maker/questions.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, contrast, colorsOf, facesOf, styleOf } from '../public/js/maker/styles.js';
-import { folder, forAgent, fromMe, leftOut, oneFile, openFiles, toMe } from '../public/js/maker/take.js';
+import { folder, forAgent, fromMe, leftOut, onPage, oneFile, openFiles, toMe } from '../public/js/maker/take.js';
 import { WORDS } from '../public/js/maker/answers.js';
 import { TONGUES } from '../public/js/maker/tongues.js';
 import { TEMPLATES } from '../public/js/maker/templates/index.js';
@@ -162,8 +162,30 @@ test('only the photos on the page go in the folder that goes online, or in the f
   assert.ok(list.includes('photos/photos-1.jpg') && !list.some((f) => f.startsWith('site/photos/')));
   assert.equal((await openFiles([file('made.zip', await readFile(made))])).a.photos[0].photo, HIDDEN);
   const page = oneFile(a, pick, { scripts, fonts });
-  assert.ok(!page.includes(HIDDEN) && !page.includes('picture -1') && leftOut(a, pick, page));
-  assert.ok(!leftOut({ name: 'Rosa', links: 'rosa@example.com' }, pick, oneFile({ name: 'Rosa', links: 'rosa@example.com' }, pick, { scripts, fonts })));
+  assert.ok(!page.includes(HIDDEN) && !page.includes('picture -1') && leftOut(a, pick));
+  assert.ok(!leftOut({ name: 'Rosa', links: 'rosa@example.com' }, pick));
+});
+
+test('the file holds what its design shows and nothing else, and opens to the same page', () => {
+  const a = { ...ROSA, links: `${ROSA.links}\n@notalink`, voice: 'how I text', off: 'my street' };
+  for (const { id } of TEMPLATES) {
+    const pick = { template: id }, kept = onPage(a, pick), page = (x) => pageOf(make(x, pick), { bare: true });
+    assert.equal(page(kept), page(a), `${id} comes back the same`);
+    assert.ok(!kept.voice && !kept.off && !/notalink/.test(kept.links ?? ''), id);
+    // Take out any answer that's left, and the page changes
+    for (const k of Object.keys(kept)) if (k !== 'name') { const { [k]: gone, ...rest } = kept; assert.notEqual(page(rest), page(a), `${id} keeps ${k} for a reason`); }
+    for (const [k, all] of Object.entries(kept)) if (Array.isArray(all)) for (const r of all) if ('alt' in r) assert.ok(r.photo, `${id} describes a photo it doesn’t have, in ${k}`);
+  }
+  // A city typed for one design doesn't go out with another
+  const poster = oneFile({ name: 'Kofi', days: 'I bake.', city: 'Accra', zone: 'Africa/Accra' }, { template: 'poster' }, { scripts, fonts });
+  assert.ok(!poster.includes('Accra'));
+  assert.ok(leftOut({ name: 'Kofi', city: 'Accra' }, { template: 'poster' }) && !leftOut({ name: 'Kofi', days: 'I bake.' }, { template: 'poster' }));
+});
+
+test('a me.md that comes without its photos says how many are missing', async () => {
+  const text = toMe({ ...ROSA, photo: PIC, made: [] }, { template: 'wall' }, { photoAt: { photo: 'photos/me.jpg', 'photos.0': 'site/photos/photos-1.jpg' } });
+  assert.equal((await openFiles([file('me.md', text)])).missing, 2);
+  assert.equal((await openFiles([file('me.md', text), file('me.jpg', Buffer.from(jpeg(1))), file('photos-1.jpg', Buffer.from(jpeg(1)))])).missing, 0);
 });
 
 test('a me.md changed by hand, or by an agent, still opens', async () => {
@@ -234,5 +256,11 @@ test('the skill sets someone up from a me.md alone, and never writes over their 
   assert.equal(run('me.md', '--design', 'letter').status, 1);
   assert.equal(await readFile(join(at, 'site/index.html'), 'utf8'), 'mine now');
   assert.equal(run('me.md', '--design', 'letter', '--again').status, 0);
+  // Letter shows no work, so its photo leaves the folder that goes online. Someone's own file there stays
+  await writeFile(join(at, 'site/photos/mine.jpg'), photo);
+  assert.equal(run('me.md', '--design', 'field', '--again').status, 0);
+  assert.match(run('me.md', '--design', 'letter', '--again').stdout, /won’t go online/);
+  assert.deepEqual(await readdir(join(at, 'site/photos')), ['mine.jpg']);
+  assert.deepEqual(await readdir(join(at, 'site-unused/photos')), ['made-1.jpg']);
   for (const bad of [['nope.md'], ['me.md', '--design', 'nope'], ['me.md', '--palette', 'toString'], ['me.md', '--accent', 'red'], ['--wat']]) assert.equal(run(...bad).status, 1, bad.join(' '));
 });

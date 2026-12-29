@@ -1228,3 +1228,4 @@
 /* Longer code begins under the copy button, so none of its first line is behind it */
 .code:not(.line) pre:not(.prose, .soft) { padding-top: 3rem; }
 .code .whole { white-space: nowrap; }
+.taste-note { margin: 0.75rem 0 0; }

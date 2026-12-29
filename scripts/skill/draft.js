@@ -1,7 +1,7 @@
 // Sets up a personal site from a me.md, in any of the maker's designs. It reads the files you name, writes to the
 // folder you name, and uses no network. npm run skill bundles it into skills/personal-site/scripts/draft.mjs.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { person } from '../../public/js/maker/answers.js';
@@ -87,6 +87,11 @@ if (is.design && !is.looks) {
   if (existsSync(join(out, 'index.html')) && !is.again) stop(`There’s already a site in ${out}. Add --again to write over it, or --out to put this one somewhere else.`);
   const files = filesOf(a, { ...(pick.template === is.design ? pick : {}), ...look, template: is.design }, { scripts, fonts });
   for (const [path, what] of Object.entries(files)) if (path.startsWith('site/')) write(join(out, path.slice(5)), what);
+  // Another design may show fewer photos. The ones an earlier run put here would still go online, so they step outside
+  const ours = /^(me|(made|work|photos)-\d+)\.(jpg|png|webp)$/, aside = join(dirname(out), `${basename(out)}-unused`, 'photos');
+  const extra = existsSync(join(out, 'photos')) ? readdirSync(join(out, 'photos')).filter((f) => ours.test(f) && !files[`site/photos/${f}`]) : [];
+  for (const f of extra) { mkdirSync(aside, { recursive: true }); renameSync(join(out, 'photos', f), join(aside, f)); }
+  if (extra.length) notes.push(`${templateOf(is.design).name} doesn’t show ${extra.join(', ')}, so ${extra.length === 1 ? 'it' : 'they'} moved to ${aside} and won’t go online.`);
   console.log(`${templateOf(is.design).name} is in ${out}. Open index.html to see it.`);
 } else {
   // ── Drafts, side by side ──

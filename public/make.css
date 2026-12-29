@@ -103,14 +103,24 @@
 .studio :is(.st-swap, .st-tools, .st-who) button { min-height: 2.75rem; padding: 0 min(1rem, 4vw); border-radius: 1.375rem; font-size: 0.9375rem; font-weight: 500; }
 .studio [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .st-two[data-show="write"] .st-see, .st-two[data-show="see"] .st-panel { display: none; }
-/* On a phone the page itself stays in sight while you pick its colors and letters */
-@media (max-width: 59.99rem) and (min-height: 34rem) {
-  .st-two[data-show="write"][data-tab="look"] { display: flex; flex-direction: column; }
-  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; order: -1; position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem -0.875rem 1rem; padding: 0.875rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+/* On a phone the page itself stays in sight while you pick its colors and letters, under the tabs */
+@media (max-width: 59.99rem) {
+  .st-two { --peek: min(17rem, 22svh); }
+  .st-two[data-show="write"][data-tab="look"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .st-two[data-show="write"][data-tab="look"] .st-panel { display: contents; }
+  .st-two[data-show="write"][data-tab="look"] .st-tabs { position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem -0.875rem 0; padding: 0.25rem 0.875rem 0; background: var(--bg); }
+  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; grid-row: 2; position: sticky; top: calc(var(--bar, 3.9375rem) + var(--tabs, 3rem)); z-index: 3; margin: 0 -0.875rem 1.25rem; padding: 0.875rem; border-bottom: 1px solid var(--line); background: var(--bg); }
   .st-two[data-show="write"][data-tab="look"] :is(.st-tools, .st-hers) { display: none; }
-  .st-two[data-show="write"][data-tab="look"] .st-frame { width: 13.5rem; height: min(17rem, 34svh); min-height: 0; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
+  .st-two[data-show="write"][data-tab="look"] .st-frame { width: 13.5rem; height: var(--peek); min-height: 0; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
   /* Whatever the keyboard lands on comes out from under it */
-  #st-look :is(input, button) { scroll-margin-top: calc(min(17rem, 34svh) + 7.5rem); }
+  #st-look :is(input, button) { scroll-margin-top: calc(var(--peek) + var(--tabs, 3rem) + 7rem); }
+}
+/* On its side there's room for one of them, so only the page stays */
+@media (max-width: 59.99rem) and (max-height: 30em) {
+  .st-two { --peek: 40svh; }
+  .st-two[data-show="write"][data-tab="look"] .st-tabs { position: static; }
+  .st-two[data-show="write"][data-tab="look"] .st-see { top: 0; padding-block: 0.5rem; }
+  #st-look :is(input, button) { scroll-margin-top: calc(var(--peek) + 2rem); }
 }
 .st-tabs { display: flex; flex-wrap: wrap; gap: 0 min(1.5rem, 6vw); margin-bottom: 1.5rem; }
 .st-tabs button { white-space: nowrap; border-bottom: 2px solid transparent; color: var(--muted); font-size: 1.0625rem; font-weight: 500; }
@@ -154,6 +164,7 @@
 .st-own input::-moz-color-swatch { border: 1px solid var(--edge); border-radius: 50%; }
 
 /* For people who already work with an agent */
+.make .make-or { margin-top: 3.5rem; }
 .make .mast-or { max-width: 36rem; margin-top: 0.875rem; color: var(--muted); font-size: 1.0625rem; line-height: 1.55; }
 
 /* Taking it */
@@ -210,15 +221,16 @@ span.st-next { margin-block: 0.25rem 0.5rem; }
   .st-mini iframe { width: 1200px; height: 900px; }
   .st-short { grid-column: span 2 !important; }
 }
-/* Once a design is open the page is about it. The title stays for anyone listening */
+/* Once a design is open the page is about it. The title stays for anyone listening. The links to elsewhere go */
 .make main:has(.st-room:not([hidden])) .mast { position: absolute; clip-path: inset(50%); }
+.make main:has(.st-room:not([hidden])) .make-or { display: none; }
 @media (min-width: 60rem) {
   .make main:has(.st-start:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 0 4rem; }
   .make main:has(.st-start:not([hidden])) :is(#studio, .st-start) { display: contents; }
   .make .mast { grid-area: 1 / 1; padding: 0.5rem 0 5rem; }
   .make .st-first { grid-area: 1 / 2; }
   .make :is(.st-wall, .st-who) { grid-column: 1 / -1; }
-  .make .st-foot { grid-column: 1 / -1; }
+  .make :is(.make-or, .st-foot) { grid-column: 1 / -1; }
   .make .st-who { grid-area: 1 / 1; align-self: end; }
   .st-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .st-swap, .studio .st-onto { display: none; }

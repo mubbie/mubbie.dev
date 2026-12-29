@@ -124,7 +124,7 @@ export function openLayers() {
   const edge = (sp) => [sp.side === 'left' ? -W / 2 : W / 2, sp.at];
 
   // The time of day they asked for by tapping the sky, until it goes back to Seattle's
-  let asked = null, run = null, back = 0, resting = false;
+  let asked = null, run = null, back = 0;
   const phaseNow = () => asked ?? snap.phase;
 
   const moodOf = () => `${phaseNow() === 'day' ? 'daytime' : SKY_LABELS[phaseNow()] ?? 'daytime'}, ${WEATHER_WORD[/^(clear|partly|cloudy)$/.test(snap.weather) && s.rain > 0.05 ? 'light' : snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
@@ -151,6 +151,11 @@ export function openLayers() {
 
   const actions = document.createElement('div');
   actions.className = 'layers-actions';
+  // The same as a tap on the sky, for a keyboard or a screen reader. It's out of sight until it's reached
+  const dayBtn = document.createElement('button');
+  dayBtn.type = 'button';
+  dayBtn.className = 'layers-btn layers-day';
+  dayBtn.textContent = 'Another time of day';
   const toggleBtn = document.createElement('button');
   toggleBtn.type = 'button';
   toggleBtn.className = 'layers-btn';
@@ -160,7 +165,7 @@ export function openLayers() {
   closeBtn.className = 'layers-close';
   closeBtn.setAttribute('aria-label', 'Close layers');
   closeBtn.textContent = '×';
-  actions.append(toggleBtn, closeBtn);
+  actions.append(dayBtn, toggleBtn, closeBtn);
   top.append(heading, actions);
 
   const summary = document.createElement('p');
@@ -267,6 +272,8 @@ export function openLayers() {
   let closing = false;
   let wantExploded = true;
   let cssW = 0, cssH = 0, dpr = 1, unit = 0;
+  // So many dots that opening it is a lot of work for anyone's computer
+  const big = () => !unit && cssW * cssH * dpr * dpr > 6e6;
   let res = 1; // the canvas's own sharpness, which is the screen's unless the computer can't keep up
   let changed = true; // something other than the weather moved, so the plates need drawing again
   let selected = -1; // pinned via click or keyboard
@@ -368,7 +375,7 @@ export function openLayers() {
       for (const c of Object.values(split)) c.width = W;
       painted = false;
     }
-    sharpen(dpr);
+    sharpen(big() && anim ? 1 : dpr);
   }
   function sharpen(to) {
     res = to;
@@ -469,8 +476,7 @@ export function openLayers() {
   }
   function waitToGoBack() {
     clearTimeout(back);
-    // Not while a mouse is resting on it
-    if (asked) back = setTimeout(() => (resting || drag ? waitToGoBack() : runDay(snap.phase)), RESUME_MS);
+    if (asked) back = setTimeout(() => (drag ? waitToGoBack() : runDay(snap.phase)), RESUME_MS);
   }
 
   // Everything that answers a tap on the home page answers one here, on whichever plate it's drawn
@@ -482,9 +488,13 @@ export function openLayers() {
       if (!bay.tap(px, py)) runDay(following(phaseNow())); else waitToGoBack();
       return true;
     }
+    // The sky's plate is mostly open sky, so a tap there does what it does in the whole picture. Its label picks it out
     const i = hitLayer(x, y);
-    if (i < 0 || (selected >= 0 && selected !== i) || !bay.tap(...onPlate(x, y, i), LAYER_SPECS[i].id)) return false;
-    waitToGoBack();
+    if (i < 0) return false;
+    const at = onPlate(x, y, i);
+    if (bay.tap(...at, LAYER_SPECS[i].id)) waitToGoBack();
+    else if (i === 0 && at[1] < 90) runDay(following(phaseNow()));
+    else return false;
     return true;
   }
 
@@ -821,7 +831,7 @@ export function openLayers() {
     }
 
     // On a computer that's falling behind, it's drawn softer while it moves and sharp once it's at rest
-    const want = slow && (changed || anim || drag || run) ? 1 : dpr;
+    const want = (slow && (changed || anim || drag || run)) || (big() && anim) ? 1 : dpr;
     if (want !== res) sharpen(want);
 
     renderFrame(dtSim);
@@ -916,15 +926,14 @@ export function openLayers() {
       // Stacked, with less motion, any tap on it is for the time of day
       if (whole) { if (still() && inside(e, rect)) runDay(following(phaseNow())); return; }
       const hit = hitLayer(e.clientX - rect.left, e.clientY - rect.top);
-      if (hit >= 0) selectLayer(hit);
+      if (hit === 0 && still() && onPlate(e.clientX - rect.left, e.clientY - rect.top, 0)[1] < 90) runDay(following(phaseNow()));
+      else if (hit >= 0) selectLayer(hit);
       else if (selected >= 0) selectLayer(selected);
     }
   };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('pointerenter', (e) => { resting = e.pointerType === 'mouse'; });
   canvas.addEventListener('pointerleave', () => {
-    resting = false;
     if (hovered !== -1) {
       hovered = -1;
       syncSelectionUI();
@@ -975,6 +984,7 @@ export function openLayers() {
   }
 
   toggleBtn.addEventListener('click', () => setExploded(!wantExploded));
+  dayBtn.addEventListener('click', () => runDay(following(phaseNow())));
 
   // ── Closing (collapses cleanly back together first when motion is enabled) ──
   function finishClose() {

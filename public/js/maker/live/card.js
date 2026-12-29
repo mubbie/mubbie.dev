@@ -1,5 +1,7 @@
 export function card(doc) {
+  let over = false; // which side is up, kept when the words change
   function turn(main,back) {
+    over = back;
     main.querySelector('.face').inert = back;
     main.querySelector('.reverse').inert = !back;
     main.querySelector('.turn').setAttribute('aria-pressed',String(back));
@@ -8,7 +10,7 @@ export function card(doc) {
   function start() {
     const main = doc.querySelector('main.card');
     if (!main) return;
-    turn(main,false);
+    turn(main,over);
     main.classList.add('ready');
   }
   start();

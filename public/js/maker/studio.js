@@ -26,12 +26,23 @@ const cityOf = (zone) => { const city = (zone ?? '').split('/').pop().replaceAll
 const zoneName = (zone) => (zone.includes('/') ? `${cityOf(zone)}, ${zone.split('/').slice(0, -1).reverse().join(', ').replaceAll('_', ' ').replace(/^Indian$/, 'Indian Ocean')}` : zone);
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
+// Four hundred places take a while to sort, so it's done once
+let sorted = null;
+const zoneList = (mine) => {
+  sorted ??= [...new Set([here, ...zones])].filter(Boolean).map((z) => [z, zoneName(z)]).sort(((c) => ([, x], [, y]) => c.compare(x, y))(new Intl.Collator('en')));
+  const all = !mine || sorted.some(([z]) => z === mine) || !zoneOk(mine) ? sorted : [[mine, zoneName(mine)], ...sorted];
+  return all.map(([z, name]) => `<option value="${esc(z)}"${z === mine ? ' selected' : ''}>${esc(name)}</option>`).join('');
+};
+// Some designs draw their own paper, or have no corners to round. Those choices would do nothing, so they aren't offered
+const OWN_PAPER = ['card', 'departures'], OFFERED = { shape: /var\(--(corner|rule)\)/, space: /var\(--(row|gap|gutter)\)/ };
+export const offers = (t, look) => (look === 'paper' ? !OWN_PAPER.includes(t.id) : !OFFERED[look] || OFFERED[look].test(t.css));
 // The drawings a choice is shown with
 const DRAWN = { emblem: art };
 const PLAIN = '<button type="button" class="st-link" data-plain>Use the palette’s</button>';
 const LANGS = ['en', 'es', 'fr', 'pt', 'de', 'it', 'nl', 'sv', 'da', 'nb', 'fi', 'pl', 'cs', 'ro', 'hu', 'el', 'tr', 'ru', 'uk', 'ar', 'he', 'fa', 'ur', 'hi', 'bn', 'ta', 'te', 'pa', 'th', 'vi', 'id', 'ms', 'tl', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'sw', 'yo', 'ig', 'ha', 'am', 'so', 'zu', 'af', 'ca', 'eu', 'ga', 'cy', 'ht'];
 // Each language by its own name
-const tongue = (code) => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } };
+const named = {};
+const tongue = (code) => named[code] ??= (() => { try { const n = new Intl.DisplayNames([code], { type: 'language' }).of(code); return n[0].toLocaleUpperCase(code) + n.slice(1); } catch { return code; } })();
 const some = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v?.trim?.());
 // Their own day, not Greenwich's
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
@@ -44,7 +55,7 @@ const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {}, looks: {} });
 
 export async function mountStudio(root) {
-  let { a, pick, most, looks } = { ...fresh(), ...await read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
+  let { a, pick, most, looks, at: left } = { ...fresh(), ...await read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
   const life = Math.floor(Math.random() * LIVES), hand = DECK.map((d) => [Math.random(), d]).sort(([x], [y]) => x - y).map(([, d]) => d);
   root.classList.add('studio');
   root.innerHTML = `
@@ -85,7 +96,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   const wait = (e) => e.preventDefault();
   const store = async () => {
     touched = false;
-    safe = await save({ a, pick, most, looks });
+    safe = await save({ a, pick, most, looks, at: open ? pick.template : '' });
     const why = { words: 'Your photos are too big to keep here between visits. Take a copy before you close this.', nothing: 'This browser won’t keep your answers. Take a copy before you close this.' }[safe] ?? '';
     all('.st-unkept').forEach((p) => { p.hidden = !why; p.textContent = why; });
     (why && !blank() ? addEventListener : removeEventListener)('beforeunload', wait);
@@ -121,16 +132,36 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   function first() {
     q('.st-first').innerHTML = `${['name', 'days'].map((id) => field(questionOf(id), 'st0')).join('')}
 <fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
-<p class="st-open">Made a site here before? <label class="st-link">Open its file to change it<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
+<p class="st-open">Made a site here before? <label class="st-link">Open its file to change it<input type="file" multiple accept=".html,.md,.zip,.txt${matchMedia('(pointer: coarse)').matches ? '' : ',image/jpeg'}"></label></p>
+<div class="st-lone" hidden><p class="st-trouble"></p><button type="button" class="st-link" data-lone>Open it without them</button></div>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
   }
   // Until there's a name to show, the designs show Rosa's
   let who = a.name?.trim() ? 'me' : 'rosa', her = null;
   const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } if (open) refresh(frame, page(), how()); } };
-  // A few designs a frame, never all of them at once, so typing and scrolling stay smooth
+  // The one they're looking at first, and one new page at a time, so typing and scrolling stay smooth
   const line = new Set();
-  const draw = (card) => { if (!line.size) requestAnimationFrame(next); line.add(card); };
-  const next = () => { const by = performance.now() + 6; for (const card of line) { line.delete(card); if (card.near) thumb(card); if (performance.now() > by) break; } if (line.size) requestAnimationFrame(next); };
-  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) draw(e.target); }), { rootMargin: '600px' });
+  let drawing = false;
+  const draw = (card) => { line.add(card); if (!drawing) { drawing = true; requestAnimationFrame(next); } };
+  const gone = (card) => { const r = card.getBoundingClientRect(); return Math.max(0, r.top - innerHeight, -r.bottom); };
+  function next() {
+    const by = performance.now() + 6, queue = [...line].filter((c) => c.near).map((c) => [gone(c), c]).sort(([x], [y]) => x - y);
+    line.clear();
+    for (const [, c] of queue) line.add(c);
+    for (const [, card] of queue) {
+      line.delete(card);
+      const el = q('iframe', card), first = !el.dataset.of;
+      thumb(card);
+      if (first && el.dataset.of) { // a whole new page. The next one waits until it's in
+        const on = () => { clearTimeout(late); el.removeEventListener('load', on); requestAnimationFrame(next); }, late = setTimeout(on, 1500);
+        el.addEventListener('load', on);
+        return;
+      }
+      if (performance.now() > by) break;
+    }
+    drawing = line.size > 0;
+    if (drawing) requestAnimationFrame(next);
+  }
+  const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) draw(e.target); }), { rootMargin: '400px' });
   // Twenty pages at once is a lot for a phone, so the ones far from the screen are let go
   const far = touch && new IntersectionObserver((es) => es.forEach((e) => { const el = q('iframe', e.target); if (e.isIntersecting || !el.dataset.of) return; const next = el.cloneNode(); next.removeAttribute('srcdoc'); delete next.dataset.of; el.replaceWith(next); e.target.was = null; }), { rootMargin: '2000px' });
   function thumb(card) {
@@ -171,7 +202,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     if (qn.kind === 'line' || qn.kind === 'date') return `${head}${label()}${note}<input id="${id}"${qn.kind === 'date' ? ' type="date"' : ''} data-a="${qn.id}" value="${esc(v)}" placeholder="${esc(sample)}" autocomplete="${qn.fill ?? 'off'}" enterkeyhint="done"${qn.id === 'name' ? ' autocapitalize="words"' : ''}${by}><p class="st-nudge" aria-live="polite"></p></div>`;
     if (qn.kind === 'text' || qn.kind === 'lines' || qn.kind === 'long') return `${head}${label()}${note}${box({ text: 2, lines: 3, long: 7 }[qn.kind])}<p class="st-nudge" aria-live="polite"></p>${ways}</div>`;
     if (qn.kind === 'links') return `${head}${label()}${note}${box(3)}<ul class="st-became" aria-live="polite">${became()}</ul></div>`;
-    if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${[...new Set([a.zone, here, ...zones])].filter(zoneOk).sort((x, y) => zoneName(x).localeCompare(zoneName(y))).map((z) => `<option value="${z}"${z === a.zone ? ' selected' : ''}>${zoneName(z)}</option>`).join('')}</select></div></div>`;
+    if (qn.kind === 'place') return `${head}${label()}${note}<div class="st-place"><input id="${id}" data-a="city" value="${esc(a.city ?? '')}" placeholder="${esc(sample)}" autocomplete="address-level2"${by}><select data-a="zone" aria-label="Time zone">${zoneList(a.zone)}</select></div></div>`;
     if (qn.kind === 'view') return `${head}<fieldset class="st-views"><legend>${qn.ask}</legend><div>${VIEWS.map((n, i) => `<label><input type="radio" name="view" data-a="view" value="${n}"${a.view === n ? ' checked' : ''}><i style="background-position:${i * 20}% 0"></i><span>${n[0].toUpperCase()}${n.slice(1)}</span></label>`).join('')}</div></fieldset></div>`;
     if (qn.kind === 'photo') return `${head}${label()}${note}${picture(id, 'photo', a.photo)}${a.photo ? `<label class="st-small" for="${id}-alt">What’s in it, for someone who can’t see it?</label><input id="${id}-alt" data-a="alt" value="${esc(a.alt ?? '')}">` : ''}</div>`;
     if (qn.kind === 'sign') return `${head}<p class="st-label" id="${id}-label">${qn.ask}</p>${note}<div class="st-pad" data-pad></div></div>`;
@@ -201,7 +232,7 @@ ${held.length < 3 && next ? `<div class="st-dealt"><p>${next[0]}</p><button type
   function wordsTab() {
     const asks = templateOf(pick.template).asks, on = QUESTIONS.filter((qn) => EVERYDAY.includes(qn.id) || asks.includes(qn.id));
     const kept = QUESTIONS.filter((qn) => !on.includes(qn) && some(a[qn.id]) && !['view', 'signature', 'updated'].includes(qn.id));
-    q('#st-words').innerHTML = `<p class="st-note">Only your name is needed. Answer badly. You can fix it later, and three answers make a page.</p>
+    q('#st-words').innerHTML = `<p class="st-note">Only your name is needed. You can change everything later, and three answers make a page.</p>
 <form novalidate>${on.map((qn) => field(qn)).join('')}</form>
 ${kept.length ? `<p class="st-note">${templateOf(pick.template).name} doesn’t show ${kept.map((qn) => `“${qn.ask}”`).join(', ')}. Your answers are kept for the designs that do.</p>` : ''}
 ${small()}
@@ -231,7 +262,7 @@ ${on.map((k) => `<div class="st-cell"><label class="st-small" for="st-word-${k}"
       space: (s) => `<i class="st-room-i" style="--g:${s.row * 0.4}rem"></i><span>${s.name}</span>`,
     };
     q('#st-look').innerHTML = `<div class="st-deal"><button type="button" class="st-main" data-deal-look>Surprise me</button><button type="button" class="st-link" data-undo${past.length ? '' : ' hidden'}>Go back one</button></div>
-${LOOK.map(([k, title, set]) => `<fieldset class="st-look st-${k}"><legend>${title}</legend><div>${Object.entries(set).map(([id, s]) => `<label><input type="radio" name="${k}" value="${id}"${style[k] === id ? ' checked' : ''}>${inside[k](s)}</label>`).join('')}</div>
+${LOOK.filter(([k]) => offers(templateOf(pick.template), k)).map(([k, title, set]) => `<fieldset class="st-look st-${k}"><legend>${title}</legend><div>${Object.entries(set).map(([id, s]) => `<label><input type="radio" name="${k}" value="${id}"${style[k] === id ? ' checked' : ''}>${inside[k](s)}</label>`).join('')}</div>
 ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent</label><input id="st-accent" type="color" value="${style.accent || PALETTES[style.palette][light][4]}">${style.accent ? PLAIN : ''}</div>` : ''}</fieldset>`).join('')}
 ${onTo('take', 'Next, take it')}`;
   }
@@ -269,7 +300,7 @@ ${onTo('take', 'Next, take it')}`;
     const byHand = `<div class="st-cell"><label class="st-small" for="st-gh">Your GitHub name</label><input id="st-gh" value="${esc(hubOf().user)}" autocapitalize="off" spellcheck="false" autocomplete="off"></div><div class="st-hub-steps">${hubSteps()}</div>`;
     // Links with room for a thumb
     const apart = (all) => `<span class="st-next">${all.join('')}</span>`;
-    const site = (name, href) => away(href, name), sites = [site('Cloudflare', 'https://cloudflare.com/drop'), site('Vercel', 'https://vercel.com/drop'), site('Netlify', 'https://app.netlify.com/drop')];
+    const site = (name, href) => away(href, name), sites = [site('Cloudflare', 'https://cloudflare.com/drop'), site('Vercel', 'https://vercel.com/drop')];
     const minute = `<div class="st-spot"><h4>In a minute, with no account</h4>
 <ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button>${canSend() ? '<button type="button" class="st-link" data-take="send">Or send the file somewhere</button>' : ''}</li>
 ${touch ? `<li>Open one of these and choose that file. It’ll be in your downloads.${apart(sites)}Your site is online right away. A free account, made within the hour, keeps it there.</li>`
@@ -283,7 +314,8 @@ ${touch ? `<li>Open one of these and choose that file. It’ll be in your downlo
 <p>Every way here is free. Pick whichever you like.</p>
 ${touch && hubOn ? theirs + minute : minute + theirs}
 <details class="st-spot"><summary>More places</summary>
-<ul class="st-spots"><li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
+<ul class="st-spots">${touch ? '' : `<li><b>Netlify</b> takes a folder. Download the folder below, unzip it and drop only the site folder on ${away('https://app.netlify.com/drop', 'Netlify Drop')}.</li>`}
+<li><b>Neocities</b> gives handmade sites a home, with 1 GB of room. ${away('https://neocities.org', 'Make a free site')}, then upload your index.html over the one that’s there.</li>
 <li><b>Somewhere you already have.</b> If you pay for web hosting, or have a server, upload what’s in the site folder.</li>
 ${touch ? '' : '<li><b>From the terminal.</b> Unzip the folder and run <code>npx vercel site</code> or <code>npx surge site</code>.</li>'}</ul></details></section>
 <section class="st-way-out"><h3>Keep building it</h3>
@@ -324,7 +356,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     button.disabled = true;
     try {
       const { take, scripts, fonts, skill } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
-      if (how === 'file') { const page = take.oneFile(a, whole, { scripts, fonts }); give(page, 'index.html'); say(`That’s your site, a file called index.html. Next, put it online.${take.leftOut(a, whole, page) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
+      if (how === 'file') { give(take.oneFile(a, whole, { scripts, fonts }), 'index.html'); say(`That’s your site, a file called index.html. Next, put it online.${take.leftOut(a, whole) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
       if (how === 'send') await navigator.share({ files: [new File([take.oneFile(a, whole, { scripts, fonts })], 'index.html', { type: 'text/html' })] }).catch((e) => { if (e.name !== 'AbortError') throw e; });
       if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST. Only the site folder goes online.'); }
       if (how === 'words') { const { SITE_PROMPT } = await import('../terminal/commands/make.js'); await navigator.clipboard.writeText(take.forAgent(a, whole, SITE_PROMPT)); say('Copied. Paste it to your agent and it’ll start from here.'); }
@@ -346,9 +378,12 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     q('.st-start').hidden = true; room.hidden = false;
     history.scrollRestoration = 'manual'; // it goes back to its place by itself
     q('.st-name').textContent = templateOf(id).name;
-    show(tab); fit(); fill(frame, page(), how()); keep();
+    show(tab); fit(); keep();
+    // The questions come up at once, and the page a moment after
+    requestAnimationFrame(() => setTimeout(() => { if (open && pick.template === templateOf(id).id) fill(frame, page(), how()); }));
     saver.ready().then((on) => { hubOn = on; });
-    pack().catch(() => { /* tried again when they press download */ });
+    // Once it's open and still
+    setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => pack().catch(() => { /* tried again when they press download */ })), 1500);
     if (jump) { wrote = 0; view('write'); scrollTo({ top: 0, behavior: 'instant' }); q('.st-name').focus({ preventScroll: true }); }
   }
   // An open design has its own address, so the back button and a swipe back close it and stay here
@@ -356,7 +391,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   const step = (id) => { if (inside() !== id) history.pushState({ opened: true }, '', `#${id}`); enter(id); };
   addEventListener('popstate', () => {
     const id = inside();
-    if (id && (!open || id !== pick.template)) { turnTo(id); enter(id); } else if (!id && open && !location.hash) leave();
+    if (id && (!open || id !== pick.template)) { turnTo(id); enter(id); } else if (!id && open && !document.getElementById(location.hash.slice(1))) leave();
   });
   // Writing and looking each keep their place on a phone
   let wrote = 0, last = '';
@@ -371,11 +406,11 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     if (id === 'see' && tab === 'words' && last) setTimeout(() => look(last), 200);
   }
   function leave() {
-    open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall();
+    open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall(); keep();
     history.scrollRestoration = 'auto';
     const card = q(`.st-card[data-id="${pick.template}"] button`); card?.scrollIntoView({ block: 'center', behavior: 'instant' }); card?.focus({ preventScroll: true });
   }
-  const empty = () => { history.replaceState(null, '', location.pathname); ({ a, pick, looks } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); };
+  const empty = () => { history.replaceState(null, '', location.pathname); ({ a, pick, looks } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); clearTimeout(later); touched = false; };
   // A desktop page is drawn at its real width and shown smaller. A phone is a phone
   function fit() {
     all('button[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
@@ -386,10 +421,11 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   }
   new ResizeObserver(fit).observe(q('.st-see'));
   new ResizeObserver(([e]) => { const h = e.target.offsetHeight; if (h) room.style.setProperty('--bar', `${h}px`); }).observe(q('.st-bar'));
+  new ResizeObserver(([e]) => { const h = e.target.offsetHeight; if (h) room.style.setProperty('--tabs', `${h}px`); }).observe(q('.st-tabs'));
   function lit(to) { light = to; for (const f of all('iframe')) if (f.contentDocument?.documentElement) { f.contentDocument.documentElement.dataset.theme = to; if (sky && f.dataset.of === 'window') { f.contentDocument.documentElement.dataset.sky = sky; f.contentDocument.dispatchEvent(new f.contentWindow.Event('redraw')); } } fit(); if (tab === 'look' && open) lookTab(); all('.st-card').forEach((c) => { c.was = null; }); }
   new MutationObserver(() => { const to = document.documentElement.dataset.theme; if (to !== light) lit(to); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-  let soon = 0;
+  let soon = 0, picking = false; // a color dragged around is one step to go back
   const changed = (now = false) => { keep(); clearTimeout(soon); soon = setTimeout(() => { if (!open) wall(); else if (frame.offsetParent) refresh(frame, page(), how()); }, now ? 0 : 120); };
   const nearTo = { made: '.made', lately: '.lately', links: '.find', view: 'canvas', city: '.clock', zone: '.clock', ask: '.ask', deck: '.deck', emblem: '.emblem', letter: '.letter', signature: '.signature', loves: '.loves', stops: '.stops', photos: '.photos' };
   // Bring the part they're writing into view
@@ -411,7 +447,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     if (id) {
       if (id === 'zone' && (!a.city || [here, ...zones].some((z) => cityOf(z) === a.city))) { const city = e.target.closest('.st-place').querySelector('input'); city.value = a.city = cityOf(e.target.value); }
       a[id] = e.target.value;
-      if (id === 'name' && !open) who = a.name.trim() ? 'me' : 'rosa';
+      if (id === 'name') who = a.name.trim() ? 'me' : 'rosa';
       if (id === 'links') q('.st-became').innerHTML = became();
       const qn = questionOf(id), note = e.target.closest('.st-q')?.querySelector('.st-nudge');
       // It goes as soon as the answer gets better, and only comes when they stop
@@ -422,16 +458,25 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       const list = a[r]?.length ? a[r] : (a[r] = [{}]);
       list[i] = { ...list[i], [k]: e.target.value };
       last = r; changed(); setTimeout(() => open && look(r), 200);
-    } else if (e.target.id === 'st-accent') { pick = { ...pick, accent: e.target.value }; if (!q('.st-own [data-plain]')) e.target.parentNode.insertAdjacentHTML('beforeend', PLAIN); changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
+    } else if (e.target.id === 'st-accent') {
+      if (!picking) { picking = true; past.push({ ...pick }); q('[data-undo]').hidden = false; }
+      pick = { ...pick, accent: e.target.value }; if (!q('.st-own [data-plain]')) e.target.parentNode.insertAdjacentHTML('beforeend', PLAIN); changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
       past.push({ ...pick }); pick = { ...pick, [e.target.name]: e.target.value }; if (e.target.name === 'palette') delete pick.accent;
       const { name, value } = e.target; lookTab(); q(`#st-look input[name="${name}"][value="${value}"]`).focus({ preventScroll: true }); changed(true);
     }
   });
+  let asking = null; // a file that came without its photos
+  const bring = (got) => {
+    a = { ...fresh().a, ...got.a }; pick = got.pick; looks = {}; past = []; who = a.name?.trim() ? 'me' : 'rosa'; store();
+    if (got.pick.template) step(got.pick.template); else { first(); wall(); }
+    say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
+  };
   const spot = (of) => { const [kind, i] = of.split('.'); return i === undefined ? [a, 'photo'] : [(a[kind]?.length ? a[kind] : (a[kind] = [{}]))[i], 'photo']; };
   // Its list follows the page, so it's made again each time it opens
   root.addEventListener('toggle', (e) => { if (e.target.matches('.st-more[open]') && !e.target.contains(document.activeElement?.closest('input, select'))) { const now = document.createElement('div'); now.innerHTML = small(); e.target.replaceChildren(...now.firstChild.childNodes); q('summary', e.target).focus({ preventScroll: true }); } }, true);
   root.addEventListener('change', async (e) => {
     const el = e.target;
+    if (el.id === 'st-accent') picking = false;
     if (el.type !== 'file' || !el.files.length) return;
     const { smaller } = await import('./photos.js');
     if (el.closest('.st-open')) {
@@ -440,9 +485,8 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       try { got = await openFiles(el.files); } catch { /* said below */ }
       el.value = '';
       if (!got) { say('I couldn’t find a site from here in that. Try your index.html, your me.md or the whole folder.'); return; }
-      a = { ...fresh().a, ...got.a }; pick = got.pick; looks = {}; past = []; store();
-      if (got.pick.template) step(got.pick.template); else { first(); wall(); }
-      say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
+      if (got.missing) { asking = got; const box = q('.st-lone'); q('p', box).textContent = `That file has ${got.missing === 1 ? 'a photo' : `${got.missing} photos`} that didn’t come with it. Choose the whole my-website.zip to bring ${got.missing === 1 ? 'it' : 'them'} back.`; box.hidden = false; q('button', box).focus(); return; }
+      bring(got);
       return;
     }
     if (el.dataset.many) {
@@ -461,6 +505,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     const d = b.dataset;
     if (b.closest('.st-card')) { turnTo(b.parentNode.dataset.id); step(b.parentNode.dataset.id); }
     else if (b.classList.contains('st-back')) { if (history.state?.opened) history.back(); else { history.replaceState(null, '', location.pathname); leave(); } }
+    else if (d.lone !== undefined) bring(asking);
     else if (d.onto) { show(d.onto); scrollTo({ top: room.offsetTop, behavior: 'instant' }); q(`#st-tab-${d.onto}`).focus({ preventScroll: true }); }
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
     else if (d.who) { who = d.who; wall(); }
@@ -472,7 +517,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     else if (d.copyGh !== undefined) navigator.clipboard.writeText(github(hub.user, hub.repo).commands).then(() => say('Copied.'), () => say('Your browser didn’t let me copy that.'));
     else if (d.dealLook !== undefined) { deal(); lookTab(); q('[data-deal-look]').focus(); changed(true); }
     else if (d.undo !== undefined) { pick = past.pop(); lookTab(); (q('[data-undo]:not([hidden])') ?? q('[data-deal-look]')).focus(); changed(true); }
-    else if (d.plain !== undefined) { delete pick.accent; lookTab(); q('#st-accent').focus(); changed(true); }
+    else if (d.plain !== undefined) { past.push({ ...pick }); pick = { ...pick }; delete pick.accent; lookTab(); q('#st-accent').focus(); changed(true); }
     else if (d.off) { const [at] = spot(d.off); delete at.photo; delete at.alt; wordsTab(); changed(true); q(`[data-photo="${d.off}"]`)?.focus(); }
     else if (d.way) { const qn = questionOf(d.way), label = q('label, .st-label', b.closest('.st-q')), at = [qn.ask, ...qn.ways], next = at[(at.indexOf(label.textContent) + 1) % at.length]; label.textContent = next; q('textarea, input', b.closest('.st-q')).focus(); }
     else if (d.row) {
@@ -505,7 +550,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   let word = null; // from GitHub, when it was asked in this tab
   try { word = JSON.parse(sessionStorage.getItem('make-github')); sessionStorage.removeItem('make-github'); } catch { /* nothing asked */ }
   if (at && at !== pick.template) { turnTo(at); pick = { ...pick, template: at }; }
-  if (at || (pick.template && a.name)) {
+  if (at || (left && left === pick.template)) {
     if (place?.of === pick.template) { tab = ['words', 'look', 'take'].includes(place.tab) ? place.tab : 'words'; if (place.repo) hubOf().repo = String(place.repo); }
     history.replaceState(history.state, '', `#${pick.template}`);
     if (word) { hubOn = await saver.ready(); tab = 'take'; }

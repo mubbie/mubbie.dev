@@ -134,6 +134,33 @@ test('layers: a tap on the open sky runs the day on, and it goes back to Seattle
   await expect(light).toContainText('2.00');
 });
 
+test('layers: pulled apart, the open sky and its button do the same, and a resting mouse doesn’t hold it', async ({ page }) => {
+  await open(page);
+  await settle(page);
+  const meta = page.locator('.layers-meta'), box = await page.locator('.layers-canvas').boundingBox();
+  // The sky's plate is the furthest back, so look for a bit of it with nothing in front
+  const spot = async () => { for (let y = 0.92; y > 0.6; y -= 0.03) for (const x of [0.5, 0.42]) { await press(page, { x: box.x + box.width * x, y: box.y + box.height * y }); await page.clock.runFor(100); if (!(await meta.textContent()).startsWith('daytime')) return true; } return false; };
+  expect(await spot()).toBe(true);
+  await expect(meta).toContainText('sunset');
+  await page.clock.runFor(24000);
+  await expect(meta).toContainText('daytime');
+  const day = page.getByRole('button', { name: 'Another time of day' });
+  await day.focus();
+  await page.keyboard.press('Enter');
+  await expect(meta).toContainText('sunset');
+});
+
+test('layers: no sun is left behind under the horizon at night', async ({ page }) => {
+  await open(page);
+  await settle(page);
+  for (const until of ['sunset', 'night']) { await page.keyboard.press('t'); await expect(page.locator('.layers-meta')).toContainText(until); await page.clock.runFor(6000); }
+  await page.keyboard.press('1');
+  await settle(page);
+  // Orange, anywhere on the sky's plate, is only ever a sun
+  const orange = await page.locator('.layers-canvas').evaluate((c) => { const { data } = c.getContext('2d').getImageData(c.width * 0.25, 0, c.width / 2, c.height * 0.6); let n = 0; for (let i = 0; i < data.length; i += 4) if (data[i] > 225 && data[i + 1] > 90 && data[i + 1] < 170 && data[i + 2] < 90 && data[i + 3] > 200) n++; return n; });
+  expect(orange).toBeLessThan(40);
+});
+
 test('layers: a tap where nothing lives still picks the layer', async ({ page }) => {
   await open(page);
   await settle(page);

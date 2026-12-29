@@ -924,3 +924,6 @@ dialog.layers-overlay .layers-title {
     border-top: 0;
   }
 }
+/* Reached by Tab, or by a screen reader. A tap on the sky does the same */
+.layers-overlay .layers-day:not(:focus-visible) { position: absolute; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.layers-overlay .layers-day { white-space: nowrap; }

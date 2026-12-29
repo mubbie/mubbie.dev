@@ -39,6 +39,8 @@ function initWays() {
     if (focus) tabs[i].focus();
     if (!keep) return;
     try { localStorage.setItem(WAY_KEY, panels[i].id); } catch { /* lasts for this visit */ }
+    // The address said one way, and now it's another. A reload, or a link they copy, opens this one
+    if (panels.some((panel) => location.hash === `#${panel.id}`)) history.replaceState(history.state, '', `#${panels[i].id}`);
   };
   list.addEventListener('click', (e) => {
     const i = tabs.indexOf(e.target.closest('.way-tab'));
@@ -57,7 +59,9 @@ function initWays() {
   });
   // A link to one way, or to anything inside it, opens that way first
   const fromHash = () => {
-    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { /* not an address in this page */ }
+    const target = id && document.getElementById(id);
     const i = panels.findIndex((panel) => target && panel.contains(target));
     if (i < 0) return false;
     choose(i);

@@ -228,7 +228,7 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
   await expect(page.locator('.st-hub-steps')).toContainText('doesn’t look like a GitHub name');
   const links = await page.locator('#st-take a').evaluateAll((all) => all.map((a) => a.href));
   // A phone has no desktop apps to open
-  for (const name of [...(touch() ? [] : ['claude-cli:', 'codex:', 'github.com/copilot/app/launch', 'cursor.com', 'vscode:']), 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
+  for (const name of [...(touch() ? [] : ['claude-cli:', 'codex:', 'github.com/copilot/app/launch', 'cursor.com', 'vscode:', 'app.netlify.com/drop']), 'cloudflare.com/drop', 'vercel.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
   expect(links.some((l) => /bake|Kofi/.test(l))).toBe(false);
 });
 
@@ -372,6 +372,8 @@ test('make: a name comes down until it fits, whatever letters the phone has', as
   const name = page.frameLocator('.st-frame iframe').locator('h1');
   await expect(name).toBeVisible();
   // Letters far wider than the guess, the way Android swaps in its own for Times
+  await expect(name).toHaveText('Kofi');
+  await page.waitForTimeout(500); // the last keystroke is still on its way to the page
   const lines = await name.evaluate((el) => {
     el.style.fontFamily = 'monospace'; el.style.letterSpacing = '.12em';
     const count = () => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; }, before = count();
@@ -393,7 +395,8 @@ test('make: each design keeps the colors picked for it, and a moved row leaves t
   await page.getByRole('button', { name: 'All designs' }).click();
   await page.waitForTimeout(500);
   await page.reload();
-  await page.getByRole('button', { name: 'All designs' }).click();
+  // They closed the last one, so it stays closed
+  await expect(page.locator('.st-room')).toBeHidden();
   await page.locator('.st-card[data-id="shelf"] button').click();
   await page.getByRole('tab', { name: 'Look' }).click();
   await expect(page.getByRole('radio', { name: 'Blueprint' })).toBeChecked();
@@ -480,4 +483,102 @@ test('make: back closes a design after the theme and the order have changed', as
   await page.goBack();
   await expect(page.locator('.st-wall')).toBeVisible();
   expect(page.url()).toMatch(/\/make$/);
+});
+
+test('make: a new name inside a design shows on the wall, and Back works from any address', async ({ page }) => {
+  await page.goto('/make#nothing-here');
+  await page.locator('.st-card[data-id="letter"] button').click();
+  await page.locator('#st-name').fill('Kofi');
+  await page.goBack();
+  await expect(page.locator('.st-room')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'You', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.frameLocator('.st-card[data-id="window"] iframe').locator('h1')).toContainText('Kofi');
+});
+
+test('make: a me.md without its photos asks before it takes over', async ({ page }) => {
+  await page.goto('/make');
+  await page.getByLabel('What do people call you?').fill('Kofi');
+  const me = '---\nme: 1\ntemplate: wall\n---\n\n# Ada\n\n## Photos\n\n- site/photos/photos-1.jpg\n  - caption: The lake\n';
+  const open = () => page.locator('.st-open input').setInputFiles({ name: 'me.md', mimeType: 'text/markdown', buffer: Buffer.from(me) });
+  await open();
+  await expect(page.locator('.st-lone')).toContainText('a photo that didn’t come with it');
+  await expect(page.locator('#st0-name')).toHaveValue('Kofi');
+  await page.getByRole('button', { name: 'Open it without them' }).click();
+  await expect(page.locator('.st-room')).toBeVisible();
+  await expect(page.locator('#st-name')).toHaveValue('Ada');
+});
+
+test('make: only looks that change something are offered, and a color of your own can be taken back', async ({ page }) => {
+  await start(page, 'poster');
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await expect(page.locator('.st-space')).toBeVisible();
+  await expect(page.locator('.st-shape')).toHaveCount(0);
+  const undo = page.getByRole('button', { name: 'Go back one' }), color = page.locator('#st-accent'), was = await color.inputValue();
+  await expect(undo).toBeHidden();
+  // Dragging through three colors is one step
+  await color.evaluate((el) => { for (const v of ['#aa0000', '#bb0000', '#cc2200']) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await undo.click();
+  await expect(color).toHaveValue(was);
+  await expect(undo).toBeHidden();
+});
+
+test('make: on a small phone the tabs and the page stay in sight while you pick a look', async ({ page }) => {
+  await start(page, 'poster');
+  await page.getByRole('tab', { name: 'Look' }).click();
+  for (const size of [{ width: 320, height: 568 }, { width: 320, height: 481 }]) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => scrollTo(0, 900));
+    await page.waitForTimeout(200);
+    const seen = await page.evaluate(() => {
+      const at = (el) => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 20)); return r.top >= 0 && r.bottom <= innerHeight && (el === hit || el.contains(hit)); };
+      return [...document.querySelectorAll('.st-tabs button, .st-frame')].map(at);
+    });
+    expect(seen, `${size.width} by ${size.height}`).toEqual([true, true, true, true]);
+  }
+});
+
+test('make: Tab never stops on something out of sight', async ({ page }) => {
+  await start(page, 'letter');
+  await page.getByRole('button', { name: /theme/i }).focus();
+  await page.keyboard.press('Tab');
+  // Safari's Tab skips links unless it's told not to, so it may already be further along
+  const box = await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { in: !!document.activeElement.closest('.st-room'), w: r.width, h: r.height }; });
+  expect(box.in).toBe(true);
+  expect(Math.min(box.w, box.h)).toBeGreaterThan(20);
+});
+
+test('steal: trying a name in the guide leaves a site already started alone', async ({ page }) => {
+  await start(page, 'poster');
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByRole('radio', { name: 'Pool' }).check({ force: true });
+  await page.waitForTimeout(600);
+  await page.goto('/steal');
+  await page.locator('#maker').scrollIntoViewIfNeeded();
+  await page.locator('#taste-name').fill('Somebody');
+  await expect(page.locator('.taste-note')).toContainText('still says Kofi');
+  await page.locator('.tastes a[data-id="poster"]').click();
+  await expect(page.locator('.st-room')).toBeVisible();
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await expect(page.getByRole('radio', { name: 'Pool' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Words' }).click();
+  await expect(page.locator('#st-name')).toHaveValue('Kofi');
+});
+
+test('steal: a name typed in the guide goes along to a new site', async ({ page }) => {
+  await page.goto('/steal');
+  await page.locator('#maker').scrollIntoViewIfNeeded();
+  await page.locator('#taste-name').fill('Ada');
+  await expect(page.locator('.taste-note')).toBeHidden();
+  await page.locator('.tastes a[data-id="window"]').click();
+  await expect(page.locator('#st-name')).toHaveValue('Ada');
+});
+
+test('steal: the way you pick is still picked after a reload, whatever the address said', async ({ page }) => {
+  await page.goto('/steal#way-agent');
+  await page.locator('#tab-maker').click();
+  await page.reload();
+  await expect(page.locator('#tab-maker')).toHaveAttribute('aria-selected', 'true');
+  await page.goto('/make');
+  await page.goto('/steal#%');
+  await expect(page.locator('.way:visible')).toHaveCount(1);
 });

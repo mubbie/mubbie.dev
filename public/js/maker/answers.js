@@ -75,7 +75,8 @@ export function clean(raw) {
 export const cleanPick = (raw) => Object.fromEntries(['template', 'palette', 'type', 'shape', 'space', 'paper', 'accent'].map((k) => [k, thing(raw)[k]]).filter(([, v]) => typeof v === 'string' && /^#?[\w-]{1,24}$/.test(v)));
 
 const realDay = (d) => { try { return new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d; } catch { return false; } };
-export const zoneOk = (zone) => { try { return !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { return false; } };
+const zonesKnown = new Map(); // asking takes a while, so each is asked once
+export const zoneOk = (zone) => { if (!zonesKnown.has(zone)) { let ok = false; try { ok = !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { /* there's no such place */ } zonesKnown.set(zone, ok); } return zonesKnown.get(zone); };
 const RTL = /^(ar|arc|ckb|dv|fa|he|iw|ks|ku-arab|ps|sd|ug|ur|yi)\b/i;
 const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en'; } catch { return 'en'; } };
 

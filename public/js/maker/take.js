@@ -1,6 +1,6 @@
 // What people leave with: one file, a folder, or words for their agent. And the way back in, since a file
 // made here can be opened here again. me.md is Fable's format, described in the personal-site skill.
-import { ROWS, clean, cleanPick } from './answers.js';
+import { ROWS, clean, cleanPick, lines } from './answers.js';
 import { icon, make, pageOf } from './build.js';
 import { facesOf } from './styles.js';
 import { strip } from './strip.js';
@@ -20,7 +20,7 @@ export function toMe(a, pick, { today = new Date(), photoAt = {} } = {}) {
   const out = ['---', 'me: 1', `updated: ${today.toISOString().slice(0, 10)}`];
   for (const [k, v] of Object.entries(pick)) if (v) out.push(`${k}: ${flat(v)}`);
   for (const [k, id] of Object.entries(FRONT)) if (a[id]) out.push(`${k}: ${flat(a[id])}`);
-  out.push('---', '', `# ${flat(a.full || a.name)}`, '', '<!--', 'Everything you told the maker at mubbie.dev, in your own words. Change anything in a text editor,', 'open it there again, or hand it to an AI agent to build from. It’s private, so keep it off your site.', '-->', '');
+  out.push('---', '', `# ${flat(a.full || a.name)}`, '', '<!--', 'Everything you told the maker at mubbie.dev, in your own words. Change anything in a text editor,', 'open the whole folder there again, or hand it to an AI agent to build from. It’s private, so keep it off your site.', '-->', '');
   for (const [label, id] of Object.entries(HEADS)) if (a[id]?.trim()) out.push(`${label}: ${flat(a[id])}`);
   const part = (title, body) => out.push('', `## ${title}`, '', ...body);
   for (const [id, title] of Object.entries(LISTS)) if (['hellos'].includes(id) && a[id]?.trim()) part(title, items(a[id]));
@@ -92,18 +92,42 @@ export function fromMe(text) {
 }
 
 // ── The one file. It carries the answers that are on the page, and only those, so it can be opened here again ──
-const shown = (a, asks) => Object.fromEntries(Object.entries(a).filter(([k, v]) => v && v.length !== 0 && (['name', 'full', 'days', 'own', 'city', 'zone', 'ask', 'links', 'alt', 'words', 'lang', 'updated'].includes(k) || asks.includes(k))));
+// Each answer comes out in turn, down to a single line or box. If the page is the same without it, it stays out
+const LINED = ['links', 'hellos', 'lately', 'no', 'school'];
+export function onPage(a, pick) {
+  // Photos are long, and only which one it is matters here
+  const photos = [], small = JSON.parse(JSON.stringify(a, (k, v) => { if (k !== 'photo' || !v) return v; if (!photos.includes(v)) photos.push(v); return `data:image/png;base64,${photos.indexOf(v)}`; }));
+  const draw = (x) => pageOf(make(x, pick), { bare: true }), page = draw(small);
+  let kept = small;
+  const without = (next) => { const same = draw(next) === page; if (same) kept = next; return same; };
+  const drop = (o, k) => { const { [k]: gone, ...rest } = o; return rest; };
+  for (const k of Object.keys(small)) {
+    if (k === 'name' || without(drop(kept, k))) continue;
+    if (LINED.includes(k)) {
+      const all = () => kept[k].split('\n');
+      for (let i = all().length - 1; i >= 0; i--) without({ ...kept, [k]: all().filter((_, n) => n !== i).join('\n') });
+    } else if (k === 'words') {
+      for (const w of Object.keys(kept.words)) without({ ...kept, words: drop(kept.words, w) });
+    } else if (Array.isArray(small[k])) {
+      for (let i = kept[k].length - 1; i >= 0; i--) {
+        if (without({ ...kept, [k]: kept[k].filter((_, n) => n !== i) })) continue;
+        for (const f of Object.keys(kept[k][i])) if (f !== 'of') without({ ...kept, [k]: kept[k].map((r, n) => (n === i ? drop(r, f) : r)) });
+      }
+    }
+  }
+  return JSON.parse(JSON.stringify(kept), (k, v) => (k === 'photo' ? photos[v.split(',')[1]] : v));
+}
 const inPage = (page) => [...page.matchAll(/src="(data:image[^"]+)"/g)].map(([, src]) => src);
 export function oneFile(a, pick, { scripts, fonts }) {
   const made = make(a, pick, { fontAt: (f) => fonts[f] }), page = pageOf(made, { scripts }), all = inPage(page);
-  // Pictures are already in the page. The note only says which is which, and leaves out any the page doesn't show
-  const note = JSON.stringify({ a: shown(a, made.template.asks), pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? (all.includes(v) ? `picture ${all.indexOf(v)}` : undefined) : v)).replaceAll('<', '\\u003c');
+  // Pictures are already in the page. The note only says which is which
+  const note = JSON.stringify({ a: onPage(a, pick), pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? (all.includes(v) ? `picture ${all.indexOf(v)}` : undefined) : v)).replaceAll('<', '\\u003c');
   return page.replace('</body>', () => `<!-- What you answered, so mubbie.dev/make can open this file again. You can delete it -->\n<script type="application/json" id="answers">${note}</script>\n</body>`);
 }
 // Is there anything they gave that this design has no place for?
-export function leftOut(a, pick, page) {
-  const { asks } = make(a, pick, {}).template, on = shown(a, asks), any = (v) => (Array.isArray(v) ? v.some((r) => Object.entries(r).some(([k, x]) => !['label', 'of'].includes(k) && x)) : !!v);
-  return Object.keys(a).some((k) => !['voice', 'off', 'rest', 'view', 'emblem', 'signature', 'words'].includes(k) && any(a[k]) && !(k in on)) || Object.values(on).flat().some((r) => r?.photo && !page.includes(r.photo));
+export function leftOut(a, pick) {
+  const on = onPage(a, pick), much = (v) => (Array.isArray(v) ? v.flatMap((r) => Object.entries(r).filter(([k, x]) => !['label', 'of'].includes(k) && x)).length : lines(v).length);
+  return Object.keys(a).some((k) => !['voice', 'off', 'rest', 'view', 'emblem', 'signature', 'words', 'zone', 'lang', 'updated'].includes(k) && much(a[k]) > much(on[k]));
 }
 export function fromPage(text) {
   const doc = new DOMParser().parseFromString(text, 'text/html'), note = doc.getElementById('answers');
@@ -141,10 +165,11 @@ export function filesOf(a, pick, { scripts, fonts, skill = {} }) {
   files['READ ME FIRST.md'] = `# Your website
 
 - **site** is your website. Open site/index.html to see it. The site folder is the only part that goes online.
-- **me.md** is everything you answered. It’s private. Open it at https://mubbie.dev/make to carry on where you left off.
+- **me.md** is everything you answered. It’s private, so keep it off your site.
+- **my-website.zip**, the file this came in, opens at https://mubbie.dev/make and brings everything back, photos too.
 - The hidden folders hold a skill for AI agents, with every design in it. Open this folder in Claude Code, Codex, Copilot or Grok Build and say “Help me with my website”.
 
-To put it online for free, drag the site folder onto https://cloudflare.com/drop. It’s live right away, and a free account within the hour keeps it there. https://vercel.com/drop and https://app.netlify.com/drop work too. There’s more at https://mubbie.dev/steal.
+To put it online for free, drag the site folder onto https://cloudflare.com/drop. It’s live right away, and a free account within the hour keeps it there. https://vercel.com/drop and https://app.netlify.com/drop take the same folder. There’s more at https://mubbie.dev/steal.
 
 The site is yours. It needs no credit and no notice.
 `;
@@ -161,7 +186,9 @@ export async function openFiles(list) {
   if (!got.known) return null;
   // Each photo is named in me.md, and found by its path or, if someone moved it, by its name
   const { a, pick } = withPhotos(got, (path) => files[names.find((x) => x === path || x.endsWith(`/${path}`)) ?? names.find((x) => x.split('/').pop() === path.split('/').pop())]);
-  return a.name || a.days ? { a, pick } : null;
+  // A me.md on its own names photos that didn't come with it
+  const missing = Object.entries(got.at).filter(([key, path]) => { const [id, i] = key.split('.'); return /\.(jpe?g|png|webp)$/i.test(path ?? '') && !(i === undefined ? a : a[id]?.[i])?.photo; }).length;
+  return a.name || a.days ? { a, pick, missing } : null;
 }
 // An agent may have put the original beside me.md, so where it was taken comes out here
 export function withPhotos({ a, pick, at }, read) {

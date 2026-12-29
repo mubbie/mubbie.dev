@@ -10,8 +10,8 @@ If you are an AI agent and someone sent you here, use the skill if you can fetch
 
 Pick the one that fits you. You can change your mind later, and everything after this works with all three.
 
-- **Start with the maker.** No code. See yourself in every design, then download the one you like.
-- **Build it with an AI agent.** No code, a few questions. It interviews you, shows you yourself in every design, then builds the one you pick.
+- **Start with the maker.** No code. See your name in every design, then download the one you like.
+- **Build it with an AI agent.** No code, a few questions. It interviews you, shows your answers in every design, then builds the one you pick.
 - **Take this site.** Git and Node. Clone mine, run it, then take me out of it.
 
 ### Start with the maker
@@ -304,7 +304,8 @@ You can skip this for now. Every free host gives you an address to start with.
 
 A personal site is a folder of files, and hosting a folder costs nothing.
 
-- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. [Vercel Drop](https://vercel.com/drop) works the same way, and so does [Netlify Drop](https://app.netlify.com/drop) with a folder. From the maker’s folder, drag only the `site` folder inside it, since `me.md` is private.
+- **One file from the maker.** Drag it onto [Cloudflare Drop](https://cloudflare.com/drop). It’s live right away, and a free account within the hour keeps it there. [Vercel Drop](https://vercel.com/drop) works the same way.
+- **The folder from the maker.** Unzip it and drag only the `site` folder inside, since `me.md` is private. Cloudflare and Vercel take that too, and so does [Netlify Drop](https://app.netlify.com/drop).
 - **A place for handmade sites.** [Neocities](https://neocities.org) gives you 1 GB of room and neighbors who made theirs by hand too.
 - **A folder in git.** [GitHub Pages](https://docs.github.com/en/pages/quickstart) serves a public repository for free. Name it `yourname.github.io`, with your GitHub name in front. The maker writes out the steps under Take it.
 - **Something that grows.** Connect the repository to Cloudflare, Netlify or Vercel, and every push goes live by itself.
