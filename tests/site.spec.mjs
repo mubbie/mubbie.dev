@@ -5657,12 +5657,25 @@ test('connect: the terminal there works, git included, and a push opens an email
   const [mail] = await page.evaluate(() => window.__mail);
   const url = new URL(mail);
   expect(url.pathname).toBe('hi@mubbie.dev');
-  expect(url.searchParams.get('subject')).toBe('Here’s what I’m building: my-app');
+  expect(url.searchParams.get('subject')).toBe('Here’s what I’m building (my-app)');
   expect(url.searchParams.get('body').trim().split(/\r?\n/)).toEqual(['it runs', '<b>twice</b> & counting']);
   await expect(history.locator('a', { hasText: 'your email' })).toHaveAttribute('href', mail);
   await run('git push');
   await expect(history).toContainText('Everything up-to-date');
   expect(await page.evaluate(() => window.__mail.length)).toBe(1);
+  await run('git log');
+  await expect(history).toContainText('an idea');
+  await run('git commit -m "- a dash and \\"quotes\\""');
+  await expect(history).toContainText('] - a dash and "quotes"');
+  // Tab with something typed stays on the line, and cd stays on the page
+  await page.keyboard.type('git commit -m "it');
+  await page.keyboard.press('Tab');
+  await expect(term.locator('input')).toBeFocused();
+  await page.keyboard.press('Control+u');
+  await run('cd ~');
+  await run('pwd');
+  await expect(history).toContainText('~/your-idea');
+  expect(new URL(page.url()).pathname).toBe('/connect');
   await run('git checkout main && git push');
   await expect(history).toContainText('start a branch first');
   await run('whoami');

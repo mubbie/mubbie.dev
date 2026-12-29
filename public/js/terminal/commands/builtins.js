@@ -137,12 +137,16 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
       }
       const resolved = lookup(ALIASES, target.toLowerCase()) || target.toLowerCase();
       const there = idea && resolved === 'git' ? GIT_THERE : null;
-      const page = there?.page ?? lookup(MAN_PAGES, resolved);
+      const page = lookup(MAN_PAGES, resolved);
       if (!page) {
         out.addLine('$', trimmed, `no manual entry for '${target}'`, true);
         return;
       }
-      const def = there ?? COMMAND_DEFS.find((c) => c.name === resolved);
+      if (there) {
+        out.addLine('$', trimmed, `git · ${there.help}\n\n${there.page}`);
+        return;
+      }
+      const def = COMMAND_DEFS.find((c) => c.name === resolved);
       out.addLine('$', trimmed, null);
       out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` · ${def.help}` : ''}`);
       out.addLine(null, null, `\nSYNOPSIS\n    ${def?.usage || resolved}`);

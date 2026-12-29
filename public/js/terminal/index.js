@@ -47,8 +47,9 @@ export function initTerminal({ away = false, idea = false, box = document.getEle
 
   const sh = createShellState();
   const promptText = () => (away && sh.cwd === HOME ? '$' : `${displayPath(sh.cwd)} $`);
-  const base = createOutput(els.historyEl, promptText);
-  const history = createHistory();
+  const base = createOutput(els.historyEl);
+  // The lines the page has typed in the window on /connect
+  const history = createHistory(idea ? ['git push -u origin with-mubbie', 'git commit -m "half works, ship it"', 'git checkout -b with-mubbie'] : []);
   const router = createRouter(base);
 
   let fortunes = DEFAULT_FORTUNES;

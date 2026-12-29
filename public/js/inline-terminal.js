@@ -109,6 +109,9 @@ export function inlineTerminal(box, { options = {}, onClose } = {}) {
   document.addEventListener('terminal:close', () => { if (box.contains(document.activeElement)) onClose?.(input); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !isMatrixActive() || !ready) return;
+    // On a page with two, it goes back to the one it came from
+    const from = document.activeElement?.closest('.terminal-hidden-input');
+    if (from && from !== input) return;
     e.preventDefault();
     stopMatrix();
     input.focus({ preventScroll: true });

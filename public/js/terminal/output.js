@@ -3,9 +3,8 @@
 import { safeUrl } from './args.js';
 import { externalLinks } from '../util.js';
 
-// getPrompt: the live prompt ("~/mubbie/races $"). A prompt argument of '$' means
-// "use the live prompt"; any other string is printed as-is (the prompt a line was typed at).
-export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
+// The prompt given to addLine is the one the line was typed at
+export function createOutput(historyEl) {
   // Timers for multi-step animations (sudo, coffee, ssh…), cancelled by clear(). Each keeps
   // what to do if that happens, if anything
   const pending = new Map();
@@ -42,7 +41,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       line.className = 'terminal-history-line';
       const promptSpan = document.createElement('span');
       promptSpan.className = 'terminal-prompt';
-      promptSpan.textContent = `${prompt === '$' ? getPrompt() : prompt} `;
+      promptSpan.textContent = `${prompt} `;
       const cmdSpan = document.createElement('span');
       cmdSpan.className = 'terminal-cmd';
       cmdSpan.textContent = cmd;

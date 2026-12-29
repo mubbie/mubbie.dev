@@ -17,9 +17,14 @@ function save(entries) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch { /* not persisted */ }
 }
 
-export function createHistory() {
-  // newest first
-  const entries = load();
+// Newest first. One list, since a page can have two terminals
+let entries = null;
+
+// before: lines already on the screen when it opens. The up arrow finds them, but they aren't saved
+export function createHistory(before = []) {
+  entries ??= load();
+  let older = entries.length;
+  const all = () => entries.toSpliced(Math.max(0, entries.length - older), 0, ...before);
   let index = -1;
   let stash = '';
 
@@ -35,11 +40,11 @@ export function createHistory() {
     },
 
     up(currentInput) {
-      if (entries.length === 0) return null;
+      const lines = all();
       if (index === -1) stash = currentInput;
-      if (index < entries.length - 1) {
+      if (index < lines.length - 1) {
         index++;
-        return entries[index];
+        return lines[index];
       }
       return null;
     },
@@ -47,7 +52,7 @@ export function createHistory() {
     down() {
       if (index > 0) {
         index--;
-        return entries[index];
+        return all()[index];
       }
       if (index === 0) {
         index = -1;
@@ -63,27 +68,30 @@ export function createHistory() {
 
     clear() {
       entries.length = 0;
+      before = [];
+      older = 0;
       save(entries);
       index = -1;
       stash = '';
     },
 
-    // Ctrl+R: newest entry containing query, starting after `from` (an index into entries)
+    // Ctrl+R: newest entry containing query, starting after `from`
     search(query, from = -1) {
       if (!query) return -1;
       const q = query.toLowerCase();
-      for (let i = from + 1; i < entries.length; i++) {
-        if (entries[i].toLowerCase().includes(q)) return i;
+      const lines = all();
+      for (let i = from + 1; i < lines.length; i++) {
+        if (lines[i].toLowerCase().includes(q)) return i;
       }
       return -1;
     },
 
     get(i) {
-      return entries[i];
+      return all()[i];
     },
 
     getAll() {
-      return entries.slice();
+      return all();
     },
   };
 }

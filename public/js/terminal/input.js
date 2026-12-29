@@ -177,7 +177,8 @@ export function createInput({ els, history, base, promptText, getCompletionConte
       const val = history.down();
       if (val !== null) setInput(val);
     } else if (e.key === 'Tab') {
-      if (complete()) e.preventDefault();
+      // With something typed it stays, as in a shell. Shift+Tab, or Tab on an empty line, leaves
+      if (complete() || inputEl.value) e.preventDefault();
     } else if (ctrl && key === 'l') {
       e.preventDefault();
       base.clear();

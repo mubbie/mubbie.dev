@@ -1272,6 +1272,11 @@
 .term .terminal-input-line:focus-within .cursor {
   animation: none;
 }
+/* Outlined while you're somewhere else, like a Mac's */
+.term[data-ready] .terminal-input-line:not(:focus-within) .cursor {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 /* The line to type on waits for the page to finish its own typing */
 .term.typing .terminal-input-line {
   opacity: 0;
