@@ -282,9 +282,9 @@ test('credits: everyone who inspired the site has a link, once', async ({ page }
   await type(page, 'credits');
   const links = await page.locator('#terminal-history a[target="_blank"]').evaluateAll((all) => all.map((a) => [a.href, a.firstChild.textContent]));
   const people = links.filter(([href]) => !/openstreetmap|ridewithgps/.test(href));
-  expect(people).toHaveLength(54);
-  expect(new Set(people.map(([href]) => href)).size).toBe(54);
-  for (const host of ['vitorialima.com', 'danizer.es', 'hallee.me', 'nedimyer.xyz', 'tcosta.com', 'antwi.dev', 'landonorris.com', 'zarazhang.com', 'calissa.ai', 'fortuneking.dev', 'portfolios.here']) {
+  expect(people).toHaveLength(55);
+  expect(new Set(people.map(([href]) => href)).size).toBe(55);
+  for (const host of ['vitorialima.com', 'danizer.es', 'hallee.me', 'nedimyer.xyz', 'tcosta.com', 'antwi.dev', 'landonorris.com', 'zarazhang.com', 'calissa.ai', 'fortuneking.dev', 'portfolios.here', 'lanternwick', 'solenne', 'baothiento.com', 'makingsoftware.com', 'modernfontstacks.com']) {
     expect(people.some(([href]) => href.includes(host)), host).toBe(true);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);

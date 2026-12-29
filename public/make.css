@@ -3,6 +3,7 @@
 .make .wrap { width: min(92%, 84rem); }
 .make .mast { padding: 1.5rem 0 2rem; }
 .make h1 { max-width: 14ch; font: 500 clamp(2.75rem, 1.6rem + 4.4vw, 5rem) / 1 var(--news); letter-spacing: -0.035em; text-wrap: balance; }
+.make h1 em { color: var(--accent); }
 .make #subtitle { max-width: 34rem; margin-top: 1.25rem; font-size: 1.1875rem; color: var(--muted); text-wrap: pretty; }
 .studio { --edge: color-mix(in srgb, var(--ink) 48%, var(--bg)); scroll-margin-top: 0.5rem; }
 .studio section { padding: 0; border: 0; }

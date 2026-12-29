@@ -574,6 +574,7 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
   const history = page.locator('#terminal-history');
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
+  await expect(history.locator('a', { hasText: 'mubbie.dev/make' })).toHaveAttribute('href', '/make');
   await expect(history.locator('a', { hasText: 'mubbie.dev/steal' })).toHaveAttribute('href', '/steal');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^Help me build a personal website/);
@@ -5149,7 +5150,7 @@ test('search engines get a list of every page, and the 404 stays out', async ({ 
   expect(await robots.text()).toContain('Sitemap: https://mubbie.dev/sitemap.xml');
   const map = await (await page.request.get('/sitemap.xml')).text();
   const urls = [...map.matchAll(/<loc>https:\/\/mubbie\.dev(.*?)<\/loc>/g)].map((m) => m[1]);
-  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places', '/steal']);
+  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places', '/steal', '/make']);
   for (const url of urls) {
     const res = await page.request.get(url, { maxRedirects: 0 });
     expect(res.status(), url).toBe(200);
