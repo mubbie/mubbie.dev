@@ -4,7 +4,8 @@
 // With reduced motion it is a still picture of the finish.
 import { reducedMotion as reduced, textScale } from './util.js';
 import { BACK, BELL, bike, BORDER, FAR, LIGHTS, MID, mileAt, PLACES, pos, tinter, TOTAL, view, wetAt, world } from './ride-land.js';
-import { clamp, drawMoon, FRIENDS, h, INK, LAMP, ME, mix, palette, PEARL, pens, rider, smooth } from './pixels.js';
+import { createRideLife } from './ride-life.js';
+import { aim, clamp, drawMoon, FRIENDS, h, INK, LAMP, ME, mix, palette, PEARL, pens, rider, smooth } from './pixels.js';
 
 const ABOUT = 'Seattle to Vancouver by bike, 184 miles. Day one ends in Bellingham after 105 miles. Day two crosses the border at the Peace Arch and ends in Vancouver.';
 const P1 = pos(BELL), P2 = pos(TOTAL);
@@ -53,7 +54,7 @@ function strips(W, phone, now, life) {
   return { ax, cx, list: out };
 }
 
-function paint(g, W, land, ms, life, phone, again) {
+function paint(g, W, land, ms, life, phone, again, living) {
   const now = at(ms), { x: road, m, p, day } = now, P = palettes(p), b = pens(g), T = tinter(p, P);
   const [key, f] = keyAt(p), { ax, cx, list } = strips(W, phone, now, life);
   const lay = (s) => {
@@ -87,39 +88,46 @@ function paint(g, W, land, ms, life, phone, again) {
   const moon = P.night > 0.2 && now.night < 0.46 ? { x: Math.round(W * (phone ? 0.6 : 0.55)), y: Math.round(26 + 26 * clamp((p - 2.2) / 1.4)) } : null;
   if (moon) { g.globalAlpha = smooth((P.night - 0.2) / 0.4) * (1 - smooth((now.night - 0.36) / 0.1)); b.glow(moon.x, moon.y, 40, '#5da7ff', 0.34); drawMoon(b.dot, moon.x, moon.y, 8, 0.14, '#e0f7ff', P.sky); g.globalAlpha = 1; }
 
-  const S = { b, g, W, P, T, now, since: (mile) => (ms - PASS[mile]) / 1000, life, road, m, day, cx, ax, again, sun, moon, sx: (mile) => cx + Math.round((pos(mile) - road) * MID) };
+  const S = living.scene = { b, g, W, phone, key, P, T, now, since: (mile) => (ms - PASS[mile]) / 1000, life, road, m, day, cx, ax, again, sun, moon, sx: (mile) => cx + Math.round((pos(mile) - road) * MID), spots: {} };
+  living.sky(S);
   for (const s of list) {
     if (s.name === 'near') continue;
     lay(s);
-    if (s.name === 'mid' && s.a === 1) shimmer(S, s.x, s.day);
+    if (s.name === 'mid' && s.a === 1) shimmer(S, s.x, s.day, living);
   }
   const crossing = list.filter((s) => s.name === 'near').length > 1;
-  if (!crossing) { rows(S); guests(S); }
+  if (!crossing) { rows(S); guests(S, living); living.behind(S); }
   for (const s of list) if (s.name === 'near') lay(s);
-  if (!crossing) front(S);
+  if (!crossing) { front(S); living.road(S); }
 
   // The riders. Overnight only the bikes are left, against the rail
   const n = now.night, asleep = n ? smooth((n - 0.12) / 0.1) * (1 - smooth((n - 0.86) / 0.1)) : 0, glowK = 0.75 + 0.25 * Math.sin(life / 600);
   const sway = (i) => Math.round(3.4 * Math.sin(road / 90 + i * 2.1)), team = phone ? [[FRIENDS[again % 3], -39]] : [[FRIENDS[again % 3], -42], [FRIENDS[(again + 2) % 3], 45]];
-  if (asleep > 0) { g.globalAlpha = asleep; bike(b, ax, ME.frame); team.forEach(([kit, o], i) => bike(b, ax + o + sway(i), kit.frame)); }
+  S.asleep = asleep;
+  S.atEnd = m >= TOTAL - 0.02;
+  S.riders = [{ id: 0, kit: ME, x: ax, me: true }, ...team.map(([kit, o], i) => ({ id: i + 1, kit, x: ax + o + sway(i), me: false }))];
+  if (asleep > 0) {
+    g.globalAlpha = asleep;
+    bike(b, ax, ME.frame);
+    team.forEach(([kit, o], i) => bike(b, ax + o + sway(i), kit.frame));
+    g.globalAlpha = 1;
+    living.bikes(S, asleep);
+  }
   if (asleep < 1) {
     g.globalAlpha = 1 - asleep;
-    team.forEach(([kit, o], i) => rider(g, ax + o + sway(i), road + i * 11 + 7, { snow: 0 }, P, glowK, kit));
-    rider(g, ax, road, { snow: 0 }, P, glowK);
-    if (m >= TOTAL - 0.02) {
-      // One arm up at the end
-      const up = Math.round(Math.sin(life / 320) * 0.7);
-      for (const [o, c] of [[0, '#5b3523'], [1, '#7a4a31']]) b.line(ax + 6 + o, 96, ax + 10 + o, 88 + up, c);
-      b.box(ax + 10, 86 + up, 3, 3, '#7a4a31'); b.box(ax + 10, 88 + up, 2, 1, '#5b3523');
-      b.line(ax + 3, 98, ax + 6, 96, ME.sleeve[0]); b.line(ax + 4, 98, ax + 6, 97, ME.sleeve[1]);
-    }
+    team.forEach(([kit, o], i) => {
+      const rx = ax + o + sway(i);
+      living.rider(g, rx, i + 1, kit, (ctx) => rider(ctx, rx, road + i * 11 + 7, { snow: 0 }, P, glowK, kit), S);
+    });
+    living.rider(g, ax, 0, ME, (ctx) => rider(ctx, ax, road, { snow: 0 }, P, glowK), S);
   }
   g.globalAlpha = 1;
+  living.front(S);
   return now;
 }
 
 // Light on the water: under the sun or moon, under the lamps, and a soft shimmer everywhere else
-function shimmer({ b, g, W, P, life, sun, moon }, ox, day) {
+function shimmer({ b, g, W, P, life, sun, moon }, ox, day, living) {
   const beat = Math.floor(life / 260), src = moon ? { x: moon.x, c: '#cfeaff', k: 0.85 } : sun ? { x: sun.x, c: mix(P.sun, P.glow, 0.35), k: 0.35 + 0.65 * (1 - P.day) } : null;
   for (let y = 90; y < 114; y++) {
     const d = y - 89;
@@ -132,15 +140,15 @@ function shimmer({ b, g, W, P, life, sun, moon }, ox, day) {
       if (wetAt(x - ox, y, day) && h(n + y * 11 + beat * 3) < 0.78) { g.globalAlpha = src.k * (0.35 + 0.6 * h(n * 3 + beat + y)); b.box(x, y, 1 + n % 4, 1, src.c); }
     }
   }
-  if (P.lamps > 0.3 && day === 1) for (const [at, w] of LIGHTS()) {
-    const x0 = at + ox;
-    if (x0 < -20 || x0 > W + 20) continue;
+  if (P.lamps > 0.3 && day === 1) LIGHTS().forEach(([at, w], li) => {
+    const x0 = at + ox, dim = li < 5 ? living.pierLampDim(li, P) : 1;
+    if (x0 < -20 || x0 > W + 20 || dim <= 0.02) return;
     for (let y = 100; y < 114; y++) for (let n = 0; n < 2; n++) {
       const k = h(at + y * 13 + n * 5 + Math.floor(life / 340 + h(y + at) * 3)), x = Math.round(x0 + (k - 0.5) * w);
       if (!wetAt(x - ox, y, day)) continue;
-      g.globalAlpha = P.lamps * (0.25 + 0.6 * k) * (1 - (y - 100) / 22); b.box(x, y, 1 + k * 5, 1, n ? '#ff9d44' : LAMP);
+      g.globalAlpha = P.lamps * dim * (0.25 + 0.6 * k) * (1 - (y - 100) / 22); b.box(x, y, 1 + k * 5, 1, n ? '#ff9d44' : LAMP);
     }
-  }
+  });
   g.globalAlpha = 1;
 }
 
@@ -164,65 +172,255 @@ function rows({ b, W, T, now, day, cx, ax, road, P }) {
   }
 }
 
-// What moves by itself
-function guests({ b, g, W, P, T, now, since, life, m, day, cx, sx, again }) {
+// What moves by itself (and answers taps via living)
+function guests({ b, g, W, P, T, now, since, life, m, day, cx, sx, again, spots }, living) {
   const near = (x, w = 60) => x > -w && x < W + w, w = T('#fdfaf0'), dark = T('#33465a'), beat = life / 1000;
-  const birds = (x, y, n, seed) => { const c = T('#24354a'); for (let i = 0; i < n; i++) { const a = x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6, d = y + Math.ceil(i / 2) * 3, up = Math.sin(beat * 4.6 + i + seed) > 0 ? 1 : 0; b.dot(a, d, c); b.box(a - 2, d - up, 2, 1, c); b.box(a + 1, d - up, 2, 1, c); } };
-  const sail = (x, y, t) => { if (!near(x, 14)) return; y += Math.round(0.6 * Math.sin(beat * 1.4 + x * 0.01)); for (let i = 0; i < t; i++) { b.box(x + 1, y - t + i, Math.ceil(i * 0.55), 1, w); b.box(x - Math.ceil(i * 0.35), y - t + i, Math.ceil(i * 0.35), 1, T('#e3d9d6')); } b.box(x - 3, y, 8, 1, dark); for (let j = 1; j < 4; j++) { g.globalAlpha = 0.4 - j * 0.1; b.box(x - 1 + Math.sin(beat * 2 + j), y + j * 2, 3, 1, w); } g.globalAlpha = 1; };
+  spots.flocks = []; spots.sails = []; spots.balloons = []; spots.ferries = [];
+  const birds = (id, x, y, n, seed) => {
+    if (near(x, 36)) spots.flocks.push({ id, x, y });
+    const c = T('#24354a'), sc = living.flock(id);
+    const k = sc ? Math.sin(clamp(sc.t / sc.dur) * Math.PI) ** 0.75 : 0;
+    for (let i = 0; i < n; i++) {
+      const ang = h(i * 19 + seed * 7) * Math.PI * 2;
+      const dx = k ? Math.round(Math.cos(ang) * (14 + h(i * 11 + seed) * 14) * k) : 0;
+      const dy = k ? Math.round((-8 + Math.sin(ang) * 11) * k) : 0;
+      const a = x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6 + dx;
+      const d = y + Math.ceil(i / 2) * 3 + dy;
+      const up = Math.sin(beat * (k > 0.1 ? 11 : 4.6) + i + seed) > 0 ? 1 : 0;
+      b.dot(a, d, c); b.box(a - 2, d - up, 2, 1, c); b.box(a + 1, d - up, 2, 1, c);
+    }
+  };
+  const sail = (key, x, y, t) => {
+    if (!near(x, 18)) return;
+    const heel = living.sail(key), surge = Math.round(heel * 5);
+    x += surge;
+    y += Math.round(0.6 * Math.sin(beat * 1.4 + x * 0.01));
+    spots.sails.push({ key, x, y, t });
+    for (let i = 0; i < t; i++) {
+      const lean = Math.round(heel * 3.6 * (t - i) / t);
+      const wide = Math.ceil(i * (0.55 + 0.14 * heel));
+      b.box(x + 1 + lean, y - t + i, wide, 1, heel > 0.35 && i < t - 1 ? mix(w, PEARL, 0.35 * heel) : w);
+      b.box(x - Math.ceil(i * 0.35) + lean, y - t + i, Math.ceil(i * 0.35), 1, T('#e3d9d6'));
+    }
+    b.box(x - 3, y, 8, 1, dark);
+    if (heel > 0.15) {
+      b.box(x - 9 - Math.round(heel * 4), y + 1, 7 + Math.round(heel * 4), 1, mix(P.water[0], '#ffffff', 0.55 * heel));
+      b.dot(x + 6, y, mix(P.water[0], '#ffffff', 0.7 * heel));
+    }
+    for (let j = 1; j < 4; j++) { g.globalAlpha = 0.4 - j * 0.1; b.box(x - 1 + Math.sin(beat * 2 + j), y + j * 2, 3, 1, w); } g.globalAlpha = 1;
+  };
   if (day === 1) {
     // A seaplane on Lake Union
-    const f = sx(-3.6) + Math.round(since(0) * 4), r = T('#d8492f');
-    if (near(f)) { const y = 97; b.box(f - 9, y - 5, 18, 3, w); b.box(f - 13, y - 5, 5, 2, w); b.box(f - 14, y - 9, 3, 4, r); b.box(f - 9, y - 3, 17, 1, r); b.box(f + 2, y - 6, 5, 2, dark); b.box(f - 4, y - 8, 11, 2, w); b.box(f - 4, y - 7, 11, 1, r); b.box(f + 9, y - 5, 1, 2, dark); b.box(f + 10, y - 7 + Math.floor(beat * 14) % 3, 1, 3, dark); b.box(f - 4, y - 2, 1, 3, dark); b.box(f + 4, y - 2, 1, 3, dark); b.box(f - 8, y + 1, 17, 1, w); b.box(f - 16, y + 2, 25, 1, mix(P.water[0], '#ffffff', 0.35)); }
-    sail(sx(-9) + Math.round(Math.sin(beat / 5) * 4), 94, 8); sail(sx(2.6) + Math.round(Math.sin(beat / 6 + 2) * 4), 92, 6);
+    const spT = living.seaplane(), spLift = spT ? Math.round(Math.sin(clamp(spT / 2.2) * Math.PI) * 5) : 0;
+    const f = sx(-3.6) + Math.round(since(0) * 4) + (spT ? Math.round(Math.sin(clamp(spT / 2.2) * Math.PI) * 6) : 0), r = T('#d8492f');
+    if (near(f)) {
+      const y = 97 - spLift;
+      spots.seaplane = { x: f, y: 97 };
+      b.box(f - 9, y - 5, 18, 3, w); b.box(f - 13, y - 5, 5, 2, w); b.box(f - 14, y - 9, 3, 4, r); b.box(f - 9, y - 3, 17, 1, r); b.box(f + 2, y - 6, 5, 2, dark); b.box(f - 4, y - 8, 11, 2, w); b.box(f - 4, y - 7, 11, 1, r); b.box(f + 9, y - 5, 1, 2, dark); b.box(f + 10, y - 7 + Math.floor(beat * (spT ? 28 : 14)) % 3, 1, 3, spT ? PEARL : dark); b.box(f - 4, y - 2, 1, 3, dark); b.box(f + 4, y - 2, 1, 3, dark); b.box(f - 8, y + 1, 17, 1, w);
+      b.box(f - 16 - (spT ? 6 : 0), 99, 25 + (spT ? 8 : 0), 1, mix(P.water[0], '#ffffff', spT ? 0.6 : 0.35));
+    }
+    sail('s0', sx(-9) + Math.round(Math.sin(beat / 5) * 4), 94, 8); sail('s1', sx(2.6) + Math.round(Math.sin(beat / 6 + 2) * 4), 92, 6);
     // A crew out early on Lake Washington, under Rainier
-    const c = sx(12.6) + Math.round(since(13) * 4);
+    const cr = living.crew(), c = sx(12.6) + Math.round(since(13) * 4 + cr.surge);
     if (near(c)) {
-      const y = 98, pull = Math.sin(beat * 2.6);
+      const y = 98, pull = Math.sin(cr.phase || beat * 2.6), pwr = cr.power;
+      spots.crew = { x: c, y };
       b.box(c - 25, y + 1, 51, 1, T('#ffbf50')); b.box(c - 22, y, 44, 1, w); b.box(c - 22, y + 2, 48, 1, P.water[3]);
-      for (let i = 0; i < 4; i++) { const a = c - 15 + i * 9, q = Math.round(1.4 * pull); b.line(a, y - 1, a + q, y - 4, dark); b.box(a + q - 1, y - 6, 2, 2, T('#2a1c1a')); b.box(a + q - 1, y - 3, 2, 2, T('#6a4aa8')); b.line(a, y - 1, a + 5 * pull, y + 3, dark); b.box(a + 5 * pull - 1, y + 3, 2, 1, w); }
-      b.box(c - 33, y + 1, 8, 1, mix(P.water[0], '#ffffff', 0.4));
+      for (let i = 0; i < 4; i++) {
+        const a = c - 15 + i * 9, q = Math.round((1.4 + 1.1 * pwr) * pull);
+        b.line(a, y - 1, a + q, y - 4, dark); b.box(a + q - 1, y - 6, 2, 2, T('#2a1c1a')); b.box(a + q - 1, y - 3, 2, 2, T('#6a4aa8'));
+        b.line(a, y - 1, a + (5 + pwr) * pull, y + 3, dark); b.box(a + (5 + pwr) * pull - 1, y + 3, 2, 1, w);
+        if (pwr > 0.2 && Math.abs(pull) > 0.65) { b.dot(a + 5 * pull, y + 2, '#ffffff'); b.box(a + 5 * pull - 2, y + 3, 4, 1, mix(P.water[0], '#ffffff', 0.65 * pwr)); }
+      }
+      b.box(c - 33 - Math.round(pwr * 10), y + 1, 8 + Math.round(pwr * 10), 1, mix(P.water[0], '#ffffff', 0.4 + 0.3 * pwr));
     }
     // Snohomish mornings bring out the balloons
-    for (const [q, y, s, v] of [[28.2, 40, 8, 1.5], [31.4, 27, 5, 1]]) {
-      const x = sx(q) - 12 + Math.round(since(28) * v), z = y + Math.round(1.5 * Math.sin(beat * 0.5 + q)); if (!near(x, 20) || m < 18 || m > 44) continue;
-      for (let j = -s; j <= s + 2; j++) { const t = j < 1 ? Math.sqrt(s * s - j * j) : s - (j * j) / (s + 3); for (let i = -Math.round(t); i <= Math.round(t); i++) { const k = Math.round((i / Math.max(1, t)) * 2.4); b.dot(x + i, z + j, T(k % 2 ? '#f6e7b8' : k === 0 ? '#e0563f' : '#eea33b')); } }
+    [[28.2, 40, 8, 1.5], [31.4, 27, 5, 1]].forEach(([q, y, s, v], bi) => {
+      const bl = living.balloon(bi);
+      const x = sx(q) - 12 + Math.round(since(28) * v), z = y + Math.round(1.5 * Math.sin(beat * 0.5 + q) - bl.lift);
+      if (!near(x, 22) || m < 18 || m > 44) return;
+      spots.balloons.push({ i: bi, x, y: z, s });
+      if (bl.heat > 0.04) b.glow(x, z + Math.round(s * 0.45), Math.round(s * 2.5), '#ffae44', 0.42 * bl.heat);
+      for (let j = -s; j <= s + 2; j++) {
+        const t = j < 1 ? Math.sqrt(s * s - j * j) : s - (j * j) / (s + 3);
+        const warm = bl.heat * clamp((j + s * 0.75) / (s * 1.9));
+        for (let i = -Math.round(t); i <= Math.round(t); i++) {
+          const k = Math.round((i / Math.max(1, t)) * 2.4);
+          let col = T(k % 2 ? '#f6e7b8' : k === 0 ? '#e0563f' : '#eea33b');
+          if (warm > 0.03) {
+            const core = 1 - Math.abs(i) / Math.max(1, t + 1) * 0.55;
+            col = mix(col, j > s * 0.35 ? '#fff7c8' : '#ffcf66', clamp(warm * core * 0.92));
+          }
+          b.dot(x + i, z + j, col);
+        }
+      }
       b.box(x - 1, z + s + 3, 1, 2, dark); b.box(x + 1, z + s + 3, 1, 2, dark); b.box(x - 1, z + s + 5, 3, 2, T('#8a5a3a'));
-    }
-    birds(sx(13) - 60 + Math.round(since(13) * 6), 40, 5, 1); birds(sx(67) - 20 + Math.round(since(67) * 8), 42, 5, 2);
-    for (const [q, y, t] of [[84.8, 93, 7], [88.4, 91, 5], [92.6, 96, 10], [96.2, 92, 6]]) sail(sx(q) + Math.round(Math.sin(life / 5000 + q) * 5), y, t);
+      if (bl.burn > 0) {
+        const fl = 1 + (Math.floor(beat * 18 + bi) % 2);
+        b.box(x, z + s + 3 - (fl - 1), 1, fl + 1, '#fff8d0');
+        b.dot(x, z + s + 4, '#ff9830');
+        b.glow(x, z + s + 3, 5, '#ffbe55', 0.7 * bl.heat);
+      }
+    });
+    birds('f0', sx(13) - 60 + Math.round(since(13) * 6), 40, 5, 1); birds('f1', sx(67) - 20 + Math.round(since(67) * 8), 42, 5, 2);
+    for (const [q, y, t] of [[84.8, 93, 7], [88.4, 91, 5], [92.6, 96, 10], [96.2, 92, 6]]) sail(`s${q}`, sx(q) + Math.round(Math.sin(life / 5000 + q) * 5), y, t);
     // An orca off Chuckanut, on a third ride
     if (again % 3 === 2 && m > 86 && m < 96) { const u = (beat % 5) / 5, up = Math.sin(clamp(u / 0.6) * Math.PI) * 7, x = sx(91) + Math.round(u * 26); if (up > 0.5) { b.box(x - 5, 102 - Math.round(up * 0.45), 11, Math.round(up * 0.45), INK); b.box(x - 1, 102 - Math.round(up), 2, Math.round(up), INK); b.box(x + 3, 101 - Math.round(up * 0.3), 2, 1, PEARL); b.box(x - 8, 102, 17, 1, mix(P.water[0], '#ffffff', 0.4)); } }
     // The train runs along the water below Chuckanut Drive
     if (m > 84 && m < 101) {
+      const tr = living.train();
       const x = Math.round(W + 40 - (now.x - pos(86)) * (W + 260) / 300), l = Math.max(0, sx(83.4)), r = Math.min(W, sx(98));
       if (r > l) b.box(l, 106, r - l, 1, T('#5a4b4a'));
-      for (let k = 0; k < 6; k++) { const a = x + k * 25; if (a + 24 > r || a < l) continue; b.box(a, 99, 24, 6, T(k ? '#eee9dc' : '#2f6b52')); b.box(a, 103, 24, 2, T(k ? '#2f6b52' : '#8a5a3a')); if (!k) { b.box(a - 2, 101, 2, 4, T('#2f6b52')); b.dot(a - 2, 103, PEARL); } for (let i = 2; i < 22; i += 4) b.box(a + i, 100, 3, 2, mix(T('#39495a'), LAMP, clamp(now.p - 1.4))); }
+      let minX = r, maxX = l, headX = null;
+      for (let k = 0; k < 6; k++) {
+        const a = x + k * 25; if (a + 24 > r || a < l) continue;
+        minX = Math.min(minX, a); maxX = Math.max(maxX, a + 24);
+        b.box(a, 99, 24, 6, T(k ? '#eee9dc' : '#2f6b52')); b.box(a, 103, 24, 2, T(k ? '#2f6b52' : '#8a5a3a'));
+        if (!k) {
+          headX = a;
+          b.box(a - 2, 101, 2, 4, T('#2f6b52')); b.dot(a - 2, 103, PEARL);
+          if (tr.lamp > 0.05) {
+            b.glow(a - 3, 103, 9, PEARL, 0.75 * tr.lamp);
+            for (let row = 0; row < 4; row++) {
+              const len = Math.min(a - l, 12 + row * 5);
+              if (len > 0) { g.globalAlpha = (0.34 - row * 0.05) * tr.lamp; b.box(a - 2 - len, 101 + row, len, 1, PEARL); }
+            }
+            g.globalAlpha = 1;
+          }
+        }
+        const winCol = mix(mix(T('#39495a'), LAMP, clamp(now.p - 1.4)), PEARL, 0.75 * tr.lamp);
+        for (let i = 2; i < 22; i += 4) b.box(a + i, 100, 3, 2, winCol);
+        if (tr.lamp > 0.1) b.glow(a + 12, 101, 10, LAMP, 0.22 * tr.lamp);
+      }
+      if (maxX > minX) spots.train = { l: minX, r: maxX, head: headX ?? minX };
     }
     // A boat at anchor in Bellingham, its mast light on
-    const a = sx(105) + 14, y = 103 + Math.round(0.6 * Math.sin(beat * 1.5));
-    if (near(a, 30)) { b.box(a - 11, y, 22, 2, T('#e8eceb')); b.box(a - 9, y + 2, 17, 1, dark); b.box(a - 4, y - 3, 9, 3, T('#c9d2d6')); for (const o of [-3, 0, 3]) b.box(a + o, y - 2, 2, 1, P.lamps > 0.3 ? LAMP : dark); b.box(a, y - 22, 1, 19, T('#dfe5e6')); b.line(a, y - 20, a + 10, y - 1, T('#8697a3', 0.3)); b.line(a, y - 20, a - 9, y - 1, T('#8697a3', 0.3)); b.box(a - 8, y - 6, 8, 1, T('#5b7fa8')); b.dot(a, y - 23, PEARL); if (P.lamps > 0.3) b.glow(a, y - 23, 6, PEARL, 0.6 * P.lamps); }
+    const an = living.anchor(), a = sx(105) + 14;
+    const y = 103 + Math.round(0.6 * Math.sin(beat * 1.5) + an.glow * Math.sin(an.rock * 8) * 1.1);
+    if (near(a, 30)) {
+      spots.anchor = { x: a, y };
+      const lit = Math.max(P.lamps, an.glow);
+      b.box(a - 11, y, 22, 2, T('#e8eceb')); b.box(a - 9, y + 2, 17, 1, dark); b.box(a - 4, y - 3, 9, 3, T('#c9d2d6'));
+      for (const o of [-3, 0, 3]) b.box(a + o, y - 2, 2, 1, lit > 0.25 ? mix(LAMP, PEARL, an.glow * 0.6) : dark);
+      if (an.glow > 0.1) b.glow(a, y - 2, 8, LAMP, 0.55 * an.glow);
+      b.box(a, y - 22, 1, 19, T('#dfe5e6')); b.line(a, y - 20, a + 10, y - 1, T('#8697a3', 0.3)); b.line(a, y - 20, a - 9, y - 1, T('#8697a3', 0.3)); b.box(a - 8, y - 6, 8, 1, T('#5b7fa8')); b.dot(a, y - 23, PEARL);
+      if (lit > 0.2) b.glow(a, y - 23, 6 + Math.round(an.glow * 4), PEARL, 0.65 * lit);
+    }
   } else {
-    if (!now.night) { birds(sx(122) - 40 - Math.round(since(122) * 6), 34, 3, 5); birds(sx(158) + Math.round(since(158) * 7), 46, 5, 3); }
+    if (!now.night) { birds('f2', sx(122) - 40 - Math.round(since(122) * 6), 34, 3, 5); birds('f3', sx(158) + Math.round(since(158) * 7), 46, 5, 3); }
     // A heron fishing the edge of Drayton Harbor
-    const q = sx(142), y = 106; if (near(q, 12)) { const c = T('#7f95a8'), dip = Math.sin(beat * 0.7) > 0.75 ? 3 : 0; b.box(q - 1, y - 5, 1, 6, dark); b.box(q + 1, y - 5, 1, 6, dark); b.box(q - 4, y - 9, 7, 3, c); b.box(q - 6, y - 8, 3, 2, T('#5b7186')); b.line(q + 2, y - 9, q + 4 + dip, y - 14 + dip * 2, c); b.box(q + 3 + dip, y - 15 + dip * 2, 2, 1, w); b.box(q + 5 + dip, y - 15 + dip * 2, 3, 1, T('#e0a33c')); }
-    sail(sx(144.2) + Math.round(Math.sin(beat / 5) * 4), 92, 6);
-    const a = sx(BORDER), wv = (i) => Math.round(Math.sin(beat * 3 + i * 0.9));
-    if (near(a, 40)) for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) { b.dot(a - 8 + i, 42 + j + wv(i), T(i < 5 && j < 4 ? (i + j) % 2 ? '#34508c' : '#4a68a8' : j % 2 ? '#f6f3ec' : '#cf3440')); b.dot(a + 10 + i, 42 + j + wv(i + 3), T(i < 3 || i > 8 ? '#d8343c' : (i === 5 || i === 6) && j > 0 && j < 6 || (i === 4 || i === 7) && (j === 2 || j === 3) ? '#d8343c' : '#fbf8f2')); }
+    const q = sx(142), y = 106, hr = living.heron();
+    if (near(q, 40)) {
+      spots.heron = { x: q, y };
+      const c = T('#7f95a8'), wing = T('#5b7186');
+      if (hr.mode === 'fly') {
+        const u = smooth(hr.t / hr.dur), ang = u * Math.PI * 2;
+        const hx = Math.round(q + Math.sin(ang) * 28), hy = Math.round(y - 8 - (1 - Math.cos(ang)) * 11);
+        const dir = Math.cos(ang) >= 0 ? 1 : -1;
+        const flap = Math.sin(hr.t * 9) > 0 ? -1 : 1;
+        b.box(hx - 4, hy, 8, 2, c);
+        b.line(hx - dir * 4, hy + 1, hx - dir * 8, hy + 2, dark); // trailing legs
+        b.box(hx + dir * 3, hy - 1, 3, 1, w); b.box(hx + dir * 5, hy - 1, 3, 1, T('#e0a33c')); // neck & bill
+        b.box(hx - 2, hy + flap * 2, 5, 2, wing); b.box(hx - 1, hy + flap * 4, 3, 1, wing);
+      } else {
+        let dip = Math.sin(beat * 0.7) > 0.75 ? 3 : 0, fish = false;
+        if (hr.mode === 'strike') {
+          const a = hr.t;
+          if (a < 0.16) dip = -1;
+          else if (a < 0.34) dip = 4.5 * smooth((a - 0.16) / 0.12);
+          else if (a < 1.1) { dip = -1 * smooth((a - 0.34) / 0.18); fish = true; }
+          else dip = 0;
+        }
+        const dx = Math.round(dip);
+        b.box(q - 1, y - 5, 1, 6, dark); b.box(q + 1, y - 5, 1, 6, dark);
+        b.box(q - 4, y - 9, 7, 3, c); b.box(q - 6, y - 8, 3, 2, wing);
+        b.line(q + 2, y - 9, q + 4 + dx, y - 14 + dx * 2, c);
+        b.box(q + 3 + dx, y - 15 + dx * 2, 2, 1, w);
+        b.box(q + 5 + dx, y - 15 + dx * 2, 3, 1, T('#e0a33c'));
+        if (fish) { b.box(q + 7 + dx, y - 14 + dx * 2, 3, 1, '#eef8ff'); b.dot(q + 8 + dx, y - 15 + dx * 2, '#9ec4d8'); }
+      }
+    }
+    sail('s144', sx(144.2) + Math.round(Math.sin(beat / 5) * 4), 92, 6);
+    const a = sx(BORDER), fl = living.flags(), amp = 1 + fl.gust * 0.9, stretch = Math.round(fl.gust * 2);
+    const wv = (i) => Math.round(Math.sin((fl.phase || beat * 3) + i * 0.85) * amp);
+    if (near(a, 46)) {
+      spots.flags = { x: a };
+      for (let i = 0; i < 12 + stretch; i++) for (let j = 0; j < 7; j++) {
+        const u = Math.floor(i * 12 / (12 + stretch));
+        const us = u < 5 && j < 4 ? (u + j) % 2 ? '#34508c' : '#4a68a8' : j % 2 ? '#f6f3ec' : '#cf3440';
+        const ca = u < 3 || u > 8 ? '#d8343c' : (u === 5 || u === 6) && j > 0 && j < 6 || (u === 4 || u === 7) && (j === 2 || j === 3) ? '#d8343c' : '#fbf8f2';
+        b.dot(a - 8 + i, 42 + j + wv(i), T(us));
+        b.dot(a + 10 + i, 42 + j + wv(i + 3), T(ca));
+      }
+    }
     // SkyTrain over the river, and a tug with its raft of logs below
     const s = sx(170.8);
     if (near(s, 130)) {
-      const L = sx(165.8), R = sx(176.3), x = Math.round(L - 60 + ((now.x - pos(164)) * (R - L + 120)) / 240);
-      for (let k = 0; k < 4; k++) { const v = x + k * 13; if (v > L && v + 12 < R) { b.box(v, 73, 12, 5, T('#f3f5f4')); b.box(v, 76, 12, 1, T('#2f6bb0')); b.box(v + 1, 74, 10, 1, T('#33475a')); } }
-      const t = sx(171.6) + Math.round(since(171) * 2); b.box(t, 100, 13, 3, T('#a8372e')); b.box(t + 1, 103, 11, 1, dark); b.box(t + 5, 96, 6, 4, w); b.box(t + 6, 97, 4, 1, dark); b.box(t + 3, 94, 2, 6, T('#e0a33c')); b.line(t, 101, t - 10, 103, dark);
+      const sk = living.skytrain();
+      const L = sx(165.8), R = sx(176.3), x = Math.round(L - 60 + ((now.x - pos(164)) * (R - L + 120)) / 240 + sk.extra);
+      let vis = false;
+      for (let k = 0; k < 4; k++) {
+        const v = x + k * 13;
+        if (v > L && v + 12 < R) {
+          vis = true;
+          b.box(v, 73, 12, 5, T('#f3f5f4'));
+          b.box(v, 76, 12, 1, T('#2f6bb0'));
+          b.box(v + 1, 74, 10, 1, mix(T('#33475a'), PEARL, 0.7 * sk.boost));
+          if (k === 3 && sk.boost > 0.08) { b.dot(v + 12, 75, PEARL); b.glow(v + 13, 75, 7, PEARL, 0.65 * sk.boost); }
+        }
+      }
+      if (sk.returnTrain) {
+        const u = sk.returnTrain.t / sk.returnTrain.dur, rx = Math.round(R - u * (R - L + 52));
+        for (let k = 0; k < 4; k++) {
+          const v = rx + k * 13;
+          if (v > L && v + 12 < R) {
+            b.box(v, 73, 12, 5, T('#f3f5f4')); b.box(v, 76, 12, 1, T('#2f6bb0')); b.box(v + 1, 74, 10, 1, PEARL);
+            if (k === 0) { b.dot(v - 1, 75, PEARL); b.glow(v - 2, 75, 6, PEARL, 0.55); }
+          }
+        }
+      }
+      spots.skytrain = { L, R, visible: vis };
+      const tg = living.tug(), tk = tg.active ? Math.sin(clamp(tg.t / 2.1) * Math.PI) : 0;
+      const t = sx(171.6) + Math.round(since(171) * 2 + tk * 3);
+      spots.tug = { x: t, y: 100 };
+      b.box(t, 100, 13, 3, T('#a8372e')); b.box(t + 1, 103, 11, 1, dark); b.box(t + 5, 96, 6, 4, w); b.box(t + 6, 97, 4, 1, tk > 0.2 ? mix(dark, LAMP, tk) : dark); b.box(t + 3, 94, 2, 6, T('#e0a33c')); b.line(t, 101, t - 10, 103, dark);
+      if (tk > 0.15) {
+        b.box(t + 13, 102, 4, 1, mix(P.water[0], '#ffffff', 0.75 * tk));
+        b.dot(t + 14, 101, '#ffffff');
+        b.glow(t + 8, 97, 5, LAMP, 0.45 * tk);
+      }
       for (let i = 0; i < 9; i++) { b.box(t - 38 + i * 3, 102 + (i % 2), 9, 1, T('#7a5a42')); b.dot(t - 38 + i * 3, 102 + (i % 2), T('#b98d63')); }
     }
     // Vancouver's little rainbow ferries, and a floatplane going over
-    for (const [q, y, v] of [[62, 98, 1.6], [150, 95, -1.2]]) {
-      const x = sx(184) + q + Math.round((since(184) + 1) * v), z = y + Math.round(0.6 * Math.sin(beat * 2 + q)); if (!near(x, 24)) continue;
-      b.box(x - 13, z, 26, 2, T('#1c2a3c')); b.box(x - 10, z - 7, 20, 7, w); b.box(x - 11, z - 8, 22, 1, T('#1c2a3c')); b.box(x - 4, z - 10, 6, 2, T('#d53834')); for (let i = -9; i < 10; i += 4) b.box(x + i, z - 6, 3, 3, dark);
-      for (let i = 0; i < 6; i++) b.box(x - 12 + i * 4, z - 2, 4, 2, T(['#e84b3c', '#ff9038', '#ffcf47', '#45bc65', '#3996e6', '#8759bd'][i])); b.box(v > 0 ? x - 21 : x + 13, z + 1, 8, 1, mix(P.water[0], '#ffffff', 0.45));
+    const cols = ['#e84b3c', '#ff9038', '#ffcf47', '#45bc65', '#3996e6', '#8759bd'];
+    [[62, 98, 1.6], [150, 95, -1.2]].forEach(([q, y, v], fi) => {
+      const fe = living.ferry(fi), fk = fe.active ? Math.sin(clamp(fe.t / 2.2) * Math.PI) : 0;
+      const x = sx(184) + q + Math.round((since(184) + 1) * v);
+      const z = y + Math.round(0.6 * Math.sin(beat * 2 + q) + fk * Math.sin(fe.t * 11) * 1.1);
+      if (!near(x, 26)) return;
+      spots.ferries.push({ i: fi, x, y: z });
+      b.box(x - 13, z, 26, 2, T('#1c2a3c')); b.box(x - 10, z - 7, 20, 7, w); b.box(x - 11, z - 8, 22, 1, T('#1c2a3c')); b.box(x - 4, z - 10, 6, 2, T('#d53834')); for (let i = -9; i < 10; i += 4) b.box(x + i, z - 6, 3, 3, fk > 0.2 ? mix(dark, LAMP, 0.55 * fk) : dark);
+      for (let i = 0; i < 6; i++) b.box(x - 12 + i * 4, z - 2, 4, 2, T(cols[i]));
+      const wake = 8 + Math.round(fk * 7);
+      b.box(v > 0 ? x - 13 - wake : x + 13, z + 1, wake, 1, mix(P.water[0], '#ffffff', 0.45 + 0.35 * fk));
+      if (fk > 0.08) {
+        // Rainbow shimmer on the False Creek water under the ferry
+        for (let i = 0; i < 6; i++) {
+          g.globalAlpha = 0.55 * fk;
+          b.box(x - 12 + i * 4 + Math.round(Math.sin(fe.t * 9 + i) * 1), z + 3 + (i % 2), 4, 1, T(cols[i]));
+        }
+        g.globalAlpha = 1;
+      }
+    });
+    if (m > 177) {
+      const vp = living.vplane(), rock = vp ? Math.round(Math.sin(vp * 10) * Math.sin(clamp(vp / 1.8) * Math.PI) * 2) : 0;
+      const u = since(180) * 15, x = Math.round(cx + W * 0.62 - u), y = 58 - Math.round(u / 22);
+      if (near(x, 20)) {
+        spots.vplane = { x: x + 5, y };
+        b.box(x, y, 11, 2, w); b.box(x + 9, y - 2, 2, 2, T('#d8343c')); b.box(x + 2, y - 1 + rock, 5, 1, T('#d8343c')); b.box(x + 1, y + 3 - Math.round(rock * 0.5), 8, 1, w); b.dot(x - 1, y + (Math.floor(beat * 12) % 2), dark);
+        if (vp && Math.abs(rock) > 0) b.dot(x + 4, y - 1 + rock, '#ffffff');
+      }
     }
-    if (m > 177) { const u = since(180) * 15, x = Math.round(cx + W * 0.62 - u), y = 58 - Math.round(u / 22); b.box(x, y, 11, 2, w); b.box(x + 9, y - 2, 2, 2, T('#d8343c')); b.box(x + 2, y - 1, 5, 1, T('#d8343c')); b.box(x + 1, y + 3, 8, 1, w); b.dot(x - 1, y + (Math.floor(beat * 12) % 2), dark); }
   }
 }
 // Early light through the firs on the Centennial Trail
@@ -238,6 +436,7 @@ function front({ g, b, W, P, m, day, road, life }) {
 }
 
 export function mountRide(host) {
+  const living = createRideLife();
   const uid = `ride-${Math.random().toString(36).slice(2, 8)}`, land = world(palettes, KEYS);
   let still, btn, canvas, g, el, W = 0, phone = false, ms = 0, life = 4000, again = 0, playing = false, started = false, near = false, visible = false, ample = false, frame = 0, last = 0, readied = 0;
 
@@ -254,7 +453,7 @@ export function mountRide(host) {
   const put = (e, s) => { if (e.textContent !== s) e.textContent = s; };
   function draw() {
     if (!g) return;
-    const now = near ? paint(g, W, land, ms, life, phone, again) : at(ms);
+    const now = near ? paint(g, W, land, ms, life, phone, again, living) : at(ms);
     put(el.day, `Day ${ms < T1 + TN * 0.6 ? 1 : 2}`); put(el.place, PLACES.findLast(([m]) => now.m + 0.01 >= m)[1]); put(el.miles, `${Math.floor(now.m + 0.01)} mi`);
     el.line.style.setProperty('--at', `${(now.m / TOTAL) * 100}%`);
   }
@@ -268,19 +467,28 @@ export function mountRide(host) {
   const label = () => { if (!still) btn.setAttribute('aria-label', playing && ms < T_END ? 'Pause the ride' : ms >= T_END ? 'Ride again' : 'Play the ride'); };
   function tick(t) {
     frame = 0;
-    if (!playing || !visible || document.hidden) { last = 0; return; }
+    if (!(playing || living.busy()) || !visible || document.hidden) { last = 0; return; }
     const dt = last ? Math.min(100, t - last) : 16, done = ms >= T_END;
-    last = t; life += dt; ms = Math.min(T_END + LINGER, ms + dt);
+    last = t; life += dt;
+    if (playing) ms = Math.min(T_END + LINGER, ms + dt);
+    if (living.scene) living.step(dt / 1000, living.scene);
     draw();
     if (!done && ms >= T_END) label();
-    if (ms >= T_END + LINGER) { playing = false; last = 0; return; }
-    if (t - readied > 60) { readied = t; ahead(); }
+    if (ms >= T_END + LINGER) playing = false;
+    if (!playing && !living.busy()) { last = 0; return; }
+    if (playing && t - readied > 60) { readied = t; ahead(); }
     frame = requestAnimationFrame(tick);
   }
-  const go = () => { last = 0; if (playing && visible && !document.hidden && !frame) frame = requestAnimationFrame(tick); };
+  const go = () => { last = 0; if ((playing || living.busy()) && visible && !document.hidden && !frame) frame = requestAnimationFrame(tick); };
   function press() {
-    if (ms >= T_END) { ms = 0; again += 1; playing = true; } else playing = !playing;
+    if (ms >= T_END) { ms = 0; again += 1; playing = true; living.reset(); } else playing = !playing;
     started = true; label(); draw(); go();
+  }
+  // Something in the picture answers a tap, or else it plays and pauses. A tap on a rider never pauses,
+  // and sets them off if they were standing. The keyboard always plays and pauses.
+  function tapped(e) {
+    const spot = aim(e, canvas, W, H), hit = spot && living.scene ? living.tap(spot[0], TOP + spot[1], living.scene) : null;
+    if (!hit || (hit === 'go' && !playing)) press(); else go();
   }
   function mount() {
     still = reduced.matches; playing = started = false; g = null; W = 0;
@@ -293,7 +501,7 @@ export function mountRide(host) {
     </${still ? 'div' : 'button'}>${still ? '' : `<p class="ride-about" id="${uid}">${ABOUT}</p>`}`;
     const $ = (q) => host.querySelector(q);
     btn = $('.ride-btn'); canvas = $('canvas'); el = { day: $('.ride-day'), place: $('.ride-place'), miles: $('.r-miles'), line: $('.ride-line') };
-    if (!still) btn.addEventListener('click', press);
+    if (!still) btn.addEventListener('click', tapped);
     label(); layout();
     if (ample && !still && 'IntersectionObserver' in window) { started = playing = true; label(); go(); }
   }
@@ -314,4 +522,12 @@ export function mountRide(host) {
     draw();
   }
   new ResizeObserver(layout).observe(host);
+  return {
+    END: T_END, passes: (mile) => PASS[mile],
+    seek(at) { const to = clamp(at, 0, T_END + LINGER); if (Math.abs(to - ms) > 3000) living.reset(); playing = false; started = true; ms = to; label(); near = true; draw(); go(); },
+    run(secs, moving = true) { for (let i = 0; i < secs * 30; i++) { life += 1000 / 30; if (moving) ms = Math.min(T_END + LINGER, ms + 1000 / 30); living.step(1 / 30, living.scene); draw(); } },
+    tap(x, y) { const hit = living.tap(x, y, living.scene); draw(); return hit; },
+    again(n) { again = n; draw(); },
+    get scene() { return living.scene; }, get ms() { return ms; },
+  };
 }

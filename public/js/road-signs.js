@@ -4,13 +4,17 @@
 // With reduced motion it is a still picture of the chosen stop.
 // The last day it rains over the Cascades, and clears into the sunset on a wet road.
 import { reducedMotion, textScale, ICONS } from './util.js';
-import { ME, clamp, smooth, pens, palette, drawMoon, h, mix, INK, LAMP, PEARL, alpha } from './pixels.js';
-import { world, tinter, fir, leafy, massif, hills, block, barn, house } from './ride-land.js';
+import { aim, ME, clamp, smooth, pens, palette, drawMoon, h, mix, INK, LAMP, PEARL, alpha } from './pixels.js';
+import { createDriveLife } from './drive-life.js';
+import { world, tinter, massif, block, barn, house } from './ride-land.js';
+import { driveSeason, grove, snowLight, snowDepth, drift, scatter, flurries, snowfall, leaves, iceTop, falling } from './drive-seasons.js';
 const SHIELD = (uid) => `<svg viewBox="0 0 42 44" aria-hidden="true"><defs><clipPath id="${uid}-sh"><path d="M3 6.5C9 2.5 15 4.5 21 1.5c6 3 12 1 18 5 1.6 15-5 27.5-18 35.5C8 34 1.4 21.5 3 6.5z"/></clipPath></defs><path d="M3 6.5C9 2.5 15 4.5 21 1.5c6 3 12 1 18 5 1.6 15-5 27.5-18 35.5C8 34 1.4 21.5 3 6.5z" fill="#fff" transform="translate(21 22) scale(1.09) translate(-21 -22)"/><g clip-path="url(#${uid}-sh)"><rect width="42" height="44" fill="#003f87"/><rect width="42" height="12" fill="#c8102e"/><rect y="12" width="42" height="1.4" fill="#fff"/></g><text x="21" y="10" text-anchor="middle" fill="white" font-family="IBM Plex Sans" font-weight="600" font-size="5">INTERSTATE</text><text x="21" y="32" text-anchor="middle" fill="#fff" font-family="IBM Plex Sans,sans-serif" font-weight="600" font-size="16" letter-spacing=".5">90</text></svg>`;
 
 const STOPS = [0, 14, 24, 35, 44, 66, 74, 85, 96, 105, 112, 124];
 const RATE=1.35;
-const REST = [14,35,56,87.8,105], NIGHT = 5, END = 149;
+const REST = [14,35,56,87.8,105], NIGHT = 5;
+// The wagon waits in Yellowstone while bison cross
+const HOLD = { t:96, secs:13.5 }, END = 149+HOLD.secs;
 const firstLight = .19;
 function atStop(t) {
   let low=0,high=END;
@@ -24,26 +28,39 @@ function atStop(t) {
 function moment(s) {
   let a = 0;
   for (let i = 0; i <= REST.length; i++) {
-    const z = REST[i] ?? 124, u = s - i*NIGHT - a, span = z-a;
-    if (u <= span) {
-      // One second of acceleration and braking, linear in between.
-      const r = clamp(u/span), v = 1/span;
-      const q = (r < v ? r*r/(2*v) : r > 1-v ? 1-v-(1-r)**2/(2*v) : r-v/2)/(1-v);
-      const p = (i ? .01 : firstLight) + (i === 5 ? 1.91 : 2.08 - (i ? .01 : firstLight))*q;
-      return { t:a+span*q, p, day:i+1, rest:0 };
+    const z = REST[i] ?? 124, first = i ? .01 : firstLight, last = i === 5 ? 1.91 : 2.08;
+    // How light it is follows how far into the day's drive the wagon is
+    const at = (t,hold=0) => ({ t, p:first+(last-first)*(t-a)/(z-a), day:i+1, rest:0, hold });
+    let u = s-i*NIGHT-a-(a>HOLD.t?HOLD.secs:0), from = a;
+    if (HOLD.t>a&&HOLD.t<z) {
+      if (u <= HOLD.t-a) return at(leg(a,HOLD.t,u));
+      u -= HOLD.t-a;
+      if (u < HOLD.secs) return at(HOLD.t,Math.max(1e-6,u/HOLD.secs));
+      u -= HOLD.secs; from = HOLD.t;
     }
-    if (u < span + NIGHT) {
-      const f = (u-span)/NIGHT;
-      return { t:z, day:i+1+(f>.68), p:f<.5 ? 2.08+.92*smooth(f/.43) : 3+1.01*smooth((f-.55)/.45), rest:f };
+    if (u <= z-from) return at(leg(from,z,u));
+    u -= z-from;
+    if (u < NIGHT) {
+      const f = u/NIGHT;
+      return { t:z, day:i+1+(f>.68), p:f<.5 ? 2.08+.92*smooth(f/.43) : 3+1.01*smooth((f-.55)/.45), rest:f, hold:0 };
     }
     a=z;
   }
+}
+// One second of acceleration and braking, linear in between.
+function leg(a,z,u) {
+  const span=z-a, r=clamp(u/span), v=1/span;
+  return a+span*(r < v ? r*r/(2*v) : r > 1-v ? 1-v-(1-r)**2/(2*v) : r-v/2)/(1-v);
 }
 const F=12, M=32, N=67, ROAD=86;
 const mx=t=>-Math.round(t*M);
 const fx=t=>-Math.round(t*F);
 export const keys = [0,.32,.66,1,1.42,1.74,2,2.34,2.7,3,3.38,3.72,4,4.1];
-export const light=p=>palette({p,cover:.035,snow:0,fog:0,rain:0});
+export function light(p,season){
+  const P=palette({p,cover:.035,snow:season?.kind==='winter'?.55:0,fog:0,rain:0});
+  P.season=season;
+  return P;
+}
 const water = [[-10,4.9],[11.3,16.9],[18.4,29.3],[29.9,40.3],[41.3,46.85],[58.7,60.5],[102.4,107.1],[107.4,115.9],[116.6,117.9],[118.7,120],[120.1,135]];
 const bank=y=>Math.round((y-83)*1.18+Math.sin(y*.48)*7+h(y)*5);
 const wet = (x,y=83) => water.some(([a,z]) => x>mx(z)+bank(y) && x<mx(a)-bank(y));
@@ -52,15 +69,18 @@ const range = (t,a,z,w=1) => smooth((t-a)/w)*smooth((z-t)/w);
 const rollHills = (x,k) => .53+.3*Math.sin(x/31+k)+.17*Math.sin(x/13+2*k);
 
 // Distant silhouettes, where a short pan can cover many miles.
-function horizon(b,L,R,_,T) {
+function horizon(b,L,R,_,T,P) {
+  const kind=P.season?.kind, winter=kind==='winter', fall=kind==='fall';
+  const snowline=winter?19:kind==='spring'?13:fall?7:0;
   for(let j=0;j<3;j++) for(let x=L;x<R;x++) {
     const t=-x/F, east=range(t,1,13,3), plains=range(t,47,64,3)+range(t,77,90,2);
     const west=range(t,69,121,4)*(1-range(t,77,90,2))*(1-range(t,114,118,1));
     const valley=range(t,39,48,3)+range(t,58,62,1);
     const k= (east*21 + west*36 + plains*6 + valley*18 + range(t,62,70,2)*20)*(1-j*.24);
     const top=Math.round(83+j*2-(.36+.64*rollHills(x,j*7))*k - (h(x+j)*2+.6)*Math.min(1,k/16));
-    b.box(x,top,1,90-top,T(['#66809c','#40647e','#275455'][j], [.6,.42,.24][j]));
-    if(k>9 && h(x*5+j)>.6)b.box(x,top-1,1,2,T('#326364',.32+j*.03));
+    const colors=winter?['#90a6bc','#708aa3','#465f76']:fall&&t<46?['#8f7287','#945a4e','#824132']:['#66809c','#40647e','#275455'];
+    b.box(x,top,1,90-top,T(colors[j], [.6,.42,.24][j]));
+    if(k>9 && h(x*5+j)>.6)b.box(x,top-1,1,2,T(winter?'#596e88':'#326364',.32+j*.03));
   }
   for (const [t,width,height,ice] of [[80,44,20,0],[94,62,39,16],[99,55,37,14],[109,56,35,0],[118.7,39,51,14],[130,64,16,0]]) {
     const X=fx(t);
@@ -70,7 +90,7 @@ function horizon(b,L,R,_,T) {
       const top=84-Math.sin((i/width+1)*Math.PI/2)*(height*(.63+.35*h(i*8+t))+6*Math.sin(i/8)+3*Math.sin(i/2));
       pts.push([X+i,top]);
     }
-    massif(b,L,R,pts,86,T,.26,{snow:ice,line:89-height*.84,seed:Math.round(t*7)});
+    massif(b,L,R,pts,86,T,.26,{snow:ice||(snowline&&height>24?13:0),line:89-height*.84+snowline,seed:Math.round(t*7)});
   }
 }
 
@@ -79,7 +99,7 @@ function city(b,c,n,T,P) {
   const mid=n===0?6:n===11?-14:0;
   const X=c+mid, W=n===2?83:121;
   if(b.off(X,W+30))return;
-  const {box,line,dot}=b;
+  const {box,line,dot}=b, ice=P.season?.kind==='winter'&&n<11?snowLight(T,P):null;
   for(let j=0;j<2;j++)for(let i=-W;i<W;i+=j?10:7) {
     const t=h(i*31+j*8+n*711), y=(1-Math.abs(i)/W)**.55;
     const high=Math.round(4+y*(8+t*(j?20:31)));
@@ -103,7 +123,11 @@ function city(b,c,n,T,P) {
       if(i%4===1)box(X+3+i,y,1,78-y,alpha(P.glass[3],.5));
     }
     line(X+3,36,X+21,32,PEARL);
-    for(let i=-110;i<115;i+=8)block(b,X+i,84,9,6+Math.floor(h(i)*6),T,P,{wall:i%3?'#aa6350':'#c3a594',side:'#723d39',roof:'#444262',far:.06});
+    for(let i=-110;i<115;i+=8){
+      const high=6+Math.floor(h(i)*6);
+      block(b,X+i,84,9,high,T,P,{wall:i%3?'#aa6350':'#c3a594',side:'#723d39',roof:'#444262',far:.06});
+      if(ice)box(X+i,84-high,9,1,ice[h(i)>.4?3:2]);
+    }
     for(let i=-4;i<=4;i++){
       const x=X+i*33-3;
       box(x-3,78,6,10,shade);box(x-3,79,2,9,stone);box(x-4,86,8,2,shadow);
@@ -145,7 +169,9 @@ function city(b,c,n,T,P) {
     for(let j=-1;j<2;j++)box(x+3*j,y+3,1,2,blue);
   }
   if(n)for(let i=-W;i<W;i+=8) {
-    block(b,X+i,84,9,4+Math.floor(h(i+9)*6),T,P,{wall:'#726b71',glass:'#a3bcc5',side:'#43394a',lit:1.3});
+    const high=4+Math.floor(h(i+9)*6);
+    block(b,X+i,84,9,high,T,P,{wall:'#726b71',glass:'#a3bcc5',side:'#43394a',lit:1.3});
+    if(ice)box(X+i,84-high,9,1,ice[h(i)>.4?3:2]);
     if(i%3===0)box(X+i,83,3,1,LAMP);
   }
 }
@@ -155,18 +181,23 @@ function city(b,c,n,T,P) {
 // a tree on the edge between two of them is drawn in both
 const REACH=40;
 export function country(b,L,R,_,T,P) {
-  const {box,dot,line}=b;
+  const {box,dot,line}=b, {fir,leafy}=grove(P,T,M);
+  const kind=P.season?.kind, winter=kind==='winter', spring=kind==='spring', fallow=kind==='fall'||kind==='bare';
+  const ice=winter?snowLight(T,P):null;
   for(let x=L-REACH;x<R+REACH;x++){
     const t=-x/M, plain=range(t,47,69,2)+range(t,77,93,2)+range(t,114,118,1);
     const tree=range(t,2,12)+range(t,16,21)+range(t,26,31)+range(t,39,48)+range(t,69,78)+range(t,90,124);
     const top=Math.round(84-(3+8*tree)*rollHills(x,3)-tree*h(x)*3);
-    const field=T(plain>.5?'#c7a454':'#80a455',.09);
-    box(x,top,1,110-top,T(tree>.2?'#275349':'#7f9152',.22));
-    if(h(x*7)>.45)dot(x,top,T('#73965d',.25));
+    const frozen=winter&&t<121, pale=frozen&&.5+.35*Math.sin(x/19)+.14*Math.cos(x/5)<snowDepth(t)*P.season.amount;
+    const bands=pale?ice:spring?['#82b542','#b5d95f','#55984f']:fallow||frozen?['#c89750','#956140','#e4b960']:
+      plain>.5?['#dfbf68','#b49145','#ebc75e']:['#659146','#a7b95c','#52864e'];
+    const field=pale?ice[2]:T(spring?'#92c751':fallow?'#9e713e':plain>.5?'#c7a454':'#80a455',.09);
+    box(x,top,1,110-top,frozen?ice[0]:T(tree>.2?'#275349':'#7f9152',.22));
+    if(h(x*7)>.45)dot(x,top,frozen?ice[2]:T('#73965d',.25));
     box(x,85,1,25,field);
     for(let j=0;j<6;j++){
       const y=Math.floor(85+j*4-4*rollHills(x,j+3));
-      box(x,y,1,4,T((plain>.5?['#dfbf68','#b49145','#ebc75e']:['#659146','#a7b95c','#52864e'])[j%3],.12));
+      box(x,y,1,4,pale?bands[1+j%3]:T(bands[j%3],.12));
       if(h(x+17*j)>.5)dot(x,y+1,field);
     }
     if(tree>.1 && x%5===0) {
@@ -182,6 +213,13 @@ export function country(b,L,R,_,T,P) {
     barn(b,x-16,91,T,P,'#ab4336',1.28);
     house(b,x+16,91,16,9,'#f2e2bf','#594347',T,P);
     box(x+5,73,6,18,T('#a29888'));box(x+5,73,2,18,T('#e0d4b7'));b.disc(x+8,73,3,T('#685563'));box(x+5,74,6,2,T('#b4aea7'));
+    if(winter){
+      for(let i=0;i<=5;i++){
+        const o=i<3?i:2+(i-2)*2;
+        box(x-4-o,80-i,10,1,ice[i<2?1:2]);dot(x-17+o,80-i,ice[3]);
+      }
+      box(x+5,70,6,1,ice[3]);box(x+16,80,16,2,ice[2]);box(x+17,79,14,1,ice[3]);
+    }
   }
   // South Dakota. Each eroded buttress has its own runnels but shares the same beds.
   for(let layer=0;layer<3;layer++){
@@ -199,15 +237,23 @@ export function country(b,L,R,_,T,P) {
       for(let y=y0;y<92+layer*3;y++){
         const j=i+Math.floor((y-y0)*.29+1.3*Math.sin(i/6+y/7)+h(i+y)*1.5), slope=yAt(j+2)-yAt(j-2)+(h(j*17)-.5)*6;
         const bed=Math.floor((y+2*Math.sin(i/28)+h(i+2*y)*2-45)/5);
-        dot(c+i,y,cols[clamp(bed,0,9)][slope< -1?0:slope<2?1:2]);
+        const ledge=y-y0<1.6+h(i*5)*2&&Math.abs(slope)<10;
+        const snow=winter&&(ledge||h(i+y*7)>.82&&slope< -5&&y-y0<11);
+        const grass=spring&&y>85+3*Math.sin(i/11)+h(i*4)*3&&layer===2;
+        const stone=cols[clamp(bed,0,9)][slope< -1?0:slope<2?1:2];
+        dot(c+i,y,snow?ice[slope<0?3:1]:grass?T(slope+h(i*5+y)*4<0?'#a7c553':'#679341'):stone);
       }
+    }
+    if(winter&&layer===2)for(let i=-w;i<w;i++){
+      const y=94-Math.round(1.8*Math.sin(i/18)+1.4*h(i));
+      box(c+i,y,1,98-y,ice[1]);box(c+i,y,1,2,ice[2]);
     }
   }
   // Ponderosa and granite on SD 244.
   const rock=mx(74);
   if(!b.off(rock,105)){
     const pts=[[-105,85],[-80,62],[-71,46],[-66,45],[-60,57],[-54,45],[-49,33],[-43,25],[-31,21],[-17,24],[-4,21],[9,25],[22,23],[35,24],[44,31],[51,43],[56,41],[61,50],[69,49],[76,64],[105,86]];
-    massif(b,L,R,pts.map(([x,y])=>[rock+x,y]),90,T,.03,{rock:['#857b7d','#afa095','#dcc9ae'],seed:23,rough:1.6});
+    massif(b,L,R,pts.map(([x,y])=>[rock+x,y]),90,T,.03,{rock:['#857b7d','#afa095','#dcc9ae'],seed:23,rough:1.6,snow:winter?9:0,line:28});
     const tones=['#5d5661','#857b7d','#b3a598','#dccbb1','#f8ebd2'].map(c=>T(c,.03));
     // The blasted face below the heads, then the four of them from left to right.
     for(let i=-44;i<46;i++)for(let y=Math.round(52+5*h(i*3));y<72;y++)if(h(i*5+y*3)>.4)dot(rock+i,y,tones[h(i*7+y)>.6?3:2]);
@@ -224,6 +270,10 @@ export function country(b,L,R,_,T,P) {
     for(let i=-84;i<84;i++){
       const y=Math.round(92-26*Math.exp(-((i/42)**2))-h(i)*2);
       box(tower+i,y,1,94-y,T(h(i*3)>.5?'#a2694b':'#8d6a48',.05));
+      if(winter){
+        box(tower+i,y,1,2+h(i*7)*5,ice[i<4?2:1]);
+        if(h(i*5)>.4)box(tower+i,y+7+h(i)*8,1,2+h(i*9)*4,ice[1]);
+      }
     }
     for(let y=26;y<74;y++){
       const k=(y-26)/48, half=Math.round(14+3*k+13*k**3);
@@ -233,7 +283,7 @@ export function country(b,L,R,_,T,P) {
         dot(tower+i,y,T(h(i*3+y*11)>.93?mix(col,'#4a4350',.4):col,.04));
       }
     }
-    box(tower-13,25,27,1,T('#c9c08d',.04));box(tower-10,24,20,1,T('#9caa67',.04));
+    box(tower-13,25,27,1,winter?ice[1]:T('#c9c08d',.04));box(tower-10,24,20,1,winter?ice[3]:T('#9caa67',.04));
     for(let i=0;i<34;i++)b.disc(tower-30+i*1.8,74+Math.round(h(i*3)*8),Math.round(1+h(i)*2),T(h(i)>.5?'#9b8d87':'#776a70',.04));
     for(let j=-84;j<=84;j+=5)fir(b,tower+j,93,Math.round(7+11*h(j+4)+.09*Math.abs(j)),T,.06,430+j);
   }
@@ -241,9 +291,9 @@ export function country(b,L,R,_,T,P) {
   if(!b.off(hill,96)){
     for(let i=-96;i<96;i++){
       const y=Math.round(89-25*Math.cos(i/62)**2);
-      box(hill+i,y,1,94-y,T('#bc9955'));
-      box(hill+i,y,1,1+h(i)*4,T('#e7cb80'));
-      for(let j=y+4;j<94;j++)if(h(i*7+j*23)>.8)dot(hill+i,j,T('#d5b15a'));
+      box(hill+i,y,1,94-y,winter?ice[1]:T(spring?'#7ca54c':'#bc9955'));
+      box(hill+i,y,1,1+h(i)*4,winter?ice[3]:T(spring?'#b2cf66':'#e7cb80'));
+      for(let j=y+4;j<94;j++)if(h(i*7+j*23)>.8)dot(hill+i,j,winter?ice[2]:T(spring?'#95bd56':'#d5b15a'));
       if(i>-46 && i<43 && h(i*13)>.65){
         const k=Math.round(y+h(i*11)*12);
         box(hill+i,k,2,4,T('#f4e7d4'));box(hill+i+2,k+1,1,3,T('#806857'));
@@ -259,8 +309,8 @@ export function country(b,L,R,_,T,P) {
     for(let i=-112;i<112;i+=4)fir(b,hot+i,88,Math.round((Math.abs(i+12)<16?9:15)+25*h(65+i)),T,.14,i+300);
     for(let i=-108;i<108;i++){
       const y=Math.round(90-1.5*Math.sin(i/19)-h(i)*1.2);
-      box(hot+i,y,1,106-y,T('#d9cdb6'));
-      for(let j=y;j<106;j++)if(h(i*7+j*19)>.74)dot(hot+i,j,T(h(i+j*3)>.5?'#f4ead4':'#b9a88f'));
+      box(hot+i,y,1,106-y,winter?ice[2]:T('#d9cdb6'));
+      for(let j=y;j<106;j++)if(h(i*7+j*19)>.74)dot(hot+i,j,winter?ice[h(i+j*3)>.5?3:1]:T(h(i+j*3)>.5?'#f4ead4':'#b9a88f'));
     }
     for(let i=-32;i<=32;i++){
       const y=Math.round(91-5.5*Math.exp(-((i/15)**2))-2*Math.exp(-((i/4)**2))-h(i*5)*1.4);
@@ -275,6 +325,11 @@ export function country(b,L,R,_,T,P) {
       const w=Math.round(3+y*.78+(y>24?(y-24)*.9:0));
       box(inn-w,58+y,2*w,1,T(y%3?'#6b4a38':'#573b2f',.04));
       box(inn-w,58+y,Math.max(1,Math.round(w*.3)),1,T(y%3?'#8a6248':'#74503c',.04));
+      if(winter){
+        box(inn-w,58+y,Math.ceil(w*.41),1,ice[2]);
+        box(inn+w-Math.ceil(w*.29),58+y,Math.ceil(w*.29),1,ice[1]);
+        if(y<5||y===28)box(inn-w,58+y,2*w,1,ice[3]);
+      }
     }
     for(const [y,a] of [[69,[-4,3]],[76,[-9,-1,7]],[83,[-15,-6,4,13]]])for(const i of a){box(inn+i-1,y-1,4,4,T('#8a6248'));box(inn+i,y,2,2,T('#f0d9a0'));}
     box(inn-4,56,8,2,T('#8a6248'));box(inn-5,88,9,5,T('#3a2821'));
@@ -291,21 +346,35 @@ export function country(b,L,R,_,T,P) {
   if(!b.off(m,105)) {
     for(let i=-98;i<99;i++) {
       const y=Math.round(81-48*smooth((100-Math.abs(i+12))/80)+2*Math.sin(i/7)+h(i)*2);
-      box(m+i,y,1,86-y,T(i<0?'#9a864b':'#ab9258',.14));
+      box(m+i,y,1,86-y,winter?ice[0]:T(spring?'#83ae53':i<0?'#9a864b':'#ab9258',.14));
+      if(winter)box(m+i,y,1,4+6*h(i),ice[2]);
       for(let j=y;j<81;j++) if(h(i*13+j*7)>.78)dot(m+i,j,T('#786e4c',.15));
     }
     for(let j=0;j<8;j++)line(m-17+(j%2)*15,58+3*j,m-2-(j%2)*15,61+3*j,T('#d7b884'));
     for(let i=0;i<2;i++)for(const [a,y,d,v] of [[-16,55,-16,47],[-16,47,-11,53],[-11,53,-6,47],[-6,47,-6,55]])line(m+a+i,y,m+d+i,v,T('#fffced'));
-    for(let i=-74;i<70;i+=11)block(b,m+i,85,11,5+Math.round(h(i)*10),T,P,{wall:'#9f5f4a',side:'#6b4942',lit:1.1});
+    for(let i=-74;i<70;i+=11){
+      const high=5+Math.round(h(i)*10);
+      block(b,m+i,85,11,high,T,P,{wall:'#9f5f4a',side:'#6b4942',lit:1.1});
+      if(winter)box(m+i,85-high,11,1,ice[h(i)>.4?3:2]);
+    }
   }
   for(const n of [0,2,3,11])city(b,mx(STOPS[n]),n,T,P);
-  for(const [a,z] of water)for(let y=84;y<=110;y++){
+  for(const [a,z] of water)for(let y=spring?82:84;y<=110;y++){
     const shift=Math.round(bank(y));
     const left=mx(z)+shift,right=mx(a)-shift;
     if(left>right)continue;
     box(left,y,right-left,1,mix(P.water[0],P.water[3],(y-84)/27));
     for(let x=Math.max(L,left);x<Math.min(R,right);x++){
       if(h(x*5+y*13)>.94)box(x,y,2+h(x)*8,1,alpha(P.water[y%3?1:3],.54));
+    }
+  }
+  if(winter)for(const [a,z] of water){
+    if(a>116)continue;
+    for(let x=Math.max(L-4,mx(z));x<Math.min(R,mx(a));x++){
+      const edge=iceTop(x,mx(z),mx(a));
+      box(x,edge,1,108-edge,ice[1]);dot(x,edge,ice[3]);
+      if(h(x*7)>.67)box(x,edge-1-h(x)*3,3,1,ice[2]);
+      if(h(x*3)>.8)box(x,edge+1,4,1,ice[2]);
     }
   }
   // Deep rocks and scattered firs interrupt the graphic edge of each inlet.
@@ -319,26 +388,39 @@ export function country(b,L,R,_,T,P) {
         fir(b,x,91,Math.round((.3+.7*smooth(1-Math.abs(j)/55))*(22+37*h(x))),T,.045,8000+x);
       }else leafy(b,x,90,Math.round(3+h(x)*9),T,.045,8000+x);
       const y=Math.round(97+4*Math.sin(j*.083+end));
-      box(x,y,4,105-y,T('#415440'));
-      b.disc(x,y,Math.round(1+h(j+x)*3),T('#5d713b'));
-      box(x-1,y-2,3,1,T('#b8bc67'));
+      const cold=winter&&end<118;
+      box(x,y,4,105-y,cold?ice[0]:T('#415440'));
+      b.disc(x,y,Math.round(1+h(j+x)*3),cold?ice[1]:T('#5d713b'));
+      box(x-1,y-2,3,1,cold?ice[3]:T('#b8bc67'));
     }
   }
   const fall=mx(14);
   if(!b.off(fall,110)){
-    const white=mix(mix(T('#fffcee'),'#fff1e6',.5*(1-P.night)),'#9deafa',P.night*.88);
+    const deep=winter?P.season.amount:0;
+    const white=winter?mix(ice[2],P.snowcap,.46):mix(mix(T('#fffcee'),'#fff1e6',.5*(1-P.night)),'#9deafa',P.night*.88);
     for(let i=-100;i<=100;i++){
       const y=Math.round(52+4*Math.sin(i/34)+h(i)*2+27*smooth((Math.abs(i)-71)/23));
       box(fall+i,y,1,90-y,T('#65545a'));
-      box(fall+i,y,1,5,T('#335d48'));
-      if(i%5===0)leafy(b,fall+i,y+2,Math.floor(3+4*h(i)),T,.19,i+300);
-      if (i< -64 || i>59 || (i>33&&i<40))continue;
+      box(fall+i,y,1,5,winter?ice[2]:T('#335d48'));
+      if(winter&&!falling(i,deep)){
+        box(fall+i,y+3,1,(6+22*h(i*7))*deep,ice[1]);box(fall+i,y+2,1,(4+9*h(i*7))*deep,ice[3]);
+      }
+      if(winter){
+        const top=y-2-Math.round(1.5*Math.sin(i/7)+2*h(i*3));
+        box(fall+i,top,1,y-top,T('#445269',.17));dot(fall+i,top,ice[2]);
+        if(i%4===0)fir(b,fall+i,top+2,Math.round(4+h(i)*9),T,.2,i+300);
+      }else if(i%5===0)leafy(b,fall+i,y+2,Math.floor(3+4*h(i)),T,.19,i+300);
+      if (i< -64 || i>59 || (i>33&&i<40)||winter&&(i< -64+6*deep||i>59-5*deep))continue;
       const k=h(i*11);
-      box(fall+i,y+3,1,86-y,mix(P.water[0],white,k*.88));
-      box(fall+i,y+2,1,3+k*8,white);
+      box(fall+i,y+3,1,86-y,mix(winter?mix(P.water[0],T('#498fa8'),.66):P.water[0],white,k*.88));
+      box(fall+i,y+2,1,(spring?7:3)+k*8,white);
       box(fall+i,79+k*5,1,9,alpha(white,.68));
     }
     for(let i=-64;i<62;i+=3)b.disc(fall+i,88+Math.round(h(i*3)*4),Math.round(1+3*h(i)),T('#504551'));
+    if(winter)for(let i=-77;i<76;i++){
+      const y=90-Math.round(14*deep*smooth((Math.abs(i)-45)/30)+2*Math.sin(i/5)+h(i)*3);
+      box(fall+i,y,1,95-y,ice[1]);box(fall+i,y,1,1+h(i+4)*2,ice[3]);
+    }
     box(fall-75,51,6,40,T('#367c75'));box(fall-85,49,29,3,T('#46988b'));box(fall-86,48,30,1,T('#efdbbd'));
   }
   const d=mx(44);
@@ -351,6 +433,7 @@ export function country(b,L,R,_,T,P) {
       if(j>86)box(x-width,j,2*width,1,T('#6b4f42'));
       for(let r=0;r<6;r++)box(x-width+h(j*27+r)*width,j,1+h(r+j)*4,1,alpha(T('#925431'),.4));
     }
+    if(winter)box(x-w+4,y-1,2*w-8,3,ice[2]);
     for(let i=-w;i<w;i+=5)fir(b,x+i,y+4,Math.round(7+16*h(i+o)),T,.05,i+o+445);
     for(let i=0;i<12;i++)box(x-w+4+h(i)*w, y+4+h(i+80)*15,1,9*h(i+43),T('#aa774b'));
   }
@@ -387,17 +470,27 @@ function carved(dot,cx,cy,rx,ry,tones,{turn=0,moustache=0,glasses=0,beard=0,line
 }
 
 export function verge(b,L,R,_,T,P){
-  const {dot,box,line}=b;
+  const {dot,box,line}=b, {fir,leafy}=grove(P,T,N);
+  const kind=P.season?.kind, winter=kind==='winter', spring=kind==='spring', fall=kind==='fall';
+  const ice=winter?snowLight(T,P):null;
   for(let x=L-REACH;x<R+REACH;x++) {
     const t=-x/N, forest=range(t,2,12)+range(t,16,21)+range(t,39,47)+range(t,69,77)+range(t,90,115)+range(t,118,122);
     const grass= t>47&&t<94 || t>114&&t<118;
     const depth=hero(t), shore=wet(mx(t),95);
     const y=shore?105:Math.round(102-4*rollHills(x,4)-h(x)*2);
-    box(x,y,1,111-y,T(shore?'#4c5555':grass?'#907b35':'#476937'));
-    if(!shore) {
+    const depthSnow=winter?snowDepth(t)*P.season.amount:0;
+    const dry=fall||kind==='bare'||winter&&t<120;
+    box(x,y,1,111-y,depthSnow>.88?ice[1]:T(shore?'#4c5555':dry?'#806135':spring?'#47813f':grass?'#907b35':'#476937'));
+    if(winter)box(x,125,1,3,T('#303443'));
+    if((dry||spring)&&depthSnow<.9){
+      if(!shore)for(let j=y;j<109;j++)if(h(j*13+x)>.42)dot(x,j,T(spring?(j<y+3?'#b7d955':'#70a84a'):(j<y+3?'#e2ac51':'#a37a43')));
+      if(fall||spring&&!shore)scatter(b,x,shore?107:y+Math.round(h(x+1)*6),T,fall);
+      if(fall&&grass&&h(x*9)>.7)box(x,y-1,1,2+h(x)*3,T('#ce963c'));
+    }else if(!shore&&depthSnow<.9) {
       for(let j=y;j<109;j++) if(h(13*j+x)>.44)dot(x,j,T(grass?(j<y+3?'#ebc25e':'#b49147'):(j<y+3?'#97bc54':'#62883e')));
       if(x%4===0 && h(x+9)>.53)box(x,y-h(x)*2,1,2,T(grass?'#ffdb71':'#abc25b'));
     }
+    if(depthSnow>.1)drift(b,x,y,depthSnow,ice,T);
     if(x%13===0&&depth>1.24&&forest>.12&&h(x+2)>.23) {
       const size=Math.round(9+smooth((depth-1)/1.3)*forest*63*h(x*9));
       if(t<39)leafy(b,x,107,Math.round(size*.38),T,0,x+15500);
@@ -414,34 +507,54 @@ export function verge(b,L,R,_,T,P){
         if(v===66||v===85) {
           const y=Math.round(104-h(j)*5);
           b.disc(at,y,Math.round(2+h(j+8)*3),T('#727637'));
-          box(at-2,y-3,4,2,T('#bfab51'));
+          box(at-2,y-3,4,2,winter?ice[2]:T(spring?'#a0ce54':'#bfab51'));
         } else if(v>40&&v<124)fir(b,at,107,Math.round(23+55*h(j+v)),T,.015,j+v+45);
         else leafy(b,at,107,Math.round(4+12*h(v+j*4)),T,.02,j+200+v);
       }
     }
   }
-  for(let x=Math.floor(L/14)*14;x<R;x+=14){
+  if(spring||winter||fall)for(const v of [0,24,35,124]){
+    const x=-Math.round(v*N);
+    if(b.off(x,136))continue;
+    if(winter&&v===124)continue;
+    for(const side of [-1,1])leafy(b,x+side*83,107,side<0?23:19,T,0,v+side+301);
+  }
+  for(let x=Math.floor(L/14)*14;x<R+(winter?1:0);x+=14){
     const t=-x/N;
     if(wet(mx(t),97)){
       box(x,99,1,10,T('#252c38'));box(x,99,14,1,T('#d7d7cb'));box(x,100,14,1,T('#3d464e'));box(x,104,14,1,T('#343d45'));
+      if(winter&&t<120)box(x,98,14,1,ice[3]);
     }else if(t>46&&t<94 && hero(t)>1) {
       box(x,99,2,10,T('#645046'));line(x,101,x+14,101,T('#6a5740'));line(x,105,x+14,105,T('#6a5740'));
+      if(winter){
+        box(x-1,98,4,1,ice[3]);box(x+2,100,11,1,ice[2]);box(x+2,104,8,1,ice[2]);
+      }
     }
   }
 }
 
 // Woodgrain, wraparound chrome, two leather straps. Wheel phase follows the road.
-function wagon(g,x,T,P,d,rest){
+// The lights go off for the night and come on again before setting out
+const headlights=(P,rest)=>P.lamps*(1-smooth((rest-.05)/.23)+smooth((rest-.8)/.19));
+const carAt=(W,t)=>Math.round(W*(.58+.014*Math.sin(t*.52)));
+function wagon(g,x,T,P,d,rest,act,wetness){
   g.save();g.translate(x-33,91);
   const {box,dot,line,disc,glow}=pens(g);
   const chrome=mix(T('#d7dee0'),'#dae7f7',.3), cream=mix(T('#ffdda2'),'#ffd596',.33);
   const amber=mix(T('#e58732'),'#c96528',.27), mahogany=mix(T('#7e381e'),'#7e391f',.29);
   const outline='#221e2a', glass=mix(P.glass[1],INK,.25), glassHi=mix(P.glass[3],PEARL,.13);
-  const beam=P.lamps*(1-smooth((rest-.05)/.23)+smooth((rest-.8)/.19));
+  // Flashed, the headlights reach further, by day too
+  const hi=act.flash, lit=headlights(P,rest), beam=Math.max(lit,hi*.9), far=46+Math.round(20*hi);
   if(beam>.01){
-    const grad=g.createLinearGradient(1,0,-46,0);
-    grad.addColorStop(0,alpha(PEARL,.77*beam));grad.addColorStop(1,alpha(PEARL,0));
-    for(let i=0;i<46;i++)box(-i,18-Math.floor(i/16),1,3+Math.floor(i/4),grad);
+    const grad=g.createLinearGradient(1,0,-far,0);
+    grad.addColorStop(0,alpha(PEARL,Math.min(1,.77*beam+.23*hi)));grad.addColorStop(1,alpha(PEARL,0));
+    for(let i=0;i<far;i++)box(-i,18-Math.floor(i/16),1,3+Math.floor(i/4),grad);
+  }
+  // and on a wet road they show in it
+  const damp=hi&&wetness;
+  if(damp)for(let i=0;i<9;i++){
+    const j=h(i*5+3);
+    box(-9-i+j*4,27+i,8+j*9,1,alpha(PEARL,hi*damp*(.8-i*.075)));
   }
   box(1,27,66,2,alpha(INK,.48));box(6,27,56,1,INK);
   box(2,16,63,9,outline);box(1,17,65,6,outline);box(5,15,55,1,outline);
@@ -470,44 +583,47 @@ function wagon(g,x,T,P,d,rest){
   for(const i of [29,43])box(i,17,3,1,chrome);
   box(17,13,4,2,outline);box(17,13,3,1,chrome);
   box(0,22,6,2,chrome);box(61,22,6,2,chrome);box(1,18,3,3,PEARL);
-  box(63,17,2,5,'#af2e25');box(63,18,2,2,'#ff5b37');dot(3,21,'#ffb02d');
-  glow(2,19,12,PEARL,.72*beam);glow(64,19,8,'#ff382a',beam*.88);
+  box(63,17,2,5,mix('#af2e25','#ff3d2a',act.brake));box(63,18,2,2,mix('#ff5b37','#ffd0ae',act.brake));dot(3,21,'#ffb02d');
+  glow(2,19,12+Math.round(5*hi),PEARL,Math.max(.72*beam,hi));glow(64,19,8+Math.round(2*act.brake),'#ff382a',Math.max(lit*.88,act.brake*.8));
   for(const i of [27,53])box(i,4,2,3,outline);
   box(25,4,32,1,chrome);
   box(29,0,16,5,outline);box(30,-1,14,5,T('#235b67'));box(31,-1,12,1,T('#81b7b5'));
   box(45,1,9,4,outline);box(46,0,7,4,T('#ac4b2d'));box(46,0,7,1,cream);
   for(const i of [32,41,49]){box(i,i>43?0:-1,2,6,outline);box(i,0,1,4,T('#d79e59'));dot(i,2,PEARL);}
+  if(P.season?.kind==='winter'){
+    const red=T('#d93721');
+    for(const y of [1,3]){
+      box(22,y,40,1,red);box(20,y-1,3,1,red);dot(19,y-2,red);
+      box(26,y,3,1,P.snowcap);box(56,y,3,1,P.snowcap);
+    }
+    for(const i of [32,49])box(i,1,2,3,INK);
+  }
   for(const i of [13,54]){
     disc(i,24,5,outline);disc(i,24,4,INK);disc(i,24,3,chrome);disc(i,24,2,T('#5f6f84'));
     for(let j=0;j<4;j++){const a=j*Math.PI/2-d/4;dot(i+2*Math.cos(a),24+2*Math.sin(a),chrome);}
     dot(i,24,PEARL);box(i-2,19,5,1,cream);
   }
+  // One hand stays on the wheel. The other arm comes out of the window, elbow on the door, and waves
+  if(act.arm>.02){
+    const a=-.22+.52*act.swing*act.arm, long=2+7*act.arm, hx=27+Math.sin(a)*long, hy=15-Math.cos(a)*long;
+    line(27,15,hx,hy,shade);line(28,15,hx+1,hy,skin);
+    box(hx-1,hy-3,3,3,skin);box(hx-1,hy-3,3,1,warm);dot(hx+2,hy-2,warm);
+    box(26,15,4,1,T('#3c6f8f'));
+  }
   g.restore();
 }
 
-function living(g,W,X,t,s,P,T,sun,again) {
-  const film=s; s/=RATE;
-  const {box,dot,line,disc,glow}=pens(g), beat=Math.floor(s*4);
-  const sx=v=>X+mx(v);
-  const white=T('#fffaf0');
-  // Furrows open up as they approach the verge.
-  for(const [a,z] of [[47.1,55.7],[60.6,63.5],[115.95,116.6]]){
-    const left=sx(z),right=sx(a);
-    if(right<0||left>W)continue;
-    for(let y=92;y<106;y++){
-      const v=(y-92)/14,step=9+v*18;
-      for(let i=-30;i<=30;i++){
-        const x=Math.round(W/2+((t-a)*M/9+i)*step);
-        if(x<left||x+step>right||x< -35||x>W)continue;
-        box(x,y,step*.6,1,T('#ecc15a'));box(x,y,step*.15,1,T('#b08135'));
-        if(i%3===1)dot(x+step*.24,y,T('#fff3a3'));
-      }
-    }
-  }
+// Light on the water: the sun's path, the lamps of each shore, and the mist at Niagara. What lives along
+// the road, and what answers a tap, is in drive-life.js
+function living(g,W,X,t,s,P,sun) {
+  s/=RATE;
+  const {box,disc,glow}=pens(g), beat=Math.floor(s*4);
+  const sx=v=>X+mx(v), winter=P.season?.kind==='winter';
+  const frozen=(x,y)=>winter&&water.some(([a,z])=>a<=116&&x>=mx(z)&&x<mx(a)&&y>=iceTop(x,mx(z),mx(a)));
   // Narrow streaks reflect the lamps on each shore.
   for(let y=85;y<=104;y++)for(let i=0;i<W/13;i++) {
     const x=Math.round(h(i*9+y*5)*W+3*Math.sin(s*2+i));
-    if(!wet(x-X,y)||Math.abs(t-44)<2&&y<93||Math.abs(t-14)<2.7&&y<92)continue;
+    if(!wet(x-X,y)||frozen(x-X,y)||Math.abs(t-44)<2&&y<93||Math.abs(t-14)<2.7&&y<92)continue;
     const r=h(i+y+beat);
     box(x,y,1+r*5,1,alpha(P.water[(i+y)%2?3:0],.36));
     if(sun&&sun.y>0&&Math.abs(x-sun.x)<20)box(x,y,2+r*5,1,alpha(P.sun,.4+r*.48));
@@ -521,128 +637,25 @@ function living(g,W,X,t,s,P,T,sun,again) {
       glow(x,83,8,LAMP,bright*.7);
       if(bright>.15)for(let i=0;i<12;i++){
         const k=h(j*6+i*12+beat);
+        if(frozen(x-X,85+i))break;
         box(x-3+k*5,85+i,1+k*4,1,alpha(j%3?LAMP:'#8ac8ff',bright*(1-i/15)));
       }
     }
   }
-  if(t<6){
-    const x=sx(0)-13-Math.round(7*s);
-    for(let i=0;i<4;i++){const k=x+12*i;
-      box(k,70,11,5,white);box(k,73,11,2,T('#bd3135'));
-      for(let j=1;j<10;j+=3)box(k+j,71,2,2,LAMP);
-    }
-  }
-  for(const q of [1.3,22.4,25,33.6,36.8,111.2,112.9,122.7,125.3]){
-    const x=sx(q)+Math.round(4*Math.sin(s*.4+q)), y=94+Math.round(1.3*Math.sin(q+s));
-    if(x< -10||x>W+10)continue;
-    for(let j=0;j<10;j++) {
-      box(x+1,y-10+j,Math.ceil(j*.54),1,white);
-      box(x-Math.ceil(j*.4),y-10+j,Math.ceil(j*.4),1,T('#eddaba'));
-    }
-    box(x-4,y,11,1,INK);box(x-3,y+1,8,1,T('#bd4736'));
-    if(P.lamps>.23)dot(x,y-11,PEARL);
-    for(let j=0;j<3;j++)box(x-2+2*Math.sin(j+s*2),y+2+j*2,4-j,1,alpha(white,.52));
-  }
-  // Old Faithful goes up while you pass, drops back, and goes again.
-  if(Math.abs(t-96)<8){
-    const x=sx(96)-12, puff='#fffaf0', wave=Math.sin(s*.55+.9), tall=Math.round(34+15*wave);
-    for(let y=0;y<tall;y++){
-      const k=y/tall, w=1.6+4.6*k**1.5, lean=5*k*k;
-      for(let i=-Math.ceil(w);i<=w;i++){
-        const r=h(i*17+Math.floor(y-s*34)*5);
-        if(r>.2+.45*k*(Math.abs(i)/w))box(x+i+lean,83-y,1,1,mix(T(i<0?'#ffffff':'#dfe9ef'),puff,.35));
-      }
-    }
-    for(let i=0;i<54;i++){
-      const f=(s*.2+h(i*7))%1, a=x+5+(h(7*i+3)-.5)*(10+12*f)+f*30, y=82-tall*(.72+.4*h(i*5))-f*17;
-      disc(a,y,Math.round(2+f*7),alpha(puff,.17*Math.sin(f*Math.PI)));
-    }
-    for(let i=0;i<16;i++){
-      const f=(s*.16+h(i*9))%1;
-      disc(sx(96)-66+(h(i*3)-.5)*44+f*8,92-f*17,Math.round(2+f*4),alpha(puff,.13*Math.sin(f*Math.PI)));
-    }
-    const hide=T('#53302b'), mane=T('#321f24');
-    for(const [off,y,face] of [[58,97,-1],[79,95,1]]){
-      const X=sx(96)+off, dip=Math.round(1.5*Math.sin(s*.68+off));
-      box(X-7,y-7,14,5,hide);disc(X+face*3,y-6,4,mane);box(X-5,y-8,8,2,hide);
-      box(X+face*7-2,y-6+dip,5,5,mane);box(X+face*9-1,y-3+dip,3,2,mane);dot(X+face*7,y-6+dip,T('#efe1b3'));
-      box(X-5,y-3,2,4,mane);box(X+4,y-4,2,5,mane);line(X-face*7,y-7,X-face*8,y-3,hide);
-      box(X-8,y+1,16,1,alpha(mane,.33));
-    }
-  }
   if(Math.abs(t-14)<8){
-    const falls=true, x=sx(14);
-    const c=falls?mix('#fffaf3','#a4ebff',P.night):'#fff7e5';
-    if(falls){
-      for(let i=0;i<130;i++){
-        const j=h(i*13+beat),k=h(i+beat);
-        box(x-63+j*121,87-k*6,2+k*3,1,alpha(c,.24+.5*j));
-      }
+    const x=sx(14), c=mix('#fffaf3','#a4ebff',P.night);
+    for(let i=0;i<130;i++){
+      const j=h(i*13+beat),k=h(i+beat);
+      box(x-63+j*121,87-k*6,2+k*3,1,alpha(c,.24+.5*j));
     }
-    if(falls)for(let i=-62;i<60;i+=2)if(i<33||i>40) {
+    for(let i=-62;i<60;i+=2)if(winter?falling(i,P.season.amount):i<33||i>40) {
       const y=60+((Math.round(s*24)+Math.floor(26*h(i)))%25);
       box(x+i,y,1,2+5*h(i+4),alpha(c,.4));
     }
     for(let i=0;i<60;i++){
       const f=(s*.29+h(i*7))%1;
-      const a=x+(h(7*i+3)-.5)*(falls?128:84)+f*7;
-      const y=(falls?89:69)-f*(falls?15:34)-8*h(i*9);
-      disc(a,y,Math.round(3+f*6),alpha(c,.135*Math.sin(f*Math.PI)));
+      disc(x+(h(7*i+3)-.5)*128+f*7,89-f*15-8*h(i*9),Math.round(3+f*6),alpha(c,.135*Math.sin(f*Math.PI)));
     }
-  }
-  for(const q of [49.8,50.8,51.9,52.6,54.1,54.7]){
-    const x=sx(q), a=31+Math.round(h(q*9)*21);
-    if(x< -30||x>W+30)continue;
-    box(x,86-a,2,a,white);box(x-1,86-a,1,a,T('#8a919e'));
-    for(let j=0;j<3;j++){
-      const f=s*.88+j*2*Math.PI/3+q;
-      line(x,86-a,x+a*.41*Math.cos(f),86-a+a*.41*Math.sin(f),white);
-      line(x+1,86-a,x+a*.21*Math.cos(f),86-a+a*.21*Math.sin(f),white);
-    }
-    dot(x,86-a,P.lamps>.3?'#ff6555':INK);
-  }
-  if(P.night<.35&&P.seen>.75)for(const v of [0,8,24,44,57,66,80,93,112,124]){
-    const x=sx(v)+(v===124?-12:-71)+Math.round(10*Math.sin(s*.4)),y=12+Math.round(h(v*3)*15);
-    for(let i=0;i<(v%3?3:5);i++){
-      const z=x+i*6, k=y+Math.abs(i-2)*3, up=Math.sin(s*3+i*3)>.4?1:-1;
-      dot(z,k,INK);box(z-2,k-up,2,1,INK);box(z+1,k-up,2,1,INK);
-    }
-  }
-  // The tour boat passes below the American Falls before the lights come on.
-  if (Math.abs(t-14)<8 && P.night<.42 && film<17) {
-    const x=sx(14)-48+Math.round((film-12)*3), y=96+Math.round(.65*Math.sin(s*2));
-    g.globalAlpha=smooth((.42-P.night)/.35);
-    box(x-14,y+1,24,1,alpha(PEARL,.54));box(x-10,y,23,2,T('#265889'));
-    box(x-11,y-2,26,2,white);box(x-10,y-6,20,4,white);
-    box(x+1,y-9,7,3,white);box(x+2,y-8,5,1,INK);box(x-9,y-6,20,1,T('#235f94'));
-    for(let i=-8;i<11;i+=3){box(x+i,y-4,2,1,T('#2d6388'));dot(x+i,y-7,T('#356fd8'));}
-    for(let j=0;j<4;j++)box(x-5+h(j+beat)*6,y+2+j,6,1,alpha(white,.4));
-    g.globalAlpha=1;
-  }
-  // Short-grass side of the Badlands. The calves' lighter coats read at this scale.
-  if(Math.abs(t-67)<9){
-    const hide=T('#53302b'), mane=T('#321f24'), horn=T('#efe1b3');
-    for(const [off,y,face] of [[-51,95,-1],[-24,96,1],[45,94,1],[67,96,-1]]){
-      const x=sx(66)+off, dip=Math.round(1.5*Math.sin(s*.68+off));
-      box(x-7,y-7,14,5,hide);
-      disc(x+face*3,y-6,4,mane);box(x-5,y-8,8,2,hide);
-      box(x+face*7-2,y-6+dip,5,5,mane);
-      box(x+face*9-1,y-3+dip,3,2,mane);dot(x+face*7,y-6+dip,horn);
-      box(x-5,y-3,2,4,mane);box(x+4,y-4,2,5,mane);
-      line(x-face*7,y-7,x-face*8,y-3,hide);
-      box(x-8,y+1,16,1,alpha(mane,.33));
-    }
-    if(again) {
-      const x=sx(66)-36;
-      box(x-4,92,8,3,T('#ae5e32'));box(x-6,91,4,4,T('#86402a'));
-      box(x-3,95,1,2,hide);box(x+2,95,1,2,hide);
-    }
-  }
-  // A floatplane over Lake Union on a return trip.
-  if(again&&t>119){
-    const x=sx(124)+Math.round((END-film)*12-40);
-    box(x,39,15,3,white);box(x+12,36,3,4,T('#d45338'));box(x+1,39,4,2,INK);box(x+2,37,10,2,T('#db4926'));
-    box(x+4,42,1,3,INK);box(x+10,42,1,3,INK);box(x+1,44,13,1,white);
   }
 }
 // ── Rain over the Cascades, then a wet road into Seattle. t is where the car is, s the film's clock ──
@@ -719,11 +732,16 @@ function splashes(g,W,s,k,car){
   g.globalAlpha=1;
 }
 const layers=[['cloud',2],['horizon',F],['country',M],['verge',N]];
-function paint(g,W,land,s,again) {
-  const {t,p,rest}=moment(s), clear=light(p), T=tinter(p,clear), rain=rainAt(t), wetness=wetAt(t), grey=greyAt(t);
+function paint(g,W,land,s,again,life,clock,season) {
+  const {t,p,rest,hold}=moment(s), clear=light(p,season), T=tinter(p,clear);
+  const winter=season.kind==='winter', snow=winter?flurries(t)*season.amount:0;
+  const rain=rainAt(t)*(winter?1-range(t,113.6,121,1.3):1);
+  const wetness=Math.max(wetAt(t),winter?.68*snowDepth(t):0), grey=Math.max(greyAt(t),.24*snow);
   // The land keeps its own light. Only the sky and what moves are repainted for the weather
-  const P=grey?{...palette({p,cover:.035+.8*grey,snow:0,fog:.12*rain,rain}),lamps:Math.max(clear.lamps,.85*rain)}:clear;
-  const {box,dot,line,disc,glow}=pens(g), cx=Math.round(W/2);
+  const P=grey?{...palette({p,cover:.035+.8*grey,snow:winter?.55+.45*snow:0,fog:.12*rain,rain}),season,lamps:Math.max(clear.lamps,.85*rain,.54*snow)}:clear;
+  const pen=pens(g), {box,dot,line,disc,glow}=pen, cx=Math.round(W/2), car=carAt(W,t);
+  // What drive-life.js is told. sx() turns a place on the drive into a column of the picture
+  const scene=life.scene={ W, t, s, p, rest, hold, clock, P, T, car, again, rain, snow, wetness, season, sx:(v)=>cx+Math.round((t-v)*M), vx:(v)=>cx+Math.round((t-v)*N) };
   const key=clamp(keys.findLastIndex(k=>p>=k),0,keys.length-2), f=(p-keys[key])/(keys[key+1]-keys[key]);
   for(let y=0;y<90;y++){
     const v=Math.min(4.999,y/17), n=Math.floor(v);
@@ -734,6 +752,7 @@ function paint(g,W,land,s,again) {
     const c=alpha(PEARL,P.night*(.5+.4*Math.sin(j+s*1.3)));
     dot(x,y,c);if(j%27===4){box(x-1,y,3,1,c);box(x,y-1,1,3,c);}
   }
+  life.sky(g,scene);
   if(P.night>.22&&rest<.7){
     const x=Math.round(W*.152),y=Math.round(13+rest*26);
     g.globalAlpha=smooth((P.night-.22)/.64)*smooth((.7-rest)/.2);
@@ -760,7 +779,11 @@ function paint(g,W,land,s,again) {
       if(layer==='country'){haze(g,W,110,mix(P.sky[2],'#54627c',.4),.19*grey);rainfall(g,W,s,rain,P,false);}
       if(layer==='verge')haze(g,W,109,mix(P.sky[1],'#3b475e',.5),.16*grey);
     }
-    if(layer==='country')living(g,W,x,t,s,P,T,grey>.5?null:sun,again);
+    if(layer==='country'){
+      living(g,W,x,t,s,P,grey>.5?null:sun);
+      if(snow)snowfall(g,pen,scene,false);
+      life.country(g,scene);
+    }
   }
   // The waterfront lamps catch the roof rails, even after the headlights go out.
   for(const v of [0,24,35,105,124])for(const side of [-1,1]){
@@ -770,11 +793,12 @@ function paint(g,W,land,s,again) {
     box(x-1,76,2,33,metal);box(x-2,104,4,5,metal);box(x-2,71,4,6,lit);
     box(x-3,70,6,1,metal);box(x-1,69,2,1,metal);box(x-3,76,6,1,metal);
     box(x-2,71,1,5,metal);box(x+1,71,1,5,metal);
+    if(winter&&v!==124){box(x-3,69,6,1,P.peak[2]);box(x-2,68,4,1,P.snowcap);}
     glow(x,73,20,'#ffad49',P.lamps*.86);glow(x,73,8,PEARL,P.lamps*.72);
   }
   const d=Math.round(t*ROAD);
-  box(0,109,W,19,T('#4d515e'));box(0,109,W,1,T('#343747'));box(0,111,W,1,T('#e5d9b5'));
-  box(0,125,W,3,T('#303443'));
+  box(0,109,W,winter?16:19,T('#4d515e'));box(0,109,W,1,T('#343747'));box(0,111,W,1,T('#e5d9b5'));
+  if(!winter)box(0,125,W,3,T('#303443'));
   for(let i=d%43-43;i<W;i+=43){
     box(i,121,20,1,T('#f9f6e2'));
     for(let j=0;j<5;j++)dot(i+h(j)*43,113+h(j+3)*12,T('#646576'));
@@ -782,6 +806,7 @@ function paint(g,W,land,s,again) {
   if(wetness){
     box(0,112,W,13,alpha('#1d2436',(.2+.13*grey)*wetness));
     mirror(g,W,s,wetness*(1.08-.28*grey));
+    if(winter&&t<120)for(const y of [115,119])box(0,y,W,1,alpha(T('#233047'),.26*snowDepth(t)));
   }
   // Reflected street light on the shoulder.
   if(P.lamps>.12) for(const v of [0,24,35,105,124])for(const side of [-1,1]){
@@ -789,29 +814,42 @@ function paint(g,W,land,s,again) {
     if(x< -30||x>W+30)continue;
     g.save();g.translate(x,115);g.scale(1,.3);glow(0,0,28,LAMP,P.lamps*.27);g.restore();
   }
-  const car=Math.round(W*(.58+.014*Math.sin(t*.52)));
   // The tail light and the headlights run down into the wet
   if(wetness){
+    const lit=headlights(P,rest), tail=Math.max(lit,life.wagon.brake);
     for(let i=0;i<8;i++){
-      const j=h(i*5+Math.floor(s*7));
-      g.globalAlpha=wetness*(.8-i*.085);
+      const j=h(i*5+Math.floor(s*7)), k=wetness*(.8-i*.085);
+      g.globalAlpha=k*Math.min(1,tail*1.3);
       box(car+29-j*4,118+i,4+j*6,1,i<3?'#e2452f':'#9c2f2a');
+      g.globalAlpha=k*Math.min(1,lit*1.3);
       box(car-39+j*4-i,118+i,5+j*6,1,i<4?'#ffe3ae':'#c79a68');
     }
     g.globalAlpha=1;
   }
-  wagon(g,car,T,P,d,rest);
+  if(season.kind==='fall'||season.kind==='spring')leaves(g,pen,scene);
+  life.road(g,scene);
+  wagon(g,car,T,P,d,rest,life.wagon,wetness);
+  // Setting off after the bison, the tyres throw up a little of the snow
+  const off=t-96;
+  if(winter&&off>0&&off<.9)for(const wheel of [13,54])for(let i=0;i<12;i++){
+    const f=(off*3.2+h(i*7+wheel))%1;
+    g.globalAlpha=smooth(off/.12)*smooth((.9-off)/.5)*(1-f);
+    box(car-31+wheel+f*(13+h(i)*9),118-Math.sin(f*Math.PI)*(2+h(i*3)*7),f<.5?2:1,1,h(i*5)>.4?P.snowcap:P.peak[2]);
+  }
+  g.globalAlpha=1;
   if(rain>.15){
     const a=-.35-1.05*(.5+.5*Math.sin(s*4.6)), x=car-15, y=105;
     line(x,y,x+8*Math.cos(a),y+8*Math.sin(a),INK);
     line(x+1,y,x+1+8*Math.cos(a),y+8*Math.sin(a),'#c9d6e6');
   }
   if(rain){splashes(g,W,s,rain,car);rainfall(g,W,s,rain,P,true);}
+  if(snow)snowfall(g,pen,scene,true);
+  life.front(g,scene);
 }
 
 let serial=0;
 const fmt=n=>Math.round(n).toLocaleString('en-US');
-export function mountRoadSigns(trip,place){
+export function mountRoadSigns(trip,place,{date}={}){
   const el=trip.querySelector('.hw-scene'), stops=place.stops, total=stops.at(-1).mile;
   // Art anchors name the supplied twelve views. Extra stops still get a pickable
   // position between their neighbours if the list grows.
@@ -822,10 +860,11 @@ export function mountRoadSigns(trip,place){
     const q=(stops[i].mile-stops[i-1].mile)/(stops[next].mile-stops[i-1].mile);
     positions[i]=positions[i-1]+q*(positions[next]-positions[i-1]);
   }
-  const land=world(light,keys,{horizon,country,verge});
+  const season=driveSeason(date);
+  const land=world(p=>light(p,season),keys,{horizon,country,verge}), life=createDriveLife({date,season});
   let returns=0;
   try { returns=Number(localStorage.getItem('places-west'))||0; } catch { /* private session */ }
-  let s=0, playing=false, again=returns, visible=false, near=false, frame=0, last=0, W=0, g;
+  let s=0, playing=false, again=returns, visible=false, near=false, frame=0, last=0, clock=0, W=0, g;
   const id='i90-'+(++serial);
   el.innerHTML=`<button type="button" class="hw-view" aria-describedby="${id}-about"><canvas height="128" aria-hidden="true"></canvas></button>
     <div class="hw-dash">
@@ -859,7 +898,7 @@ export function mountRoadSigns(trip,place){
       button.innerHTML=playing?ICONS.pause:ICONS.play;
     }
     put($('#'+id+'-about'),(here?stops[index].name:'Between '+stops[k].name+' and '+stops[k+1].name)+', mile '+fmt(m)+' of '+fmt(total)+', day '+day+'.');
-    if(near&&g)paint(g,W,land,s,again);
+    if(near&&g)paint(g,W,land,s,again,life,clock,season);
   }
   function layout(){
     const width=el.clientWidth;
@@ -877,11 +916,14 @@ export function mountRoadSigns(trip,place){
   }
   function tick(now){
     frame=0;
-    if(!visible||!playing||document.hidden)return;
+    if(!visible||document.hidden||!(playing||life.busy()))return;
     if(!last)last=now;
     if(now-last>=30){
-      s=Math.min(END,s+Math.min(100,now-last)/1000*RATE);last=now;
-      if(s>=END){
+      const dt=Math.min(100,now-last)/1000;
+      last=now;clock+=dt;
+      if(playing)s=Math.min(END,s+dt*RATE);
+      life.step(dt,life.scene);
+      if(playing&&s>=END){
         playing=false;
         try { localStorage.setItem('places-west','1'); } catch { /* replay still works */ }
       }
@@ -895,32 +937,39 @@ export function mountRoadSigns(trip,place){
         const x=Math.round(W/2)+Math.round(future.t*rate+(layer==='cloud'?(s+1.1)*.54-72:0));
         if(!land.ready(W,layer,0,k,x))break outer;
       }
-      frame=requestAnimationFrame(tick);
     }
+    if(playing||life.busy())frame=requestAnimationFrame(tick);
   }
   function go(){
     cancelAnimationFrame(frame);last=0;
-    if(playing&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
+    if((playing||life.busy())&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
     update();
   }
   function press(){
     if(reducedMotion.matches)return;
-    if(s>=END){s=0;again++;}
+    if(s>=END){s=0;again++;life.reset();}
     playing=!playing;go();
   }
+  // Something in the picture answers a tap, or else it plays and pauses. A tap on the wagon never
+  // pauses, and sets it off if it was standing. The keyboard always plays and pauses.
+  function tapped(event){
+    const spot=aim(event,canvas,W,128), hit=spot&&life.scene?life.tap(...spot,life.scene):null;
+    if(!hit||hit==='go'&&!playing)press();
+    else go();
+  }
   function mode(){
-    playing=false;
+    playing=false;life.reset();
     button.hidden=reducedMotion.matches;
     // Standing still it's a picture, not a button
     const still=reducedMotion.matches, box=document.createElement(still?'div':'button');
     box.className='hw-view';
     box.setAttribute('aria-describedby',id+'-about');
     if(still){box.setAttribute('role','img');box.setAttribute('aria-label','Boston to Seattle on I-90');}
-    else {box.type='button';box.setAttribute('aria-label',button.getAttribute('aria-label')||'Drive it');box.onclick=press;}
+    else {box.type='button';box.setAttribute('aria-label',button.getAttribute('aria-label')||'Drive it');box.onclick=tapped;}
     box.append(canvas);view.replaceWith(box);view=box;
     go();
   }
-  picker.onchange=()=>{playing=false;s=atStop(positions[picker.selectedIndex]);go();};
+  picker.onchange=()=>{playing=false;life.reset();s=atStop(positions[picker.selectedIndex]);go();};
   picker.addEventListener('keydown',event=>{
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = {ArrowLeft:1, ArrowDown:1, ArrowRight:-1, ArrowUp:-1}[event.key];
@@ -944,4 +993,12 @@ export function mountRoadSigns(trip,place){
     new IntersectionObserver(([e])=>{visible=e.isIntersecting;go();}).observe(canvas);
   }else visible=near=true;
   layout();mode();
+  return {
+    stops:positions, END,
+    seek(at){playing=false;life.reset();s=clamp(at,0,END);go();},
+    stop(i){playing=false;life.reset();s=atStop(positions[i]);go();},
+    run(secs,moving=true){for(let i=0;i<secs*30;i++){clock+=1/30;if(moving)s=Math.min(END,s+RATE/30);paint(g,W,land,s,again,life,clock,season);life.step(1/30,life.scene);}update();},
+    tap:(x,y)=>{const hit=life.tap(x,y,life.scene);update();return hit;},
+    get scene(){return life.scene;}, get s(){return s;},
+  };
 }
