@@ -88,7 +88,10 @@ test('photo: a cursor brushes the leaves off, and more come down', async ({ page
   const before = await settled(page);
   const box = await page.locator('.me').boundingBox();
   await page.mouse.move(box.x - 30, box.y + 4);
-  for (let i = 0; i <= 24; i++) await page.mouse.move(box.x - 30 + ((box.width + 60) * i) / 24, box.y + 4 + (i % 2) * 10);
+  // Along the top, then back across the corners of the picture
+  for (const [y, back] of [[4, false], [40, true], [70, false]]) {
+    for (let i = 0; i <= 24; i++) await page.mouse.move(box.x - 30 + ((box.width + 60) * (back ? 24 - i : i)) / 24, box.y + y + (i % 2) * 10);
+  }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
   await expect.poll(() => settled(page), { intervals: [100] }).toBeLessThan(before * 0.6);
   await expect.poll(() => settled(page), { timeout: 25_000, intervals: [500] }).toBeGreaterThan(before * 0.7);
