@@ -469,7 +469,7 @@ test('make: back closes a design after the theme and the order have changed', as
   await page.waitForTimeout(400);
   const before = await page.evaluate(() => history.length);
   await page.getByRole('button', { name: /theme/i }).click();
-  await page.getByText('Words', { exact: true }).first().click();
+  await page.locator('input[name="most"][value="words"]').check({ force: true });
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => history.length)).toBe(before);
   await page.locator('.st-card[data-id="gazette"] button').click();
