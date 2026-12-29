@@ -2,7 +2,15 @@
 export function terminal(doc) {
   const win = doc.defaultView;
   let history = [], at = 0, draft = '';
-  function enable() {
+  function scanIn() {
+    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cells = doc.querySelectorAll('.banner [data-col], .matrix [data-col]');
+    for (const cell of cells) {
+      const col = Number(cell.dataset.col || 0);
+      cell.animate({ opacity: [0, 1] }, { duration: 110, delay: Math.min(col * 9, 360), fill: 'backwards', easing: 'steps(2, end)' });
+    }
+  }
+  function enable(event) {
     const prompt = doc.querySelector('.console');
     if (!prompt || !prompt.hidden) return;
     prompt.hidden = false;
@@ -11,6 +19,7 @@ export function terminal(doc) {
     doc.querySelectorAll('[data-command]').forEach((section) => { section.hidden = true; });
     history = [];
     at = 0;
+    if (!event) scanIn();
   }
   function run(value) {
     const typed = value.trim();
@@ -45,7 +54,7 @@ export function terminal(doc) {
       const index = Number(hello.dataset.index || 0);
       answer.textContent = ways[index];
       hello.dataset.index = (index + 1) % ways.length;
-    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent;
+    } else if (cmd === 'whoami') answer.textContent = doc.querySelector('h1').textContent.trim();
     else if (cmd === 'time' && doc.querySelector('.clock')) answer.textContent = doc.querySelector('.clock').textContent;
     else if (cmd === 'theme') {
       const root = doc.documentElement;

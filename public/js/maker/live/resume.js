@@ -1,20 +1,24 @@
-// The Print button. For a moment the page turns into the white sheet it's about to be, and then it prints.
+// The Print button. One press lifts the page into a crisp sheet and prints; rapid presses never queue duplicates.
 export function resume(doc) {
   const win = doc.defaultView;
+  let busy = false;
 
-  // The button only makes sense where there's a script to press it, so it starts out hidden
   const show = () => doc.querySelectorAll('[data-print]').forEach((button) => { button.hidden = false; });
   show();
   doc.addEventListener('redraw', show);
 
-  const back = () => doc.querySelector('main.sheet')?.classList.remove('sheet');
+  const back = () => {
+    busy = false;
+    doc.querySelector('main.sheet')?.classList.remove('sheet');
+  };
   win.addEventListener('afterprint', back);
 
   doc.addEventListener('click', (e) => {
     if (!e.target.closest('[data-print]')) return back();
+    if (busy) return;
+    busy = true;
     const still = win.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    doc.querySelector('main').classList.add('sheet');
-    // Most browsers wait inside print() until the printing is over, so the sheet can be put away right after
-    win.setTimeout(() => { win.print(); win.setTimeout(back, 400); }, still ? 0 : 650);
+    doc.querySelector('main')?.classList.add('sheet');
+    win.setTimeout(() => { win.print(); win.setTimeout(back, 400); }, still ? 0 : 520);
   });
 }

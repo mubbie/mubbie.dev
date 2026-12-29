@@ -1,71 +1,81 @@
-import { html } from '../html.js';
-import { photo } from '../parts.js';
+import { html, raw } from '../html.js';
 
-// On paper a link can't be pressed, so each one is also written out. Only the printer shows the address
-const address = (href) => decodeURI(href).replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-const spelled = (name, href) => (/^https?:/.test(href) && address(href) !== name ? html`<span class="called">${name}</span><span class="spelled">${address(href)}</span>` : name);
-// Something made keeps its name on paper, with its address after it
-const linked = (r) => (r.href ? html`<a href="${r.href}">${r.name}</a> <span class="spelled">${address(r.href)}</span>` : r.name);
-
-// How much there is to print, counted roughly in lines of a sheet
-const lines = (me) => {
-  const wraps = (text, wide = 85) => Math.ceil([...text].length / wide);
-  return 6 + wraps(me.days) + wraps(me.own) + wraps(me.ask) + [me.jobs, me.school, me.made, me.deck].filter((all) => all.length).length * 2.5
-    + me.jobs.reduce((n, j) => n + 1.6 + wraps(j.better), 0) + me.school.length * 1.2 + me.made.reduce((n, t) => n + 1.3 + wraps(t.about), 0) + me.deck.reduce((n, d) => n + 0.3 + wraps(d.answer), 0);
+// On paper a link can't be pressed, so each one is also written out. Guard bare % signs in addresses.
+const address = (href) => {
+  let text = href;
+  try { text = decodeURI(href); } catch { /* leave malformed escapes as typed */ }
+  return text.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 };
-// That count picks the size of the letters on paper: large when there's little to say and small
-// when there's a lot, so that most people get exactly one sheet. A Letter sheet holds about 48 at the middle size
+const spelled = (name, href) => (/^https?:/.test(href) && address(href) !== name ? html`<span class="called">${name}</span><span class="spelled">${address(href)}</span>` : name);
+const linked = (r, fallback) => {
+  const title = r.name || r.alt || fallback;
+  return r.href ? html`<a href="${r.href}">${title}</a> <span class="spelled">${address(r.href)}</span>` : title;
+};
+
+// How wide the longest word of the full name is, so the letterhead commands the top cleanly
+const em = (c) => (/[mwMW@\u2e80-\u9fff\uac00-\ud7af]/.test(c) ? 0.98 : /[ijltfrI1.,'’-]/.test(c) ? 0.42 : /\p{Lu}/u.test(c) ? 0.72 : 0.6);
+const wide = (name) => Math.max(2, ...name.split(/\s+/).map((w) => [...w].reduce((n, c) => n + em(c), 0))).toFixed(2);
+
+// Count roughly how many lines the sheet needs, so most people print on exactly one page
+const lines = (me) => {
+  const wraps = (text, w = 80) => Math.ceil([...text].length / w);
+  return 6 + wraps(me.days) + wraps(me.own) + wraps(me.ask)
+    + [me.jobs, me.school, me.made, me.deck].filter((all) => all.length).length * 2.5
+    + me.jobs.reduce((n, j) => n + 1.7 + wraps(j.better), 0)
+    + me.school.length * 1.2
+    + me.made.reduce((n, t) => n + 1.4 + wraps(t.about), 0)
+    + me.deck.reduce((n, d) => n + 0.5 + wraps(d.answer), 0);
+};
 const fit = (me) => (lines(me) < 38 ? 'roomy' : lines(me) > 43 ? 'tight' : '');
-const step = (name) => { const longest = Math.max(...name.split(/\s+/).map((word) => [...word].length)); return longest > 20 ? 'longest' : longest > 11 ? 'long' : ''; };
-const cls = (name) => name && html` class="${name}"`;
 const part = (title, inside) => html`<section>
 <h2>${title}</h2>
 ${inside}
 </section>`;
 
 export default {
-  id: 'resume', name: 'Résumé', says: 'A résumé that reads quickly on a screen and prints as a clean sheet.',
-  asks: ['jobs', 'school', 'made', 'deck', 'line', 'photo'],
-  style: { palette: 'carbon', type: 'daily', shape: 'cut', space: 'tight', paper: 'plain' },
+  id: 'resume', name: 'Résumé', says: 'Your jobs read quickly on a screen and print on a sheet.',
+  asks: ['jobs', 'school', 'made', 'deck', 'line'],
+  style: { palette: 'carbon', type: 'dispatch', shape: 'cut', space: 'tight', paper: 'plain' },
   live: ['resume'],
-  // No hello and no clock. A résumé is read by strangers in a hurry, and on paper a clock would be wrong
-  page: (me) => html`
-<main${cls(fit(me))}>
+  // No photo, hello, or clock: nothing fights the name, and on paper a clock would be wrong
+  page: (me) => {
+    const solo = !me.jobs.length && !me.school.length && !me.made.length && !me.deck.length;
+    const classes = [fit(me), solo && 'solo'].filter(Boolean).join(' ');
+    return html`
+<main${classes && raw(` class="${classes}"`)}>
 <header>
-${photo(me)}
-<div class="who">
-<h1${cls(step(me.full))}>${me.full}</h1>
+<h1${me.full.length > 22 && raw(' class="long"')} style="--wide: ${wide(me.full)}">${me.full}</h1>
 ${me.line && html`<p class="line">${me.line}</p>`}
-</div>
+<div class="bar">
 ${(me.city || me.links.length > 0) && html`<ul class="reach">
 ${me.city && html`<li>${me.city}</li>`}
-${me.links.map((l) => html`<li><a href="${l.href}"${l.kind === 'web' && html` rel="me"`}>${spelled(l.name, l.href)}</a></li>\n`)}</ul>`}
+${me.links.map((l) => html`<li><a href="${l.href}"${l.kind === 'web' && raw(' rel="me"')}>${spelled(l.name, l.href)}</a></li>\n`)}</ul>`}
 <button class="print" type="button" data-print hidden>${me.words.print}</button>
+</div>
 </header>
 ${me.days && html`<p class="days">${me.days}</p>`}
-${me.jobs.length > 0 && part(me.words.jobs, html`<ol>
+${me.jobs.length > 0 && part(me.words.jobs, html`<ol class="entries">
 ${me.jobs.map((j) => html`<li>
+<div class="row-top">
+<div class="title"><h3>${j.name}</h3>${j.where && html`<span class="where">${j.where}</span>`}</div>
 ${j.years && html`<p class="when">${j.years}</p>`}
-<div>
-<h3>${j.name}</h3>
-${j.where && html`<p class="where">${j.where}</p>`}
-${j.better && html`<p>${j.better}</p>`}
 </div>
+${j.better && html`<p class="detail">${j.better}</p>`}
 </li>
 `)}</ol>`)}
-${me.school.length > 0 && part(me.words.school, html`<ul>
+${me.school.length > 0 && part(me.words.school, html`<ul class="plain">
 ${me.school.map((s) => html`<li>${s}</li>\n`)}</ul>`)}
-${me.made.length > 0 && part(me.words.made, html`<ul>
+${me.made.length > 0 && part(me.words.made, html`<ul class="entries">
 ${me.made.map((t) => html`<li>
+<div class="row-top">
+<div class="title"><h3>${linked(t, me.words.made)}</h3></div>
 ${t.year && html`<p class="when">${t.year}</p>`}
-<div>
-<h3>${linked(t)}</h3>
-${t.about && html`<p>${t.about}</p>`}
 </div>
+${t.about && html`<p class="detail">${t.about}</p>`}
 </li>
 `)}</ul>`)}
 ${(me.deck.length > 0 || me.own || me.ask) && html`<footer>
-${me.deck.length > 0 && html`<dl>
+${me.deck.length > 0 && html`<dl class="notes">
 ${me.deck.map((d) => html`<div>
 <dt>${d.label}</dt>
 <dd>${d.answer}</dd>
@@ -74,79 +84,123 @@ ${me.deck.map((d) => html`<div>
 ${me.own && html`<p class="own">${me.own}</p>`}
 ${me.ask && html`<p class="ask">${me.ask}</p>`}
 </footer>`}
-</main>`,
+</main>`;
+  },
   css: `
-/* One sheet. --side is the column that holds the years, and everything else lines up beside it.
-   The sheet keeps the shape of a page so nothing jumps when it turns to paper */
-main { --side: 9.5rem; box-sizing: content-box; max-inline-size: 42rem; aspect-ratio: 210 / 297; margin: clamp(0rem, 4vw, 3rem) auto; padding: clamp(1.75rem, 6vw, 4rem) clamp(var(--gutter), 6vw, 4rem); line-height: max(var(--text-lead), 1.4); transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s, box-shadow 0.3s, color 0.3s; }
-
-header { display: grid; grid-template: "me who print" auto "reach reach reach" auto / auto minmax(0, 1fr) auto; align-items: center; row-gap: var(--row); padding-block-end: var(--row); border-block-end: max(var(--rule), 2px) solid var(--ink); }
-.who { grid-area: who; }
-/* A name on a résumé is a heading, not a poster, so it stops growing sooner than on other pages */
-h1 { font-size: min(var(--display-size), clamp(2rem, 1.25rem + 3.5vw, 3.5rem), 15vw); }
-h1.long { font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem); }
-h1.longest { font-size: clamp(1.25rem, 0.9rem + 1.5vw, 1.75rem); }
-.line { margin-block-start: 0.375rem; color: var(--soft); font-size: 1.15em; }
-.me { grid-area: me; margin-inline-end: min(1.25rem, 5vw); inline-size: min(clamp(4rem, 14vw, 5.5rem), 20vw); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
-.reach, .print, h2, .when, dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
-.reach { grid-area: reach; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
-.reach li { display: flex; align-items: center; min-block-size: 2.75rem; }
-.reach a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
-.spelled { display: none; }
-.print { grid-area: print; align-self: start; margin-inline-start: 1.25rem; min-block-size: 2.75rem; padding-inline: 1rem; border: var(--rule) solid var(--line); border-radius: var(--corner); text-align: center; }
-
-.days { margin-block: var(--gap); font-size: 1.2em; }
-section, footer { margin-block-start: var(--gap); }
-h2 { padding-block: 0.5rem; color: var(--accent); }
-section li, footer dl div { padding-block: var(--row); border-block-start: var(--rule) solid var(--line); }
-section li:has(.when), section li:has(div) { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: 1rem; }
-section li > div { grid-column: 2; }
-.when, dt { padding-block-start: 0.2em; color: var(--soft); }
-h3 { display: inline; margin-inline-end: 0.75rem; font-weight: 600; }
-h3 a { font-weight: inherit; }
-.where { display: inline-block; color: var(--soft); }
-section li p:not(.when, .where) { margin-block-start: 0.125rem; }
-
-footer dl { margin: 0; }
-footer dl div { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); column-gap: 1rem; }
-dd { margin: 0; }
-.own, .ask { margin-block-start: var(--row); margin-inline-start: calc(var(--side) + 1rem); }
-.own { color: var(--soft); }
-
-/* On a narrow screen the years go above what they belong to, and the button moves under the links */
-@media (max-width: 36rem) {
-  main { --side: 0rem; }
-  header { grid-template: "me who" auto "reach reach" auto "print print" auto / auto minmax(0, 1fr); }
-  .print { justify-self: start; margin-inline-start: 0; }
-  section li:has(.when), section li:has(div), footer dl div { display: block; }
-  .own, .ask { margin-inline-start: 0; }
+/* Bringhurst two-axis sheet: uncontested letterhead, section titles in the left margin, grouped by space */
+main {
+  --side: 12.5rem;
+  container-type: inline-size;
+  max-inline-size: 58rem; min-block-size: min(92svh, 66rem);
+  margin: clamp(0rem, 4vw, 3rem) auto;
+  padding: clamp(1.75rem, 6vw, 4.5rem) clamp(1.25rem, 6vw, 4.5rem);
+  line-height: max(var(--text-lead), 1.44);
+  transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s, box-shadow 0.25s, color 0.25s;
 }
 
-/* For a moment before it prints, the page turns into the sheet it's about to be: white, whatever the colors */
-main.sheet { color-scheme: light; scale: 0.94; background-color: #fff; color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 1.5rem 3.5rem -1rem color-mix(in srgb, var(--ink) 30%, transparent); }
+header {
+  display: grid; gap: .6rem;
+  padding-block-end: 1.25rem;
+  border-block-end: max(var(--rule), 2px) solid var(--ink);
+}
+h1 { font-size: clamp(2.5rem, min(72cqi / var(--wide), 5.5rem), 5.75rem); line-height: .96; letter-spacing: -.035em; }
+h1.long { font-size: clamp(1.75rem, min(68cqi / var(--wide), 3.4rem), 3.5rem); line-height: 1.04; }
+h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.22; letter-spacing: 0; }
+.line { font-size: clamp(1.15rem, 2cqi, 1.45rem); color: var(--soft); line-height: 1.3; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-block-start: .35rem; }
+.reach, .print, h2, .when, dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
+.reach { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+.reach li, .reach a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.spelled { display: none; }
+.print {
+  margin-inline-start: auto; min-block-size: 2.75rem; padding-inline: .25rem;
+  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: .25em;
+}
+
+.days {
+  margin-block: clamp(2rem, 5cqi, 3.25rem) 0;
+  margin-inline-start: calc(var(--side) + clamp(1.5rem, 4cqi, 3rem));
+  max-inline-size: 38ch; font-size: clamp(1.2rem, 2.2cqi, 1.55rem); line-height: 1.36;
+}
+main.solo .days { margin-inline-start: 0; font-size: clamp(1.35rem, 2.8cqi, 2rem); max-inline-size: 34ch; line-height: 1.3; }
+
+/* Group major sections by generous vertical rhythm instead of gray hairlines between every block */
+section {
+  display: grid; grid-template-columns: var(--side) minmax(0, 1fr);
+  gap: .75rem clamp(1.5rem, 4cqi, 3rem); align-items: start;
+  margin-block-start: clamp(2.5rem, 6cqi, 4rem);
+}
+h2 { color: var(--accent); font-weight: 600; padding-block-start: .22em; }
+.entries { display: grid; gap: clamp(1.35rem, 3.2cqi, 2.15rem); }
+.plain { display: grid; gap: .55rem; }
+.entries li, .plain li { break-inside: avoid; }
+.row-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .15rem 1.25rem; }
+.title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .65rem; }
+h3 { font-weight: 600; font-size: 1.08em; }
+h3 a { font-weight: inherit; text-decoration-thickness: 1px; }
+.where { color: var(--soft); font-size: .96em; }
+.when { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail { margin-block-start: .3rem; max-inline-size: 56ch; }
+
+footer {
+  margin-block-start: clamp(2.75rem, 6.5cqi, 4.25rem);
+  padding-block-start: clamp(1.5rem, 3.5cqi, 2.25rem);
+  border-block-start: var(--rule) solid var(--line);
+  display: grid; gap: 1.25rem;
+}
+.notes { margin: 0; display: grid; gap: .85rem; }
+.notes > div { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: .25rem clamp(1.5rem, 4cqi, 3rem); align-items: baseline; }
+.notes dt { color: var(--soft); }
+.notes dd { margin: 0; }
+.own, .ask { margin-inline-start: calc(var(--side) + clamp(1.5rem, 4cqi, 3rem)); max-inline-size: 46ch; }
+main.solo .own, main.solo .ask { margin-inline-start: 0; }
+.own { color: var(--soft); }
+.ask { font-weight: 600; font-size: 1.12em; }
+
+@container (max-width: 42rem) {
+  main { --side: 0rem; }
+  .days, .own, .ask { margin-inline-start: 0; }
+  section, .notes > div { grid-template-columns: minmax(0, 1fr); }
+  .row-top { flex-direction: column; gap: .1rem; }
+  .when { white-space: normal; }
+  .print { margin-inline-start: 0; }
+}
+@container (max-width: 20rem) {
+  h1, h1.long { font-size: 1.75rem; }
+}
+
+/* Flat crisp sheet lift before printing: white paper, zero blurry shadow */
+main.sheet {
+  color-scheme: light; scale: 0.95; background-color: var(--paper); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line), 12px 12px 0 color-mix(in srgb, var(--ink) 18%, var(--paper));
+}
 main.sheet .print { visibility: hidden; }
 
-@page { margin: 16mm 18mm; }
+@page { margin: 14mm 16mm; }
 @media print {
-  /* Sizes for paper are in points. Change these three to make the whole sheet larger or smaller */
-  main { --side: 30mm; max-inline-size: none; aspect-ratio: auto; margin: 0; padding: 0; font-size: 10pt; line-height: 1.35; }
+  main { --side: 32mm; max-inline-size: none; min-block-size: 0; margin: 0; padding: 0; font-size: 10pt; line-height: 1.36; box-shadow: none; scale: 1; }
   main.roomy { font-size: 11pt; }
   main.tight { font-size: 9pt; }
-  header { row-gap: 0.5em; padding-block-end: 0.5em; }
-  h1 { font-size: 2.4em; }
-  .line { margin-block-start: 0.1em; font-size: 1.1em; }
-  .me { inline-size: 18mm; }
-  .reach, h2, .when, dt { font-size: 0.82em; }
-  .reach { gap: 0 1.5em; }
+  header { gap: .3em; padding-block-end: .6em; }
+  h1, h1.long { font-size: 2.5em; }
+  .line { font-size: 1.1em; }
+  .bar { margin-block-start: .2em; }
+  .reach, h2, .when, dt { font-size: .84em; }
+  .reach { gap: 0 1.4em; }
   .reach li, .reach a { min-block-size: 0; }
   .print, .called { display: none; }
   .spelled { display: inline; }
-  h3 .spelled { margin-inline-start: 0.5em; color: var(--soft); font-weight: 400; }
+  h3 .spelled { margin-inline-start: .45em; color: var(--soft); font-weight: 400; font-size: .86em; }
   a { text-decoration: none; }
-  .days { margin-block: 1em 0; font-size: 1.15em; }
-  section, footer { margin-block-start: 1.1em; }
-  h2 { padding-block: 0.3em; break-after: avoid; }
-  section li, footer dl div { padding-block: 0.4em; break-inside: avoid; }
-  .own, .ask { margin-block-start: 0.5em; }
+  .days { margin-block: 1em 0; margin-inline-start: calc(var(--side) + 8mm); font-size: 1.12em; }
+  main.solo .days { margin-inline-start: 0; }
+  section { gap: .4em 8mm; margin-block-start: 1.25em; }
+  h2 { break-after: avoid; }
+  .entries { gap: .8em; }
+  .row-top { flex-direction: row; }
+  footer { margin-block-start: 1.2em; padding-block-start: .7em; gap: .65em; }
+  .notes > div { gap: .2em 8mm; }
+  .own, .ask { margin-inline-start: calc(var(--side) + 8mm); }
 }`,
 };
