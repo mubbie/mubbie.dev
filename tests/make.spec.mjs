@@ -166,3 +166,30 @@ test('make: a new photo asks what’s in it', async ({ page }) => {
   await page.locator('#st-photo').setInputFiles(PHOTO);
   await expect(page.locator('#st-photo-alt')).toBeFocused();
 });
+
+test('make: the way online writes out GitHub’s steps from your name, and no link carries an answer', async ({ page }) => {
+  await start(page);
+  await page.locator('#st-days').fill('I bake bread.');
+  await page.locator('#st-links').fill('github.com/kofi');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await page.getByText('Keep it on GitHub').click();
+  await expect(page.locator('#st-gh')).toHaveValue('kofi');
+  await expect(page.locator('.st-hub-steps')).toContainText('https://kofi.github.io');
+  expect(new URL(await page.getByRole('link', { name: 'Make the repository' }).getAttribute('href')).searchParams.get('name')).toBe('kofi.github.io');
+  await page.locator('#st-repo').pressSequentially('bread');
+  await expect(page.locator('#st-repo')).toHaveValue('bread');
+  await expect(page.locator('.st-hub-steps')).toContainText('https://kofi.github.io/bread/');
+  await page.locator('#st-gh').fill('not a name');
+  await expect(page.locator('.st-hub-steps')).toContainText('doesn’t look like a GitHub name');
+  const links = await page.locator('#st-take a').evaluateAll((all) => all.map((a) => a.href));
+  for (const name of ['claude-cli:', 'codex:', 'cursor.com', 'vscode:']) expect(links.some((l) => l.includes(name))).toBe(true);
+  expect(links.some((l) => /bake|Kofi/.test(l))).toBe(false);
+});
+
+test('steal: the skill for the Claude app is a zip with its folder inside', async ({ page, request }) => {
+  await page.goto('/steal#way-agent');
+  const href = await page.getByRole('link', { name: 'Download the skill' }).getAttribute('href');
+  const zip = await (await request.get(href)).body();
+  expect(zip.subarray(0, 2).toString()).toBe('PK');
+  expect(zip.includes('personal-site/SKILL.md') && zip.includes('personal-site/scripts/draft.mjs')).toBe(true);
+});

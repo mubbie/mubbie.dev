@@ -17,6 +17,7 @@ const INSPIRED = [
   [['The Solenne', 'https://solenne-tower-demo.vercel.app/'], 'for more of the same'],
   [['Bao To', 'https://www.baothiento.com/'], 'for the ducks'],
   [['Dan Hollick', 'https://www.makingsoftware.com/'], 'for pulling a picture into its layers'],
+  [['Josh Cornfield', 'https://weather.com/2026/11/18/news/weather/gta-6-weather-forecast'], 'at weather.com, for a story about the weather in GTA VI'],
   [['Modern Font Stacks', 'https://modernfontstacks.com/'], 'for the letters in the site-making skill'],
 ];
 const STUDIED = [
