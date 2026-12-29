@@ -8,7 +8,7 @@ const FIRST = [['👍🏾', 'thumbs up'], ['❤️', 'heart'], ['😂', 'laughin
 const REST = [['🔥', 'fire'], ['💀', 'dead'], ['👀', 'eyes'], ['⏰', 'alarm clock'], ['🙄', 'eye roll'], ['🐢', 'turtle'],
   ['🍕', 'pizza'], ['🎲', 'dice'], ['🍿', 'popcorn'], ['😴', 'asleep'], ['☕', 'coffee'], ['🌧️', 'rain'],
   ['🕺🏾', 'dancing'], ['🚗', 'car'], ['🏃🏾', 'running'], ['🔑', 'key'], ['📍', 'pin'], ['🛸', 'flying saucer'],
-  ['🔍', 'magnifying glass'], ['🃏', 'playing card']];
+  ['🚀', 'rocket'], ['🔍', 'magnifying glass'], ['🃏', 'playing card']];
 const NAMES = new Map([...FIRST, ...REST]);
 // Where the first row doesn't fit, these wait behind the + (which shows every emoji)
 const FIRST_TO_GO = ['😢', '😮', '🙏🏾', '👍🏾', '❤️', '🎉'];
@@ -39,6 +39,7 @@ export const ANSWERS = {
   '🔑': ['can’t find my keys', 'they were in my hand'],
   '📍': ['still says home? weird'],
   '🛸': ['beam me past i-5'],
+  '🚀': ['slight launch delay', 't-minus 45 min'],
   '🔍': ['who showed you the fine print'],
   '🃏': ['you picked 10pm'],
 };

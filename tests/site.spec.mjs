@@ -692,7 +692,7 @@ test.describe('the group chat takes reactions', () => {
     // Every emoji is behind the +, whole and on screen
     await page.locator('.chat li').nth(1).locator('.tap').click();
     await page.locator('.picker .plus').click();
-    await expect(page.locator('.picker button')).toHaveCount(27);
+    await expect(page.locator('.picker button')).toHaveCount(28);
     expect(await page.locator('.picker').evaluate((el) => {
       const box = el.getBoundingClientRect();
       return box.top >= 0 && box.bottom <= innerHeight
@@ -836,7 +836,7 @@ test.describe('the group chat takes reactions', () => {
     await first.locator('.tap').click();
     await page.locator('.picker .plus').click();
     const all = await page.locator('.picker button').allTextContents();
-    expect(all).toHaveLength(27);
+    expect(all).toHaveLength(28);
     await page.keyboard.press('Escape');
     for (const emoji of all) {
       // Always a new one, so the last one is cut short every time
