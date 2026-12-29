@@ -23,7 +23,7 @@ const pulled = (lift) => {
 export default {
   id: 'interview', name: 'Interview', says: 'Your answers run as an interview, with the questions left in.',
   asks: ['deck', 'made', 'lately', 'photo', 'hellos'],
-  style: { palette: 'blueprint', type: 'folio', shape: 'cut', space: 'regular', paper: 'plain' },
+  style: { palette: 'pool', type: 'folio', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['interview'],
   page: (me) => {
     const deck = me.deck.filter((d) => d.answer && d.label);
@@ -115,6 +115,8 @@ dd a { text-decoration-thickness: .06em; }
 }
 @media print {
   main { padding: 0; }
+  /* Nothing hangs past the edge of a sheet of paper */
+  .opening dd, .said { margin-inline-start: 0; }
   .spread > figure { position: static; }
   .spread div { break-inside: avoid; }
   /* One link to a line, so each address has room to be written out after its name */

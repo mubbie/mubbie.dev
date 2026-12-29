@@ -61,7 +61,7 @@ main { inline-size: min(100% - 2 * var(--gutter), 96rem); margin-inline: auto; p
 
 /* The top line: who this is, and what time it is where they are */
 .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 2rem; }
-h1 { flex: 100%; margin-inline-start: -.04em; font-size: var(--big); line-height: .86; }
+h1 { flex: 100%; margin-inline-start: max(-.04em, -.5rem); font-size: var(--big); line-height: .86; }
 /* Without a date the name is the picture, with the greeting as a small line over it and the clock under it */
 .hello { display: block; margin-block-end: 1.2rem; font: var(--small-weight) clamp(1.15rem, 1rem + .6vw, 1.5rem)/1.3 var(--small); letter-spacing: var(--small-track); }
 .top .clock { margin-block-start: clamp(.75rem, 2cqi, 1.5rem); }
@@ -72,7 +72,7 @@ header:has(.month) h1 { flex: 1; margin: 0; font: var(--small-weight) clamp(1.15
 header:has(.month) .hello { display: inline; margin-inline-end: .2em; color: var(--soft); font: inherit; }
 header:has(.month) .clock { margin: 0; }
 .month { display: table; margin-block-start: clamp(.75rem, 2cqi, 1.75rem); padding-block-end: .13em; color: var(--accent); font-size: var(--big); line-height: .8; }
-.month time { display: block; margin-inline-start: -.05em; }
+.month time { display: block; margin-inline-start: max(-.05em, -.5rem); }
 /* The days hang over the month like the marks on a ruler, exactly as wide as the word under them */
 .days { display: block; inline-size: 0; min-inline-size: 100%; block-size: .2em; margin-block-end: .1em; fill: var(--ink); }
 .days .today { fill: var(--accent); }
