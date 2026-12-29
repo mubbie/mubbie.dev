@@ -154,10 +154,14 @@ test('make: every design opens in the studio without an error, and fits', async 
   const ids = await page.locator('.st-card').evaluateAll((all) => all.map((c) => c.dataset.id));
   expect(ids.length).toBeGreaterThanOrEqual(12);
   for (const id of ids) {
+    // The design before this one stays up until this one has loaded, so it's marked to tell them apart
+    await page.locator('.st-frame iframe').evaluate((f) => { f.contentDocument.documentElement.dataset.before = ''; });
     await page.locator(`.st-card[data-id="${id}"] button`).click();
     await see(page);
-    await expect(pageIn(page).locator('h1')).toContainText('Kofi');
-    expect(await pageIn(page).locator('html').evaluate((h) => h.scrollWidth - h.clientWidth), id).toBeLessThanOrEqual(0);
+    await expect(async () => {
+      await expect(pageIn(page).locator('html:not([data-before]) h1')).toContainText('Kofi', { timeout: 1000 });
+      expect(await pageIn(page).locator('html:not([data-before])').evaluate((h) => h.scrollWidth - h.clientWidth, null, { timeout: 1000 }), id).toBeLessThanOrEqual(0);
+    }).toPass({ timeout: 10_000 });
     await write(page);
     await page.getByRole('button', { name: /^All/ }).click();
   }

@@ -1,6 +1,9 @@
 // `layers` in the terminal: the waterfront pulled apart, following the sky while it's open
 import { expect, test } from '@playwright/test';
 
+// Every frame the clock plays is drawn, and a machine with no graphics chip takes its time
+test.describe.configure({ timeout: 90_000 });
+
 const SUN = { code: 113, desc: 'Sunny', f: 65, c: 18, windDir: 'NW', windMph: 6, humidity: 55, cloud: 10, mm: 0, miles: 10 };
 const FOG = { code: 248, desc: 'Fog', f: 46, c: 8, windDir: 'S', windMph: 2, humidity: 99, cloud: 100, mm: 0, miles: 0.2 };
 const RAIN = { code: 302, desc: 'Moderate rain', f: 46, c: 8, windDir: 'S', windMph: 16, gustMph: 26, humidity: 92, cloud: 95, mm: 3.5, miles: 4 };
@@ -25,6 +28,8 @@ async function layers(page) {
 }
 const picture = (page) => page.locator('.layers-canvas').evaluate((c) => c.toDataURL());
 const settle = (page) => page.clock.runFor(1500);
+// Lets the wait before Seattle's own sky comes back go by without drawing all of it, then plays the way back
+const goBack = async (page) => { await page.clock.fastForward(20000); await page.clock.runFor(4000); };
 
 test('layers: the keys work, every time, also with less motion', async ({ page }) => {
   await open(page, { still: true });
@@ -125,7 +130,7 @@ test('layers: a tap on the open sky runs the day on, and it goes back to Seattle
   await settle(page);
   await expect(meta).toContainText('sunset');
   await page.mouse.move(5, 5);
-  await page.clock.runFor(24000);
+  await goBack(page);
   await expect(meta).toContainText('daytime');
   // The same from the keyboard, and with less motion
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -142,7 +147,7 @@ test('layers: pulled apart, the open sky and its button do the same, and a resti
   const spot = async () => { for (let y = 0.92; y > 0.6; y -= 0.03) for (const x of [0.5, 0.42]) { await press(page, { x: box.x + box.width * x, y: box.y + box.height * y }); await page.clock.runFor(100); if (!(await meta.textContent()).startsWith('daytime')) return true; } return false; };
   expect(await spot()).toBe(true);
   await expect(meta).toContainText('sunset');
-  await page.clock.runFor(24000);
+  await goBack(page);
   await expect(meta).toContainText('daytime');
   const day = page.getByRole('button', { name: 'Another time of day' });
   await day.focus();
@@ -153,7 +158,7 @@ test('layers: pulled apart, the open sky and its button do the same, and a resti
 test('layers: no sun is left behind under the horizon at night', async ({ page }) => {
   await open(page);
   await settle(page);
-  for (const until of ['sunset', 'night']) { await page.keyboard.press('t'); await expect(page.locator('.layers-meta')).toContainText(until); await page.clock.runFor(6000); }
+  for (const until of ['sunset', 'night']) { await page.keyboard.press('t'); await expect(page.locator('.layers-meta')).toContainText(until); await page.clock.runFor(2500); }
   await page.keyboard.press('1');
   await settle(page);
   // Orange, anywhere on the sky's plate, is only ever a sun
