@@ -59,8 +59,12 @@ const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en
 // The small words a page needs around theirs. Each can be changed, so a site can be in any language
 export const WORDS = {
   iam: 'I’m {name}', made: 'Things I’ve made', work: 'Work', writing: 'Writing', loves: 'Things I love', stops: 'How I got here', jobs: 'Where I’ve worked', school: 'School',
+  ps: 'P.S.', replay: 'Replay signature', turn: 'Turn the emblem', enlarge: 'Enlarge photo', close: 'Close', day: 'A day outside',
   lately: 'Lately', find: 'Find me', time: 'It’s {time} in {city}', dear: 'Dear {to},', updated: 'Updated {date}', no: 'Saying no to', copy: 'Copy email', copied: 'Copied', light: 'Light or dark',
 };
+
+// Leave it blank to put your initial on the poster.
+export const EMBLEMS = ['wheel', 'flower', 'record', 'orbit', 'orange', 'aperture'];
 
 // Everything a template gets. Text is trimmed and still has to be escaped, which html`…` does
 export function person(a = {}) {
@@ -70,6 +74,7 @@ export function person(a = {}) {
     lang, dir: RTL.test(lang) ? 'rtl' : 'ltr',
     name: one(a.name, 200), full: one(a.full, 200) || one(a.name, 200), hellos: [...new Set(lines(a.hellos, 30).map((h) => one(h, 80)))],
     days: one(a.days, 600), own: one(a.own, 600), ask: one(a.ask, 600), line: one(a.line, 120),
+    emblem: EMBLEMS.includes(a.emblem) ? a.emblem : '',
     photo: picture(a.photo), alt: one(a.alt), signature: strokes(a.signature),
     to: one(a.to, 120), letter: paragraphs(a.letter), bye: one(a.bye, 120), ps: one(a.ps, 600),
     ...Object.fromEntries(Object.keys(ROWS).map((k) => [k, rows(k, a[k])])),
