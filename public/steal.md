@@ -26,7 +26,7 @@ Outgrown it? Take the folder instead of the file. It has your answers in me.md a
 
 Give your agent the skill. It asks you a few questions, then shows you your own words in twenty finished designs or draws you a new one. It checks the page with you and puts it online. You don’t need the maker for any of it.
 
-#### Claude Code, Codex, Cursor or Gemini
+#### Claude Code, Codex, Copilot, Gemini or Grok Build
 
 Run this once. It needs [Node](https://nodejs.org).
 

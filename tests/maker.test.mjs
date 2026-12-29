@@ -201,6 +201,10 @@ test('GitHub steps come out right, and nothing that isn’t a name gets into a l
   assert.equal(new URL(own.make).searchParams.get('name'), 'rosa.github.io');
   assert.equal(github('not a name'), null);
   for (const { href } of AGENTS) assert.ok(href.length < 2000 && !/["<> ]/.test(href));
+  // Copilot's prompt has to come out whole on the far side of GitHub's launcher
+  const inner = new URL(new URL(AGENTS.find(({ name }) => name === 'Copilot').href).searchParams.get('open'));
+  assert.equal(inner.protocol, 'ghapp:');
+  assert.match(inner.searchParams.get('prompt'), /my-website\.zip.*personal-site skill/);
 });
 
 test('the skill carries every design as it is now', async () => {

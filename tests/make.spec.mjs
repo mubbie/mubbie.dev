@@ -60,14 +60,16 @@ test('make: Day and Night change the sky, and a long name stays above the land',
   await expect.poll(pixel).toBeGreaterThan(300);
   await page.locator('[data-light="dark"]').click();
   await expect.poll(pixel).toBeLessThan(200);
-  const hidden = await pageIn(page).locator('.outside').evaluate((o) => {
+  // The page can be redrawn between finding the name and measuring it, so this looks until it holds
+  const hidden = () => pageIn(page).locator('.outside').evaluate((o) => {
     const land = o.querySelectorAll('canvas')[1], r = document.createRange(); r.selectNodeContents(o.querySelector('h1'));
-    const box = o.getBoundingClientRect(), k = box.width / land.width, name = [...r.getClientRects()].at(-1), cap = parseFloat(getComputedStyle(o.querySelector('h1')).fontSize) * 0.72, foot = name.bottom - (name.height - cap) / 2;
+    const box = o.getBoundingClientRect(), k = box.width / land.width, name = [...r.getClientRects()].at(-1); if (!name) return 1;
+    const cap = parseFloat(getComputedStyle(o.querySelector('h1')).fontSize) * 0.72, foot = name.bottom - (name.height - cap) / 2;
     const ctx = land.getContext('2d'), from = Math.floor((name.left - box.left) / k), to = Math.floor((name.right - box.left) / k), row = Math.floor((foot - cap / 2 - box.top) / k) - (Math.round(box.height / k) - land.height);
     let n = 0; for (let x = from; x < to; x++) if (row >= 0 && ctx.getImageData(x, row, 1, 1).data[3]) n++;
     return n / (to - from);
   });
-  expect(hidden).toBeLessThan(0.25);
+  await expect.poll(hidden).toBeLessThan(0.25);
 });
 
 test('make: what you type shows up as you type it, and nothing is sent', async ({ page }) => {
@@ -226,7 +228,7 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
   await expect(page.locator('.st-hub-steps')).toContainText('doesn’t look like a GitHub name');
   const links = await page.locator('#st-take a').evaluateAll((all) => all.map((a) => a.href));
   // A phone has no desktop apps to open
-  for (const name of [...(touch() ? [] : ['claude-cli:', 'codex:', 'cursor.com', 'vscode:']), 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
+  for (const name of [...(touch() ? [] : ['claude-cli:', 'codex:', 'github.com/copilot/app/launch', 'cursor.com', 'vscode:']), 'cloudflare.com/drop', 'vercel.com/drop', 'app.netlify.com/drop', 'neocities.org', 'claude.ai', 'chatgpt.com', 'gemini.google.com', 'lovable.dev']) expect(links.some((l) => l.includes(name))).toBe(true);
   expect(links.some((l) => /bake|Kofi/.test(l))).toBe(false);
 });
 

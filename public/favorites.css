@@ -315,14 +315,6 @@ a.cover:nth-child(even):focus-visible .art {
   margin-top: 0.625rem;
   font: 500 0.9375rem/1.27 var(--sans);
 }
-.t.dup {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 @media (hover: hover) {
   a.cover:hover .t {
     text-decoration: underline;

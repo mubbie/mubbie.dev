@@ -142,7 +142,7 @@ export function filesOf(a, pick, { scripts, fonts, skill = {} }) {
 
 - **site** is your website. Open site/index.html to see it. The site folder is the only part that goes online.
 - **me.md** is everything you answered. It’s private. Open it at https://mubbie.dev/make to carry on where you left off.
-- The hidden folders hold a skill for AI agents, with every design in it. Open this folder in Claude Code, Codex or Cursor and say “Help me with my website”.
+- The hidden folders hold a skill for AI agents, with every design in it. Open this folder in Claude Code, Codex, Copilot or Grok Build and say “Help me with my website”.
 
 To put it online for free, drag the site folder onto https://cloudflare.com/drop. It’s live right away, and a free account within the hour keeps it there. https://vercel.com/drop and https://app.netlify.com/drop work too. There’s more at https://mubbie.dev/steal.
 

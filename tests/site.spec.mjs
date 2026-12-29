@@ -3046,6 +3046,9 @@ other.onclick = () => tell('ready', false);</script>` }));
     const first = page.locator('#books .art img').first();
     await expect.poll(() => first.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
     await expect(page.locator('#articles .art.none').first()).toHaveText('Mechanical Habits');
+    // With a picture or without, every card has its title underneath, big enough to read
+    const untitled = await page.locator('.cover:visible .t').evaluateAll((els) => els.filter((e) => e.offsetHeight < 12).map((e) => e.textContent));
+    expect(untitled).toEqual([]);
   });
 
   test('a deep link lands on its shelf; shelves come built with their first covers, the rest after load', async ({ page }) => {
