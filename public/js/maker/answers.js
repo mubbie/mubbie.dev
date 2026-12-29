@@ -29,44 +29,57 @@ const apart = (links) => links.map((l) => {
   return end ? { ...l, name: `${l.name}, ${end}` } : l;
 });
 
-const LONG = { name: 120, line: 400, about: 6000 };
-const str = (v, most = LONG.line) => (typeof v === 'string' ? [...v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029]/g, '')].slice(0, most).join('').trim() : '');
+const str = (v, most = 400) => (typeof v === 'string' ? [...v.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029]/g, '')].slice(0, most).join('').trim() : '');
 const one = (v, most) => str(v, most).replace(/\s+/g, ' ');
-export const lines = (v, most = 40) => str(v, 8000).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, most);
+const paragraphs = (v) => str(v, 12000).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+export const lines = (v, most = 100) => str(v, 12000).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, most);
 // Pictures only ever come from this browser's own canvas
-const picture = (v) => (typeof v === 'string' && /^data:image\/(jpeg|png|webp|svg\+xml);base64,[a-z\d+/=]+$/i.test(v) ? v : '');
-const rows = (v, most) => (Array.isArray(v) ? v : []).slice(0, most).filter((r) => r && typeof r === 'object');
+const picture = (v) => (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[a-z\d+/=]+$/i.test(v) ? v : '');
+// Pen strokes drawn on the signature pad, as an SVG path and nothing else
+const strokes = (v) => (typeof v === 'string' && v.length < 60000 && /^M[\d\s.,MLQC-]+$/.test(v) ? v : '');
+
+// Lists people fill in a row at a time. The first word is what a row can't do without
+export const ROWS = {
+  made: ['name', 'about', 'year', 'link', 'photo', 'alt'],
+  work: ['name', 'about', 'did', 'after', 'year', 'link', 'photo', 'alt'],
+  writing: ['name', 'text', 'date', 'link'],
+  loves: ['name', 'why', 'year', 'link'],
+  photos: ['photo', 'alt', 'caption'],
+  stops: ['name', 'what', 'year'],
+  jobs: ['name', 'where', 'years', 'better'],
+  deck: ['answer', 'label'],
+};
+const row = (kind, r) => Object.fromEntries(ROWS[kind].map((k) => [k === 'link' ? 'href' : k, k === 'link' ? toLink(r.link)?.href ?? '' : k === 'photo' ? picture(r.photo) : k === 'text' ? paragraphs(r.text) : one(r[k], 600)]));
+const rows = (kind, all) => (Array.isArray(all) ? all : []).slice(0, 100).filter((r) => r && typeof r === 'object').map((r) => row(kind, r)).filter((r) => r[ROWS[kind][0]] || r.photo || r.text?.length);
 
 export const zoneOk = (zone) => { try { return !!zone && !!new Intl.DateTimeFormat('en', { timeZone: zone }); } catch { return false; } };
 const RTL = /^(ar|arc|ckb|dv|fa|he|iw|ks|ku-arab|ps|sd|ug|ur|yi)\b/i;
-export const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en'; } catch { return 'en'; } };
+const langOk = (lang) => { try { return Intl.getCanonicalLocales(lang)[0] ?? 'en'; } catch { return 'en'; } };
 
-// The small words a page needs. Each can be changed, so a site can be in any language
-export const WORDS = { iam: 'I’m {name}', things: 'Things I’ve made', lately: 'Lately', loves: 'Things I love', path: 'How I got here', about: 'About me', find: 'Find me', time: 'It’s {time} in {city}' };
+// The small words a page needs around theirs. Each can be changed, so a site can be in any language
+export const WORDS = {
+  iam: 'I’m {name}', made: 'Things I’ve made', work: 'Work', writing: 'Writing', loves: 'Things I love', stops: 'How I got here', jobs: 'Where I’ve worked', school: 'School',
+  lately: 'Lately', find: 'Find me', time: 'It’s {time} in {city}', dear: 'Dear {to},', updated: 'Updated {date}', no: 'Saying no to', copy: 'Copy email', copied: 'Copied', light: 'Light or dark',
+};
 
+// Everything a template gets. Text is trimmed and still has to be escaped, which html`…` does
 export function person(a = {}) {
-  const lang = langOk(a.lang || 'en');
-  const hellos = [...new Set(one(a.hellos).split(/[,،、，]/).map((w) => w.trim()).filter(Boolean))].slice(0, 20);
+  a = a && typeof a === 'object' ? a : {};
+  const lang = langOk(a.lang || 'en'), links = lines(a.links).map(toLink).filter(Boolean);
   return {
     lang, dir: RTL.test(lang) ? 'rtl' : 'ltr',
-    name: one(a.name, LONG.name), hellos,
-    work: one(a.work), off: one(a.off), about: str(a.about, LONG.about).split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean),
-    photo: picture(a.photo), alt: one(a.alt),
-    things: rows(a.things, 60).map((t) => ({ name: one(t.name, 160), about: one(t.about), year: one(t.year, 24), href: toLink(t.link)?.href ?? '', photo: picture(t.photo), alt: one(t.alt) })).filter((t) => t.name || t.photo),
-    lately: lines(a.lately), loves: lines(a.loves),
-    path: lines(a.path).map((l) => { const [, year, what] = l.match(/^([^\s,:]*\d{4}[^\s,:]*)[\s,:]+(.+)$/) ?? [null, '', l]; return { year, what }; }),
-    links: apart(lines(a.links).map(toLink).filter(Boolean)),
+    name: one(a.name, 200), full: one(a.full, 200) || one(a.name, 200), hellos: [...new Set(lines(a.hellos, 30).map((h) => one(h, 80)))],
+    days: one(a.days, 600), own: one(a.own, 600), ask: one(a.ask, 600), line: one(a.line, 120),
+    photo: picture(a.photo), alt: one(a.alt), signature: strokes(a.signature),
+    to: one(a.to, 120), letter: paragraphs(a.letter), bye: one(a.bye, 120), ps: one(a.ps, 600),
+    ...Object.fromEntries(Object.keys(ROWS).map((k) => [k, rows(k, a[k])])),
+    lately: lines(a.lately), no: lines(a.no), school: lines(a.school), updated: /^\d{4}-\d\d-\d\d$/.test(a.updated ?? '') ? a.updated : '',
+    secret: one(a.secret, 40), says: one(a.says, 400),
+    links: apart(links), mail: links.find((l) => l.kind === 'mail')?.name ?? '',
     city: one(a.city, 80), zone: zoneOk(a.zone) ? a.zone : '', view: one(a.view, 20) || 'hills',
-    signature: picture(a.signature),
     words: Object.fromEntries(Object.entries(WORDS).map(([k, v]) => [k, one(a.words?.[k], 80) || v])),
   };
 }
 
 // Lines under "Where can people find you?" that aren't links would otherwise vanish without a word
 export const lost = (a) => lines(a.links).filter((l) => !toLink(l));
-
-// For the preview, while someone is still answering
-export const sample = (me) => ({
-  ...me, name: me.name || 'your name', work: me.work || (me.off ? '' : 'What you do goes here, the way you’d say it.'),
-  things: me.things.length ? me.things : [{ name: 'Something you made', about: 'and a line about it', year: '', href: '', photo: '', alt: '' }],
-});

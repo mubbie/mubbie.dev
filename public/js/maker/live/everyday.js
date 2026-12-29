@@ -18,7 +18,7 @@ export function everyday(doc) {
   doc.addEventListener('click', async (e) => {
     // Your hello. Each press says it another way
     const hello = e.target.closest('[data-ways]');
-    if (hello) { const ways = hello.dataset.ways.split('|'); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }
+    if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }
 
     if (e.target.closest('[data-light]')) {
       const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;

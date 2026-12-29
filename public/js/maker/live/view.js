@@ -28,7 +28,7 @@ export function view(doc) {
   function paint(canvas, hour, t) {
     const scale = win.innerWidth < 700 ? 3 : 4, W = Math.ceil(win.innerWidth / scale);
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    canvas.style.cssText = `width: ${W * scale}px; height: ${H * scale}px`;
+    canvas.style.height = `${H * scale}px`;
     const g = canvas.getContext('2d'), mid = W >> 1;
     const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     g.clearRect(0, 0, W, H);

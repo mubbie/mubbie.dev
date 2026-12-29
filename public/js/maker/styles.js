@@ -1,53 +1,101 @@
-// How a site looks, kept apart from what's on it. Any style goes with any template.
-// Colors are [paper, ink, soft ink, line, accent], for light and then dark. Ink, soft ink and accent
-// all read at 4.5:1 or better on their paper, and tests/maker.test.mjs checks every one.
+// How a site looks, kept apart from what's on it, so any style goes with any template.
+// The palettes, type and recipes are Astra's. tests/maker.test.mjs checks that every ink reads on its paper.
+
+// [paper, ink, soft ink, line, accent]. On an accent, use the paper color for words
 export const PALETTES = {
-  meadow: { name: 'Meadow', light: ['#fbfdfb', '#1c1c1c', '#595959', '#dbe2dc', '#137a38'], dark: ['#0b0f0c', '#ececec', '#a9aeaa', '#263029', '#4ade80'] },
+  postmark: { name: 'Postmark', light: ['#fbf5e8', '#272826', '#615d54', '#d2c7b2', '#1749a0'], dark: ['#131d2a', '#f4ebd7', '#b9bec8', '#374659', '#8dbbff'] },
+  tomato: { name: 'Tomato', light: ['#ff5138', '#180f0b', '#3a1a10', '#d13923', '#260f08'], dark: ['#1d1715', '#fff2e4', '#e1b7a7', '#50352f', '#ff674c'] },
+  lichen: { name: 'Lichen', light: ['#eaf0df', '#152f23', '#425945', '#b5c5ab', '#245c32'], dark: ['#10251f', '#f0f4db', '#b8c8af', '#3c5647', '#c2ed6b'] },
+  bindery: { name: 'Bindery', light: ['#f6efe1', '#1d342e', '#5d6255', '#c6bca9', '#96361c'], dark: ['#152925', '#f8eedb', '#bfc8bb', '#48615a', '#ff9b72'] },
+  glacier: { name: 'Glacier', light: ['#e4f2fb', '#112038', '#435871', '#b2c8da', '#0749a3'], dark: ['#0d2138', '#eaf6ff', '#a6c6dc', '#2c4967', '#83d5ff'] },
+  carbon: { name: 'Carbon', light: ['#fafaf9', '#161615', '#575755', '#c9c9c6', '#292928'], dark: ['#171716', '#f5f5f2', '#bdbdb5', '#474744', '#ffffff'] },
+  marmalade: { name: 'Marmalade', light: ['#ffebbc', '#38240d', '#674f35', '#d9bc85', '#8c3100'], dark: ['#261d13', '#fff0cc', '#dabb88', '#5d482d', '#ffad42'] },
+  rosewood: { name: 'Rosewood', light: ['#f9e4de', '#391d1a', '#74514d', '#d8b6b0', '#922536'], dark: ['#2c171b', '#ffeaeb', '#d7adb1', '#61363d', '#ff95a2'] },
+  pool: { name: 'Pool', light: ['#ccf4ec', '#062e33', '#275959', '#88cec1', '#00535d'], dark: ['#042729', '#e2fff9', '#a3d2ca', '#2e5859', '#57ecda'] },
+  blueprint: { name: 'Blueprint', light: ['#f1f0e9', '#171c32', '#505575', '#bcbfcd', '#163dee'], dark: ['#071f89', '#f3f5ff', '#c0d3ff', '#465db8', '#fcef68'] },
+  pollen: { name: 'Pollen', light: ['#ffe450', '#211f13', '#594b1b', '#cfaf20', '#6f280e'], dark: ['#242212', '#fff8d0', '#d3c792', '#585531', '#ffe450'] },
+  studio: { name: 'Studio', light: ['#ffffff', '#111518', '#505b61', '#c4cbd0', '#b1210d'], dark: ['#111416', '#f7f8f9', '#b6bec4', '#374147', '#ff7e62'] },
 };
 
-const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+// Letters come from the computer reading the page, or from four open fonts that travel with the site
+const face = (name, stack, ...files) => ({ stack: name ? `"${name}", ${stack}` : stack, name, files });
+const SERIF = face('Source Serif 4', 'Georgia, "Times New Roman", serif', ['source-serif-4-500.woff2', '500'], ['source-serif-4-500-italic.woff2', '500', 'italic']);
+const PLEX = face('IBM Plex Sans', 'system-ui, sans-serif', ['plex-sans-400-600.woff2', '400 600']);
+const MONO = face('IBM Plex Mono', 'ui-monospace, Consolas, monospace', ['plex-mono-400.woff2', '400'], ['plex-mono-500.woff2', '500']);
+const SCRIPT = face('Caveat', '"Segoe Print", cursive', ['caveat-500.woff2', '500']);
+const GEORGIA = face('', 'Georgia, "Times New Roman", serif');
+const ROMAN = face('', '"Times New Roman", Times, serif');
+const BOOK = face('', '"Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif');
+const GROTESK = face('', '"Helvetica Neue", Helvetica, Arial, sans-serif');
+const SYSTEM = face('', 'system-ui, sans-serif');
+
+// [face, smallest px, largest px, weight, line height, letter spacing in em]
 export const TYPES = {
-  plain: { name: 'Plain', display: { font: SANS, weight: 650, track: '-0.02em', lead: 1.08 }, text: { font: SANS, size: 1.0625, lead: 1.55 } },
+  dispatch: { name: 'Dispatch', display: [SERIF, 38, 72, 500, 1.05, -0.036], text: [SERIF, 20, 22, 500, 1.48, -0.012], small: [MONO, 14, 14, 500, 1.4, 0.045] },
+  broadside: { name: 'Broadside', display: [GROTESK, 60, 162, 700, 0.93, -0.057], text: [GROTESK, 21, 32, 500, 1.1, -0.034], small: [MONO, 14, 15, 500, 1.4, 0.015] },
+  almanac: { name: 'Almanac', display: [BOOK, 40, 80, 400, 1.04, -0.042], text: [GEORGIA, 18, 21, 400, 1.56, -0.006], small: [SYSTEM, 14, 15, 600, 1.4, 0.02] },
+  survey: { name: 'Survey', display: [GROTESK, 48, 96, 700, 1, -0.06], text: [SERIF, 19, 23, 500, 1.42, -0.012], small: [MONO, 14, 14, 500, 1.45, 0.025] },
+  daily: { name: 'Daily', display: [PLEX, 36, 64, 600, 1.08, -0.04], text: [SYSTEM, 17, 19, 400, 1.55, 0], small: [PLEX, 15, 15, 500, 1.4, 0.01] },
+  ledger: { name: 'Ledger', display: [MONO, 32, 56, 500, 1.1, -0.05], text: [PLEX, 17, 18, 400, 1.5, 0.002], small: [MONO, 14, 14, 400, 1.5, 0.015] },
+  folio: { name: 'Folio', display: [ROMAN, 46, 92, 400, 1, -0.045], text: [GROTESK, 18, 20, 400, 1.5, -0.01], small: [GROTESK, 14, 15, 700, 1.4, 0.03] },
+  margins: { name: 'Margins', display: [SCRIPT, 46, 84, 500, 1, 0], text: [GEORGIA, 18, 20, 400, 1.56, 0], small: [MONO, 14, 14, 400, 1.45, 0.01] },
+  signal: { name: 'Signal', display: [SYSTEM, 40, 76, 700, 1.02, -0.046], text: [MONO, 16, 17, 400, 1.6, -0.012], small: [SYSTEM, 14, 15, 600, 1.4, 0.02] },
 };
-export const CORNERS = { square: ['Square', '0'], soft: ['Soft', '0.5rem'], round: ['Round', '1.25rem'] };
-export const SPACES = { snug: ['Snug', 0.8], easy: ['Easy', 1], airy: ['Airy', 1.3] };
+export const SHAPES = { soft: { name: 'Soft', corner: '0.5rem', rule: '1px' }, cut: { name: 'Cut', corner: '0', rule: '1px' }, block: { name: 'Block', corner: '0', rule: '3px' } };
+export const SPACES = { tight: { name: 'Tight', row: 0.5, gap: 1.75, gutter: 1 }, regular: { name: 'Regular', row: 0.875, gap: 3, gutter: 1.25 }, open: { name: 'Open', row: 1.25, gap: 4.5, gutter: 1.5 } };
+const dot = (size, r, strength) => `radial-gradient(circle, color-mix(in srgb, var(--ink) ${strength}%, transparent) ${r}px, transparent ${r + 0.4}px) 0 0 / ${size}rem ${size}rem`;
 export const PAPERS = {
   plain: { name: 'Plain' },
-  dots: { name: 'Dots', css: 'background-image: radial-gradient(circle at 1px 1px, var(--line) 1px, transparent 0); background-size: 1.5rem 1.5rem;' },
-  ruled: { name: 'Ruled', css: 'background-image: linear-gradient(transparent calc(100% - 1px), var(--line) 0); background-size: 100% 2rem;' },
-  squares: { name: 'Squares', css: 'background-image: linear-gradient(var(--line) 1px, transparent 0), linear-gradient(90deg, var(--line) 1px, transparent 0); background-size: 1.5rem 1.5rem;' },
+  fleck: { name: 'Fleck', css: [dot(3.1, 0.6, 14), dot(4.3, 0.5, 12), dot(5.7, 0.7, 10)].join(', ') },
+  dots: { name: 'Dots', css: dot(1.5, 0.8, 16) },
 };
-export const PLAIN = { palette: 'meadow', type: 'plain', corner: 'soft', space: 'easy', paper: 'plain' };
 
-const own = (all, id, or) => (Object.hasOwn(all, id ?? '') ? id : or);
+export const PLAIN = { palette: 'studio', type: 'daily', shape: 'soft', space: 'regular', paper: 'plain' };
+const ALL = { palette: PALETTES, type: TYPES, shape: SHAPES, space: SPACES, paper: PAPERS };
+const HEX = /^#[\da-f]{6}$/i;
 // Whatever comes in, a style that exists comes out
 export const styleOf = (s = {}, base = PLAIN) => ({
-  palette: own(PALETTES, s.palette, base.palette), type: own(TYPES, s.type, base.type), corner: own(CORNERS, s.corner, base.corner),
-  space: own(SPACES, s.space, base.space), paper: own(PAPERS, s.paper, base.paper),
+  ...Object.fromEntries(Object.entries(ALL).map(([k, all]) => [k, [s[k], base[k], PLAIN[k]].find((id) => Object.hasOwn(all, id ?? ''))])),
+  accent: HEX.test(s.accent ?? '') ? s.accent.toLowerCase() : '',
 });
 
-export function tokens(style) {
-  const p = PALETTES[style.palette], t = TYPES[style.type], [light, dark] = [p.light, p.dark], paper = PAPERS[style.paper].css;
-  const color = (name, i) => `  --${name}: light-dark(${light[i]}, ${dark[i]});`;
-  return `/* Your colors, as light-dark(on light screens, on dark ones) */
-:root {
+// ── A color of their own, moved toward the ink only as far as it takes to read ──
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const light = (hex) => rgb(hex).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const mix = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
+const readable = (color, paper, ink) => { let t = 0; while (t < 1 && contrast(mix(color, ink, t), paper) < 4.6) t += 0.05; return mix(color, ink, Math.min(1, t)); };
+export const colorsOf = (style) => {
+  const p = PALETTES[style.palette], own = (set) => (style.accent ? [...set.slice(0, 4), readable(style.accent, set[0], set[1])] : set);
+  return { light: own(p.light), dark: own(p.dark) };
+};
+
+const round = (n) => +n.toFixed(4);
+const size = ([, min, max]) => (min === max ? `${round(min / 16)}rem` : `clamp(${round(min / 16)}rem, ${round((min - (max - min) / 3) / 16)}rem + ${round((max - min) / 9.6)}vw, ${round(max / 16)}rem)`);
+export const facesOf = (style) => [...new Set(['display', 'text', 'small'].map((k) => TYPES[style.type][k][0]))].filter((f) => f.name);
+
+// fontAt turns a file name into where it's kept: beside the page, on this site, or inside the page itself
+export function tokens(style, fontAt = (file) => `fonts/${file}`) {
+  const c = colorsOf(style), t = TYPES[style.type], shape = SHAPES[style.shape], space = SPACES[style.space], paper = PAPERS[style.paper].css;
+  const fonts = facesOf(style).flatMap((f) => f.files.map(([file, weight, slant = 'normal']) => `@font-face { font-family: "${f.name}"; src: url(${fontAt(file)}) format("woff2"); font-weight: ${weight}; font-style: ${slant}; font-display: swap; }`));
+  const letters = ['display', 'text', 'small'].flatMap((k) => [`  --${k}: ${t[k][0].stack};`, `  --${k}-size: ${size(t[k])};`, `  --${k}-weight: ${t[k][3]};`, `  --${k}-lead: ${t[k][4]};`, `  --${k}-track: ${t[k][5]}em;`]);
+  return `${fonts.length ? `${fonts.join('\n')}\n\n` : ''}:root {
   color-scheme: light dark;
-${['paper', 'ink', 'soft', 'line', 'accent'].map(color).join('\n')}
 
-  /* Your letters */
-  --display: ${t.display.font};
-  --display-weight: ${t.display.weight};
-  --display-track: ${t.display.track};
-  --display-lead: ${t.display.lead};
-  --text: ${t.text.font};
-  --text-size: ${t.text.size}rem;
-  --text-lead: ${t.text.lead};
+  /* Your colors, as light-dark(on light screens, on dark ones) */
+${['paper', 'ink', 'soft', 'line', 'accent'].map((name, i) => `  --${name}: light-dark(${c.light[i]}, ${c.dark[i]});`).join('\n')}
 
-  /* Corners, and how much room everything gets */
-  --corner: ${CORNERS[style.corner][1]};
-  --space: ${SPACES[style.space][1]}rem;
+  /* Your letters. Display is for the big words, small for dates and labels */
+${letters.join('\n')}
+
+  /* Corners, lines, and how much room everything gets */
+  --corner: ${shape.corner};
+  --rule: ${shape.rule};
+  --row: ${space.row}rem;
+  --gap: ${space.gap}rem;
+  --gutter: ${space.gutter}rem;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
-${paper ? `body { ${paper} }\n` : ''}`;
+${paper ? `body { background: ${paper}; }\n` : ''}`;
 }

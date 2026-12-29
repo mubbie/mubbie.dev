@@ -1,4 +1,4 @@
-import view from './view.js';
+import window_ from './window.js';
 
-export const TEMPLATES = [view];
+export const TEMPLATES = [window_];
 export const templateOf = (id) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
