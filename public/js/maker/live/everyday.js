@@ -11,6 +11,31 @@ export function everyday(doc) {
   win.setInterval(clock, 5000);
   doc.addEventListener('redraw', clock);
 
+  // A name as big as the page is sized by a guess at its letters. Some phones have wider ones, so a name
+  // that breaks inside a word comes down until it doesn't. One that never fits is left as it was
+  const broken = (el) => {
+    const walk = doc.createTreeWalker(el, 4), range = doc.createRange();
+    while (walk.nextNode()) for (const word of walk.currentNode.data.matchAll(/[^\s-]+/g)) {
+      range.setStart(walk.currentNode, word.index);
+      range.setEnd(walk.currentNode, word.index + word[0].length);
+      const [first, ...rest] = [...range.getClientRects()].filter((r) => r.width > 1);
+      if (rest.some((r) => Math.abs(r.top - first.top) > first.height / 2)) return true;
+    }
+    return false;
+  };
+  const fit = () => doc.querySelectorAll('[style*="--wide"]').forEach((el) => {
+    const guess = el.dataset.wide ??= el.style.getPropertyValue('--wide');
+    el.style.setProperty('--wide', guess);
+    for (let more = 1.04; broken(el); more += 0.04) {
+      el.style.setProperty('--wide', more > 1.6 ? guess : (guess * more).toFixed(2));
+      if (more > 1.6) break;
+    }
+  });
+  fit();
+  doc.fonts?.ready.then(fit);
+  doc.addEventListener('redraw', fit);
+  win.addEventListener('resize', fit);
+
   // Light or dark. It follows the computer until someone picks
   const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };
   if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();

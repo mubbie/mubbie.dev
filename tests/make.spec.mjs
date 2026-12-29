@@ -364,6 +364,22 @@ test('make: a dozen photos are still there when the browser throws the page away
   await expect.poll(() => page.evaluate(() => new Promise((done) => { const r = indexedDB.open('mubbie-maker'); r.onsuccess = () => { const n = r.result.transaction('photos').objectStore('photos').count(); n.onsuccess = () => { r.result.close(); done(n.result); }; }; }))).toBe(0);
 });
 
+test('make: a name comes down until it fits, whatever letters the phone has', async ({ page }) => {
+  await start(page);
+  if (touch()) await page.getByRole('button', { name: 'Preview' }).click();
+  const name = page.frameLocator('.st-frame iframe').locator('h1');
+  await expect(name).toBeVisible();
+  // Letters far wider than the guess, the way Android swaps in its own for Times
+  const lines = await name.evaluate((el) => {
+    el.style.fontFamily = 'monospace'; el.style.letterSpacing = '.12em';
+    const count = () => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; }, before = count();
+    el.ownerDocument.dispatchEvent(new Event('redraw'));
+    return [before, count()];
+  });
+  expect(lines[0]).toBeGreaterThan(1);
+  expect(lines[1]).toBe(1);
+});
+
 test('make: with the GitHub button off, the steps are still there', async ({ page, context }) => {
   await context.route('**/api/github', (r) => r.fulfill({ json: { open: false } }));
   await start(page);
