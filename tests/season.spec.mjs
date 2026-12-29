@@ -282,10 +282,18 @@ test('credits: everyone who inspired the site has a link, once', async ({ page }
   await type(page, 'credits');
   const links = await page.locator('#terminal-history a[target="_blank"]').evaluateAll((all) => all.map((a) => [a.href, a.firstChild.textContent]));
   const people = links.filter(([href]) => !/openstreetmap|ridewithgps/.test(href));
-  expect(people).toHaveLength(39);
-  expect(new Set(people.map(([href]) => href)).size).toBe(39);
+  expect(people).toHaveLength(54);
+  expect(new Set(people.map(([href]) => href)).size).toBe(54);
   for (const host of ['vitorialima.com', 'danizer.es', 'hallee.me', 'nedimyer.xyz', 'tcosta.com', 'antwi.dev', 'landonorris.com', 'zarazhang.com', 'calissa.ai', 'fortuneking.dev', 'portfolios.here']) {
     expect(people.some(([href]) => href.includes(host)), host).toBe(true);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('credits: the link in the footer runs it in the terminal', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('footer').getByRole('button', { name: 'credits' }).click();
+  const history = page.locator('#terminal-history');
+  await expect(history).toContainText('Vitoria Lima');
+  await expect(history).toBeInViewport();
 });

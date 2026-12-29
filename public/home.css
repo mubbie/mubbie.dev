@@ -3854,3 +3854,12 @@ h2:hover .hlink,
 #credit .plain:is(:hover, :focus-visible) {
   color: var(--accent);
 }
+/* The one that runs `credits` in the terminal */
+#credit button.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
