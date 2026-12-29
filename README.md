@@ -59,6 +59,7 @@ public/                 the site (static, no build step)
   js/moments.js         when its rare moments happen: New Year’s fireworks, race days
   js/vendor/suncalc.js  sunrise and sunset times (BSD, Vladimir Agafonkin)
   js/drawer.js          the terminal drawer: open, close, focus trap
+  js/inline-terminal.js the same terminal inside a page: the 404 and the window on /connect
   js/terminal/          the terminal
     index.js            wires it together; returns run/stop for the drawer
     executor.js         runs a line: !-history, ; && ||, pipes, $?
