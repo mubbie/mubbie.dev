@@ -4,6 +4,7 @@ import { courseOf, roadFor } from './courses.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
 import { legDay, redPen } from './paper.js';
+import { inlineTerminal } from './inline-terminal.js';
 import { initPrints } from './prints.js';
 import { mountRecords } from './records.js';
 import { esc, externalLinks, reducedMotion, safeUrl, scrollLinks } from './util.js';
@@ -603,6 +604,8 @@ const pre = $('term-lines');
 if (term && document.documentElement.classList.contains('animate')) {
   const lines = pre.textContent.split('\n').map((text) => ({ cmd: text.startsWith('$ '), text: text.replace(/^\$ /, '') }));
   const written = pre.innerHTML;
+  // The line to type on takes over where the typing ends
+  term.classList.add('typing');
   // Hold the finished height so nothing below moves while it types
   pre.style.minHeight = `${pre.offsetHeight}px`;
   pre.innerHTML = '<span class="ps">$</span> <span class="caret"></span>';
@@ -622,19 +625,19 @@ if (term && document.documentElement.classList.contains('animate')) {
     let html = '';
     let li = 0;
     const next = () => {
-      if (li >= lines.length) { pre.style.minHeight = ''; back.disconnect(); return; }
+      if (li >= lines.length) { finish(); return; }
       const { cmd, text } = lines[li++];
       if (!cmd) {
         html += `<span class="out">${esc(text)}</span>\n`;
-        pre.innerHTML = `${html}<span class="ps">$</span> <span class="caret"></span>`;
-        return later(next, 350);
+        pre.innerHTML = li < lines.length ? `${html}<span class="ps">$</span> <span class="caret"></span>` : written;
+        return li < lines.length ? later(next, 350) : finish();
       }
       let n = 0;
       const type = () => {
         n += 1;
         pre.innerHTML = `${html}<span class="ps">$</span> ${esc(text.slice(0, n))}<span class="caret"></span>`;
         if (n < text.length) return later(type, 38);
-        if (li < lines.length) html += `<span class="ps">$</span> ${esc(text)}\n`;
+        html += `<span class="ps">$</span> ${esc(text)}\n`;
         later(next, 450);
       };
       later(type, 300);
@@ -647,14 +650,21 @@ if (term && document.documentElement.classList.contains('animate')) {
     start();
   });
   first.observe(term, { attributes: true, attributeFilter: ['class'] });
-  settled.push(() => {
+  // Also what a tap in the middle of it does, so there's never a wait to type
+  const finish = () => {
+    if (!term.classList.contains('typing')) return;
     clearTimeout(timer);
     first.disconnect();
     back.disconnect();
     pre.innerHTML = written;
     pre.style.minHeight = '';
-  });
+    term.classList.remove('typing');
+  };
+  term.addEventListener('pointerdown', finish);
+  term.addEventListener('focusin', finish);
+  settled.push(finish);
 }
+inlineTerminal({ options: { idea: true }, onClose: (input) => input.blur() });
 
 // ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───
 {

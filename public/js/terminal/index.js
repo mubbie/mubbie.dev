@@ -27,8 +27,9 @@ const DEFAULT_FORTUNES = [
   'have you tried turning it off and on again?',
 ];
 
-// away: not on the home page, so a cd has no section to scroll to (js/not-found.js)
-export function initTerminal({ away = false } = {}) {
+// away: not on the home page, so a cd has no section to scroll to (js/inline-terminal.js).
+// idea: git works on a small repo of the visitor's own, as on /connect
+export function initTerminal({ away = false, idea = false } = {}) {
   const els = {
     terminalEl: document.getElementById('terminal'),
     historyEl: document.getElementById('terminal-history'),
@@ -51,6 +52,7 @@ export function initTerminal({ away = false } = {}) {
 
   const handlers = createHandlers({
     away,
+    idea,
     out: router.out,
     sh,
     history,

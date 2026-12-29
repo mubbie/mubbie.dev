@@ -154,7 +154,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
   }
 
   // One line of text and links, after an arrow: ['docs at ', { text, href }].
-  // Pages on this site open in the same tab, everything else in a new one.
+  // Pages on this site and emails to me open from the same tab, everything else in a new one.
   function addLinks(parts) {
     const line = document.createElement('div');
     line.className = 'terminal-history-line';
@@ -163,7 +163,8 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
     span.append('→ ');
     for (const part of parts) {
       // a link we wouldn't open (javascript:, http:) shows as plain text
-      const href = typeof part === 'string' ? null : safeUrl(part.href);
+      const mail = typeof part !== 'string' && part.href.startsWith('mailto:hi@mubbie.dev?');
+      const href = typeof part === 'string' ? null : mail ? part.href : safeUrl(part.href);
       if (!href) {
         span.append(typeof part === 'string' ? part : part.text);
         continue;
@@ -171,7 +172,7 @@ export function createOutput(historyEl, getPrompt = () => '~/mubbie $') {
       const link = document.createElement('a');
       link.className = 'terminal-ok';
       link.href = href;
-      if (new URL(href, location.href).origin !== location.origin) {
+      if (!mail && new URL(href, location.href).origin !== location.origin) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
