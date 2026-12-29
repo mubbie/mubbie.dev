@@ -62,7 +62,9 @@ ${trouble ? `<p class="st-trouble">${trouble}</p>` : ''}<button type="button" cl
   };
   line?.addEventListener('message', ({ data }) => {
     // Only the tab that asked listens
-    if (at === 'asking') answer(data);
+    if (at !== 'asking' || data === 'heard') return;
+    line.postMessage('heard');
+    answer(data);
   });
 
   // ── Doing ──

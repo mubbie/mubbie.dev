@@ -42,7 +42,7 @@ test('github: the way there carries a state that the cookie has to match', async
 
   for (const [path, headers] of [['/callback?code=c&state=one', {}], ['/callback?code=c&state=one', { Cookie: 'gh_state=two' }]]) {
     const { got, asked } = await against(() => null, () => handleGithub(at(path, { headers }), env));
-    assert.match(await got.text(), /postMessage\(\{"error":"state"\}\)/);
+    assert.match(await got.text(), /const answer = \{"error":"state"\}/);
     assert.equal(asked.length, 0);
   }
 });
@@ -51,7 +51,7 @@ test('github: the key goes to the page that asked and nowhere else', async () =>
   const back = (query, reply) => against(reply, () => handleGithub(at(`/callback?state=one&${query}`, { headers: { Cookie: 'gh_state=one' } }), env));
   const { got, asked } = await back('code=c', () => answer({ access_token: 'ghu_abcdefghij' })), page = await got.text();
   assert.deepEqual(asked[0].body, { client_id: 'an-id', client_secret: 'a-secret', code: 'c' });
-  assert.match(page, /postMessage\(\{"token":"ghu_abcdefghij"\}\)/);
+  assert.match(page, /const answer = \{"token":"ghu_abcdefghij"\}/);
   assert.ok(!page.includes('a-secret'));
   assert.equal(got.headers.get('Cache-Control'), 'no-store');
   assert.match(got.headers.get('Content-Security-Policy'), /default-src 'none'/);

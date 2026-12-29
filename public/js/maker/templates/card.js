@@ -112,9 +112,12 @@ export default {
     .card .face figure{grid-area:1/2/3/3}
   }
   @media screen{
-    .card.ready .face,.card.ready .reverse{grid-area:1/1;backface-visibility:hidden;transition:transform .55s;transform:perspective(90rem) rotateY(0deg)}
+    .card.ready .face,.card.ready .reverse{grid-area:1/1;backface-visibility:hidden;transform:perspective(90rem) rotateY(0deg)}
     .card.ready .reverse,.card.ready.flipped .face{transform:perspective(90rem) rotateY(180deg)}
     .card.ready.flipped .reverse{transform:perspective(90rem) rotateY(360deg)}
+    /* Safari paints the back through the front whatever backface-visibility says, so it's put away too */
+    .card.ready:not(.flipped) .reverse,.card.ready.flipped .face{visibility:hidden}
+    .card.turned .face,.card.turned .reverse{transition:transform .55s,visibility 0s linear .275s}
     .card.ready .reverse{padding-block-end:4.5rem}
     .card.ready .reverse:has(figure){display:block;padding:0;position:relative;overflow:clip}
     .card .reverse figure{position:absolute;inset:0}
@@ -125,7 +128,7 @@ export default {
     .card .turn svg{inline-size:2.5rem}
   }
   @media(max-width:47.99rem){.card.ready .face{padding-block-end:4.5rem}}
-  @media(prefers-reduced-motion:reduce){.card.ready .face,.card.ready .reverse{transition:none}}
+  @media(prefers-reduced-motion:reduce){.card.turned .face,.card.turned .reverse{transition:none}}
   @media print{.card{display:block;padding:0;min-block-size:0;background:none}.card .face figure{max-inline-size:16rem}}
   `
 };

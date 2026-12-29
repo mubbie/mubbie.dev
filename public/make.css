@@ -118,6 +118,7 @@
 .st-see { min-width: 0; }
 .st-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.875rem; }
 .st-frame { position: relative; overflow: hidden; height: calc(100svh - 12rem); min-height: 24rem; border-radius: 0.875rem; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 2rem 3rem -2rem rgb(0 0 0 / 0.35); }
+@media (max-height: 30em) { .st-frame { height: calc(100svh - 5rem); min-height: 0; } }
 .st-frame iframe { position: absolute; inset: 0 auto auto 0; width: 1200px; height: calc(100% / var(--k, 1)); border: 0; transform: scale(var(--k, 1)); transform-origin: 0 0; }
 .st-frame[data-size="phone"] { max-width: 390px; margin-inline: auto; border-radius: 1.75rem; }
 .st-frame[data-size="phone"] iframe { width: 390px; }

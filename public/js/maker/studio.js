@@ -41,16 +41,17 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const INSIDE = [['Instagram', /Instagram/], ['Facebook', /FBA[NV]|FB_IAB/], ['LinkedIn', /LinkedInApp/], ['TikTok', /TikTok|musical_ly|BytedanceWebview/], ['Snapchat', /Snapchat/], ['X', /Twitter for/], ['LINE', /\bLine\//], ['WeChat', /MicroMessenger/]].find(([, is]) => is.test(navigator.userAgent))?.[0];
 const PLACE = 'make-place';
 const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {} });
+const fresh = () => ({ a: { zone: here, view: 'hills' }, pick: {}, looks: {} });
 
 export async function mountStudio(root) {
-  let { a, pick, most } = { ...fresh(), ...await read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
+  let { a, pick, most, looks } = { ...fresh(), ...await read() }, open = false, tab = 'words', size = matchMedia('(min-width: 60rem)').matches ? 'wide' : 'phone', past = [];
   const life = Math.floor(Math.random() * LIVES), hand = DECK.map((d) => [Math.random(), d]).sort(([x], [y]) => x - y).map(([, d]) => d);
   root.classList.add('studio');
   root.innerHTML = `
 <section class="st-start" aria-label="Start">
 <form class="st-first" novalidate></form>
 <div class="st-who"><div role="group" aria-label="Show the designs with"><button type="button" data-who="me">You</button><button type="button" data-who="rosa">Rosa</button></div><p class="st-note">Rosa is made up. She shows each design filled in.</p></div>
+<p class="st-trouble st-unkept" hidden></p>
 <div class="st-wall" role="list"></div>
 </section>
 <section class="st-room" aria-label="Your site" hidden>
@@ -58,6 +59,7 @@ export async function mountStudio(root) {
 <div class="st-swap" role="group" aria-label="Show"><button type="button" data-show="write" aria-pressed="true">Write</button><button type="button" data-show="see" aria-pressed="false">Preview</button></div></div>
 <div class="st-two" data-show="write">
 <div class="st-panel">
+<p class="st-trouble st-unkept" hidden></p>
 <div class="st-tabs" role="tablist" aria-label="Your site">${[['words', 'Words'], ['look', 'Look'], ['take', 'Take it']].map(([id, name]) => `<button type="button" role="tab" id="st-tab-${id}" aria-controls="st-${id}">${name}</button>`).join('')}</div>
 ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria-labelledby="st-tab-${id}" tabindex="-1" hidden></div>`).join('')}
 </div>
@@ -75,14 +77,21 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   const say = (text) => { said.textContent = ''; clearTimeout(hush); if (text) { requestAnimationFrame(() => { said.textContent = text; }); hush = setTimeout(() => { said.textContent = ''; }, 9000); } };
   let light = lightOf(), sky; // the sky follows the clock until they press Day or Night
 
+  // Each design keeps the colors and letters picked for it
+  const turnTo = (id) => { if (pick.template === id) return; if (pick.template) looks[pick.template] = pick; pick = looks[id] ?? {}; past = []; };
+
   // ── Keeping ──
   let warned = false, later = 0, touched = false, safe = 'all';
+  const wait = (e) => e.preventDefault();
   const store = async () => {
     touched = false;
-    safe = await save({ a, pick, most });
-    if (safe === 'all' || warned) return;
+    safe = await save({ a, pick, most, looks });
+    const why = { words: 'Your photos are too big to keep here between visits. Take a copy before you close this.', nothing: 'This browser won’t keep your answers. Take a copy before you close this.' }[safe] ?? '';
+    all('.st-unkept').forEach((p) => { p.hidden = !why; p.textContent = why; });
+    (why && !blank() ? addEventListener : removeEventListener)('beforeunload', wait);
+    if (!why || warned) return;
     warned = true;
-    say(safe === 'words' ? 'Your photos are too big to keep here between visits. Take a copy before you close this.' : 'This browser won’t keep your answers. Take a copy before you close this.');
+    say(why);
   };
   const keep = () => { touched = true; clearTimeout(later); later = setTimeout(store, 400); };
   // A phone may drop the page any time it's out of sight, without another word to it
@@ -94,11 +103,11 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   addEventListener('pagehide', leaving);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
   // Another tab started over, so this one does too. Another tab changed something, and this one isn't being used
-  addEventListener('storage', async (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most } = { ...fresh(), ...await read() }); first(); wall(); if (open) enter(pick.template, false); } });
+  addEventListener('storage', async (e) => { if ((e.key === KEY || e.key === null) && !e.newValue) { clearTimeout(later); touched = false; empty(); } else if (e.key === KEY && document.hidden) { ({ a, pick, most, looks } = { ...fresh(), ...await read() }); first(); wall(); if (open) enter(pick.template, false); } });
 
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
-  const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'Your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
+  const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'Your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : looks[template]), template }, { fontAt });
   const how = () => ({ get light() { return light; }, get sky() { return sky; }, onLight: () => { sky = light === 'dark' ? 'light' : 'dark'; lit(sky); } });
   // With nothing written yet, Rosa stands in here too, so an empty page is never the first thing they see
   const blank = () => !Object.entries(a).some(([k, v]) => !['zone', 'updated'].includes(k) && some(v) && !(k === 'view' && v === 'hills'));
@@ -167,8 +176,8 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     // Rows, and photos, which are rows that start with a picture
     const rows = a[qn.id]?.length ? a[qn.id] : qn.kind === 'photos' ? [] : [{}];
     return `${head}<p class="st-label">${qn.ask}</p>${note}
-<ol class="st-rows">${rows.map((r, i) => `<li>${qn.kind === 'photos' ? `<img src="${esc(r.photo ?? '')}" alt="">` : ''}${qn.fields.map((f) => rowField(qn, f, r, i, at)).join('')}
-${rows.length > 1 || some([r]) ? `<div class="st-row-tools">${i ? `<button type="button" data-row="up" data-of="${qn.id}" data-i="${i}">Move up</button>` : ''}<button type="button" data-row="drop" data-of="${qn.id}" data-i="${i}">Take it off</button></div>` : ''}</li>`).join('')}</ol>
+<ol class="st-rows">${rows.map((r, i) => `<li>${qn.kind !== 'photos' ? '' : r.photo ? `<img src="${esc(r.photo)}" alt="${esc(r.alt || `Photo ${i + 1}`)}">` : `<div class="st-cell">${picture(`${at}-photos-${i}-photo`, `photos.${i}`, '')}</div>`}${qn.fields.map((f) => rowField(qn, f, r, i, at)).join('')}
+${rows.length > 1 || some([r]) ? `<div class="st-row-tools">${i ? `<button type="button" data-row="up" data-of="${qn.id}" data-i="${i}" aria-label="Move up, ${qn.kind === 'photos' ? 'photo ' : ''}${i + 1}">Move up</button>` : ''}<button type="button" data-row="drop" data-of="${qn.id}" data-i="${i}" aria-label="Take it off, ${qn.kind === 'photos' ? 'photo ' : ''}${i + 1}">Take it off</button></div>` : ''}</li>`).join('')}</ol>
 ${qn.kind === 'photos' ? `<label class="st-link">Add photos<input type="file" accept="image/*" multiple data-many="${qn.id}"></label>` : `<button type="button" class="st-link" data-row="add" data-of="${qn.id}">${qn.more}</button>`}${ways}<p class="st-nudge" aria-live="polite"></p></div>`;
   }
   function rowField(qn, [key, name, kind, samples], r, i, at) {
@@ -260,7 +269,7 @@ ${onTo('take', 'Next, take it')}`;
     const minute = `<div class="st-spot"><h4>In a minute, with no account</h4>
 <ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button>${canSend() ? '<button type="button" class="st-link" data-take="send">Or send the file somewhere</button>' : ''}</li>
 ${touch ? `<li>Open one of these and choose that file. It’ll be in your downloads.${apart(sites)}Your site is online right away. A free account, made before the time on the page runs out, keeps it there.</li>`
-      : `<li>Drop that file on ${sites[0]} or ${sites[1]}. It’s online right away. A free account, made before the time on the page runs out, keeps it there. ${sites[2]} takes the site folder below.</li>`}</ol></div>`;
+      : `<li>Drop that file on ${listed(sites)}. It’s online right away. A free account, made before the time on the page runs out, keeps it there.</li>`}</ol></div>`;
     const theirs = `<div class="st-spot st-hub"><h4>On your GitHub</h4>
 <div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
 <details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>`;
@@ -343,10 +352,10 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   const step = (id) => { if (inside() !== id) history.pushState({ opened: true }, '', `#${id}`); enter(id); };
   addEventListener('popstate', () => {
     const id = inside();
-    if (id && (!open || id !== pick.template)) { if (id !== pick.template) pick = {}; enter(id); } else if (!id && open && !location.hash) leave();
+    if (id && (!open || id !== pick.template)) { turnTo(id); enter(id); } else if (!id && open && !location.hash) leave();
   });
   // Writing and looking each keep their place on a phone
-  let wrote = 0;
+  let wrote = 0, last = '';
   function view(id) {
     const two = q('.st-two');
     if (two.dataset.show === 'write' && id === 'see') wrote = scrollY;
@@ -355,13 +364,14 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.show === id));
     fit(); refresh(frame, page(), how());
     scrollTo({ top: id === 'write' ? wrote : room.offsetTop, behavior: 'instant' });
+    if (id === 'see' && tab === 'words' && last) setTimeout(() => look(last), 200);
   }
   function leave() {
     open = false; room.hidden = true; q('.st-start').hidden = false; first(); wall();
     history.scrollRestoration = 'auto';
     const card = q(`.st-card[data-id="${pick.template}"] button`); card?.scrollIntoView({ block: 'center', behavior: 'instant' }); card?.focus({ preventScroll: true });
   }
-  const empty = () => { history.replaceState(null, '', location.pathname); ({ a, pick } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); };
+  const empty = () => { history.replaceState(null, '', location.pathname); ({ a, pick, looks } = fresh()); most = undefined; past = []; tab = 'words'; who = 'rosa'; hub = null; leave(); };
   // A desktop page is drawn at its real width and shown smaller. A phone is a phone
   function fit() {
     all('button[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size));
@@ -401,12 +411,12 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       const qn = questionOf(id), note = e.target.closest('.st-q')?.querySelector('.st-nudge');
       // It goes as soon as the answer gets better, and only comes when they stop
       if (note) { clearTimeout(thinOf[id]); if (!nudge(qn?.thin, a[id])) note.textContent = ''; thinOf[id] = setTimeout(() => { const t = nudge(qn?.thin, a[id]); if (note.textContent !== t) note.textContent = t; }, 1200); }
-      changed(); setTimeout(() => open && look(id), 200);
+      last = id; changed(); setTimeout(() => open && look(id), 200);
       if (id === 'lang') { wordsTab(); q('.st-more').open = true; q('#st-lang').focus({ preventScroll: true }); }
     } else if (r) {
       const list = a[r]?.length ? a[r] : (a[r] = [{}]);
       list[i] = { ...list[i], [k]: e.target.value };
-      changed(); setTimeout(() => open && look(r), 200);
+      last = r; changed(); setTimeout(() => open && look(r), 200);
     } else if (e.target.id === 'st-accent') { pick = { ...pick, accent: e.target.value }; if (!q('.st-own [data-plain]')) e.target.parentNode.insertAdjacentHTML('beforeend', PLAIN); changed(true); } else if (LOOK.some(([key]) => key === e.target.name)) {
       past.push({ ...pick }); pick = { ...pick, [e.target.name]: e.target.value }; if (e.target.name === 'palette') delete pick.accent;
       const { name, value } = e.target; lookTab(); q(`#st-look input[name="${name}"][value="${value}"]`).focus({ preventScroll: true }); changed(true);
@@ -425,7 +435,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       try { got = await openFiles(el.files); } catch { /* said below */ }
       el.value = '';
       if (!got) { say('I couldn’t find a site from here in that. Try your index.html, your me.md or the whole folder.'); return; }
-      a = { ...fresh().a, ...got.a }; pick = got.pick; past = []; store();
+      a = { ...fresh().a, ...got.a }; pick = got.pick; looks = {}; past = []; store();
       if (got.pick.template) step(got.pick.template); else { first(); wall(); }
       say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
       return;
@@ -434,7 +444,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       const id = el.dataset.many, bad = [], from = a[id]?.length ?? 0;
       if (el.files.length > 1) say('Getting your photos ready.');
       for (const f of [...el.files].slice(0, 30)) try { (a[id] ??= []).push({ photo: await smaller(f, 1200) }); } catch { bad.push(f.name); }
-      wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : '');
+      wordsTab(); changed(true); (q('input', all(`[data-q="${id}"] li`)[from]) ?? q(`[data-many="${id}"]`))?.focus(); say(bad.length ? `${bad.join(', ')} wouldn’t open. Try a JPG or a PNG.` : el.files.length > 30 ? 'That’s the first 30. Add the rest the same way.' : '');
       return;
     }
     const of = el.dataset.photo;
@@ -444,7 +454,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
-    if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; step(b.parentNode.dataset.id); }
+    if (b.closest('.st-card')) { turnTo(b.parentNode.dataset.id); step(b.parentNode.dataset.id); }
     else if (b.classList.contains('st-back')) { if (history.state?.opened) history.back(); else { history.replaceState(null, '', location.pathname); leave(); } }
     else if (d.onto) { show(d.onto); scrollTo({ top: room.offsetTop, behavior: 'instant' }); q(`#st-tab-${d.onto}`).focus({ preventScroll: true }); }
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
@@ -464,7 +474,9 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
       const list = (a[d.of] ??= []), i = +d.i;
       if (d.row === 'add') { if (!list.length) list.push({}); list.push({}); } else if (d.row === 'up') [list[i - 1], list[i]] = [list[i], list[i - 1]]; else list.splice(i, 1);
       wordsTab(); changed(true);
-      const rows = all(`[data-q="${d.of}"] li`); (d.row === 'add' ? q('input, textarea', rows.at(-1)) : q('input, button, textarea', rows[Math.max(0, i - 1)] ?? q(`[data-q="${d.of}"]`)))?.focus();
+      const rows = all(`[data-q="${d.of}"] li`); // Back on a button, so a phone's keyboard stays down
+      if (d.row === 'add') q('input, textarea', rows.at(-1))?.focus();
+      else { const li = rows[d.row === 'up' ? i - 1 : Math.min(i, rows.length - 1)]; (li && (q(`[data-row="${d.row}"]`, li) ?? q('[data-row="drop"]', li)) || q('[data-many], [data-row="add"], [data-deal]', q(`[data-q="${d.of}"]`)))?.focus(); }
     } else if (d.deal) {
       const used = (a.deck ?? []).map((x) => x.of ?? x.label), at = hand.findIndex(([, l]) => !used.includes(l));
       if (d.deal === 'keep') (a.deck ??= []).push({ label: hand[at][1], of: hand[at][1], answer: '' }); else hand.push(hand.splice(at, 1)[0]);
@@ -487,7 +499,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   const at = inside(), place = (() => { try { return JSON.parse(sessionStorage.getItem(PLACE)); } catch { return null; } })();
   let word = null; // from GitHub, when it was asked in this tab
   try { word = JSON.parse(sessionStorage.getItem('make-github')); sessionStorage.removeItem('make-github'); } catch { /* nothing asked */ }
-  if (at && at !== pick.template) pick = { template: at };
+  if (at && at !== pick.template) { turnTo(at); pick = { ...pick, template: at }; }
   if (at || (pick.template && a.name)) {
     if (place?.of === pick.template) { tab = ['words', 'look', 'take'].includes(place.tab) ? place.tab : 'words'; if (place.repo) hubOf().repo = String(place.repo); }
     history.replaceState(history.state, '', `#${pick.template}`);

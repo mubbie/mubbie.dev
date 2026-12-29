@@ -307,12 +307,12 @@ test('make: saying no to GitHub makes nothing, and a failed try carries on where
   await start(page);
   await page.getByRole('tab', { name: 'Take it' }).click();
   await press(page, 'Save to my GitHub');
-  await expect(page.locator('.st-trouble')).toHaveText('You said no, so nothing was made.');
+  await expect(page.locator('.st-hub .st-trouble')).toHaveText('You said no, so nothing was made.');
   await context.unrouteAll();
   let tries = 0;
   const seen = await pretend(context, { commit: () => (tries++ ? 200 : 500) });
   await press(page, 'Try again');
-  await expect(page.locator('.st-trouble')).toContainText('trying again carries on with it');
+  await expect(page.locator('.st-hub .st-trouble')).toContainText('trying again carries on with it');
   await press(page, 'Try again');
   await expect(page.getByRole('link', { name: 'kofi.github.io', exact: true })).toBeVisible();
   expect(seen.made).toEqual(['kofi.github.io']);
@@ -378,6 +378,43 @@ test('make: a name comes down until it fits, whatever letters the phone has', as
   });
   expect(lines[0]).toBeGreaterThan(1);
   expect(lines[1]).toBe(1);
+});
+
+test('make: each design keeps the colors picked for it, and a moved row leaves the keyboard down', async ({ page }) => {
+  await start(page, 'shelf');
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await page.getByRole('radio', { name: 'Blueprint' }).check({ force: true });
+  await page.getByRole('button', { name: 'All designs' }).click();
+  await page.locator('.st-card[data-id="gazette"] button').click();
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await expect(page.getByRole('radio', { name: 'Blueprint' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'All designs' }).click();
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.getByRole('button', { name: 'All designs' }).click();
+  await page.locator('.st-card[data-id="shelf"] button').click();
+  await page.getByRole('tab', { name: 'Look' }).click();
+  await expect(page.getByRole('radio', { name: 'Blueprint' })).toBeChecked();
+  await page.getByRole('tab', { name: 'Words' }).click();
+  const loves = page.locator('[data-q="loves"]');
+  await loves.locator('input, textarea').first().fill('Bread');
+  await loves.locator('[data-row="add"]').click();
+  await loves.locator('li').nth(1).locator('input, textarea').first().fill('Rain');
+  await loves.getByRole('button', { name: 'Move up, 2' }).click();
+  await expect(loves.locator('li').first().locator('input, textarea').first()).toHaveValue('Rain');
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe('BUTTON');
+});
+
+test('make: Card shows its front first, and its back when it’s turned', async ({ page }) => {
+  await start(page);
+  await page.goto('/make#card');
+  if (touch()) await page.getByRole('button', { name: 'Preview' }).click();
+  const card = page.frameLocator('.st-frame iframe');
+  await expect(card.locator('.face')).toBeVisible();
+  await expect(card.locator('.reverse')).toBeHidden();
+  await card.locator('.turn').click();
+  await expect(card.locator('.reverse')).toBeVisible();
+  await expect(card.locator('.face')).toBeHidden();
 });
 
 test('make: with the GitHub button off, the steps are still there', async ({ page, context }) => {

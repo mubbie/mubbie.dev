@@ -15,6 +15,9 @@ export function card(doc) {
   doc.addEventListener('redraw',start);
   doc.addEventListener('click',event=>{
     const button = event.target.closest('.card .turn');
-    if (button) turn(button.closest('main'),button.getAttribute('aria-pressed')!=='true');
+    if (!button) return;
+    const main = button.closest('main');
+    main.classList.add('turned');
+    turn(main,button.getAttribute('aria-pressed')!=='true');
   });
 }

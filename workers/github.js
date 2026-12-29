@@ -83,9 +83,12 @@ ${here ? '<p><a href="/make">Back to your site</a></p>' : '<p>You can close this
 history.replaceState(null, '', '/api/github/callback');
 ${here ? `try { sessionStorage.setItem('make-github', ${JSON.stringify(note).replaceAll('<', '\\u003c')}); } catch { /* it asks again */ }
 location.replace('/make');`
-    : `const line = new BroadcastChannel('make-github');
-line.postMessage(${note});
-setTimeout(() => { line.close(); window.close(); }, 200);`}
+    : `const answer = ${note}, line = new BroadcastChannel('make-github');
+// Until the page that asked says it heard, the app may still be on their account, and the next press needs to know
+if (answer.token) try { localStorage.setItem('make-gh-again', '1'); } catch { /* it asks the usual way */ }
+line.onmessage = ({ data }) => { if (data === 'heard') window.close(); };
+line.postMessage(answer);
+setTimeout(() => { document.querySelector('p').textContent = 'Go back to your site. If nothing is happening there, press Save to my GitHub again.'; }, 1500);`}
 </script>
 </body>
 </html>

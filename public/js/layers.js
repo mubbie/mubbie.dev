@@ -1094,7 +1094,7 @@ export function openLayers() {
       dragYaw = targetYaw;
       dragPitch = targetPitch;
       anim = null;
-      if (run) { runOn(run, s, run.ms); run = null; }
+      if (run) { runOn(run, s, run.ms); run = null; writeWords(); }
       renderFrame(0, true);
     } else start();
   };
