@@ -2584,7 +2584,7 @@ test.describe('keyboard', () => {
     }
   });
 
-  test('Tab completes at the caret, and moves on when there is nothing to add', async ({ page }) => {
+  test('Tab completes at the caret, stays while something is typed, and leaves an empty line', async ({ page }) => {
     await load(page);
     const input = await openTerm(page);
     await input.fill('ca about.txt');
@@ -2596,11 +2596,14 @@ test.describe('keyboard', () => {
     await input.evaluate((el) => el.setSelectionRange(7, 7));
     await input.press('Tab');
     await expect(input).toHaveValue('open github && pwd');
-    // a finished word: Tab leaves the input like anywhere else, and stays in the drawer
+    // a finished word: Tab stays, as in a shell. On an empty line it leaves, and stays in the drawer
     await input.fill('theme dark');
     await input.press('Tab');
-    await expect(input).not.toBeFocused();
+    await expect(input).toBeFocused();
     await expect(input).toHaveValue('theme dark');
+    await input.fill('');
+    await input.press('Tab');
+    await expect(input).not.toBeFocused();
     expect(await page.evaluate(() => document.querySelector('#console').contains(document.activeElement))).toBe(true);
   });
 
