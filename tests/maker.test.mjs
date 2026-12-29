@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROWS, person, toLink } from '../public/js/maker/answers.js';
 import { make, pageOf } from '../public/js/maker/build.js';
-import * as live from '../public/js/maker/live/index.js';
+import * as live from '../public/js/maker/moves.js';
 import { DECK, LIVES, QUESTIONS, nudge, shrug } from '../public/js/maker/questions.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, contrast, colorsOf, facesOf, styleOf } from '../public/js/maker/styles.js';
 import { folder, forAgent, fromMe, oneFile, toMe } from '../public/js/maker/take.js';
@@ -29,9 +29,9 @@ const names = [...new Set(Object.values(TYPES).flatMap((t) => facesOf(styleOf({ 
 const fonts = Object.fromEntries(names.map((n) => [n, 'data:font/woff2;base64,AAAA'])); fonts['OFL.txt'] = 'license';
 
 test('every design file is listed, and everything it moves with exists', async () => {
-  const files = (await readdir(new URL('templates/', dir))).filter((f) => f !== 'index.js').map((f) => f.replace('.js', '')).sort();
+  const files = (await readdir(new URL('templates/', dir))).filter((f) => f !== 'index.js').map((f) => f.replace('.js', '').replace('directory', 'index')).sort();
   assert.deepEqual(TEMPLATES.map((t) => t.id).sort(), files);
-  assert.deepEqual(Object.keys(live).sort(), (await readdir(new URL('live/', dir))).filter((f) => f !== 'index.js').map((f) => f.replace('.js', '')).sort());
+  assert.deepEqual(Object.keys(live).sort(), (await readdir(new URL('live/', dir))).map((f) => f.replace('.js', '')).sort());
   for (const t of TEMPLATES) {
     for (const n of t.live ?? []) assert.ok(live[n], `${t.id} needs live/${n}.js`);
     for (const id of t.asks) assert.ok(QUESTIONS.some((q) => q.id === id), `${t.id} asks for ${id}, which has no question`);

@@ -10,7 +10,7 @@ import { mountPad } from './pad.js';
 import { PALETTES, PAPERS, SHAPES, SPACES, TYPES, styleOf } from './styles.js';
 import { art } from './templates/poster.js';
 import { TEMPLATES, templateOf } from './templates/index.js';
-import * as live from './live/index.js';
+import * as live from './moves.js';
 
 const SITE = location.origin;
 const LOOK = [['palette', 'Colors', PALETTES], ['type', 'Letters', TYPES], ['paper', 'Paper', PAPERS], ['shape', 'Corners', SHAPES], ['space', 'Room', SPACES]];
@@ -36,6 +36,7 @@ export function mountStudio(root) {
   root.innerHTML = `
 <section class="st-start" aria-label="Start">
 <form class="st-first" novalidate></form>
+<div class="st-who"><div role="group" aria-label="Show the designs with"><button type="button" data-who="me">You</button><button type="button" data-who="rosa">Rosa</button></div><p class="st-note">Rosa is made up. She shows each design full.</p></div>
 <div class="st-wall" role="list"></div>
 </section>
 <section class="st-room" aria-label="Your site" hidden>
@@ -76,7 +77,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
   const build = (template) => make(a.name?.trim() ? a : { ...a, name: 'your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : {}), template }, { fontAt });
-  const how = (moves = true) => ({ light, moves, onLight: () => lit(light === 'dark' ? 'light' : 'dark') });
+  const how = () => ({ light, onLight: () => lit(light === 'dark' ? 'light' : 'dark') });
 
   // ── The start, and every template with you in it ──
   function first() {
@@ -84,22 +85,28 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
 <fieldset class="st-most"><legend>What do you have the most of?</legend><div>${MOST.map(([id, name]) => `<label><input type="radio" name="most" value="${id}"${most === id ? ' checked' : ''}><span>${name}</span></label>`).join('')}</div></fieldset>
 <p class="st-open"><label class="st-link">Open a site you made here<input type="file" multiple accept=".html,.md,.zip,.txt,image/jpeg"></label></p>`;
   }
+  // Until there's a name to show, the designs show Rosa's
+  let who = a.name?.trim() ? 'me' : 'rosa', her = null;
+  const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } } };
   const seen = new IntersectionObserver((es) => es.forEach((e) => { e.target.near = e.isIntersecting; if (e.isIntersecting) thumb(e.target); }), { rootMargin: '300px' });
   function thumb(card) {
-    const el = q('iframe', card), made = build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
+    if (who === 'rosa' && !her) return;
+    const el = q('iframe', card), made = who === 'rosa' ? make(her, { template: card.dataset.id }, { fontAt }) : build(card.dataset.id), now = JSON.stringify([made.css, made.body, light]);
     if (card.was === now) return;
     card.was = now;
-    refresh(el, made, how(made.body.includes('<canvas')));
+    refresh(el, made, how());
     if (el.contentDocument) el.contentDocument.documentElement.dataset.theme = light;
   }
   const order = () => { const lead = MOST.find(([id]) => id === most)?.[2] ?? []; return [...TEMPLATES].sort((x, y) => (lead.indexOf(x.id) + 1 || 99) - (lead.indexOf(y.id) + 1 || 99)); };
   function wall() {
     const box = q('.st-wall');
+    all('[data-who]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.who === who));
+    meet();
     if (!box.children.length) {
       for (const t of TEMPLATES) {
         const card = document.createElement('div');
         card.setAttribute('role', 'listitem'); card.className = 'st-card'; card.dataset.id = t.id;
-        card.innerHTML = `<button type="button"><span class="st-mini"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span><b>${esc(t.name)}</b><small>${esc(t.says)}</small></button>`;
+        card.innerHTML = `<button type="button"><span class="st-mini" style="background:light-dark(${PALETTES[t.style.palette].light[0]},${PALETTES[t.style.palette].dark[0]})"><iframe tabindex="-1" aria-hidden="true" title="" inert></iframe></span><b>${esc(t.name)}</b><small>${esc(t.says)}</small></button>`;
         box.append(card); seen.observe(card);
       }
       const fit = new ResizeObserver((es) => es.forEach((e) => e.target.style.setProperty('--k', e.contentRect.width / (matchMedia('(min-width: 45em)').matches ? 1200 : 390))));
@@ -274,6 +281,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (id) {
       if (id === 'zone' && (!a.city || [here, ...zones].some((z) => cityOf(z) === a.city))) { const city = e.target.closest('.st-place').querySelector('input'); city.value = a.city = cityOf(e.target.value); }
       a[id] = e.target.value;
+      if (id === 'name' && !open) who = a.name.trim() ? 'me' : 'rosa';
       if (id === 'links') q('.st-became').innerHTML = became();
       const qn = questionOf(id), note = e.target.closest('.st-q')?.querySelector('.st-nudge');
       // It goes as soon as the answer gets better, and only comes when they stop
@@ -323,6 +331,7 @@ ${k === 'palette' ? `<div class="st-own"><label for="st-accent">Your own accent<
     if (b.closest('.st-card')) { past = []; if (pick.template !== b.parentNode.dataset.id) pick = {}; enter(b.parentNode.dataset.id); }
     else if (b.classList.contains('st-back')) leave();
     else if (b.role === 'tab' || b.getAttribute('role') === 'tab') show(b.id.replace('st-tab-', ''));
+    else if (d.who) { who = d.who; wall(); }
     else if (d.show) { q('.st-two').dataset.show = d.show; all('.st-swap button').forEach((x) => x.setAttribute('aria-pressed', x === b)); fit(); refresh(frame, build(pick.template), how()); }
     else if (d.size) { size = d.size; fit(); }
     else if (d.light) lit(d.light);

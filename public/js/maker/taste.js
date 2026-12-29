@@ -12,7 +12,7 @@ export function mountTaste(root) {
   input.value = kept.a.name ?? '';
   const draw = () => frames.forEach((el, i) => {
     const made = make({ ...kept.a, name: input.value.trim() || 'your name' }, { template: some[i].id }, { fontAt: (f) => `${location.origin}/fonts/${f}` });
-    refresh(el, made, { moves: made.body.includes('<canvas') });
+    refresh(el, made);
   });
   const save = (template) => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, a: { ...kept.a, name: input.value }, pick: template ? { template } : kept.pick })); } catch { /* it still opens, just empty */ } };
   input.addEventListener('input', () => { draw(); save(); });

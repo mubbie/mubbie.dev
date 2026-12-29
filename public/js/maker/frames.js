@@ -1,9 +1,9 @@
 // Made pages, shown in frames. A frame holds no scripts. What moves in it is run from out here
 import { pageOf } from './build.js';
-import * as live from './live/index.js';
+import * as live from './moves.js';
 
 export const lightOf = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-export function fill(el, made, { light = lightOf(), moves = true, onLight = () => {} } = {}) {
+export function fill(el, made, { light = lightOf(), onLight = () => {} } = {}) {
   el.onload = () => {
     const doc = el.contentDocument;
     if (!doc?.body) return;
@@ -12,7 +12,7 @@ export function fill(el, made, { light = lightOf(), moves = true, onLight = () =
       if (e.target.closest('a:not([href^="#"])')) e.preventDefault();
       if (e.target.closest('[data-light]')) { e.stopPropagation(); onLight(); }
     }, true);
-    if (moves) for (const n of made.live) live[n]?.(doc);
+    for (const n of made.live) live[n]?.(doc);
   };
   el.srcdoc = pageOf(made, { bare: true });
   el.dataset.of = made.template.id;
