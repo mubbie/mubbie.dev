@@ -89,6 +89,7 @@ let midnight = null; // New Year's, while there are fireworks
 // About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
 let untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 let onScreen = false;
+let covered = false;
 let hovering = false;
 let resetTimer = null;
 
@@ -141,7 +142,7 @@ function turnTo(p, moonUp) {
 function newWeather() {
   const now = weatherNow(), to = read(now?.reading ?? {}, now?.sky);
   if (Object.keys(to).every((k) => climate[k] === to[k])) return;
-  before = quiet() || !onScreen ? null : climateNow();
+  before = moving ? climateNow() : null;
   climate = to;
   since = tick;
 }
@@ -187,7 +188,7 @@ function step(now) {
 }
 
 function play() {
-  const go = Boolean(bay) && onScreen && !document.hidden && !quiet();
+  const go = Boolean(bay) && onScreen && !covered && !document.hidden && !quiet();
   if (go === moving) return;
   moving = go;
   if (go) {
@@ -321,6 +322,12 @@ function exploreSky(e) {
   setSky(next === real ? 'auto' : next);
 }
 
+// While something covers the whole page, there's no one to draw for
+export function coverSky(on) {
+  covered = on;
+  play();
+}
+
 // What the waterfront is showing right now, for `layers` in the terminal
 export function skySnapshot() {
   if (bay) {
@@ -334,7 +341,9 @@ export function skySnapshot() {
   }
   const now = new Date(), real = lightAt(now), w = weatherNow();
   const c = read(w?.reading ?? {}, w?.sky);
-  const s = { ...sky, p: real.p, moonUp: realMoon(now), dark: isDark(), day: dayOfYear(now), outing: outingToday(), party: 0, still: quiet() };
+  const s = { ...sky, p: real.p, moonUp: realMoon(now), dark: isDark(), day: dayOfYear(now), outing: outingToday(), still: quiet() };
+  const show = newYear(now);
+  s.party = show && real.phase === 'night' ? showSize((Date.now() - show) / MINUTE) : 0;
   Object.assign(s, live(c, tick, sunLow(s.p)));
   return { sky: s, tick, phase: real.phase, weather: w?.sky ?? 'clear', climate: c };
 }

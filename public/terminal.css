@@ -653,7 +653,11 @@ body.editor-open {
 }
 
 /* ─── `layers`: exploded drafting plate of the Seattle waterfront ─── */
+/* The 404 page has its own names for the same colors, and its buttons are bare */
 .layers-overlay {
+  --l-ink: var(--ink, var(--text));
+  --l-muted: var(--muted, var(--text-dim));
+  --l-line: var(--line, var(--border));
   position: fixed;
   inset: 0;
   width: 100%;
@@ -664,7 +668,7 @@ body.editor-open {
   padding: 0;
   border: 0;
   background: var(--bg);
-  color: var(--ink);
+  color: var(--l-ink);
   font: 400 0.875rem/1.5 var(--mono);
   display: flex;
   flex-direction: column;
@@ -680,7 +684,7 @@ body.editor-open {
   justify-content: space-between;
   gap: 0.5rem 1rem;
   padding: max(0.5rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem) 0.5rem;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--l-line);
 }
 .layers-head {
   display: flex;
@@ -693,11 +697,11 @@ dialog.layers-overlay .layers-title {
   margin: 0;
   font: 500 0.875rem/1.35 var(--mono);
   letter-spacing: 0;
-  color: var(--ink);
+  color: var(--l-ink);
 }
 .layers-meta {
   font: 400 0.8125rem/1.35 var(--mono);
-  color: var(--muted);
+  color: var(--l-muted);
 }
 .layers-actions {
   flex: none;
@@ -712,19 +716,19 @@ dialog.layers-overlay .layers-title {
   justify-content: center;
   min-height: 2.75rem;
   font: 500 0.8125rem/1 var(--mono);
-  color: var(--ink);
+  color: var(--l-ink);
   border-radius: 0.375rem;
   -webkit-tap-highlight-color: transparent;
 }
 .layers-btn {
   padding: 0 0.875rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--l-line);
   background: none;
 }
 .layers-close {
   min-width: 2.75rem;
   font: 400 1.5rem/1 var(--sans);
-  color: var(--muted);
+  color: var(--l-muted);
 }
 @media (hover: hover) {
   .layers-btn:hover {
@@ -732,8 +736,18 @@ dialog.layers-overlay .layers-title {
     border-color: var(--accent);
   }
   .layers-close:hover {
-    color: var(--ink);
+    color: var(--l-ink);
   }
+}
+.layers-overlay button {
+  margin: 0;
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.layers-overlay .layers-btn {
+  border: 1px solid var(--l-line);
 }
 .layers-body {
   position: relative;
@@ -769,9 +783,6 @@ dialog.layers-overlay .layers-title {
   list-style: none;
   pointer-events: none;
 }
-.layers-list.is-hidden .layers-item {
-  pointer-events: none;
-}
 .layers-item {
   position: absolute;
   pointer-events: auto;
@@ -788,7 +799,7 @@ dialog.layers-overlay .layers-title {
   padding: 0.375rem 0.5rem;
   text-align: left;
   border-radius: 0.25rem;
-  color: var(--ink);
+  color: var(--l-ink);
   -webkit-tap-highlight-color: transparent;
 }
 .layers-side-left .layers-label {
@@ -807,11 +818,11 @@ dialog.layers-overlay .layers-title {
   flex-direction: row-reverse;
 }
 .layers-num {
-  color: var(--muted);
+  color: var(--l-muted);
   font-variant-numeric: tabular-nums;
 }
 .layers-name {
-  color: var(--ink);
+  color: var(--l-ink);
 }
 .layers-item.is-active .layers-num,
 .layers-item.is-active .layers-name,
@@ -821,12 +832,12 @@ dialog.layers-overlay .layers-title {
 }
 .layers-note {
   font: 400 0.75rem/1.45 var(--mono);
-  color: var(--muted);
+  color: var(--l-muted);
   text-wrap: pretty;
 }
 .layers-item.is-active .layers-note,
 .layers-item.is-selected .layers-note {
-  color: var(--ink);
+  color: var(--l-ink);
 }
 
 /* Phones, narrow windows, and 200% text: diagram plate on top, clean scrollable spec sheet below */
@@ -845,8 +856,12 @@ dialog.layers-overlay .layers-title {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 .layers-overlay.layers-compact .layers-stage {
+  position: sticky;
+  z-index: 1;
+  top: 0;
   flex: none;
-  height: clamp(19rem, 50dvh, 25rem);
+  height: clamp(15rem, 46dvh, 25rem);
+  background: var(--bg);
 }
 .layers-overlay.layers-compact .layers-canvas {
   touch-action: pan-y;
@@ -854,11 +869,11 @@ dialog.layers-overlay .layers-title {
 .layers-overlay.layers-compact .layers-list {
   position: static;
   pointer-events: auto;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--l-line);
 }
 .layers-overlay.layers-compact .layers-item {
   position: static;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--l-line);
 }
 .layers-overlay.layers-compact .layers-label {
   min-height: 2.75rem;
@@ -877,11 +892,28 @@ dialog.layers-overlay .layers-title {
   font-size: 0.8125rem;
 }
 .layers-overlay.layers-compact .layers-item.is-selected {
-  background: var(--surface);
+  background: color-mix(in srgb, var(--l-ink) 5%, transparent);
 }
 @media (hover: hover) {
   .layers-label:hover .layers-name,
   .layers-label:hover .layers-num {
     color: var(--accent);
+  }
+}
+/* A phone on its side: the picture on the left, the words beside it */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .layers-overlay.layers-compact .layers-body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .layers-overlay.layers-compact .layers-stage {
+    width: 55%;
+    height: 100%;
+    min-height: 13.75rem;
+  }
+  .layers-overlay.layers-compact .layers-list {
+    flex: 1;
+    min-width: 0;
+    border-top: 0;
   }
 }

@@ -5,14 +5,19 @@
 // stack, with vertical alignment lines, thin leader lines and Plex Mono notes.
 
 import { createBay } from './waterfront.js';
-import { skySnapshot, SKY_LABELS } from './sky.js';
-import { live } from './climate.js';
+import { coverSky, skySnapshot, SKY_LABELS } from './sky.js';
+import { fetchWeather, setWeatherNow, weatherNow } from './weather.js';
+import { between, live } from './climate.js';
 import { clamp, smooth } from './pixels.js';
 import { reducedMotion, coarsePointer } from './util.js';
 
 const LW = 520;
 const LH = 128;
 const TICK_MS = 1000 / 15;
+// This close to stacked, the plates give way to the whole picture
+const NEAR = 0.1;
+// New weather rolls in over about seven seconds, as it does on the home page
+const ROLL = 100;
 
 // Base axonometric pose when pulled apart: gentle turn so the skyline stays readable
 const BASE_YAW = -15 * Math.PI / 180;
@@ -46,7 +51,7 @@ const LAYER_SPECS = [
     name: 'Clouds',
     side: 'left',
     anchor: [-LW / 2, -24],
-    note: () => '672px strips of cumulus, overcast and mist drifting at layered wind speeds so they wrap without a seam.',
+    note: () => '672px strips of cumulus, overcast and ragged low cloud, each drifting at its own speed and wrapping without a seam.',
   },
   {
     id: 'land',
@@ -79,10 +84,8 @@ const LAYER_SPECS = [
     side: 'left',
     anchor: [-LW / 2, 42],
     note: (s) => {
-      const who = s.outing?.sport === 'run'
-        ? (s.outing.friends ? 'Me and friends on a run' : 'Me on a Sunday run')
-        : (s.outing?.friends ? 'Me and friends on bikes' : 'Me on drop bars');
-      return `${who}, railing posts every 15px and two lamps. Rain adds puddles, snow keeps a tire track.`;
+      const { sport, friends, race } = s.outing ?? {}, how = sport === 'run' ? 'running' : friends ? 'on bikes' : 'on drop bars';
+      return `Me${friends ? ' and friends' : ''} ${how}${race ? ' on race day' : ''}, railing posts every 15px and two lamps. Rain leaves puddles, snow keeps the tracks.`;
     },
   },
 ];
@@ -106,9 +109,8 @@ let activeCleanup = null;
 export function openLayers() {
   if (activeCleanup) return;
   const from = document.activeElement;
-  const snap = skySnapshot();
+  let snap = skySnapshot();
   const s = { ...snap.sky };
-  const climate = snap.climate;
   let tick = snap.tick;
 
   // Offscreen bay and the six real layer canvases
@@ -117,9 +119,7 @@ export function openLayers() {
   bay.size(LW);
   const split = Object.fromEntries(LAYER_SPECS.map((l) => [l.id, makeCanvas(LW, LH)]));
 
-  const phaseWord = SKY_LABELS[snap.phase] ?? snap.phase ?? 'midday';
-  const weatherWord = WEATHER_WORD[snap.weather] ?? 'clear';
-  const moodLine = `${phaseWord}, ${weatherWord}`;
+  const moodOf = () => `${SKY_LABELS[snap.phase] ?? 'midday'}, ${WEATHER_WORD[snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
 
   // ── Build modal sheet ──
   const dialog = document.createElement('dialog');
@@ -139,7 +139,6 @@ export function openLayers() {
   title.textContent = 'Seattle waterfront';
   const meta = document.createElement('span');
   meta.className = 'layers-meta';
-  meta.textContent = moodLine;
   heading.append(title, meta);
 
   const actions = document.createElement('div');
@@ -159,7 +158,6 @@ export function openLayers() {
   const summary = document.createElement('p');
   summary.id = 'layers-summary';
   summary.className = 'sr-only';
-  summary.textContent = `Six painted layers of the Seattle waterfront at ${moodLine}, ordered from front to back. Choose a layer to inspect it on its own, or stack them back into one picture.`;
 
   const status = document.createElement('div');
   status.className = 'sr-only';
@@ -207,13 +205,20 @@ export function openLayers() {
 
     const note = document.createElement('span');
     note.className = 'layers-note';
-    note.textContent = spec.note(s);
-
     btn.append(head, note);
     li.append(btn);
     list.append(li);
-    buttons[i] = { li, btn, spec };
+    buttons[i] = { li, btn, note, spec };
   }
+
+  // The words follow the sky, so they're written again whenever it changes
+  function writeWords() {
+    const mood = moodOf();
+    meta.textContent = mood;
+    summary.textContent = `Six painted layers of the Seattle waterfront at ${mood}, ordered from front to back. Choose a layer to inspect it on its own, or stack them back into one picture.`;
+    for (const { note, spec } of buttons) note.textContent = spec.note(s);
+  }
+  writeWords();
 
   body.append(stage, list);
   dialog.append(top, summary, status, body);
@@ -221,15 +226,16 @@ export function openLayers() {
   dialog.showModal();
 
   // ── Theme colors read from live CSS tokens ──
+  const forced = matchMedia('(forced-colors: active)');
+  const read = (cs, name, system) => (forced.matches ? system : cs.getPropertyValue(name).trim());
   let palette = {};
   function readColors() {
     const cs = getComputedStyle(dialog);
     palette = {
-      bg: cs.getPropertyValue('--bg').trim() || '#fff',
-      ink: cs.getPropertyValue('--ink').trim() || '#1a1a1a',
-      muted: cs.getPropertyValue('--muted').trim() || '#5c5c5c',
-      line: cs.getPropertyValue('--line').trim() || '#e2e2e5',
-      accent: cs.getPropertyValue('--accent').trim() || '#137a38',
+      ink: read(cs, '--l-ink', 'CanvasText'),
+      muted: read(cs, '--l-muted', 'CanvasText'),
+      accent: read(cs, '--accent', 'Highlight'),
+      strong: forced.matches,
       dark: document.documentElement.dataset.theme === 'dark',
     };
     s.dark = palette.dark;
@@ -237,11 +243,9 @@ export function openLayers() {
   readColors();
 
   // Detect compact layout from actual root rem size so 200% text scaling also switches cleanly
-  const isCompact = () => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return window.innerWidth < 60 * rem || window.innerHeight < 38 * rem;
-  };
-  let compact = isCompact();
+  let rem = 16;
+  const isCompact = () => window.innerWidth < 60 * rem || window.innerHeight < 38 * rem;
+  let compact = false;
 
   // ── Interactive & animation state ──
   const still = () => reducedMotion.matches;
@@ -249,6 +253,8 @@ export function openLayers() {
   let anim = still() ? null : { from: 0, to: 1, t: -220, dur: 920, ease: easeOutCubic };
   let closing = false;
   let wantExploded = true;
+  let cssW = 0, cssH = 0, dpr = 1;
+  let changed = true; // something other than the weather moved, so the plates need drawing again
   let selected = -1; // pinned via click or keyboard
   let hovered = -1; // pointer hover on desktop
   let dragYaw = 0, targetYaw = 0;
@@ -272,6 +278,9 @@ export function openLayers() {
       li.classList.toggle('is-selected', isSelected);
       li.classList.toggle('is-dim', isDim);
     }
+    // With motion there's a frame along in a moment. Without, this is the only one
+    changed = true;
+    if (still() && cssW) renderDiagram();
   }
 
   function selectLayer(i, shouldAnnounce = true) {
@@ -305,21 +314,33 @@ export function openLayers() {
       renderFrame(0);
     } else {
       anim = { from: explode, to: next ? 1 : 0, t: 0, dur: next ? 820 : 640, ease: easeInOutCubic };
+      renderFrame(0, true);
     }
     if (shouldAnnounce) announce(next ? 'Pulled apart into six layers.' : 'Stacked into one picture.');
   }
 
   // ── Canvas sizing & layout geometry ──
   const ctx = canvas.getContext('2d');
-  let cssW = 0, cssH = 0, dpr = 1;
   let geom = null;
 
   function measureStage() {
+    rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const room = () => {
+      dialog.classList.toggle('layers-compact', compact);
+      const rect = stage.getBoundingClientRect();
+      cssW = Math.max(260, Math.round(rect.width));
+      cssH = Math.max(220, Math.round(rect.height));
+    };
     compact = isCompact();
-    dialog.classList.toggle('layers-compact', compact);
-    const rect = stage.getBoundingClientRect();
-    cssW = Math.max(260, Math.round(rect.width));
-    cssH = Math.max(220, Math.round(rect.height));
+    room();
+    // Three notes a side, at whatever size someone reads. If they can't all stand clear, they go below instead
+    if (!compact) {
+      heights = null;
+      layoutDesktopLabels(computeGeometry());
+      const col = (side) => LAYER_SPECS.reduce((n, sp, i) => n + (sp.side === side ? heights[i] + GAP : 0), 0);
+      if (Math.max(col('left'), col('right')) > cssH - 24) { compact = true; room(); }
+    }
+    changed = true;
     dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
@@ -371,7 +392,7 @@ export function openLayers() {
       oy: cy + scale * (2.5 - i) * step - b * (LW / 2) - d * (LH / 2),
     });
 
-    return { e, yaw, pitch, step, scale, cx, cy, a, b, c, d, stackW, project, layerTransform };
+    return { e, yaw, pitch, step, scale, open: explodedScale, cx, cy, a, b, c, d, stackW, project, layerTransform };
   }
 
   function hitLayer(x, y) {
@@ -388,21 +409,44 @@ export function openLayers() {
     return -1;
   }
 
-  // Paint the live 6 waterfront slices onto their offscreen canvases
-  let lastPaintTick = -1;
+  // Paint the live 6 waterfront slices onto their offscreen canvases, and the whole picture for when they're stacked.
+  // The top of the sky fades into the page once in the picture, and once on each plate, so only the picture
+  // itself can match the one on the home page
+  let painted = false, whole = false;
+  let roll = null; // the weather it's changing from, and since when
+  const climateNow = () => (roll && tick - roll.since < ROLL ? between(roll.from, snap.climate, (tick - roll.since) / ROLL) : snap.climate);
   function updateSlices(dt) {
     s.still = still();
-    Object.assign(s, live(climate, tick, sunLow(s.p)));
-    bay.draw(s, tick, dt, split);
-    lastPaintTick = tick;
+    Object.assign(s, live(climateNow(), tick, sunLow(s.p)));
+    if (explode > 0 || anim) bay.draw(s, tick, dt, split);
+    whole = explode < NEAR;
+    if (whole) bay.draw(s, tick, explode > 0 || anim ? 0 : dt);
+    painted = true;
   }
 
+  // Seattle moves on while this is open. The clock, the rain and the fireworks come along
+  function followSky() {
+    const was = climateNow(), to = skySnapshot();
+    if (Object.keys(to.climate).some((k) => to.climate[k] !== snap.climate[k])) roll = still() ? null : { from: was, since: tick };
+    snap = to;
+    const { p, moon, moonUp, party, outing, day } = snap.sky;
+    Object.assign(s, { p, moon, moonUp, party, outing, day });
+    writeWords();
+    measureStage();
+    renderFrame(0, true);
+  }
+
+  let heights = null; // how tall each note is, at this width and this size of text
+  let placed = '';
+  const GAP = 14;
   // Position desktop HTML labels cleanly outside the diagram so leader lines connect without overlap
   function layoutDesktopLabels(g) {
     const labelAlpha = smooth((g.e - 0.42) / 0.46);
     if (compact) {
+      if (placed === 'compact') return null;
+      placed = 'compact';
       list.style.opacity = '';
-      list.classList.remove('is-hidden');
+      list.inert = false;
       for (let i = 0; i < LAYER_SPECS.length; i++) {
         buttons[i].li.style.transform = '';
         buttons[i].li.style.left = '';
@@ -415,50 +459,51 @@ export function openLayers() {
 
     // Keep the list container pointer-events: none so dragging/clicking the canvas always works
     list.style.opacity = String(labelAlpha);
-    list.classList.toggle('is-hidden', labelAlpha <= 0.35);
+    list.inert = labelAlpha <= 0.35;
 
-    const halfStack = (g.stackW * g.scale) / 2;
+    // Where the columns stand once it's open, so they hold still while it opens
+    const halfStack = (g.stackW * g.open) / 2;
     const leadGap = clamp(cssW * 0.028, 22, 48);
     const margin = clamp(cssW * 0.022, 16, 44);
-    const colW = clamp(cssW / 2 - halfStack - leadGap - margin, 195, 255);
+    const colW = clamp(cssW / 2 - halfStack - leadGap - margin, 12 * rem, 16 * rem);
     const leftOuterX = Math.max(margin, g.cx - halfStack - leadGap - colW);
     const rightOuterX = Math.min(cssW - margin - colW, g.cx + halfStack + leadGap);
     const leftTipX = leftOuterX + colW + 4;
     const rightTipX = rightOuterX - 4;
 
+    if (!heights) {
+      for (const { li } of buttons) li.style.width = `${Math.round(colW)}px`;
+      heights = buttons.map(({ li }) => li.offsetHeight);
+    }
+
     // Group labels by side and separate vertically so they never touch even when turned
     const targets = new Array(LAYER_SPECS.length);
+    const headOffset = Math.round(rem * 0.875);
+    const now = [g.scale, g.yaw, g.pitch, g.step, cssW, cssH, colW].join();
+    const same = now === placed;
+    placed = now;
     for (const side of ['left', 'right']) {
       const indices = LAYER_SPECS
         .map((sp, i) => ({ sp, i, pt: g.project(sp.anchor[0], sp.anchor[1], i) }))
         .filter((x) => x.sp.side === side)
         .sort((a, b) => a.pt.y - b.pt.y);
 
-      const minGap = 104;
-      const ys = indices.map((x) => x.pt.y);
-      for (let k = 1; k < ys.length; k++) {
-        if (ys[k] - ys[k - 1] < minGap) ys[k] = ys[k - 1] + minGap;
-      }
-      const bottomLimit = cssH - 88;
-      if (ys.at(-1) > bottomLimit) {
-        const shift = ys.at(-1) - bottomLimit;
-        for (let k = 0; k < ys.length; k++) ys[k] -= shift;
-      }
-      const topLimit = 36;
-      if (ys[0] < topLimit) {
-        const shift = topLimit - ys[0];
-        for (let k = 0; k < ys.length; k++) ys[k] += shift;
-      }
+      // From the top down, then back up from the bottom, each keeps clear of the one before
+      const ys = indices.map((x) => x.pt.y), tall = indices.map((x) => heights[x.i] + GAP);
+      ys[0] = Math.max(ys[0], 26);
+      for (let k = 1; k < ys.length; k++) ys[k] = Math.max(ys[k], ys[k - 1] + tall[k - 1]);
+      let floor = cssH - 8;
+      for (let k = ys.length - 1; k >= 0; k--) { ys[k] = Math.min(ys[k], floor - tall[k] + headOffset); floor = ys[k] - headOffset; }
 
       // Anchor each label so the leader line points directly at the headline row, with the note hanging beneath
-      const headOffset = 14;
       indices.forEach((item, k) => {
         const ly = Math.round(ys[k]);
         const { li } = buttons[item.i];
-        li.style.width = `${Math.round(colW)}px`;
-        li.style.left = `${Math.round(side === 'left' ? leftOuterX : rightOuterX)}px`;
-        li.style.top = `${ly - headOffset}px`;
-        li.style.transform = '';
+        if (!same) {
+          li.style.width = `${Math.round(colW)}px`;
+          li.style.left = `${Math.round(side === 'left' ? leftOuterX : rightOuterX)}px`;
+          li.style.top = `${ly - headOffset}px`;
+        }
         targets[item.i] = {
           ax: item.pt.x,
           ay: item.pt.y,
@@ -475,6 +520,7 @@ export function openLayers() {
     geom = computeGeometry();
     const g = geom;
     const active = selected >= 0 ? selected : hovered;
+    const one = 1 - smooth(g.e / NEAR); // 1 when it's one picture again
     const desktopInfo = layoutDesktopLabels(g);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -503,7 +549,8 @@ export function openLayers() {
     const frameAlpha = smooth((g.e - 0.06) / 0.35);
     for (let i = 0; i < LAYER_SPECS.length; i++) {
       const targetA = active >= 0 ? (active === i ? 1 : 0.2) : 1;
-      layerAlpha[i] = still() ? targetA : layerAlpha[i] + (targetA - layerAlpha[i]) * 0.22;
+      layerAlpha[i] = still() || Math.abs(targetA - layerAlpha[i]) < 0.004 ? targetA : layerAlpha[i] + (targetA - layerAlpha[i]) * 0.22;
+      if (layerAlpha[i] !== targetA) changed = true;
       const isFocused = active === i;
 
       const { a, b, c, d, ox, oy } = g.layerTransform(i);
@@ -546,8 +593,18 @@ export function openLayers() {
       ctx.save();
       ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * ox, dpr * oy);
       ctx.imageSmoothingEnabled = false;
-      ctx.globalAlpha = layerAlpha[i];
-      ctx.drawImage(split[LAYER_SPECS[i].id], 0, 0);
+      ctx.globalAlpha = layerAlpha[i] * (1 - one);
+      if (one < 1) ctx.drawImage(split[LAYER_SPECS[i].id], 0, 0);
+      ctx.restore();
+    }
+
+    if (one > 0) {
+      const { a, b, c, d, ox, oy } = g.layerTransform(2.5);
+      ctx.save();
+      ctx.setTransform(dpr * a, dpr * b, dpr * c, dpr * d, dpr * ox, dpr * oy);
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = one;
+      ctx.drawImage(host, 0, 0);
       ctx.restore();
     }
 
@@ -592,7 +649,6 @@ export function openLayers() {
     } else if (compact && g.e > 0.45) {
       // On phones & narrow screens: clean short edge ticks + 01..06 index badges right in the side margins
       const tagAlpha = smooth((g.e - 0.45) / 0.4);
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       const px = Math.round(clamp(rem * 0.68, 11, 16));
       ctx.save();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -630,20 +686,25 @@ export function openLayers() {
 
   // ── Main animation loop ──
   let raf = 0;
+  let nap = 0;
   let lastNow = 0;
   let simAcc = 0;
 
-  function renderFrame(dtSim) {
-    if (dtSim > 0 || lastPaintTick < 0) updateSlices(dtSim);
+  function renderFrame(dtSim, again = false) {
+    const fresh = dtSim > 0 || again || !painted || whole !== (explode < NEAR);
+    if (fresh) updateSlices(dtSim);
+    if (!fresh && !changed) return;
+    changed = false;
     renderDiagram();
   }
 
   function loop(now) {
-    if (!dialog.open) return;
+    if (!dialog.open || document.hidden) return;
     const ms = lastNow ? Math.min(100, now - lastNow) : 16;
     lastNow = now;
 
     if (anim) {
+      changed = true;
       anim.t += ms;
       if (anim.t >= 0) {
         const u = clamp(anim.t / anim.dur);
@@ -661,8 +722,13 @@ export function openLayers() {
     }
 
     // Smoothly damp drag angles
-    dragYaw += (targetYaw - dragYaw) * Math.min(1, ms / 70);
-    dragPitch += (targetPitch - dragPitch) * Math.min(1, ms / 70);
+    const turn = targetYaw - dragYaw, tip = targetPitch - dragPitch;
+    if (turn || tip) {
+      const k = Math.abs(turn) + Math.abs(tip) < 0.0004 ? 1 : Math.min(1, ms / 70);
+      dragYaw = k === 1 ? targetYaw : dragYaw + turn * k;
+      dragPitch = k === 1 ? targetPitch : dragPitch + tip * k;
+      changed = true;
+    }
 
     // Advance the real waterfront at its native 15 fps while visible and motion is allowed
     let dtSim = 0;
@@ -676,16 +742,39 @@ export function openLayers() {
     }
 
     renderFrame(dtSim);
-    raf = requestAnimationFrame(loop);
+    wake();
+  }
+
+  // Every frame while it turns or opens. The rest of the time only the weather moves, 15 times a second
+  function wake() {
+    if (changed || anim || drag) raf = requestAnimationFrame(loop);
+    else nap = setTimeout(() => { raf = requestAnimationFrame(loop); }, TICK_MS - 9);
+  }
+  function rest() {
+    cancelAnimationFrame(raf);
+    clearTimeout(nap);
+  }
+  function start() {
+    rest();
+    lastNow = 0;
+    if (!still() && !document.hidden) raf = requestAnimationFrame(loop);
   }
 
   // ── Pointer drag-to-turn and tap-to-inspect on the canvas ──
   let drag = null;
+  // The pointer may already be resting where the diagram opens. Nothing's picked out until it moves
+  let rested = null, awake = false;
+  const moved = (e) => {
+    rested ??= [e.clientX, e.clientY];
+    awake ||= Math.hypot(e.clientX - rested[0], e.clientY - rested[1]) > 3;
+    return awake;
+  };
 
   // Track drag from anywhere on the canvas; expose current angles on dataset for verification
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || closing) return;
     if (e.pointerType === 'mouse') e.preventDefault();
+    start();
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startYaw: targetYaw, startPitch: targetPitch, moved: false };
     body.classList.add('is-dragging');
     canvas.setPointerCapture?.(e.pointerId);
@@ -718,7 +807,7 @@ export function openLayers() {
       return;
     }
 
-    if (e.pointerType === 'mouse' && !compact && explode > 0.65) {
+    if (e.pointerType === 'mouse' && moved(e) && !compact && explode > 0.65) {
       const hit = hitLayer(x, y);
       if (hit !== hovered) {
         hovered = hit;
@@ -763,7 +852,7 @@ export function openLayers() {
     const { btn } = buttons[i];
     btn.addEventListener('click', () => selectLayer(i));
     btn.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse' || compact || explode < 0.65) return;
+      if (e.pointerType !== 'mouse' || !awake || compact || explode < 0.65) return;
       hovered = i;
       syncSelectionUI();
       if (still()) renderDiagram();
@@ -796,18 +885,24 @@ export function openLayers() {
   // ── Closing (collapses cleanly back together first when motion is enabled) ──
   function finishClose() {
     if (!dialog.isConnected) return;
-    cancelAnimationFrame(raf);
+    rest();
+    clearInterval(minute);
+    for (const [on, name] of SKY_NEWS) on.removeEventListener(name, followSky);
+    window.removeEventListener('popstate', finishClose);
+    forced.removeEventListener('change', onTheme);
     ro.disconnect();
     themeObs.disconnect();
     window.removeEventListener('resize', onResize);
     document.removeEventListener('visibilitychange', onVisibility);
     reducedMotion.removeEventListener?.('change', onMotionChange);
-    dialog.close();
+    if (dialog.open) dialog.close();
     dialog.remove();
     activeCleanup = null;
+    coverSky(false);
     if (from?.isConnected) {
       if (coarsePointer.matches && from.matches('.terminal-hidden-input')) {
-        document.querySelector('#shade .termTop button')?.focus({ preventScroll: true });
+        // Not the input, which would bring the keyboard up over what they came back to
+        (document.querySelector('#shade .termTop button') ?? document.querySelector('.terminal-history'))?.focus({ preventScroll: true });
       } else {
         from.focus({ preventScroll: true });
       }
@@ -833,6 +928,8 @@ export function openLayers() {
   }
 
   closeBtn.addEventListener('click', requestClose);
+  // However it closes, it can be opened again
+  dialog.addEventListener('close', finishClose);
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault();
     requestClose();
@@ -876,7 +973,7 @@ export function openLayers() {
       if (still()) { dragYaw = dragPitch = 0; renderDiagram(); }
       return;
     }
-    if ((e.key === ' ' || e.key === 's' || e.key === 'S') && !e.target.closest('button')) {
+    if (e.key === 's' || e.key === 'S' || (e.key === ' ' && !e.target.closest('button'))) {
       e.preventDefault();
       setExploded(!wantExploded);
     }
@@ -891,34 +988,45 @@ export function openLayers() {
   ro.observe(stage);
   window.addEventListener('resize', onResize);
 
-  const themeObs = new MutationObserver(() => {
+  const onTheme = () => {
     readColors();
-    renderFrame(0);
-  });
+    renderFrame(0, true);
+  };
+  const themeObs = new MutationObserver(onTheme);
+  forced.addEventListener('change', onTheme);
   themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-  const onVisibility = () => { if (!document.hidden) lastNow = 0; };
+  const onVisibility = () => { if (document.hidden) rest(); else { followSky(); start(); } };
   document.addEventListener('visibilitychange', onVisibility);
 
   const onMotionChange = () => {
+    // Asked for less motion halfway out of the door
+    if (still() && closing) return finishClose();
     if (still()) {
-      cancelAnimationFrame(raf);
+      rest();
       explode = wantExploded ? 1 : 0;
+      dragYaw = targetYaw;
+      dragPitch = targetPitch;
       anim = null;
-      renderFrame(0);
-    } else {
-      lastNow = 0;
-      raf = requestAnimationFrame(loop);
-    }
+      renderFrame(0, true);
+    } else start();
   };
   reducedMotion.addEventListener?.('change', onMotionChange);
 
+  const SKY_NEWS = [[document, 'weather:now'], [document, 'light:changed'], [document, 'races:loaded']];
+  for (const [on, name] of SKY_NEWS) on.addEventListener(name, followSky);
+  const minute = setInterval(followSky, 30000);
+  window.addEventListener('popstate', finishClose);
+
   // Initial measure & paint
   measureStage();
-  renderFrame(0);
-  announce(`Seattle waterfront pulled apart into six layers, ${moodLine}.`);
+  renderFrame(0, true);
+  coverSky(true);
+  // Only the home page asks for the weather by itself
+  if (!weatherNow()) fetchWeather().then(setWeatherNow, () => { /* clear skies, then */ });
+  announce(`Seattle waterfront pulled apart into six layers, ${moodOf()}.`);
   dialog.focus({ preventScroll: true });
-  if (!still()) raf = requestAnimationFrame(loop);
+  start();
 
   activeCleanup = finishClose;
 }
