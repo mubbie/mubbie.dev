@@ -29,7 +29,7 @@ const mixed = (prints, words) => {
 };
 
 export default {
-  id: 'scrapbook', name: 'Scrapbook', says: 'Photos and odd bits laid down by hand. Each photo turns over.',
+  id: 'scrapbook', name: 'Scrapbook', says: 'Photos and scraps laid out by hand, with something written on the back.',
   asks: ['photos', 'photo', 'deck', 'loves', 'stops', 'lately', 'signature', 'hellos'],
   style: { palette: 'marmalade', type: 'margins', shape: 'soft', space: 'regular', paper: 'fleck' },
   live: ['scrapbook'],
@@ -85,12 +85,13 @@ ${clock(me)}
 </main>`;
   },
   css: `
-/* A shadow has to be dark even when the paper is, so it's the one color here that isn't mixed from yours */
-main { --shade: light-dark(color-mix(in srgb, var(--ink) 26%, transparent), rgb(0 0 0 / 0.55)); --lift: 0 0.0625rem 0.125rem var(--shade), 0 0.75rem 1.5rem -0.875rem var(--shade); inline-size: min(100% - 2 * var(--gutter), 70rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 5rem); }
+/* A shadow has to be dark even when the paper is, so it's the one color here that isn't mixed from yours.
+   --scrap is what a scrap is made of: your paper, a shade lighter than the page when the page is dark */
+main { --scrap: light-dark(var(--paper), color-mix(in srgb, var(--paper) 94%, var(--ink))); --shade: light-dark(color-mix(in srgb, var(--ink) 26%, transparent), rgb(0 0 0 / 0.55)); --lift: 0 0.0625rem 0.125rem var(--shade), 0 0.75rem 1.5rem -0.875rem var(--shade); inline-size: min(100% - 2 * var(--gutter), 70rem); margin-inline: auto; padding-block: clamp(2rem, 7vw, 5rem); }
 
 /* Everything on the page is a scrap: a label, a print, a slip or a card. They share an edge and a shadow */
 .label, figure, .slip, .card, footer { border-radius: calc(var(--corner) / 3); box-shadow: var(--lift); }
-.label, figure, .card, footer { background-color: var(--paper); outline: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.label, figure, .card, footer { background-color: var(--scrap); outline: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
 
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2rem; }
 .label { flex: 0 1 26rem; min-inline-size: 0; padding: clamp(1.5rem, 5vw, 2.5rem); rotate: -1.2deg; border-block-start: 0.5rem solid var(--accent); }
@@ -127,7 +128,7 @@ summary::-webkit-details-marker { display: none; }
 summary:focus-visible { outline: none; }
 figure:has(summary:focus-visible) { outline: 2px solid var(--accent); outline-offset: 0.25rem; }
 /* The back of the print covers the whole of it. Presses go through to the photo underneath, which is what turns it */
-.back { position: absolute; inset: 0; display: grid; place-content: center; padding: 1.25rem; border-radius: inherit; background-color: color-mix(in srgb, var(--paper) 94%, var(--ink)); font: var(--display-weight) 1.35em/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); text-align: center; pointer-events: none; }
+.back { position: absolute; inset: 0; display: grid; place-content: center; padding: 1.25rem; border-radius: inherit; background-color: color-mix(in srgb, var(--paper) 92%, var(--ink)); font: var(--display-weight) 1.35em/1.2 var(--display); letter-spacing: calc(var(--display-track) / 2); text-align: center; pointer-events: none; }
 /* Turning over: the print swings edge on, and comes back round as its other side */
 figure:has(details[open]) { animation: turn 0.6s; }
 figure:has(details[open]) .back { animation: other-side 0.6s; }
@@ -154,7 +155,7 @@ h2 { margin-block-end: 0.5rem; color: var(--accent); }
 .card li p { color: var(--soft); }
 .year { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 /* How I got here reads like a ticket: the year on a stub, torn along the dashes */
-.stops li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: 1rem; }
+.stops li:has(.year) { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); column-gap: 1rem; }
 .stops li > * { grid-column: 2; }
 .stops .year { grid-column: 1; grid-row: 1 / span 3; padding-block-start: 0.2em; border-inline-end: var(--rule) dashed var(--line); color: var(--accent); }
 
@@ -174,6 +175,10 @@ footer { inline-size: min(100%, 30rem); margin: 3.5rem auto 0; padding: 1.5rem; 
   .label, figure, .slip, .card, footer { box-shadow: none; outline: 1px solid var(--line); break-inside: avoid; }
   .slip { background: none; color: var(--ink); }
   /* On paper the back of each print is written under it */
-  .back { position: static; padding: 0.5rem 0 0; background: none; text-align: start; }
+  figure details::details-content { content-visibility: visible; }
+  .back { position: static; display: block; padding: 0.5rem 0 0; background: none; text-align: start; }
+  /* One link to a line, so each address has room to be written out after its name */
+  .find { display: block; }
+  .find a { display: block; min-block-size: 0; }
 }`,
 };

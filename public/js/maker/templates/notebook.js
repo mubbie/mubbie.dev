@@ -63,8 +63,8 @@ main > * { margin-inline-start: calc(var(--margin) + var(--inset)); }
 /* The rule, from the top of the page to the bottom */
 main::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(min(var(--gutter), 5vw) + var(--margin)); border-inline-start: var(--rule) solid var(--line); }
 /* The ribbon. It hangs from the top until the script lays it beside a piece of writing, by setting --place */
-main::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(min(var(--gutter), 5vw) + var(--margin) + var(--rule) / 2 - 0.3125rem); inline-size: 0.625rem; block-size: 3rem; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.375rem), 0 100%); translate: 0 var(--place, 0); transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), block-size 0.5s; }
-main[style*="--place"]::after { block-size: 1.875rem; }
+main::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc(min(var(--gutter), 5vw) + var(--margin) + var(--rule) / 2 - 0.375rem); inline-size: 0.75rem; block-size: 3.5rem; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.4375rem), 0 100%); translate: 0 var(--place, 0); transition: translate 0.5s cubic-bezier(0.2, 0.9, 0.25, 1), block-size 0.5s; }
+main[style*="--place"]::after { block-size: 2.25rem; }
 
 header { padding-block: clamp(4rem, 12vw, 7.5rem) var(--gap); }
 .hi { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
@@ -123,5 +123,8 @@ footer > div { flex: 1 1 14rem; min-inline-size: 0; }
   details::details-content { content-visibility: visible; block-size: auto; }
   article { break-inside: avoid-page; }
   .from a::after { content: none; }
+  /* One link to a line, so each address has room to be written out after its name */
+  .find { display: block; }
+  .find a { display: block; min-block-size: 0; }
 }`,
 };

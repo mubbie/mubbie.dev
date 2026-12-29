@@ -24,7 +24,7 @@ ${inside}
 </section>`;
 
 export default {
-  id: 'resume', name: 'Résumé', says: 'A résumé that reads quickly on a screen and prints as one clean sheet.',
+  id: 'resume', name: 'Résumé', says: 'A résumé that reads quickly on a screen and prints as a clean sheet.',
   asks: ['jobs', 'school', 'made', 'deck', 'line', 'photo'],
   style: { palette: 'carbon', type: 'daily', shape: 'cut', space: 'tight', paper: 'plain' },
   live: ['resume'],
@@ -53,7 +53,7 @@ ${j.better && html`<p>${j.better}</p>`}
 </div>
 </li>
 `)}</ol>`)}
-${me.school.length > 0 && part(me.words.school, html`<ul class="school">
+${me.school.length > 0 && part(me.words.school, html`<ul>
 ${me.school.map((s) => html`<li>${s}</li>\n`)}</ul>`)}
 ${me.made.length > 0 && part(me.words.made, html`<ul>
 ${me.made.map((t) => html`<li>
@@ -80,18 +80,20 @@ ${me.ask && html`<p class="ask">${me.ask}</p>`}
    The sheet keeps the shape of a page so nothing jumps when it turns to paper */
 main { --side: 9.5rem; box-sizing: content-box; max-inline-size: 42rem; aspect-ratio: 210 / 297; margin: clamp(0rem, 4vw, 3rem) auto; padding: clamp(1.75rem, 6vw, 4rem) clamp(var(--gutter), 6vw, 4rem); line-height: max(var(--text-lead), 1.4); transition: scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s, box-shadow 0.3s, color 0.3s; }
 
-header { display: grid; grid-template: "me who print" auto "reach reach reach" auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--row) 1.25rem; padding-block-end: var(--row); border-block-end: max(var(--rule), 2px) solid var(--ink); }
+header { display: grid; grid-template: "me who print" auto "reach reach reach" auto / auto minmax(0, 1fr) auto; align-items: center; row-gap: var(--row); padding-block-end: var(--row); border-block-end: max(var(--rule), 2px) solid var(--ink); }
 .who { grid-area: who; }
-h1.long { font-size: calc(var(--display-size) * 0.72); }
-h1.longest { font-size: calc(var(--display-size) * 0.5); }
+/* A name on a résumé is a heading, not a poster, so it stops growing sooner than on other pages */
+h1 { font-size: min(var(--display-size), clamp(2rem, 1.25rem + 3.5vw, 3.5rem)); }
+h1.long { font-size: clamp(1.5rem, 1rem + 2.5vw, 2.5rem); }
+h1.longest { font-size: clamp(1.25rem, 0.9rem + 1.5vw, 1.75rem); }
 .line { margin-block-start: 0.375rem; color: var(--soft); font-size: 1.15em; }
-.me { grid-area: me; inline-size: clamp(4rem, 14vw, 5.5rem); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
+.me { grid-area: me; margin-inline-end: 1.25rem; inline-size: clamp(4rem, 14vw, 5.5rem); aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--corner); }
 .reach, .print, h2, .when, dt { font: var(--small-weight) var(--small-size)/var(--small-lead) var(--small); letter-spacing: var(--small-track); }
 .reach { grid-area: reach; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
 .reach li { display: flex; align-items: center; min-block-size: 2.75rem; }
 .reach a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
 .spelled { display: none; }
-.print { grid-area: print; align-self: start; min-block-size: 2.75rem; padding-inline: 1rem; border: var(--rule) solid var(--line); border-radius: var(--corner); text-align: center; }
+.print { grid-area: print; align-self: start; margin-inline-start: 1.25rem; min-block-size: 2.75rem; padding-inline: 1rem; border: var(--rule) solid var(--line); border-radius: var(--corner); text-align: center; }
 
 .days { margin-block: var(--gap); font-size: 1.2em; }
 section, footer { margin-block-start: var(--gap); }
@@ -111,9 +113,11 @@ dd { margin: 0; }
 .own, .ask { margin-block-start: var(--row); margin-inline-start: calc(var(--side) + 1rem); }
 .own { color: var(--soft); }
 
-/* On a narrow screen the years go above what they belong to */
+/* On a narrow screen the years go above what they belong to, and the button moves under the links */
 @media (max-width: 36rem) {
   main { --side: 0rem; }
+  header { grid-template: "me who" auto "reach reach" auto "print print" auto / auto minmax(0, 1fr); }
+  .print { justify-self: start; margin-inline-start: 0; }
   section li:has(.when), section li:has(div), footer dl div { display: block; }
   .own, .ask { margin-inline-start: 0; }
 }
@@ -128,7 +132,7 @@ main.sheet .print { visibility: hidden; }
   main { --side: 30mm; max-inline-size: none; aspect-ratio: auto; margin: 0; padding: 0; font-size: 10pt; line-height: 1.35; }
   main.roomy { font-size: 11pt; }
   main.tight { font-size: 9pt; }
-  header { gap: 0.5em 1em; padding-block-end: 0.5em; }
+  header { row-gap: 0.5em; padding-block-end: 0.5em; }
   h1 { font-size: 2.4em; }
   .line { margin-block-start: 0.1em; font-size: 1.1em; }
   .me { inline-size: 18mm; }

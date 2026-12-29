@@ -7,7 +7,7 @@ const say = (me, parts) => when(me).toLocaleDateString(me.lang, { ...parts, time
 // "Updated 20 December 2026", in whatever words and order they chose
 const updated = (me) => {
   const [before, after = ''] = me.words.updated.split('{date}');
-  return html`<p class="updated">${before}<time datetime="${me.updated}">${say(me, { day: 'numeric', month: 'long', year: 'numeric' })}</time>${after}</p>`;
+  return html`<p>${before}<time datetime="${me.updated}">${say(me, { day: 'numeric', month: 'long', year: 'numeric' })}</time>${after}</p>`;
 };
 const cls = (name) => name && html` class="${name}"`;
 // A very long word in a name would be chopped in half at full size, so it gets a smaller one
@@ -34,7 +34,7 @@ ${me.days && html`<p>${me.days}</p>`}
 ${me.own && html`<p>${me.own}</p>`}
 </div>`}
 ${(me.lately.length > 0 || me.no.length > 0) && html`<div class="lists">
-${section(me.words.lately, list(me.lately), 'lately')}
+${section(me.words.lately, list(me.lately))}
 ${section(me.words.no, me.no.length > 0 && html`<ul>
 ${me.no.map((n) => html`<li><span>${n}</span></li>\n`)}</ul>`, 'no')}
 </div>`}
@@ -66,6 +66,7 @@ h2 { margin-block-end: 0.5rem; padding-block-end: 0.5rem; border-block-end: var(
 .lists li { padding-block: calc(var(--row) / 2); font-size: 1.1em; }
 
 /* What they're saying no to is crossed out. The line is drawn as a background so the script can draw it across */
+.no li { color: var(--soft); }
 .no span { background: linear-gradient(var(--accent) 0 0) no-repeat 0 56% / 100% max(0.08em, 2px); }
 .no li:not(.undrawn) span { transition: background-size 0.5s cubic-bezier(0.6, 0, 0.3, 1); }
 [dir="rtl"] .no span { background-position-x: 100%; }
@@ -76,6 +77,9 @@ footer { margin-block-start: var(--gap); }
 .find { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-block-start: 0.5rem; }
 
 @media print {
+  /* One link to a line, so each address has room to be written out after its name */
+  .find { display: block; }
+  .find a { display: block; min-block-size: 0; }
   .no span { background: none; text-decoration: line-through; }
 }`,
 };
