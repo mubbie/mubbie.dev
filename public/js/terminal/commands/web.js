@@ -1,4 +1,4 @@
-// ─── Commands that reach the network or open tabs: open, weather, curl, repo, guestbook ───
+// ─── Commands that reach the network or open tabs: open, weather, curl, repo, steal, guestbook ───
 
 import { OPENABLES } from '../commands.js';
 import { rejectFlags, openUrl } from '../args.js';
@@ -12,6 +12,7 @@ import { fetchNotes, signGuestbook, byline } from '../../guestbook.js';
 // Each returns its fetch, so && and || wait for the reply before checking the status.
 export const NETWORK_COMMANDS = new Set(['weather', 'curl', 'open', 'guestbook']);
 
+const REPO = 'https://github.com/mubbie/mubbie.dev';
 const XKCD_MISSING = 404; // xkcd #404 intentionally doesn't exist
 
 export function webCommands({ out, focusInput }) {
@@ -63,7 +64,14 @@ export function webCommands({ out, focusInput }) {
 
     repo(trimmed) {
       out.addLine('$', trimmed, null);
-      if (openUrl(out, 'https://github.com/mubbie/mubbie.dev', 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');
+      if (openUrl(out, REPO, 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');
+    },
+
+    steal(trimmed) {
+      out.addLine('$', trimmed, 'go ahead, the code is yours to use. keep my name in the license');
+      out.addLine(null, null, 'my photos, writing, signature and résumé stay mine');
+      out.addLine(null, null, 'to start your own from scratch: make site');
+      if (openUrl(out, REPO, 'mubbie/mubbie.dev')) out.addOk('opening mubbie/mubbie.dev');
     },
 
     weather(trimmed) {

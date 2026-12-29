@@ -558,6 +558,14 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
   await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
+test('steal: opens the code, and says what stays mine', async ({ page }) => {
+  await load(page);
+  const out = await run(page, 'steal');
+  for (const words of ['the code is yours to use', 'photos, writing, signature and résumé stay mine', 'make site', 'opening mubbie/mubbie.dev']) expect(out).toContain(words);
+  expect(await page.evaluate(() => window.__opened)).toEqual(['https://github.com/mubbie/mubbie.dev']);
+  expect(await run(page, 'help')).toContain('steal');
+});
+
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
   test.skip(browserName !== 'chromium' || isMobile(testInfo), 'clipboard permissions are a Chromium feature');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -2462,7 +2470,7 @@ test('terminal: read latest never links a script URL', async ({ page }) => {
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
   const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
-    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'clear', 'claude', 'history',
+    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
     'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'ssh', 'rm', 'exit', 'quit',
     'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
