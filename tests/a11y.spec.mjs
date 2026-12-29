@@ -7,7 +7,7 @@
 import { test, expect, chromium } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/not-a-page'];
+const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/steal', '/not-a-page'];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 test.beforeEach(({}, testInfo) => {

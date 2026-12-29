@@ -96,7 +96,7 @@ test('every thumbnail the pages and plan.json use exists (npm run thumbs)', asyn
 // Each page's link preview is its own picture, at the size the tags promise
 test('every link preview has its picture, 1200 by 630', () => {
   const seen = new Set();
-  for (const page of ['index', 'places', 'connect', 'favorites', 'plan', 'lena']) {
+  for (const page of ['index', 'places', 'connect', 'favorites', 'plan', 'lena', 'steal']) {
     const html = readFileSync(new URL(`${page}.html`, PUBLIC), 'utf8');
     const image = html.match(/property="og:image" content="https:\/\/mubbie\.dev\/([^"?]+)/)?.[1];
     assert.ok(image, `${page} has a preview picture`);
@@ -105,5 +105,5 @@ test('every link preview has its picture, 1200 by 630', () => {
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], image);
     seen.add(image);
   }
-  assert.equal(seen.size, 6, 'no two pages share a picture');
+  assert.equal(seen.size, 7, 'no two pages share a picture');
 });

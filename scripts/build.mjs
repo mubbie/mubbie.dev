@@ -30,6 +30,7 @@ const ENTRIES = {
   plan: 'js/plan.js',
   lena: 'js/lena.js',
   connect: 'js/connect.js',
+  steal: 'js/steal.js',
   'not-found': 'js/not-found.js',
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',

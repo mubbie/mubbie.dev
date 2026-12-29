@@ -558,11 +558,11 @@ test('Say hi: the guestbook sits beside the chat on wide screens, under it on ph
   await expect(page.locator('#tools .byline')).toHaveCount(0);
 });
 
-test('steal: opens the code, and says what stays mine', async ({ page }) => {
+test('steal: opens the guide, and says what stays mine', async ({ page }) => {
   await load(page);
   const out = await run(page, 'steal');
-  for (const words of ['the code is yours to use', 'photos, writing, signature and résumé stay mine', 'make site', 'opening mubbie/mubbie.dev']) expect(out).toContain(words);
-  expect(await page.evaluate(() => window.__opened)).toEqual(['https://github.com/mubbie/mubbie.dev']);
+  for (const words of ['the code is yours to use', 'photos, drawings, writing, signature and résumé stay mine', 'opening mubbie.dev/steal']) expect(out).toContain(words);
+  expect(await page.evaluate(() => window.__opened)).toEqual(['/steal']);
   expect(await run(page, 'help')).toContain('steal');
 });
 
@@ -574,8 +574,7 @@ test('make site: copies the agent prompt and prints it', async ({ page, browserN
   const history = page.locator('#terminal-history');
   await expect(history).toContainText('✓ prompt copied to your clipboard');
   await expect(history).toContainText('1. Interview me');
-  await expect(history.locator('a', { hasText: 'portfolios.here' })).toHaveAttribute('href', 'https://portfolios.here/');
-  await expect(history.locator('a', { hasText: 'Cloudflare' })).toHaveAttribute('href', 'https://www.cloudflare.com/domains/');
+  await expect(history.locator('a', { hasText: 'mubbie.dev/steal' })).toHaveAttribute('href', '/steal');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(/^Help me build a personal website/);
   expect(copied).toContain('Expect this to take 20 to 40 questions.');
@@ -5150,7 +5149,7 @@ test('search engines get a list of every page, and the 404 stays out', async ({ 
   expect(await robots.text()).toContain('Sitemap: https://mubbie.dev/sitemap.xml');
   const map = await (await page.request.get('/sitemap.xml')).text();
   const urls = [...map.matchAll(/<loc>https:\/\/mubbie\.dev(.*?)<\/loc>/g)].map((m) => m[1]);
-  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places']);
+  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places', '/steal']);
   for (const url of urls) {
     const res = await page.request.get(url, { maxRedirects: 0 });
     expect(res.status(), url).toBe(200);

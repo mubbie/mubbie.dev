@@ -1,10 +1,12 @@
-// ─── make site: how to build a site like this one, with a prompt for your AI agent ───
+// ─── make site: the guide at /steal, and its prompt for your AI agent ───
+//
+// The same prompt is printed on /steal and in /steal.md (tests/steal.test.mjs checks they match).
 
-export const SITE_PROMPT = `Help me build a personal website that could only be mine. Work in four stages, in order, and wait for my go-ahead before each new stage.
+export const SITE_PROMPT = `Help me build a personal website that could only be mine. Work in five stages, in order, and wait for my go-ahead before each new stage. These stages come from the guide at https://mubbie.dev/steal.md. If you can open links, read it first.
 
 1. Interview me
 
-Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions.
+Interview me the way a curious friend would, before any design or code. Ask two or three questions at a time, follow up on anything specific or surprising, and keep running notes in about-me.md. Expect this to take 20 to 40 questions. If I already have a page, read it first and start from what it says.
 
 Cover all of these, in any order:
 - Work: what I do, what I'm proud of, what I'd want a stranger to remember.
@@ -16,26 +18,36 @@ Cover all of these, in any order:
 - Material: photos, drawings, projects, links, and a résumé if I want one on there.
 - Practical: my domain (if I don't have one, recommend buying it from Cloudflare, which sells domains at cost: https://www.cloudflare.com/domains/), where it will be hosted, and how often I'll really update it.
 
+Then test what you have. List every line you plan to put on the site and mark each one that could sit unchanged on someone else's. For each of those, ask me for a name, a number, a place or a story to replace it, or cut it.
+
+Keep credits.md as we go. It lists every site an idea came from, by name, with a link.
+
 This stage is done when you can write one paragraph about me that I'd forward to a friend. Write it, show me, and keep asking until I say it's right.
 
 2. Mock it up
 
-Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. I'll pick one and give notes. Revise until I approve it.
+Show me two or three different directions as static pages, at phone and desktop widths, with real copy written from the interview in my voice. Give each one a small surprise that comes from something I told you: a joke, a hobby, a place. Take ideas from the sites I love, never their words, their pictures or their whole look. I'll pick one and give notes. Revise until I approve it.
 
 3. Build it
 
 - Plain HTML, CSS and a little JavaScript unless I ask for a framework. It loads fast, and the words still show with JavaScript off.
-- Phones first, then desktop.
-- Every fact comes from me. When you need one you don't have, ask.
+- Phones first, then desktop. Nothing scrolls sideways at 320 pixels wide, and anything I can tap is at least 44 pixels tall.
+- Every fact comes from me. When you need one you don't have, ask. Never invent a job, a number, a quote or a photo.
 - Short, specific copy in my words: names, numbers and places over adjectives.
-- Real headings, alt text on images, visible keyboard focus and readable contrast.
+- One accent color and two or three typefaces. Light and dark themes from one set of CSS variables, with the theme set in the head so the page never flashes the wrong one.
+- Real headings, links and buttons, alt text on images, visible keyboard focus, text contrast of at least 4.5 to 1, and less motion for anyone who asks for it (prefers-reduced-motion).
+- A link preview on every page: a title, one line, and a 1200 by 630 picture at a full https address.
+- Surprises are never labeled, never make a sound, and work by keyboard.
 - Content I'll update (projects, the lately list) lives in one easy-to-edit file.
+- A credits page or section, from credits.md.
 
-Show me the finished site running locally at phone and desktop widths, then ask what to change.
+4. Check it
 
-4. Ship it
+Show me the finished site running locally, then go through it with me in each of these ways and fix what fails. At 320 pixels wide and on a desktop. In light and in dark. With the keyboard only. With text at 200%. With reduced motion on. With JavaScript off. With every link clicked. With the link preview tags read back to me. Then ask what to change.
 
-Deploy it to a free host (GitHub Pages, Cloudflare Pages or Netlify), connect my domain if I have one, and check it on a real phone. Finish with a short README.md that tells me how to update each part myself.`;
+5. Ship it
+
+Deploy it to a free host (GitHub Pages, Cloudflare or Netlify), connect my domain if I have one, and have me open it on a real phone. Finish with a short README.md that tells me how to update each part myself.`;
 
 export function makeCommands({ out }) {
   return {
@@ -52,12 +64,10 @@ export function makeCommands({ out }) {
       out.addLine('$', trimmed, null);
       // Copy now, while the keypress or tap still counts as the visitor's own action (not inside a pipe)
       const copying = out.live ? navigator.clipboard?.writeText(SITE_PROMPT) : null;
-      out.addLine(null, null, "how to make your own site, like this one");
-      out.addLine(null, null, '1. get ideas on');
-      out.addLink('   portfolios.here', 'https://portfolios.here/');
-      out.addLine(null, null, '2. buy a domain. I recommend');
-      out.addLink('   Cloudflare, which sells them at cost', 'https://www.cloudflare.com/domains/');
-      out.addLine(null, null, '3. give your AI agent this prompt:');
+      out.addLine(null, null, 'how to make your own site');
+      out.addLine(null, null, 'the whole guide, with a maker and parts to copy:');
+      out.addLink('   mubbie.dev/steal', '/steal');
+      out.addLine(null, null, 'or give your AI agent this prompt:');
       out.addLine(null, null, `\n${SITE_PROMPT}\n`);
       out.addLine(null, null, 'made one? send the link to hi@mubbie.dev');
       if (!out.live) return;
