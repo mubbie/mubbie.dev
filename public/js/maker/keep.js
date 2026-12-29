@@ -55,6 +55,9 @@ export async function read() {
     const id = r.photo.slice(mark('').length);
     try { r.photo = await on('readonly', (s) => s.get(id)); if (typeof r.photo === 'string') ids.set(r.photo, id); } catch { delete r.photo; }
   }));
+  // Photos taken off in an earlier visit go too
+  const used = new Set(ids.values());
+  if (rows.length === used.size) on('readonly', (s) => s.getAllKeys()).then((all) => { const left = all.filter((id) => !used.has(id)); return left.length && on('readwrite', (s) => { for (const id of left) s.delete(id); }); }).catch(() => { /* next time */ });
   return { a: clean(got.a), pick: cleanPick(got.pick), looks: Object.fromEntries(Object.entries(got.looks ?? {}).slice(0, 40).map(([id, p]) => [id, cleanPick(p)])), ...(typeof got.most === 'string' && { most: got.most }) };
 }
 export function forget() {

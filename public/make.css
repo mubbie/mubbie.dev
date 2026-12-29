@@ -188,7 +188,7 @@
 .studio .st-done { font-size: 1.125rem; }
 .studio .st-done a { overflow-wrap: anywhere; font-weight: 600; }
 .st-next { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-.studio .st-way-out .st-next a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.studio .st-way-out .st-next a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
 span.st-next { margin-block: 0.25rem 0.5rem; }
 .st-agent .st-q { margin-top: 0.75rem; }
 

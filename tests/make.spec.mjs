@@ -462,3 +462,20 @@ test('steal: a way opened by its link shows the three choices, with that one cho
   await expect(page.locator('#start h2')).toBeInViewport();
   await expect(page.locator('#tab-agent')).toBeInViewport({ ratio: 0.9 });
 });
+
+test('make: back closes a design after the theme and the order have changed', async ({ page }) => {
+  await page.goto('/make');
+  await page.getByLabel('What do people call you?').fill('Kofi');
+  await page.waitForTimeout(400);
+  const before = await page.evaluate(() => history.length);
+  await page.getByRole('button', { name: /theme/i }).click();
+  await page.getByText('Words', { exact: true }).first().click();
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => history.length)).toBe(before);
+  await page.locator('.st-card[data-id="gazette"] button').click();
+  await expect(page.locator('.st-room')).toBeVisible();
+  await page.waitForTimeout(300);
+  await page.goBack();
+  await expect(page.locator('.st-wall')).toBeVisible();
+  expect(page.url()).toMatch(/\/make$/);
+});

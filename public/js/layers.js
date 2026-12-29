@@ -228,7 +228,7 @@ export function openLayers() {
   function writeWords() {
     const mood = moodOf();
     meta.textContent = mood;
-    summary.textContent = `Six painted layers of the Seattle waterfront at ${mood}, ordered from front to back. Choose a layer to pick it out from the others, or stack them back into one picture. T moves the day on.`;
+    summary.textContent = `Six painted layers of the Seattle waterfront ${mood.startsWith('daytime') ? 'in the' : 'at'} ${mood}, ordered from front to back. Choose a layer to pick it out from the others, or stack them back into one picture. T moves the day on.`;
     for (const { note, spec } of buttons) note.textContent = spec.note({ ...s, ...snap.climate });
   }
   writeWords();

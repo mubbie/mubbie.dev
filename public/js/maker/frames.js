@@ -33,6 +33,8 @@ function write(doc, made) {
 // The words change in place, so it stays scrolled where it was
 export function refresh(el, made, options) {
   const doc = el.contentDocument;
+  // Moved a moment ago, so it's loading again by itself. Filling it now would add a page to Safari's history
+  if (el.made && el.dataset.of === made.template.id && !doc?.querySelector('style')) { el.made = made; return; }
   if (el.dataset.of !== made.template.id || !doc?.querySelector('style')) return fill(el, made, options);
   el.made = made;
   if (doc.readyState !== 'complete') return; // still loading, and it takes the newest when it's done

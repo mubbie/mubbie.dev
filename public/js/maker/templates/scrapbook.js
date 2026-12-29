@@ -88,7 +88,7 @@ main { max-inline-size: 90rem; margin-inline: auto; padding: clamp(1.25rem, 4vw,
 /* You write straight onto an album's page, so the words here have no box around them */
 header { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
 header:has(.me) { grid-template-columns: minmax(0, 1fr) minmax(0, 36cqi); column-gap: 4cqi; --room: 54cqi; }
-h1 { font-size: clamp(3.5rem, var(--room, 84cqi) / (var(--wide) * var(--display-set)), 26rem); line-height: .85; letter-spacing: calc(var(--display-track) / 2); rotate: -3deg; transform-origin: 0 100%; margin-block: .08em .22em; }
+h1 { font-size: clamp(2.25rem, var(--room, 84cqi) / (var(--wide) * var(--display-set)), 26rem); line-height: .85; letter-spacing: calc(var(--display-track) / 2); rotate: -3deg; transform-origin: 0 100%; margin-block: .08em .22em; }
 h1:lang(ar), h1:lang(fa), h1:lang(ur), h1:lang(he) { line-height: 1.4; --display-set: 1.1; }
 .label > p { font-size: clamp(1.2rem, 1.9cqi, 1.6rem); line-height: 1.35; max-inline-size: 26em; }
 .hi, figcaption, .ask, .slip dd { font-family: var(--display); font-weight: var(--display-weight); }

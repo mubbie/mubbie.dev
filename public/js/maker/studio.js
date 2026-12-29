@@ -23,7 +23,7 @@ const questionOf = (id) => QUESTIONS.find((q) => q.id === id);
 // Browsers still use some old names for these
 const NOW = { Kiev: 'Kyiv', Calcutta: 'Kolkata', Saigon: 'Ho Chi Minh City', Katmandu: 'Kathmandu', Rangoon: 'Yangon', Godthab: 'Nuuk', Faeroe: 'Faroe Islands', Asmera: 'Asmara', 'Ponape': 'Pohnpei', Truk: 'Chuuk' };
 const cityOf = (zone) => { const city = (zone ?? '').split('/').pop().replaceAll('_', ' '); return NOW[city] ?? city; };
-const zoneName = (zone) => (zone.includes('/') ? `${cityOf(zone)}, ${zone.split('/').slice(0, -1).reverse().join(', ').replaceAll('_', ' ')}` : zone);
+const zoneName = (zone) => (zone.includes('/') ? `${cityOf(zone)}, ${zone.split('/').slice(0, -1).reverse().join(', ').replaceAll('_', ' ').replace(/^Indian$/, 'Indian Ocean')}` : zone);
 const here = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; } })();
 const zones = (() => { try { return Intl.supportedValuesOf('timeZone').filter((z) => z.includes('/') && !z.startsWith('Etc/')); } catch { return []; } })();
 // The drawings a choice is shown with
@@ -272,8 +272,8 @@ ${onTo('take', 'Next, take it')}`;
     const site = (name, href) => away(href, name), sites = [site('Cloudflare', 'https://cloudflare.com/drop'), site('Vercel', 'https://vercel.com/drop'), site('Netlify', 'https://app.netlify.com/drop')];
     const minute = `<div class="st-spot"><h4>In a minute, with no account</h4>
 <ol class="st-steps"><li>Download your site. All of it is one file, called index.html.<button type="button" class="st-main" data-take="file">Download my site</button>${canSend() ? '<button type="button" class="st-link" data-take="send">Or send the file somewhere</button>' : ''}</li>
-${touch ? `<li>Open one of these and choose that file. It’ll be in your downloads.${apart(sites)}Your site is online right away. A free account, made before the time on the page runs out, keeps it there.</li>`
-      : `<li>Drop that file on ${listed(sites)}. It’s online right away. A free account, made before the time on the page runs out, keeps it there.</li>`}</ol></div>`;
+${touch ? `<li>Open one of these and choose that file. It’ll be in your downloads.${apart(sites)}Your site is online right away. A free account, made within the hour, keeps it there.</li>`
+      : `<li>Drop that file on ${listed(sites)}. It’s online right away. A free account, made within the hour, keeps it there.</li>`}</ol></div>`;
     const theirs = `<div class="st-spot st-hub"><h4>On your GitHub</h4>
 <div class="st-hub-press" hidden><div class="st-hub-box"></div><p class="st-hub-hear" role="status"></p></div>
 <details class="st-hub-hand"><summary>Do it step by step</summary>${byHand}</details></div>`;

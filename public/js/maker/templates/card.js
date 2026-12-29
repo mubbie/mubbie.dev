@@ -117,7 +117,7 @@ export default {
     .card.ready.flipped .reverse{transform:perspective(90rem) rotateY(360deg)}
     /* Safari paints the back through the front whatever backface-visibility says, so it's put away too */
     .card.ready:not(.flipped) .reverse,.card.ready.flipped .face{visibility:hidden}
-    .card.turned .face,.card.turned .reverse{transition:transform .55s,visibility 0s linear .275s}
+    .card.turned .face,.card.turned .reverse{transition:transform .55s ease-in-out,visibility 0s linear .275s}
     .card.ready .reverse{padding-block-end:4.5rem}
     .card.ready .reverse:has(figure){display:block;padding:0;position:relative;overflow:clip}
     .card .reverse figure{position:absolute;inset:0}
