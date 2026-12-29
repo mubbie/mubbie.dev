@@ -858,7 +858,7 @@ function orca(g, whale, t, P, wind) {
 
 // ── Everything together ──
 export function createBay(canvas) {
-  const g = canvas.getContext('2d');
+  const base = canvas.getContext('2d');
   let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], forms = null, layers = null, treeKey = '';
   let drops = [], paintedDay = 0;
   const homes = new Map();
@@ -976,13 +976,48 @@ export function createBay(canvas) {
     star: () => {
       shooting = { t: 0, x: L + W * (0.12 + 0.3 * Math.random()), y: 18 + 8 * Math.random() };
     },
-    draw(s, t, dt) {
+    // Optional `split` ({ sky, clouds, land, water, trees, path }) paints each layer onto its own canvas
+    draw(s, t, dt, split) {
       relight(s, dt);
       Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, homes, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
       scene.trees = trees;
       carry(s, t, dt);
       call('step', dt, scene);
-      const { box, dot, line, glow } = pens(g), wind = s.wind, w = P;
+      let g = base, { box, dot, line, glow } = pens(g);
+      const wind = s.wind, w = P;
+      const to = (name, world = true) => {
+        if (!split) return;
+        g = split[name].getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, W, 128);
+        if (world) g.setTransform(1, 0, 0, 1, -L, 0);
+        ({ box, dot, line, glow } = pens(g));
+      };
+      const fadeTop = (ctx) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const F = 34;
+        if (!s.dark) {
+          ctx.globalCompositeOperation = 'source-atop';
+          const tint = ['#f6cdec', '#a5dafc', '#cf9fee', '#7faef8'].reduce((c, m, i) => {
+              const v = w.w[MOODS[i]];
+              return rgb(m).map((n, j) => c[j] + n * v);
+            }, [0, 0, 0]),
+            hue = '#' + tint.map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''),
+            tone = mix(hue, w.sky[4], 0.45 * s.cover);
+          for (let y = 0; y < F; y++) {
+            ctx.fillStyle = alpha(tone, (1 - smooth((y - 4) / (F - 2))) * 0.96);
+            ctx.fillRect(0, y, W, 1);
+          }
+        }
+        ctx.globalCompositeOperation = 'destination-in';
+        const fade = ctx.createLinearGradient(0, 0, 0, F);
+        for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${smooth(i / 8).toFixed(3)})`);
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, W, 128);
+        ctx.globalCompositeOperation = 'source-over';
+      };
       ferryX += dt * 0.11 * ferryGo;
       if (ferryX > R + 34) ferryGo = -1;
       if (ferryX < L - 34) ferryGo = 1;
@@ -998,6 +1033,7 @@ export function createBay(canvas) {
       scene.ride = rest > 0 ? null : Math.round(ride);
       scene.ferry.x = ferryX; scene.ferry.go = ferryGo;
 
+      to('sky', false);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
@@ -1042,29 +1078,12 @@ export function createBay(canvas) {
       shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
       const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
       for (const f of shells) skyLight(g, f, haze);
+      if (split) fadeTop(g);
+      to('clouds', true);
       call('sky', g, scene);
       // Only the sky melts into the page. On a white page it goes by way of its own blue, not grey
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      const F = 34;
-      if (!s.dark) {
-        g.globalCompositeOperation = 'source-atop';
-        const tint = ['#f6cdec', '#a5dafc', '#cf9fee', '#7faef8'].reduce((c, m, i) => {
-            const v = w.w[MOODS[i]];
-            return rgb(m).map((n, j) => c[j] + n * v);
-          }, [0, 0, 0]),
-          hue = '#' + tint.map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''),
-          tone = mix(hue, w.sky[4], 0.45 * s.cover);
-        for (let y = 0; y < F; y++) {
-          g.fillStyle = alpha(tone, (1 - smooth((y - 4) / (F - 2))) * 0.96);
-          g.fillRect(0, y, W, 1);
-        }
-      }
-      g.globalCompositeOperation = 'destination-in';
-      const fade = g.createLinearGradient(0, 0, 0, F);
-      for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${smooth(i / 8).toFixed(3)})`);
-      g.fillStyle = fade;
-      g.fillRect(0, 0, W, 128);
-      g.globalCompositeOperation = 'source-over';
+      fadeTop(g);
+      to('land', false);
       g.drawImage(layers.land, 0, 0);
       g.setTransform(1, 0, 0, 1, -L, 0);
 
@@ -1098,6 +1117,7 @@ export function createBay(canvas) {
 
       call('behind', g, scene);
       // ── Water (drawn by sea.js, with the fireworks' reflections on top) ──
+      to('water', true);
       call('water', g, scene);
       if (shells.length || gold) {
         const shimmer = (x, wide, len, c, power, id) => {
@@ -1132,6 +1152,7 @@ export function createBay(canvas) {
       }
 
       // ── Trees: the tops lean a pixel or two in the wind ──
+      to('trees', true);
       for (const { c, x, y, seed, tall } of trees) {
         const gust = Math.sin(flow.slow + x * 0.045) * 0.6 + Math.sin(flow.quick + seed * 9) * 0.4,
           lean = (gust * (0.75 + wind * 2.4) + wind * 1.1) * (0.5 + tall / 130) + life.sway(x);
@@ -1149,6 +1170,7 @@ export function createBay(canvas) {
         g.drawImage(unlit, x - L - 26, 0, 52, 128, x - 26, 0, 52, 128);
         g.globalAlpha = 1;
       });
+      to('path', true);
       g.drawImage(layers.path, L, 0);
       drift(g, drops, t, wind);
       call('ground', g, scene);
