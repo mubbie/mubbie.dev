@@ -2,7 +2,7 @@ import { html } from '../html.js';
 import { clock, deck, find, hello, iam, intro, list, named, photo, section, shot } from '../parts.js';
 
 export default {
-  id: 'window', name: 'Window', says: 'A view that follows your local time and runs through a day when pressed.',
+  id: 'window', name: 'Window', says: 'The sky outside your window changes with the time where you live.',
   asks: ['view', 'hellos', 'photo', 'made', 'lately', 'deck'],
   style: { palette: 'glacier', type: 'daily', shape: 'soft', space: 'open', paper: 'plain' },
   live: ['view'],

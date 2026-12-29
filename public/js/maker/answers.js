@@ -68,6 +68,7 @@ export const WORDS = {
   lately: 'Lately', find: 'Find me', time: 'It’s {time} in {city}', dear: 'Dear {to},', updated: 'Updated {date}', no: 'Saying no to', copy: 'Copy email', copied: 'Copied', light: 'Light or dark',
   before: 'Before', did: 'What I did', after: 'After', all: 'All', byYear: 'By year', byKind: 'By kind',
   departures: 'Departures', service: 'Service', status: 'Status', now: 'Now', command: 'Type a command', run: 'Run',
+  gazette: 'The Gazette', classified: 'Classifieds', guide: 'Field guide', plate: 'Plate', inspect: 'Look closer', weave: 'Weave another pattern',
   sideA: 'Side A', sideB: 'Side B', pull: 'Slide out record',
 };
 

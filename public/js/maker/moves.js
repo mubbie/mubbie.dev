@@ -2,8 +2,10 @@
 export { card } from './live/card.js';
 export { departures } from './live/departures.js';
 export { everyday } from './live/everyday.js';
+export { field } from './live/field.js';
 export { index } from './live/index.js';
 export { letter } from './live/letter.js';
+export { loom } from './live/loom.js';
 export { poster } from './live/poster.js';
 export { shelf } from './live/shelf.js';
 export { sleeve } from './live/sleeve.js';

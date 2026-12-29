@@ -71,7 +71,7 @@ ${count ? html`<text fill="var(--ink)" font-size="22" text-anchor="middle" y="8"
 }
 
 export default {
-  id: 'trail', name: 'Trail', says: 'A route through the places and moments that brought you here.',
+  id: 'trail', name: 'Trail', says: 'A line on a map traces the places you’ve lived.',
   asks: ['stops'],
   style: { palette: 'lichen', type: 'survey', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['trail'],

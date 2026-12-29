@@ -89,7 +89,7 @@ What a visitor should do next, in one line.
 ## What each part means
 
 - **The top block** holds only the look, as single words. `me` is the format number. Every key can be missing.
-  - `template`: window, letter, wall, work, notebook, shelf, poster, card, resume, index, now, trail, terminal, departures, sleeve, scrapbook
+  - `template`: window, letter, wall, work, notebook, shelf, poster, card, resume, index, now, trail, terminal, departures, sleeve, scrapbook, gazette, field, loom
   - `palette`: postmark, tomato, lichen, bindery, glacier, carbon, marmalade, rosewood, pool, blueprint, pollen, studio. `accent` is a color of their own in place of the palette's, such as `#137a38`
   - `type`: dispatch, broadside, almanac, survey, daily, ledger, folio, margins, signal
   - `shape`: soft, cut, block. `space`: tight, regular, open. `paper`: plain, fleck, dots

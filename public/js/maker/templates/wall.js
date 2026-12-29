@@ -2,7 +2,7 @@ import { html } from '../html.js';
 import { find, intro, shot } from '../parts.js';
 
 export default {
-  id: 'wall', name: 'Wall', says: 'A wall of photographs you can take down for a closer look.',
+  id: 'wall', name: 'Wall', says: 'Your photos hang side by side and open for a closer look.',
   asks: ['photos'],
   style: { palette: 'carbon', type: 'folio', shape: 'cut', space: 'regular', paper: 'plain' },
   live: ['wall'],

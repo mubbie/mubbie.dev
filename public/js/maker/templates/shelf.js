@@ -49,7 +49,7 @@ const plate = html`<svg viewBox="0 0 144 82" aria-hidden="true" fill="none" stro
 </svg>`;
 
 export default {
-  id: 'shelf', name: 'Shelf', says: 'A bookshelf of things you love, each with a note tucked inside.',
+  id: 'shelf', name: 'Shelf', says: 'Each book on your shelf opens to a note about something you love.',
   asks: ['loves'],
   style: { palette: 'bindery', type: 'almanac', shape: 'soft', space: 'regular', paper: 'fleck' },
   live: ['shelf'],
