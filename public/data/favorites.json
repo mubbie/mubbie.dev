@@ -363,6 +363,7 @@
       {"title":"Readup","by":"articles","url":"https://readup.org","img":"/img/favorites/apps-readup.webp"}
     ]},
     { "key": "websites", "label": "Interesting websites", "kind": "site", "items": [
+      {"title":"Making Software","by":"how software works, illustrated","url":"https://www.makingsoftware.com/"},
       {"title":"Seattle Permit Map","by":"what’s being built in Seattle","url":"https://seattlepermitmap.com/","img":"/img/favorites/websites-seattle-permit-map.webp"},
       {"title":"Seattle Housing Map","by":"new homes across Seattle","url":"https://seattlehousingmap.com/","img":"/img/favorites/websites-seattle-housing-map.webp"},
       {"title":"US Gov Graph","by":"the federal government, mapped","url":"https://graph.civlab.org/us","img":"/img/favorites/websites-us-gov-graph.webp"},

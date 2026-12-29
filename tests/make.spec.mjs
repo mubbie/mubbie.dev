@@ -451,7 +451,7 @@ test('make: a long name stays in one piece beside the clock', async ({ page }) =
   await start(page, 'now');
   await page.getByLabel('What do people call you?').last().fill('Bartholomew');
   await page.getByRole('tab', { name: 'Look' }).click();
-  await page.getByText('Ledger', { exact: true }).click();
+  await page.locator('input[name="type"][value="ledger"]').check();
   const lines = () => page.frameLocator('.st-frame iframe').locator('h1').evaluate((h) => { const t = [...h.childNodes].at(-1), at = t.data.indexOf('Bartholomew'); if (at < 0) return 0; const range = h.ownerDocument.createRange(); range.setStart(t, at); range.setEnd(t, at + 11); return new Set([...range.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size; });
   await expect.poll(lines).toBe(1);
 });
