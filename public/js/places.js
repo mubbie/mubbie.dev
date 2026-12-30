@@ -5,7 +5,8 @@
 // ("again": true) already hold their first trip, so they count as done at the second visit.
 // Somewhere you've been that was never on the list goes in the "been" group:
 //   {"id": "austin", "name": "Austin", "group": "been", "lat": 30.27, "lng": -97.74, "visits": [{"when": "2024-03"}]}
-// Been there shows every place with a visit, postmarked with its month (or VISITED without one).
+// Every place with a visit gets a sticker on the suitcase in Been there (js/suitcase.js). A new one finds
+// its own spot, and js/stickers.js can give it another shape or place.
 // "bikeMiles": 184 on a place draws the bike ride there under its card (js/ride.js).
 // A road trip lists its "stops" with the mile each one sits at, and "road" says how it's drawn:
 // "map" for the coast map (js/road-map.js) or "signs" for the I-90 drive (js/road-signs.js).
@@ -17,6 +18,8 @@ import { mountRecords } from './records.js';
 import { mountRide } from './ride.js';
 import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
+import { mountPostcard } from './postcard.js';
+import { mountSuitcase, suitcaseHtml } from './suitcase.js';
 
 landStamps();
 
@@ -556,8 +559,9 @@ function scrollToPlace(id) {
   if (opened && !reducedMotion.matches) requestAnimationFrame(() => requestAnimationFrame(go));
   else go();
   // Keyboard and screen reader users land on the place too, not back at the compass
-  const heading = target.querySelector('h2, h3, h4, .been-name');
-  if (heading) {
+  const heading = target.querySelector('h2, h3, h4');
+  if (target.matches('.stick')) state.suitcase.show(target);
+  else if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
@@ -587,13 +591,14 @@ function turnStamps() {
     const place = state.placeById.get(id);
     if (kit && place) turnStamp(kit, place);
   }
+  state.suitcase?.turnOver();
 }
 
 function mountStamp(slot) {
   const id = slot.dataset.stamp;
   const place = state.placeById.get(id);
   if (!place || slot.firstElementChild) return;
-  slot.innerHTML = stampHtml('been' in slot.dataset ? { ...place, again: false, visits: [] } : place);
+  slot.innerHTML = stampHtml(place);
 }
 
 // Over a hundred stamps make thousands of SVG nodes, so each is drawn as it nears the screen.
@@ -767,17 +772,12 @@ function renderLedgerSectionHTML(group) {
   `;
 }
 
-// Every place with a trip behind it, round-one trips included, as a sheet of postmarked stamps
+// Every place with a trip behind it, round-one trips included
 function beenPlaces() {
   return (state.data.places || []).filter((p) => Array.isArray(p.visits) && p.visits.length > 0);
 }
 
 function renderBeenSectionHTML(group) {
-  const items = beenPlaces().map((p) => `
-    <li class="been-item"${p.group === 'been' ? ` data-place="${esc(p.id)}"` : ''}>
-      <div class="stamp-slot" data-stamp="${esc(p.id)}" data-been></div>
-      <span class="been-name">${esc(p.name)}</span>
-    </li>`).join('');
   return `
     <section class="band" id="sec-${esc(group.id)}" data-group="${esc(group.id)}" aria-labelledby="head-${esc(group.id)}">
       <div class="band-head">
@@ -785,7 +785,7 @@ function renderBeenSectionHTML(group) {
           <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
       </div>
-      <ul class="been-grid" id="list-${esc(group.id)}">${items}</ul>
+      ${suitcaseHtml(beenPlaces())}
     </section>
   `;
 }
@@ -804,6 +804,9 @@ function renderAllSections() {
     if (place.road === 'signs') mountRoadSigns(trip, place);
     else mountRoadMap(q('.atlas', trip), place);
   }
+
+  const luggage = q('.luggage');
+  if (luggage) state.suitcase = mountSuitcase(luggage, beenPlaces());
 
   // Vancouver's card draws the ride there (js/ride.js)
   const ride = q('#ride');
@@ -859,13 +862,9 @@ function initObservers() {
     for (const [id, place] of state.placeById.entries()) {
       const visit = latestDoneVisit(place);
       if (visit) {
-        const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]:not([data-been])`);
+        const slot = q(`.stamp-slot[data-stamp="${CSS.escape(id)}"]`);
         if (slot) postmark(slot, visit);
       }
-    }
-    for (const slot of qa('.stamp-slot[data-been]')) {
-      const place = state.placeById.get(slot.dataset.stamp);
-      if (place) postmark(slot, place.visits.at(-1));
     }
     return;
   }
@@ -888,7 +887,7 @@ function initObservers() {
       const slot = entry.target;
       const id = slot.dataset.stamp;
       const place = state.placeById.get(id);
-      const visit = place && ('been' in slot.dataset ? place.visits.at(-1) : latestDoneVisit(place));
+      const visit = place && latestDoneVisit(place);
       if (visit) {
         mountStamp(slot);
         postmark(slot, visit);
@@ -899,7 +898,7 @@ function initObservers() {
 
   for (const slot of qa('.stamp-slot[data-stamp]')) {
     const place = state.placeById.get(slot.dataset.stamp);
-    if (place && ('been' in slot.dataset || latestDoneVisit(place))) visitObserver.observe(slot);
+    if (place && latestDoneVisit(place)) visitObserver.observe(slot);
   }
 }
 
@@ -922,7 +921,7 @@ function initStampLift() {
   // The place's name, which a held stamp keeps clear of
   const nameOf = (kit) => {
     if (kit.closest('.tele-stamp')) return q('#telemetry').getBoundingClientRect();
-    const el = kit.closest('.been-item, [data-place]')?.querySelector('h2, h3, h4, .been-name');
+    const el = kit.closest('[data-place]')?.querySelector('h2, h3, h4');
     if (!el) return null;
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -1027,7 +1026,7 @@ function initTools() {
 }
 
 // ── Long groups show their first few, and a button under them opens the rest ──
-// A group of places shows three, the theme towns and Been there one row. Opening one lasts until
+// A group of places shows three, and the theme towns one row. Opening one lasts until
 // you leave the page, and going to a place inside opens it first. Without JS nothing folds.
 const columns = (grid) => getComputedStyle(grid).gridTemplateColumns.split(' ').length;
 
@@ -1069,7 +1068,7 @@ function toggleFold(fold, fromKeyboard) {
   // The button stays where it was pressed, with the group it closed just above it
   if (!fold.open) scrollBy({ top: fold.btn.getBoundingClientRect().top - was, behavior: 'instant' });
   // From the keyboard, carry on from the first place that just appeared
-  const first = fold.items[fold.keep()]?.querySelector('h3, h4, .been-name');
+  const first = fold.items[fold.keep()]?.querySelector('h3, h4');
   if (fold.open && fromKeyboard && first) {
     first.tabIndex = -1;
     first.focus();
@@ -1092,10 +1091,6 @@ function initFolds() {
   for (const group of state.groups) {
     if (group.layout === 'ledger') addFold(q(`#list-${CSS.escape(group.id)}`), three);
     if (group.layout === 'close') addFold(q(`#list-${CSS.escape(group.id)}`), three);
-    if (group.layout === 'been') {
-      const grid = q(`#list-${CSS.escape(group.id)}`);
-      addFold(grid, () => columns(grid));
-    }
   }
   for (const grid of qa('.towns-grid')) addFold(grid, () => columns(grid));
   let queued = false;
@@ -1138,6 +1133,7 @@ function boot() {
   renderCompass();
   renderAllSections();
   mountRecords(q('#places-sections'));
+  mountPostcard(q('.pc-flip'), state.data.places);
   renderNav();
   populateStampSlots();
   setInterval(() => document.hidden || turnStamps(), 60_000);

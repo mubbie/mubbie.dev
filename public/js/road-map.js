@@ -98,21 +98,25 @@ export function mountRoadMap(el, place) {
     if (near && near.d < 20) drive(stops[near.i].mile, false);
   });
 
-  // Draws the map for this width. Phones get their own layout, scaled down a little on small ones
-  function draw() {
+  // The map's shape for this width. Phones get their own layout, scaled down a little on small ones
+  function shape() {
     // Measured in the design's own pixels, and set in rem, so the map grows with the reader's text size
     const w = el.clientWidth / textScale();
-    if (!w || !data) return;
     const phone = w < WIDE.width;
     const L = phone ? PHONE : WIDE;
     const k = phone ? Math.min(1, w / L.width) : 1;
+    el.classList.toggle('is-phone', phone);
+    el.classList.toggle('is-beside', !phone && w >= 860);
+    box.style.height = `${L.height * k / 16}rem`;
+    return { w, phone, L, k };
+  }
+  function draw() {
+    const { w, phone, L, k } = shape();
+    if (!w || !data) return;
     const W = phone ? Math.max(L.width, w / k) : L.width;
     layout = { ...L, width: W };
     // The stop names have their places now; until here they'd all sit in one corner
     el.classList.add('drawn');
-    el.classList.toggle('is-phone', phone);
-    el.classList.toggle('is-beside', !phone && w >= 860);
-    box.style.height = `${L.height * k / 16}rem`;
     canvas.style.width = `${W / 16}rem`;
     canvas.style.height = `${L.height / 16}rem`;
     canvas.style.transform = k < 1 ? `scale(${k})` : '';
@@ -236,7 +240,10 @@ export function mountRoadMap(el, place) {
       });
     return loading;
   };
-  box.style.height = `${(matchMedia('(max-width: 44.375em)').matches ? PHONE : WIDE).height / 16}rem`;
+  // Its room is held until the map is in, with a line of text in the readout, so nothing below it moves
+  shape();
+  here.textContent = stops[0].name;
+  ahead.textContent = '\u00a0';
   if (!('IntersectionObserver' in window)) {
     load().catch(() => {});
     return;

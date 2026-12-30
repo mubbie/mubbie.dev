@@ -3646,7 +3646,8 @@ test.describe('places', () => {
     for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
     // Every stamp has its slot now, and is drawn as it comes near (see the next test)
-    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
+    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length);
+    await expect(page.locator('.case .stick')).toHaveCount(been.length);
     await expect(page.locator('#stats')).toContainText(`${toGo.length} to go`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
@@ -3701,25 +3702,187 @@ test.describe('places', () => {
     await expect.poll(() => asked.length).toBe(1);
   });
 
-  test('Been there shows every place with a trip behind it, postmarked, and keeps them off the compass', async ({ page }) => {
+  test('Been there is a suitcase with a sticker for every place with a trip behind it, and keeps them off the compass', async ({ page }) => {
     await open(page);
     const { places } = await (await page.request.get('/data/places.json')).json();
     const been = places.filter((p) => p.visits.length > 0);
     await page.locator('#jump a[href="#sec-been"]').click();
     await expect(page.locator('#sec-been h2')).toHaveText('Been there');
-    await expect(page.locator('#sec-been .been-name')).toHaveText(been.map((p) => p.name));
-    for (const item of await page.locator('#sec-been .been-item').all()) await item.scrollIntoViewIfNeeded();
-    await expect(page.locator('#sec-been .ps-front .ps-mark')).toHaveCount(been.length);
+    const names = await page.locator('.case .stick').evaluateAll((all) => all.map((el) => el.ariaLabel));
+    expect(names.sort()).toEqual(been.map((p) => p.name).sort());
+    await expect(page.locator('.case .vinyl')).toHaveCount(been.length);
+    // Each has its name printed on it, and sits on the case
+    const off = await page.locator('.case').evaluate((box) => {
+      const letters = (text) => text.toLowerCase().replace(/[^a-z]/g, '');
+      const b = box.getBoundingClientRect();
+      return [...box.querySelectorAll('.stick')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        const printed = letters([...el.querySelectorAll('text')].map((t) => t.textContent).join(''));
+        return printed !== letters(el.ariaLabel) || r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2;
+      }).map((el) => el.ariaLabel);
+    });
+    expect(off).toEqual([]);
     for (const p of places.filter((p) => p.group === 'been')) {
       await expect(page.locator(`.compass-node[data-node-id="${p.id}"]`)).toHaveCount(0);
     }
   });
 
-  test('the postcard at the bottom asks where else to go and opens an email', async ({ page }) => {
+  test('a sticker drags with a mouse, moves with a click and a click, and stays there when the case is resized', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await open(page);
+    await page.locator('.case').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const middle = async (name) => {
+      const b = await page.locator('.case').getByRole('button', { name, exact: true }).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    const near = async (name, x, y) => expect.poll(async () => {
+      const [mx, my] = await middle(name);
+      return Math.hypot(mx - x, my - y);
+    }).toBeLessThan(4);
+    const [x, y] = await middle('Portland');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y + 40, { steps: 6 });
+    await page.mouse.up();
+    await near('Portland', x - 120, y + 40);
+    // and the click that ended the drag didn't pick it up again
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    const [cx, cy] = await middle('Cincinnati');
+    await page.mouse.click(cx + 40, cy);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(1);
+    const held = await page.locator('.stick[aria-pressed="true"]').getAttribute('aria-label');
+    await page.mouse.click(cx + 100, cy - 60);
+    await near(held, cx + 100, cy - 60);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    // On a phone's tall case it has a spot of its own, and it's back where it was on the wide one
+    const at = () => page.locator('.case').evaluate((box, name) => {
+      const el = box.querySelector(`[aria-label="${name}"]`);
+      const [b, r] = [box, el].map((n) => n.getBoundingClientRect());
+      return [r.left + r.width / 2 - b.left, r.top + r.height / 2 - b.top].map(Math.round);
+    }, held);
+    const was = await at();
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.locator('.case').evaluate((el) => el.clientHeight > el.clientWidth)).toBe(true);
+    await page.setViewportSize(size);
+    await expect.poll(async () => Math.max(...(await at()).map((v, i) => Math.abs(v - was[i])))).toBeLessThan(3);
+  });
+
+  test('stickers work from the keyboard, and Escape puts one back', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a keyboard');
+    await open(page);
+    await expect(page.locator('.stick[tabindex="0"]')).toHaveCount(1);
+    await page.locator('.stick[tabindex="0"]').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    const now = page.locator('.stick:focus');
+    const place = () => now.evaluate((el) => el.style.transform);
+    const name = await now.getAttribute('aria-label');
+    const start = await place();
+    await page.keyboard.press('Space');
+    await expect(now).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(now).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(place).toBe(start);
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await expect(page.locator('.luggage [role="status"]')).toHaveText(`${name} moved.`);
+    await expect.poll(place).not.toBe(start);
+  });
+
+  test('somewhere new gets a sticker by itself, clear of the edges, even without a drawing', async ({ page }) => {
+    await page.route('**/data/places.json*', async (route) => {
+      const data = await (await route.fetch()).json();
+      for (const id of ['kenya', 'spokane']) data.places.find((p) => p.id === id).visits = [{ when: '2027-06' }];
+      data.places.push({ id: 'atlantis', name: 'Atlantis <b>', group: 'been', lat: 31, lng: -24, visits: [{}] });
+      await route.fulfill({ json: data });
+    });
+    await open(page);
+    await page.locator('.case').scrollIntoViewIfNeeded();
+    await expect(page.locator('.case .vinyl')).toHaveCount(36);
+    for (const name of ['Kenya', 'Spokane', 'Atlantis <b>']) await expect(page.locator('.case').getByRole('button', { name, exact: true })).toHaveCount(1);
+    await expect(page.locator('.case b')).toHaveCount(0);
+  });
+
+  test('a finger that starts on a sticker still scrolls the page, and a sideways pull picks it up', async ({ page, isMobile, browserName }) => {
+    test.skip(!isMobile || browserName !== 'chromium', 'needs real touches');
+    await open(page);
+    await page.locator('.case').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await expect(page.locator('.case .vinyl')).not.toHaveCount(0);
+    const client = await page.context().newCDPSession(page);
+    const send = (type, x, y) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const swipe = async (x, y, dx, dy) => {
+      await send('touchStart', x, y);
+      for (let i = 1; i <= 12; i++) {
+        await send('touchMove', x + (dx * i) / 12, y + (dy * i) / 12);
+        await page.waitForTimeout(16);
+      }
+      await send('touchEnd');
+    };
+    const sticker = page.locator('.case').getByRole('button', { name: 'Maine', exact: true });
+    await sticker.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const middle = async () => {
+      const b = await sticker.boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    const [x, y] = await middle();
+    const top = await page.evaluate(() => scrollY);
+    await swipe(x, y, 110, 20);
+    await expect.poll(async () => (await middle())[0]).toBeGreaterThan(x + 90);
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    const spot = await sticker.evaluate((el) => el.style.left + el.style.transform);
+    const [x2, y2] = await middle();
+    await swipe(x2, y2, 4, -200);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 100);
+    await expect.poll(() => sticker.evaluate((el) => el.style.left + el.style.transform)).toBe(spot);
+  });
+
+  test('the postcard answers what’s written on it, stamps it, and opens an email', async ({ page }) => {
     await open(page);
     await expect(page.locator('.postcard h2')).toHaveText('Where else should I go?');
-    await expect(page.locator('.postcard .pc-to')).toHaveAttribute('href', 'mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20');
-    await expect(page.locator('#copy-email')).toHaveCount(0);
+    const to = page.locator('.postcard .pc-to');
+    const note = page.locator('.pc-note');
+    await expect(to).toHaveAttribute('href', 'mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20');
+    await expect(note).toHaveText('Email me and I’ll add it.');
+    const field = page.getByRole('textbox', { name: 'A place I should go' });
+    for (const [name, back] of [
+      ['Lisbon', 'Send it and I’ll add it.'],
+      ['the bahamas', 'Already on my list.'],
+      ['Austin', 'I’ve been. Should I go back?'],
+      ['Ghana', 'I’ve been. It’s on my list again.'],
+      ['Seattle', 'I live here.'],
+    ]) {
+      await field.fill(name);
+      await expect(note).toHaveText(back);
+      await expect(to).toHaveAttribute('href', `mailto:hi@mubbie.dev?subject=${encodeURIComponent(`You should go to ${name}`)}`);
+    }
+    await expect(page.locator('.pc-post.inked')).toHaveCount(1);
+    // What's written is only ever text
+    await field.fill('<img src=x onerror=1>');
+    await expect(page.locator('.pc-stamp text').last()).toHaveText('<img src=x onerror=1>');
+    await field.fill('');
+    await expect(note).toHaveText('Email me and I’ll add it.');
+    await expect(page.locator('.pc-stamp')).toHaveText('?');
+  });
+
+  test('the postcard turns over to its picture and back, one side at a time', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    // The side that's down can't be reached (inert)
+    const turn = page.locator('.postcard:not([inert])').getByRole('button', { name: 'See the picture on the postcard' });
+    const back = page.locator('.pc-pic:not([inert])');
+    await expect(back).toHaveCount(0);
+    await turn.focus();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await expect(back).toHaveAccessibleName(/Back to the message/);
+    await expect(turn).toHaveCount(0);
+    await expect.poll(() => page.locator('.pc-pic img').evaluate((img) => img.complete && img.naturalWidth)).toBe(460);
+    await page.keyboard.press('Enter');
+    await expect(turn).toBeFocused();
+    await expect(back).toHaveCount(0);
   });
 
   test('the links under the intro jump to every group and stay at the top, marking the one you are in', async ({ page }) => {
@@ -3882,7 +4045,7 @@ test.describe('places', () => {
     await expect(i90.locator('.hw-current strong')).toHaveText('Chicago');
   });
 
-  test('a link to a group lands on its heading, and one to a place you’ve been opens its fold', async ({ page }) => {
+  test('a link to a group lands on its heading, and one to a place you’ve been lands on its sticker', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // The spotlight fades after 3.2 seconds, which a slow phone run can outlast before it looks, so the
     // page notes each place that lights up
@@ -3901,7 +4064,7 @@ test.describe('places', () => {
     const houston = page.locator('[data-place="houston"]');
     await expect(houston).toBeInViewport();
     await expect.poll(() => page.evaluate(() => window.__lit)).toContain('houston');
-    await expect(houston.locator('.been-name')).toBeFocused();
+    await expect(houston).toBeFocused();
   });
 
   test('a stamp comes up close with a tap, and a tap, Escape or scrolling puts it back', async ({ page }) => {
@@ -5936,6 +6099,21 @@ test('stamps: each keeps its own place’s time, and turns over at sunset withou
   await expect(page.locator('.stamp-slot[data-stamp="london"] .ps-kit')).toHaveClass(/is-night/);
   await page.locator('.stamp-slot[data-stamp="hawaii"]').scrollIntoViewIfNeeded();
   await expect(page.locator('.stamp-slot[data-stamp="hawaii"] .ps-kit:not(.is-night)')).toHaveCount(1);
+});
+
+test('stickers: each keeps its own place’s time too, and turns over at sunset where it was left', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-16T00:40:00Z') }); // 16:40 in Seattle, sunset is 16:47
+  await page.goto('/places');
+  await page.locator('.case').scrollIntoViewIfNeeded();
+  const sky = (name) => page.locator(`.stick[aria-label="${name}"] .vinyl`).evaluate((el) => el.style.getPropertyValue('--sky'));
+  const [boston, tacoma] = [await sky('Boston'), await sky('Tacoma')];
+  expect(tacoma).toBe('#a9e4da'); // the paper it's printed on, by day
+  expect(boston).not.toBe('#c3deff');
+  const spot = await page.locator('.stick[aria-label="Tacoma"]').getAttribute('style');
+  await page.clock.runFor(25 * 60_000);
+  await expect.poll(() => sky('Tacoma')).not.toBe(tacoma);
+  expect(await sky('Boston')).toBe(boston);
+  expect(await page.locator('.stick[aria-label="Tacoma"]').getAttribute('style')).toBe(spot);
 });
 
 test('races: the line is solid as far as the last race that’s been and gone, marked done or not', async ({ page }) => {

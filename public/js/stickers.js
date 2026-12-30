@@ -1,0 +1,142 @@
+// ─── The stickers on the suitcase on /places ───
+//
+// One for every place with a visit. Each wears its stamp's drawing (stamp-art.js), cut to a shape and
+// printed with its name, and goes to night when the sun is down there, like the stamps do.
+
+import { isDark } from './stamp-night.js';
+import { PALETTES, artAt, custom, drawn, tints } from './stamps.js';
+import { esc } from './util.js';
+
+const INKS = {
+  ...PALETTES,
+  pine: ['#124c45', '#cfeabe'],
+  rust: ['#922e22', '#ffdaa0'],
+  lake: ['#124f64', '#a9e4da'],
+  plum: ['#452e58', '#ffd5bf'],
+};
+
+// The two cases the stickers sit on, wide and tall, in the units the spots below are written in
+export const CASES = { wide: [960, 667], tall: [360, 940] };
+
+// Where each sticker goes: the place, its shape, its own ink if the stamp's won't do, then its middle and
+// its width on the wide case and on the tall one, and how far it's turned. The last is on top.
+// A new place doesn't need a line here. It finds a spot by itself (see `arrange`).
+const SPOTS = [
+  ['san-francisco', 'print', null, 110, 99, 142, 70, 76, 101, -9],
+  ['chicago', 'ticket', null, 270, 98, 121, 178, 80, 89, 7],
+  ['ghana', 'arch', null, 409, 84, 115, 288, 73, 88, -6],
+  ['puerto-rico', 'oval', 'lake', 558, 106, 144, 52, 162, 81, 11],
+  ['new-orleans', 'print', 'rust', 725, 95, 134, 145, 165, 91, -5],
+  ['boston', 'disk', null, 863, 98, 111, 230, 163, 74, 9],
+  ['san-jose', 'shield', null, 81, 221, 108, 304, 157, 73, 7],
+  ['nashville', 'arch', null, 207, 209, 119, 65, 248, 91, -12],
+  ['washington-dc', 'print', null, 354, 219, 142, 177, 257, 106, 4],
+  ['detroit', 'disk', 'plum', 489, 214, 116, 290, 243, 88, -8],
+  ['snoqualmie', 'ticket', 'pine', 616, 229, 128, 65, 343, 98, 8],
+  ['new-york', 'arch', null, 754, 212, 121, 183, 347, 91, 13],
+  ['austin', 'hex', 'rust', 879, 229, 118, 294, 337, 84, -11],
+  ['maine', 'disk', null, 86, 345, 120, 51, 432, 75, -8],
+  ['houston', 'shield', null, 213, 335, 109, 132, 438, 76, 10],
+  ['cincinnati', 'ticket', null, 351, 350, 128, 221, 436, 84, -6],
+  ['portland', 'arch', null, 486, 341, 125, 308, 424, 74, 6],
+  ['bainbridge-island', 'print', null, 626, 347, 135, 70, 520, 102, -9],
+  ['lexington', 'oval', 'pine', 761, 336, 118, 187, 519, 93, 5],
+  ['dayton', 'shield', null, 882, 350, 104, 291, 512, 84, -4],
+  ['vermont', 'arch', 'rust', 83, 459, 111, 62, 611, 86, 12],
+  ['grand-rapids', 'print', null, 223, 466, 140, 174, 610, 99, -6],
+  ['tacoma', 'disk', 'lake', 355, 470, 115, 285, 599, 92, 8],
+  ['connecticut', 'ticket', null, 491, 461, 129, 56, 696, 85, -10],
+  ['palo-alto', 'hex', null, 622, 469, 112, 143, 691, 74, 7],
+  ['vancouver-wa', 'print', null, 756, 461, 132, 226, 698, 87, -6],
+  ['dearborn', 'oval', null, 884, 460, 112, 309, 686, 76, 11],
+  ['mountain-view', 'print', 'lake', 106, 578, 134, 66, 785, 97, -5],
+  ['indiana', 'shield', null, 254, 578, 115, 178, 783, 90, 9],
+  ['cupertino', 'ticket', 'pine', 405, 584, 130, 289, 778, 92, -10],
+  ['jersey-city', 'arch', 'plum', 550, 577, 123, 68, 873, 90, 4],
+  ['new-hampshire', 'print', null, 705, 586, 132, 178, 869, 99, 8],
+  ['vashon-island', 'hex', null, 857, 579, 129, 286, 866, 94, -9],
+];
+
+const CUTS = {
+  print: 'M10 4H190Q200 4 200 14V158Q200 168 190 168H10Q0 168 0 158V14Q0 4 10 4Z',
+  ticket: 'M15 4H185Q185 19 200 19V153Q185 153 185 168H15Q15 153 0 153V19Q15 19 15 4Z',
+  shield: 'M7 12Q100 -8 193 12V70Q193 138 100 173Q7 138 7 70Z',
+  arch: 'M6 165V89A94 87 0 0 1 194 89V165Q100 179 6 165Z',
+  oval: 'M8 115A98 83 0 1 1 192 115L196 152Q100 193 4 152Z',
+  hex: 'M35 3H165L200 41V131L165 169H35L0 131V41Z',
+  disk: 'M22 112A83 83 0 1 1 178 112H198V152H151Q100 192 49 152H2V112Z',
+};
+// How wide a name can run across each shape
+const NAME_WIDTH = { oval: 160, hex: 137, shield: 166, arch: 171, ticket: 166 };
+
+// The land on a stamp or a sticker for somewhere I haven't drawn
+export const HILLS = '<circle cx="150" cy="36" r="19" fill="var(--moon)"/><path opacity=".3" d="M0 104L46 70 100 102 146 74 200 100V150H0Z"/><path opacity=".5" d="M0 118Q45 96 108 116T200 106V150H0Z"/>';
+
+// Every place with where its sticker goes. A place without a spot above takes the emptiest one left.
+export function arrange(places) {
+  const byId = new Map(places.map((p) => [p.id, p]));
+  const set = SPOTS.filter(([id]) => byId.has(id)).map(([id, cut, ink, x, y, w, tx, ty, tw, turn]) => (
+    { place: byId.get(id), cut, ink, turn, wide: [x, y, w], tall: [tx, ty, tw] }
+  ));
+  const emptiest = (side, width) => {
+    const [W, H] = CASES[side];
+    let best = [-Infinity];
+    for (let x = 70; x <= W - 70; x += 10) {
+      for (let y = 70; y <= H - 70; y += 10) {
+        const room = Math.min(...set.map(({ [side]: [sx, sy, sw] }) => Math.hypot(sx - x, sy - y) - sw * 0.4));
+        if (room > best[0]) best = [room, x, y];
+      }
+    }
+    return [best[1], best[2], width];
+  };
+  const placed = new Set(set.map((s) => s.place.id));
+  for (const place of places) {
+    if (placed.has(place.id)) continue;
+    const wide = emptiest('wide', 106);
+    const tall = emptiest('tall', 76);
+    set.push({ place, cut: ['arch', 'shield', 'print', 'disk'][set.length % 4], ink: null, turn: place.id.length % 2 ? 6 : -7, wide, tall });
+  }
+  return set;
+}
+
+// The colors a sticker is printed in and its picture, at that hour
+export function stickerLook({ place, ink }, now = new Date()) {
+  const night = isDark(place, now);
+  const colors = tints(INKS[ink ?? drawn.get(place.id)?.palette ?? 'green'], night);
+  return { night, style: custom(colors).map((pair) => pair.join(':')).join(';'), picture: artAt(place.id, night) || HILLS };
+}
+
+export function stickerSvg({ place, cut, ink }, now) {
+  const { style, picture } = stickerLook({ place, ink }, now);
+  const { id, name } = place;
+  const top = cut === 'ticket' || cut === 'shield'; // the name goes over the picture, not under it
+  const light = cut === 'print' || cut === 'oval' || cut === 'hex';
+  const lines = name.length > 10 && name.includes(' ') ? name.split(/ (?=\S+$)/) : [name];
+  const two = lines.length > 1;
+  const at = (one, disk, double, oval, rest) => (top ? one : cut === 'disk' ? disk : two ? double : cut === 'oval' ? oval : rest);
+  const band = at(41, 112, 110, 120, 126);
+  const middle = at(24, 132, 138, 140, 146);
+  const size = two ? 26 : top ? 30 : 32;
+  const width = id === 'ghana' ? 116 : NAME_WIDTH[cut] ?? 176; // a star goes either side of Ghana
+  const scale = cut === 'print' ? 0.84 : two ? 0.86 : cut === 'disk' || cut === 'ticket' ? 0.9 : 1;
+  const shape = `<path d="${CUTS[cut]}"/>`;
+  const label = lines.map((line, i) => `<text x="100" y="${middle + size * (two ? i - 0.16 : 0.34)}" font-size="${size}" data-fit="${width}">${esc(light ? line : line.toUpperCase())}</text>`).join('');
+  return `<svg class="lifted" viewBox="-8 -8 216 188"><g fill="#11161f" stroke="#11161f" stroke-width="14" stroke-linejoin="round">${shape}</g></svg>
+    <svg class="vinyl" viewBox="-8 -8 216 188" style="${style}">
+      <defs><clipPath id="cut-${esc(id)}">${shape}</clipPath></defs>
+      <g transform="translate(1.6 3)" fill="#141a26" stroke="#141a26" stroke-width="15" stroke-linejoin="round" opacity=".3">${shape}</g>
+      <g fill="#fffef7" stroke="#fffef7" stroke-width="14" stroke-linejoin="round">${shape}</g>
+      <g clip-path="url(#cut-${esc(id)})">
+        <rect width="200" height="175" fill="${cut === 'print' ? '#fff8df' : 'var(--sky)'}"/>
+        <g fill="currentColor" transform="translate(${100 * (1 - scale)} ${top ? band : cut === 'print' ? 8 : 2}) scale(${scale})">
+          ${cut === 'print' ? '<rect width="200" height="150" fill="var(--sky)"/>' : ''}<g class="scene">${picture}</g>
+        </g>
+        ${cut === 'ticket' ? '<path fill="currentColor" d="M0 41H10V170H0ZM190 41H200V170H190Z"/>' : ''}
+        <rect y="${top ? 0 : band}" width="200" height="${top ? band : 65}" fill="${light ? '#fff8df' : 'currentColor'}"/>
+        ${cut === 'print' ? '<rect x="16" y="8" width="168" height="102" fill="none" stroke="currentColor" stroke-width="2"/>' : `<path d="M0 ${top ? band - 4 : band + 3}H200" stroke="${light ? 'currentColor' : 'var(--paper)'}" stroke-width="2"/>`}
+        ${id === 'ghana' ? '<path fill="#f3bf46" d="M19 146l9-7 9 7-9 7zm144 0 9-7 9 7-9 7z"/>' : ''}
+        <g class="${light ? 'printed' : 'painted'}" text-anchor="middle">${label}</g>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">${shape}</g>
+    </svg>`;
+}

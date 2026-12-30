@@ -3,7 +3,7 @@
 // Each did something first that this site does its own way
 const INSPIRED = [
   [['Vitoria Lima', 'https://www.vitorialima.com/'], 'for the dock'],
-  [['Dani Bauer', 'https://www.danizer.es/'], 'for the season on my photo'],
+  [['Dani Bauer', 'https://www.danizer.es/'], 'for the season on my photo, and the stickers and the postcard on /places'],
   [['Hal Lee', 'https://hallee.me/'], 'for the receipt, and the hop on the waterfront'],
   [['Andrew Nedimyer', 'https://www.nedimyer.xyz/'], 'for the pictures over my intro, the copy button by my email, mubbie.md, and chat reactions that move'],
   [['Thiago Costa', 'https://tcosta.com/'], 'for signing my photo'],
