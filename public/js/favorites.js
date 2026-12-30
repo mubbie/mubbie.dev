@@ -2,45 +2,80 @@
 
 import { initHeader } from './page-header.js';
 import { q, externalLinks, scrollLinks } from './util.js';
-import { SPOTIFY, PLAYLIST, shelvesHTML, navItems, navHTML, allShelves, coversFrom } from './favorites-html.js';
+import { SPOTIFY, PLAYLIST, FIRST, shelvesHTML, navItems, navHTML, allShelves, coversFrom } from './favorites-html.js';
 
 // On phones a shelf is a row you swipe, ending after this many covers in a card that opens the rest
 const ROW = 12;
 const phone = matchMedia('(max-width: 44.375em)');
 
-// One tap swaps the drawing for Spotify's player and asks it to play. If the browser blocks
-// the sound, the player shows its own play button.
-function loadPlayer(button) {
-  const frame = document.createElement('iframe');
-  frame.src = `${SPOTIFY}/embed/playlist/${PLAYLIST}`;
-  frame.title = 'On repeat, on Spotify';
-  frame.height = '152';
-  frame.allow = 'autoplay; encrypted-media; clipboard-write; fullscreen';
-  const ready = (e) => {
-    if (e.source !== frame.contentWindow || e.origin !== SPOTIFY || e.data?.type !== 'ready') return;
-    removeEventListener('message', ready);
-    frame.contentWindow.postMessage({ command: 'load_complete_ack' }, SPOTIFY);
-    frame.contentWindow.postMessage({ command: 'play' }, SPOTIFY);
-  };
-  addEventListener('message', ready);
-  const keyboard = button.matches(':focus-visible');
-  button.replaceWith(frame);
-  if (keyboard) frame.focus();
+// A song's name and cover, straight from Spotify. Only asked for once one is playing
+const songs = new Map();
+function look(id) {
+  if (!songs.has(id)) {
+    const asked = fetch(`${SPOTIFY}/oembed?url=${encodeURIComponent(`${SPOTIFY}/track/${id}`)}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+      .then((d) => (d.title ? { title: d.title, cover: d.thumbnail_url } : Promise.reject(new Error('no title'))));
+    asked.catch(() => songs.delete(id)); // the next update asks again
+    songs.set(id, asked);
+  }
+  return songs.get(id);
 }
 
-// Spotify's player reports about once a second while a song plays: dance until it pauses or goes quiet
-function initDancing() {
+// On repeat. One tap swaps the drawing for Spotify's player and asks it to play. If the browser
+// blocks the sound, the player shows its own play button. The player reports about once a second
+// while a song plays, and the photo sways to that until it pauses or goes quiet. The button on
+// the back of the photo plays and pauses it too. Safari only allows sound right after a tap, so
+// the player is brought in as the photo turns over, to be there by the time the button is pressed.
+function initSongs() {
   const section = q('#songs');
-  section.querySelector('.sp').addEventListener('click', (e) => loadPlayer(e.currentTarget), { once: true });
-  let quiet;
+  let frame, ready = false, begun = false, want = false, last, quiet;
+  const say = (command) => frame.contentWindow.postMessage({ command }, SPOTIFY);
+  function press(play) {
+    want = play;
+    if (!frame) { if (play) load(); }
+    else if (ready) say(play ? (begun ? 'resume' : 'play') : 'pause');
+  }
+  function load() {
+    const button = section.querySelector('.sp');
+    frame = document.createElement('iframe');
+    frame.src = `${SPOTIFY}/embed/playlist/${PLAYLIST}`;
+    frame.title = 'On repeat, on Spotify';
+    frame.height = '152';
+    frame.allow = 'autoplay; encrypted-media; clipboard-write; fullscreen';
+    const keyboard = button.matches(':focus-visible');
+    button.replaceWith(frame);
+    if (keyboard) frame.focus();
+  }
+  function tell(update) {
+    last = update;
+    section.classList.toggle('playing', last.playing);
+    section.dispatchEvent(new CustomEvent('songs:update', { detail: last }));
+  }
   addEventListener('message', (e) => {
-    const player = section.querySelector('iframe');
-    if (!player || e.source !== player.contentWindow || e.origin !== SPOTIFY || e.data?.type !== 'playback_update') return;
-    const playing = e.data.payload?.isPaused === false;
-    section.classList.toggle('playing', playing);
+    if (!frame || e.source !== frame.contentWindow || e.origin !== SPOTIFY) return;
+    if (e.data?.type === 'ready' && !ready) {
+      ready = true;
+      say('load_complete_ack');
+      if (want) say('play');
+    }
+    if (e.data?.type !== 'playback_update') return;
+    const { isPaused, position = 0, duration = 0, playingURI = '' } = e.data.payload ?? {};
+    const playing = isPaused === false;
+    begun ||= playing;
     clearTimeout(quiet);
-    if (playing) quiet = setTimeout(() => section.classList.remove('playing'), 4000);
+    tell({ playing, position, duration, song: /^spotify:track:(\w+)$/.exec(playingURI)?.[1] ?? '' });
+    if (playing) quiet = setTimeout(() => tell({ ...last, playing: false }), 4000);
   });
+  section.querySelector('.sp').addEventListener('click', () => press(true));
+  // What moves the photo waits until it's nearly in view
+  new IntersectionObserver(([entry], seen) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    import('./on-repeat.js').then(({ mount }) => {
+      mount(section, { look, first: FIRST, press, turned: () => { if (!frame) { want = false; load(); } } });
+      if (last) tell(last);
+    }).catch(() => { /* the photo stays as it is, and the player works without it */ });
+  }, { rootMargin: '600px 0px' }).observe(section);
 }
 
 // How many covers a shelf shows before "All n": a row's worth on phones, one full grid row above
@@ -151,7 +186,7 @@ function render(data) {
     const button = e.target.closest('.all, .rest, .fewer');
     if (button) toggle(button.closest('.shelf'), e.detail === 0);
   });
-  if (q('#songs')) initDancing();
+  if (q('#songs')) initSongs();
   initNav();
   // Arriving from a link like /favorites#games: the shelf exists only now
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();

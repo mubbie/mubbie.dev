@@ -72,6 +72,9 @@ const ICON = {
   controls: '<svg viewBox="0 0 176 30"><g fill="#fff"><path d="M0 8h2.5v14H0zM14 8v14L3.5 15z"/><path d="M46 8h-2.5v14H46zM32 8v14l10.5-7z"/><circle cx="108" cy="15" r="1.8"/><circle cx="115" cy="15" r="1.8"/><circle cx="122" cy="15" r="1.8"/><circle cx="161" cy="15" r="15"/></g><g fill="none" stroke="#fff" stroke-width="2"><circle cx="75" cy="15" r="10"/><path d="M75 10v10M70 15h10"/></g><path d="M156 8.5v13l10-6.5z" fill="#202870"/></svg>',
 };
 
+// What the back of the photo shows until a song has played (on-repeat.js)
+export const FIRST = { title: 'On repeat', art: ICON.cover.replace('class="sp-cover"', 'role="img" aria-label="The cover of On Repeat"') };
+
 export function onRepeat() {
   return `<section class="songs" id="songs" aria-labelledby="songs-h">
 <div class="say"><h2 id="songs-h">On repeat</h2><p><a href="${SPOTIFY}/playlist/${PLAYLIST}">Songs I can’t get enough of right now</a></p></div>
