@@ -44,7 +44,9 @@ async function keyFor(kid, teamDomain) {
 export async function verifyAccessJwt(token, env) {
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
   try {
-    const [h, p, sig] = token.split('.');
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const [h, p, sig] = parts;
     const header = decodePart(h);
     const payload = decodePart(p);
     if (header.alg !== 'RS256') return false;

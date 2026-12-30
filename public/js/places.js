@@ -653,7 +653,7 @@ function renderRoadTripHTML(place) {
       <div class="band-head">
         <div class="band-title-wrap">
           <div class="title-quip">
-            <h2 id="head-${id}"><span class="place-strike">${esc(place.name)}</span></h2>
+            <h2 id="head-${id}"><span class="place-strike">${esc(place.name).replace('San Diego', '<span class="nowrap">San Diego</span>')}</span></h2>
             ${place.note ? `<span class="row-quip">${esc(place.note)}</span>` : ''}
             <span class="done-note" data-done-for="${id}" hidden></span>
           </div>

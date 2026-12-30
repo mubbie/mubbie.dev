@@ -400,7 +400,7 @@ export function openLayers() {
     const stackH = celH + 5 * BASE_STEP;
 
     // Reserve clean side columns for leader lines + Plex Mono labels on desktop, or small 01..06 ticks on phones
-    const sideReserve = compact ? 88 : Math.min(540, Math.max(400, cssW * 0.4));
+    const sideReserve = compact ? 104 : Math.min(540, Math.max(400, cssW * 0.4));
     const padY = compact ? 18 : 54;
     const availW = Math.max(180, cssW - sideReserve);
     const availH = Math.max(180, cssH - padY * 2);
@@ -1061,7 +1061,7 @@ export function openLayers() {
       if (!wantExploded) setExploded(true, false);
       syncSelectionUI();
       buttons[next].btn.focus({ preventScroll: true });
-      if (compact) buttons[next].btn.scrollIntoView({ block: 'nearest' });
+      if (compact) { const { btn } = buttons[next]; btn.scrollIntoView({ block: btn.offsetHeight > list.parentElement.clientHeight ? 'start' : 'nearest' }); }
       const sp = LAYER_SPECS[next];
       announce(`Showing layer ${sp.num}, ${sp.name}. ${sp.note({ ...s, ...snap.climate })}`);
       if (still()) renderDiagram();

@@ -1178,6 +1178,9 @@
     margin-top: 2.5rem;
     padding-top: 1.75rem;
   }
+  .mast h1 {
+    margin: 1rem 0 0.5rem;
+  }
   .steal #start {
     margin-top: 1rem;
   }

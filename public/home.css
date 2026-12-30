@@ -79,7 +79,7 @@
   color: var(--hot);
 }
 .home .tick small {
-  font: 500 1.3125rem/1.1 Caveat;
+  font: 500 1.3125rem/1.1 var(--hand);
   color: var(--accent);
 }
 figcaption {
@@ -1893,6 +1893,11 @@ body:has(dialog[open]) {
     align-items: flex-start;
     justify-content: center;
   }
+  /* Lena's description takes two lines, so the row beside it is as tall and starts where it does */
+  #page #notebook h2 + .post {
+    justify-content: flex-start;
+    min-height: 5.5625rem;
+  }
   #page #projects .outlinks,
   #page #notebook .outlinks {
     align-items: center;
@@ -1905,7 +1910,8 @@ body:has(dialog[open]) {
 /* Narrow columns wrap the descriptions, so every row gets a little taller */
 @media (min-width: 44.4375em) and (max-width: 58.75em) {
   #page #projects .project,
-  #page #notebook .post {
+  #page #notebook .post,
+  #page #notebook h2 + .post {
     min-height: 6rem;
   }
 }
@@ -1950,7 +1956,7 @@ body:has(dialog[open]) {
   position: absolute;
   top: 0.25rem;
   left: 0.25rem;
-  font: 500 1.0625rem/1 Caveat, cursive;
+  font: 500 1.0625rem/1 var(--hand);
   color: #137a38;
   transform: rotate(-6deg);
 }
@@ -2074,7 +2080,7 @@ body:has(dialog[open]) {
 #activity {
   display: block;
   min-height: 2.5rem;
-  font: 500 2.25rem/2.5rem Caveat, cursive;
+  font: 500 2.25rem/2.5rem var(--hand);
   color: var(--hot);
 }
 .chat ul {
@@ -2143,6 +2149,14 @@ body:has(dialog[open]) {
 /* Each line keeps its place while it waits, so nothing below moves */
 .chat .waiting {
   visibility: hidden;
+}
+@media print {
+  .chat .waiting {
+    visibility: visible;
+  }
+  .chat .dots {
+    display: none;
+  }
 }
 .chat .waiting .react {
   opacity: 0;
@@ -2533,7 +2547,7 @@ body:has(dialog[open]) {
   background: #5aa9e6;
 }
 .chat .pls {
-  font: 700 1.125rem/1 Caveat, cursive;
+  font: 700 1.125rem/1 var(--hand);
   color: var(--ink);
   text-shadow: 0 0 3px var(--bg), 0 0 5px var(--bg);
 }
@@ -2599,7 +2613,7 @@ body:has(dialog[open]) {
 }
 .chat .fine-print {
   color: #bb3727;
-  font: 700 1.125rem/1 Caveat, cursive;
+  font: 700 1.125rem/1 var(--hand);
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3348,11 +3362,6 @@ h2:hover .hlink,
     color: var(--accent);
   }
 }
-@media (hover: none) {
-  .hlink {
-    opacity: 1;
-  }
-}
 .hcopied {
   margin-left: 0.625rem;
   font: 500 0.75rem var(--mono);
@@ -3419,7 +3428,7 @@ h2:hover .hlink,
   position: absolute;
   left: 0.1875rem;
   bottom: 0.1875rem;
-  font: 600 1.125rem/1 Caveat, cursive;
+  font: 600 1.125rem/1 var(--hand);
   color: #b9460b;
   transform: rotate(-8deg);
 }
@@ -3555,7 +3564,7 @@ h2:hover .hlink,
   text-align: left;
 }
 .now .back em {
-  font: 500 1.1875rem/1 Caveat, cursive;
+  font: 500 1.1875rem/1 var(--hand);
   color: var(--accent);
 }
 .now .back em:empty {

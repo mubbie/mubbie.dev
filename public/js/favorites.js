@@ -118,7 +118,7 @@ function toggle(section, fromKeyboard) {
   section.querySelector('.oops')?.remove();
   // The rest of the covers may still be on their way. If they don't come, fold it back and say so
   if (opening && section.dataset.shown) {
-    fill().catch(() => {
+    fill(section).catch(() => {
       if (!section.classList.contains('open') || section.querySelector('.oops')) return;
       section.classList.remove('open');
       layout();
@@ -192,40 +192,31 @@ function render(data) {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
-const loadData = () => fetch('/data/favorites.json')
-  .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))));
+let asked = null;
+const loadData = () => asked ??= fetch('/data/favorites.json')
+  .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
+  // One request however many ask. A failed one is asked again the next time a shelf opens
+  .catch((err) => { asked = null; throw err; });
 
-// The built page has each shelf's first covers. The rest go in once the page has loaded,
-// after anything already showing, so nothing moves and an open shelf stays open.
-function fillShelves(data) {
-  for (const [id, s] of allShelves(data)) {
-    const section = document.getElementById(id);
-    const from = Number(section?.dataset.shown);
-    if (!from) continue;
-    const rest = document.createElement('template');
-    rest.innerHTML = coversFrom(s, from);
-    externalLinks(rest.content);
-    section.querySelector('.rest').before(rest.content);
-    delete section.dataset.shown;
-  }
+// The built page has each shelf's first covers. The rest of a shelf goes in when it's opened,
+// after anything already showing, so nothing moves and the other shelves cost nothing
+async function fill(section) {
+  const data = await loadData(), from = Number(section.dataset.shown);
+  if (!from) return;
+  const rest = document.createElement('template');
+  rest.innerHTML = coversFrom(new Map(allShelves(data)).get(section.id), from);
+  externalLinks(rest.content);
+  section.querySelector('.rest').before(rest.content);
+  delete section.dataset.shown;
   layout();
-}
-
-// One request however many ask. A failed one is asked again the next time a shelf opens
-let filling = null;
-function fill() {
-  filling ??= loadData().then(fillShelves).catch((err) => { filling = null; throw err; });
-  return filling;
 }
 
 initHeader();
 if (q('#shelves').hasAttribute('data-built')) {
   render();
-  if (q('#shelves [data-shown]')) {
-    const later = () => fill().catch(() => {});
-    if (document.readyState === 'complete') later();
-    else addEventListener('load', later, { once: true });
-  }
+  // The list is on its way by the time a shelf's button is pressed
+  const near = (e) => { if (e.target.closest?.('.all, .rest')) loadData().catch(() => { /* asked again on the press */ }); };
+  for (const type of ['pointerover', 'touchstart', 'focusin']) q('#shelves').addEventListener(type, near, { passive: true });
 } else loadData()
   .then(render)
   .catch(() => {

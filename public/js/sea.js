@@ -637,7 +637,7 @@ export function createSea() {
       }
       g.globalAlpha = 1;
 
-      // 3a. Delicate horizontal water-sheen lines in calm/overcast (pewter-silver PNW water feel)
+      // 3a. Lines of light on calm water
       if (calm > 0.15) {
         const overcastBoost = s.cover * 0.06;
         const nRib = Math.round(W * (0.06 + 0.10 * (1 - deadGlass) + overcastBoost));
@@ -678,7 +678,7 @@ export function createSea() {
         g.globalAlpha = 1;
       }
 
-      // 3c. Tapered breaking whitecaps (shadowed trough + soft foam base + crisp white lip + downwind spray fleck)
+      // 3c. Whitecaps
       if (effWind > 0.42) {
         const capK = smooth((effWind - 0.42) / 0.44);
         const nCaps = Math.round(W * (0.07 + 0.1 * storm) * capK);
@@ -710,7 +710,7 @@ export function createSea() {
         g.globalAlpha = 1;
       }
 
-      // 4. Light reflections (city skyline, sun, moon) — banded ripples in calm, dancing glints in chop
+      // 4. The city, sun and moon in the water: bands when it's calm, glints when it's choppy
       const shimmer = (x, wide, len, col, power, id, isCelestial = false) => {
         if (power <= 0.03) return;
         for (let i = 0; i < len; i++) {
@@ -773,7 +773,7 @@ export function createSea() {
         shimmer(moon.x + 1, 9, 21, light.night.sun, k, 24, true);
       }
 
-      // 5. Rain rings on Elliott Bay — hollow foreshortened elliptical pixel rings, sized by s.rain
+      // 5. Rings where rain lands
       if (s.rain > 0.03) {
         const bright = P.day + P.w.sunrise * 0.8;
         const ringHi = mix(shine, bright > 0.45 ? '#f6fcff' : '#c8e0f8', 0.74);
@@ -1008,7 +1008,7 @@ export function createSea() {
         }
       }
 
-      // Drips from the railing (y = 110..118, behind the rider) — active in rain AND after rain
+      // Drips from the railing, while it rains and for a while after
       if (wet > 0.14 && lying < 0.35) {
         const dripAmt = clamp((wet - 0.12) / 0.60);
         const nDrips = Math.round(W * (0.025 + 0.045 * Math.max(s.rain, dripAmt * 0.55)));

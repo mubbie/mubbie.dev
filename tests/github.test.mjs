@@ -36,22 +36,24 @@ test('github: off until all four settings are there', async () => {
 test('github: the way there carries a state that the cookie has to match', async () => {
   const res = await handleGithub(at('/start'), env), to = new URL(res.headers.get('Location')), cookie = res.headers.get('Set-Cookie');
   assert.equal(to.origin + to.pathname, 'https://github.com/apps/an-app/installations/new');
-  assert.ok(cookie.startsWith(`gh_state=${to.searchParams.get('state')};`));
+  const state = to.searchParams.get('state');
+  assert.match(state, /^[\da-f-]{36}\.[\da-f]{8}$/);
+  assert.ok(cookie.startsWith(`gh_state_${state.slice(-8)}=${state};`));
   for (const part of ['HttpOnly', 'Secure', 'SameSite=Lax']) assert.ok(cookie.includes(part), part);
   assert.ok((await handleGithub(at('/start?again'), env)).headers.get('Location').startsWith('https://github.com/login/oauth/authorize?client_id=an-id&state='));
 
-  for (const [path, headers] of [['/callback?code=c&state=one', {}], ['/callback?code=c&state=one', { Cookie: 'gh_state=two' }]]) {
+  for (const [path, headers] of [['/callback?code=c&state=one', {}], ['/callback?code=c&state=one.0000000a', { Cookie: 'gh_state_0000000a=two.0000000a' }]]) {
     const { got, asked } = await against(() => null, () => handleGithub(at(path, { headers }), env));
-    assert.match(await got.text(), /const answer = \{"error":"state"\}/);
+    assert.match(await got.text(), /const answer = \{"error":"state",/);
     assert.equal(asked.length, 0);
   }
 });
 
 test('github: the key goes to the page that asked and nowhere else', async () => {
-  const back = (query, reply) => against(reply, () => handleGithub(at(`/callback?state=one&${query}`, { headers: { Cookie: 'gh_state=one' } }), env));
+  const back = (query, reply) => against(reply, () => handleGithub(at(`/callback?state=one.0000000a&${query}`, { headers: { Cookie: 'gh_state_0000000a=one.0000000a' } }), env));
   const { got, asked } = await back('code=c', () => answer({ access_token: 'ghu_abcdefghij' })), page = await got.text();
   assert.deepEqual(asked[0].body, { client_id: 'an-id', client_secret: 'a-secret', code: 'c' });
-  assert.match(page, /const answer = \{"token":"ghu_abcdefghij"\}/);
+  assert.match(page, /const answer = \{"token":"ghu_abcdefghij","tab":"0000000a"\}/);
   assert.ok(!page.includes('a-secret'));
   assert.equal(got.headers.get('Cache-Control'), 'no-store');
   assert.match(got.headers.get('Content-Security-Policy'), /default-src 'none'/);
@@ -61,17 +63,33 @@ test('github: the key goes to the page that asked and nowhere else', async () =>
   assert.match(await (await back('code=c', () => answer({ access_token: '</script>x' }))).got.text(), /\\u003c\/script>x/);
 });
 
+test('github: two open makers each get their own answer', async () => {
+  const asks = await Promise.all(['0000000a', '0000000b'].map(async (tab) => {
+    const res = await handleGithub(at(`/start?tab=${tab}`), env);
+    return { tab, state: new URL(res.headers.get('Location')).searchParams.get('state'), cookie: res.headers.get('Set-Cookie').split(';')[0] };
+  }));
+  const Cookie = asks.map((x) => x.cookie).join('; ');
+  for (const { tab, state } of asks) {
+    const { got } = await against(() => answer({ access_token: 'ghu_abcdefghij' }), () => handleGithub(at(`/callback?code=c&state=${state}`, { headers: { Cookie } }), env));
+    assert.ok((await got.text()).includes(`"tab":"${tab}"`));
+    assert.ok(got.headers.get('Set-Cookie').startsWith(`gh_state_${tab}=;`));
+  }
+  // A name that isn't one of ours is swapped for a new one
+  const odd = await handleGithub(at('/start?tab=x;Path=/'), env);
+  assert.match(odd.headers.get('Set-Cookie'), /^gh_state_[\da-f]{8}=/);
+});
+
 test('github: on a phone it all happens in one tab', async () => {
   const to = new URL((await handleGithub(at('/start?here'), env)).headers.get('Location')), state = to.searchParams.get('state');
   assert.match(state, /-here$/);
-  const { got } = await against(() => answer({ access_token: 'ghu_abcdefghij' }), () => handleGithub(at(`/callback?code=c&state=${state}`, { headers: { Cookie: `gh_state=${state}` } }), env)), page = await got.text();
+  const { got } = await against(() => answer({ access_token: 'ghu_abcdefghij' }), () => handleGithub(at(`/callback?code=c&state=${state}`, { headers: { Cookie: `gh_state_${state.slice(-13, -5)}=${state}` } }), env)), page = await got.text();
   // It waits in that tab's own storage, as text /make can read back, and goes nowhere else
   const kept = JSON.parse(page.match(/setItem\('make-github', (".*?")\);/)[1]);
-  assert.deepEqual(JSON.parse(kept), { token: 'ghu_abcdefghij' });
+  assert.deepEqual(JSON.parse(kept), { token: 'ghu_abcdefghij', tab: state.slice(-13, -5) });
   assert.match(page, /location\.replace\('\/make'\)/);
   assert.ok(!page.includes('BroadcastChannel'));
   // Someone else's state gets nothing
-  const wrong = await against(() => null, () => handleGithub(at('/callback?code=c&state=x-here', { headers: { Cookie: `gh_state=${state}` } }), env));
+  const wrong = await against(() => null, () => handleGithub(at('/callback?code=c&state=x-here', { headers: { Cookie: `gh_state_${state.slice(-13, -5)}=${state}` } }), env));
   assert.match(await wrong.got.text(), /error/);
   assert.equal(wrong.asked.length, 0);
 });

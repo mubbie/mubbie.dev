@@ -2,6 +2,8 @@
 
 Each row is something a model produces by default, so thousands of pages already have it. A visitor who sees two or three of them stops believing a person is behind the page.
 
+None of these is wrong when it comes from the person. The home page this guide comes from has four of them, and each one is there for a reason.
+
 Use this list twice. Once before you propose a design, and again with the pictures from `references/checking.md` open. Write yes or no beside every row.
 
 ## Layout

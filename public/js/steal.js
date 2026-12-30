@@ -336,20 +336,28 @@ const RUN = {
     }
 
     // A tap turns sunset into night, and the next one brings it back
-    button.addEventListener('click', () => { goal = goal ? 0 : 1; });
+    button.addEventListener('click', () => { goal = goal ? 0 : 1; if (still.matches) step(); });
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     // Nothing is drawn while it's off screen or the tab is hidden
-    let seen = false;
-    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(canvas);
-    setInterval(() => {
-      if (!seen || document.hidden) return;
+    let seen = false, timer = 0;
+    const step = () => {
       if (still.matches) night = goal;
       else {
         night += (goal - night) * 0.06;
         t++;
       }
       draw();
-    }, 120);
+    };
+    // With less motion it's one picture, drawn again when it's tapped
+    const run = () => {
+      clearInterval(timer);
+      timer = 0;
+      if (seen && !document.hidden && !still.matches) timer = setInterval(step, 120);
+      else if (seen && still.matches) step();
+    };
+    new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run(); }).observe(canvas);
+    document.addEventListener('visibilitychange', run);
+    still.addEventListener('change', run);
     draw();
   },
 };

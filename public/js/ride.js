@@ -455,7 +455,7 @@ export function mountRide(host) {
     if (!g) return;
     const now = near ? paint(g, W, land, ms, life, phone, again, living) : at(ms);
     put(el.day, `Day ${ms < T1 + TN * 0.6 ? 1 : 2}`); put(el.place, PLACES.findLast(([m]) => now.m + 0.01 >= m)[1]); put(el.miles, `${Math.floor(now.m + 0.01)} mi`);
-    el.line.style.setProperty('--at', `${(now.m / TOTAL) * 100}%`);
+    el.line.style.setProperty('--at', (now.m / TOTAL).toFixed(4));
   }
   // One coming tile at a time, so nothing stutters
   function ahead() {

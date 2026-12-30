@@ -54,7 +54,7 @@ Read https://mubbie.dev/steal.md and help me make mine.
 
 #### Or the long way
 
-This prompt needs no skill. It has your agent interview you first, mock up a few directions, then build the one you pick. Answer the way you’d talk to a friend. Long answers make a better site.
+This prompt needs no skill. It has your agent interview you first, mock up a few directions, then build the one you pick. Answer the way you’d talk to a friend.
 
 ```text
 Help me build a personal website that could only be mine. Work in five stages, in order, and wait for my go-ahead before each new stage. These stages come from the guide at https://mubbie.dev/steal.md. If you can open links, read it first.
@@ -232,7 +232,7 @@ Four things that separate a site that works from one that only looks done. The m
 
 ### 6. Pick fewer colors and typefaces
 
-This site is white or black with one green. IBM Plex does the reading and the small labels, and a serif does the headings. That’s nearly all of it.
+This site is white or black with one green. IBM Plex does the reading and the small labels, and a serif does the headings. That’s nearly all of it. Notes in the margin get a handwriting font and a rust pen.
 
 Use your accent color for links and for the one thing you most want pressed. Check it on both backgrounds. My green is darker on white and brighter on black.
 
@@ -790,20 +790,28 @@ On this site `public/js/waterfront.js`
   }
 
   // A tap turns sunset into night, and the next one brings it back
-  button.addEventListener('click', () => { goal = goal ? 0 : 1; });
+  button.addEventListener('click', () => { goal = goal ? 0 : 1; if (still.matches) step(); });
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   // Nothing is drawn while it's off screen or the tab is hidden
-  let seen = false;
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(canvas);
-  setInterval(() => {
-    if (!seen || document.hidden) return;
+  let seen = false, timer = 0;
+  const step = () => {
     if (still.matches) night = goal;
     else {
       night += (goal - night) * 0.06;
       t++;
     }
     draw();
-  }, 120);
+  };
+  // With less motion it's one picture, drawn again when it's tapped
+  const run = () => {
+    clearInterval(timer);
+    timer = 0;
+    if (seen && !document.hidden && !still.matches) timer = setInterval(step, 120);
+    else if (seen && still.matches) step();
+  };
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; run(); }).observe(canvas);
+  document.addEventListener('visibilitychange', run);
+  still.addEventListener('change', run);
   draw();
 }
 </script>

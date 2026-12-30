@@ -219,6 +219,19 @@ test('layers: nothing sits on anything else, at any size of window or text', asy
   }
 });
 
+test('layers: with the arrow keys, the note picked is never behind the picture', async ({ page }) => {
+  await open(page, { still: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.layers-overlay')).toHaveClass(/layers-compact/);
+  for (const key of [...Array(6).fill('ArrowDown'), ...Array(5).fill('ArrowUp')]) {
+    await page.keyboard.press(key);
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.activeElement, r = el.getBoundingClientRect();
+      return el.matches('.layers-label') && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 8));
+    }), { message: key }).toBe(true);
+  }
+});
+
 test('layers: it looks the same from a page that isn’t home', async ({ page }) => {
   await open(page, { path: '/nothing-here', weather: RAIN, still: true });
   await expect(page.locator('.layers-meta')).toContainText('raining');

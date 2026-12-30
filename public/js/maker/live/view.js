@@ -372,7 +372,10 @@ export function view(doc) {
     if (!outside) return;
     outside.classList.add('ready');
     paint(outside, (hourHere(outside) + hours) % 24, 0);
+    const tall = outside.offsetHeight;
     stand(outside);
+    // Making room for a long name makes the view taller, and the sky has to reach the new top
+    if (outside.offsetHeight !== tall) paint(outside, (hourHere(outside) + hours) % 24, 0);
     outside.querySelector('.day').hidden = false;
   }
   function reset() {
