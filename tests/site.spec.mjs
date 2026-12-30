@@ -2568,6 +2568,12 @@ test('terminal: confetti covers the page without getting in the way, then clears
   await expect(sky).toHaveCount(1);
   await expect(sky).toHaveCount(0, { timeout: 15000 });
 
+  // On a slow computer it's jerkier, not slower
+  await page.evaluate(() => { window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 300); });
+  await run(page, 'confetti');
+  await expect(sky).toHaveCount(1);
+  await expect(sky).toHaveCount(0, { timeout: 9000 });
+
   expect(await run(page, 'confetti | wc -l')).toMatch(/\d/);
   await expect(sky).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });

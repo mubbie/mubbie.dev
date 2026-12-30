@@ -90,12 +90,8 @@ function fire(side, count) {
   }
 }
 
-function draw(now) {
-  const dt = Math.min(0.034, (now - last) / 1000);
-  last = now;
-  const { ctx, w, h, dpr } = sky;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
+// Moved on in short steps, so it takes as long on a slow computer as on a fast one
+function move(dt) {
   const slow = Math.exp(-DRAG * dt);
   pieces = pieces.filter((p) => {
     p.age += dt;
@@ -106,7 +102,20 @@ function draw(now) {
     p.y += p.vy * dt;
     p.turn += p.spin * dt;
     p.tip += p.tumble * dt;
-    if (p.vy > 0 && p.y > h + 24) return false;
+    return p.vy <= 0 || p.y <= sky.h + 24;
+  });
+}
+
+function draw(now) {
+  // Back from another tab, it carries on from where it was
+  let time = Math.min(1, Math.max(0, now - last) / 1000);
+  last = now;
+  for (; time > 0; time -= 1 / 60) move(Math.min(time, 1 / 60));
+  const { ctx, w, h, dpr } = sky;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  for (const p of pieces) {
+    if (p.age < p.wait) continue;
     // It only sways once it's falling
     const drift = Math.sin(p.age * p.beat + p.phase) * p.sway * Math.min(1, p.age / 1.6);
     const face = Math.cos(p.tip);
@@ -120,7 +129,7 @@ function draw(now) {
       ctx.beginPath();
       for (let s = 0; s <= 8; s++) ctx.lineTo((s - 4) * 3, Math.sin(s * 1.25 + p.tip) * 4);
       ctx.stroke();
-      return true;
+      continue;
     }
     ctx.scale(1, Math.max(0.12, Math.abs(face)));
     ctx.fillStyle = fill;
@@ -129,8 +138,7 @@ function draw(now) {
       ctx.arc(0, 0, p.wide / 2, 0, 7);
       ctx.fill();
     } else ctx.fillRect(-p.wide / 2, -p.long / 2, p.wide, p.long);
-    return true;
-  });
+  }
   if (pieces.length) frame = requestAnimationFrame(draw);
   else close();
 }
