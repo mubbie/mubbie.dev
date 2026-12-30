@@ -708,7 +708,8 @@
       {"title":"Pearl Harbor","by":"2001","wiki":"Pearl Harbor (film)","url":"https://letterboxd.com/film/pearl-harbor/","img":"/img/favorites/next-movies-pearl-harbor.webp"},
       {"title":"Napoleon","by":"2023","wiki":"Napoleon (2023 film)","url":"https://letterboxd.com/film/napoleon-2023/","img":"/img/favorites/next-movies-napoleon.webp"},
       {"title":"Slumdog Millionaire","by":"2008","wiki":"Slumdog Millionaire","url":"https://letterboxd.com/film/slumdog-millionaire/","img":"/img/favorites/next-movies-slumdog-millionaire.webp"},
-      {"title":"Full Metal Jacket","by":"1987","wiki":"Full Metal Jacket","url":"https://letterboxd.com/film/full-metal-jacket/","img":"/img/favorites/next-movies-full-metal-jacket.webp"}
+      {"title":"Full Metal Jacket","by":"1987","wiki":"Full Metal Jacket","url":"https://letterboxd.com/film/full-metal-jacket/","img":"/img/favorites/next-movies-full-metal-jacket.webp"},
+      {"title":"The Smashing Machine","by":"2025","wiki":"The Smashing Machine (2025 film)","url":"https://letterboxd.com/film/the-smashing-machine-2025/","img":"/img/favorites/next-movies-the-smashing-machine.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
