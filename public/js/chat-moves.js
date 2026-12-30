@@ -38,7 +38,7 @@ const HOLD = {
   '👍🏾': 1150, '❤️': 1700, '😂': 2950, '😮': 1500, '😢': 3100, '🙏🏾': 2300, '🎉': 2400,
   '🔥': 2400, '💀': 2120, '👀': 2220, '⏰': 850, '🙄': 2100, '🍕': 1860, '🎲': 1000, '🍿': 2000,
   '😴': 3200, '☕': 2300, '🌧️': 2300, '🕺🏾': 2300, '🚗': 2700, '🏃🏾': 1500, '🔑': 2900,
-  '📍': 2300, '🛸': 2100, '🔍': 2240, '🃏': 1900,
+  '📍': 2300, '🛸': 2100, '🚀': 2500, '🔍': 2240, '🃏': 1900,
 };
 const turtleTime = (li) => 3800 + li.offsetWidth * 11;
 
@@ -472,6 +472,64 @@ const MOVES = {
       [240, 'translate(0,1px) rotate(-8deg) scale(.78)', OUT, 1], [510, 'none', SPRING, 1],
       [840, 'scale(1.06)', 'ease-in-out', 1], [1600, 'scale(1.06)', 'ease-in-out', 1], [1840, 'none', 'ease-in', 1],
       [2110, 'rotate(-14deg) scale(.15)', 'linear', 0], [d, 'scale(0)', 'linear', 0]]);
+  },
+
+  // Sits down on the last word, shakes the whole message, and goes. The word nearly goes with it
+  async '🚀'(t) {
+    const word = t.words.at(-1);
+    if (!word) return;
+    const { cx, top } = edges(t, word);
+    const long = 3300;
+    const [lands, fire, off, gone] = [300, 760, 1500, 2200];
+    const x = Math.min(Math.max(cx, 15), t.w - 15);
+    const rocket = t.put('', 'rocket', { left: `${x - 13}px`, top: `${top - 23}px` });
+    const flame = detail(rocket, { left: '8px', top: '19px', width: '7px', height: '18px', transformOrigin: '50% 0',
+      borderRadius: '45% 45% 50% 50% / 22% 22% 78% 78%', background: 'linear-gradient(#fff3b0,#ffb52e 40%,#f0542d 80%,#f0542d00)' });
+    // The emoji flies up and to the right, so this stands it on its tail, with its own fire tucked away until it's lit
+    const hull = detail(rocket, { inset: '0' });
+    detail(hull, { inset: '0', rotate: '-45deg', textAlign: 'center' }, '🚀');
+    t.run(hull, [{ clipPath: 'inset(-9px -9px 7px)', easing: 'steps(1, end)' }, { clipPath: 'inset(-9px)', offset: fire / long }, { clipPath: 'inset(-9px)' }], { duration: long, fill: 'both' });
+    const shiver = Array.from({ length: 14 }, (_, i) => [fire + 40 + i * 50, `translate(${(i % 2 ? 1 : -1) * (0.3 + i * 0.07)}px, ${sink(i)}px)`]);
+    function sink(i) { return 3 - (i % 3) * 0.4; }
+    cue(t, flame, long, [[0, 'scale(0)', 'steps(1)'], [fire, 'scale(0.2)', OUT],
+      ...Array.from({ length: 24 }, (_, i) => [fire + 60 + i * 55, `scale(${i % 2 ? 1 : 0.82}, ${(i % 2 ? 0.75 : 0.5) + Math.min(1, i / 16)})`])]);
+    cue(t, rocket, long, [
+      [0, 'translateY(-26px)', IN, 0], [90, 'translateY(-20px)', IN, 1], [lands, 'translateY(3px)', SPRING, 1], [lands + 240, 'translateY(3px)', 'linear', 1],
+      ...shiver.map(([ms, at]) => [ms, at, 'linear', 1]),
+      [off, 'translateY(1px)', 'ease-in', 1], [off + 230, 'translate(-1px, -9px) rotate(-2deg)', 'ease-in', 1],
+      [gone - 170, 'translate(1px, -84px) rotate(1deg)', 'linear', 1], [gone, 'translate(3px, -142px) rotate(2deg)', 'linear', 0],
+    ]);
+    // Smoke rolls out both ways along the top of the message, and a little of it follows the rocket up
+    for (let i = 0; i < 20; i++) {
+      const way = i % 2 ? 1 : -1;
+      const at = fire + 30 + i * 45;
+      const far = way * between(16, 24 + i * 1.7);
+      const puff = t.put('', 'puff smoke', { left: `${x - 6}px`, top: `${top - 4}px` });
+      cue(t, puff, long, [[0, 'scale(0)', 'steps(1)', 0], [at, `translateX(${way * 3}px) scale(0.5)`, OUT, 0.62],
+        [at + 420, `translate(${far * 0.75}px, ${between(-3, 2)}px) scale(${between(1.3, 1.9)})`, 'linear', 0.42], [at + 1000, `translate(${far}px, ${between(-12, -5)}px) scale(${between(1.9, 2.6)})`, 'linear', 0]]);
+    }
+    for (let i = 0; i < 13; i++) {
+      const at = off + 270 + i * 34;
+      const up = i * 9;
+      const puff = t.put('', 'puff smoke', { left: `${x - 6}px`, top: `${top - 8}px` });
+      cue(t, puff, long, [[0, 'scale(0)', 'steps(1)', 0], [at, `translateY(${-up}px) scale(1)`, 'ease-out', 0.55], [at + 850, `translate(${between(-6, 6)}px, ${-up + 5}px) scale(${between(1.3, 1.9)})`, 'linear', 0]]);
+    }
+    await Promise.all([...t.words, q('time', t.li)].filter(Boolean).map((w) => {
+      const near = edges(t, w);
+      const away = Math.abs(near.cx - x);
+      const how = Math.max(0.35, 1 - away / 260);
+      const side = near.cx < x ? -1 : 1;
+      const hum = Array.from({ length: 14 }, (_, i) => [fire + 60 + i * 50, `translate(${((i % 2 ? 1 : -1) * how * (0.3 + i * 0.09)).toFixed(2)}px, ${((i % 3) - 1) * how * 0.6}px)`]);
+      if (w === word) {
+        return cue(t, w, long, [[0, 'none'], [lands - 30, 'none', OUT], [lands + 40, 'translateY(4px) scale(1.07, 0.8)', SPRING], [lands + 240, 'translateY(3px) scale(1.03, 0.92)'],
+          ...hum.map(([ms, at]) => [ms, `${at} translateY(3px) scale(1.03, 0.92)`]),
+          [off + 60, 'translateY(5px) scale(1.12, 0.66)', OUT], [off + 420, 'translateY(-15px) scale(0.9, 1.26)', 'ease-in-out'], [off + 640, 'translateY(-13px) rotate(-5deg)', IN],
+          [off + 860, 'translateY(3px) scale(1.1, 0.8)', SPRING], [off + 1120, 'none']]);
+      }
+      const hit = off + 40 + away * 0.9;
+      return cue(t, w, long, [[0, 'none'], [lands, 'none', OUT], [lands + 90, `translateY(${-2 * how}px)`, 'ease-in'], [lands + 220, 'none'], ...hum,
+        [hit, 'none', OUT], [hit + 150, `translateX(${side * 5 * how}px) skewX(${-side * 15 * how}deg) scaleY(${1 - 0.2 * how})`, SPRING], [hit + 560, 'none']]);
+    }));
   },
 
   // Takes a word up to have a look at it, and puts it back
