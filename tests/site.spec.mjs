@@ -3792,6 +3792,70 @@ test.describe('places', () => {
     await expect.poll(place).not.toBe(start);
   });
 
+  test('the suitcase tips when it is pushed, comes to rest where it was, and leaves the stickers alone', async ({ page, isMobile }) => {
+    await open(page);
+    const luggage = page.locator('.luggage');
+    const spots = () => page.locator('.stick').evaluateAll((all) => all.map((el) => el.style.transform).join());
+    const before = await spots();
+    // The furthest it leans, and how wide the page gets while it does
+    const watch = () => luggage.evaluate((el) => {
+      window.most = { lean: 0, wide: 0 };
+      (function look() {
+        const lean = Math.abs(parseFloat(el.style.transform.slice(7)) || 0);
+        window.most = { lean: Math.max(window.most.lean, lean), wide: Math.max(window.most.wide, document.documentElement.scrollWidth) };
+        requestAnimationFrame(look);
+      })();
+    });
+    await watch();
+    await luggage.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.evaluate(() => scrollBy({ top: -90, behavior: 'instant' }));
+    const b = await page.locator('.case').boundingBox();
+    const at = [b.x + b.width * 0.93, b.y + 12];
+    await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+    await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
+    await expect(luggage).toHaveCSS('transform', 'none');
+    // The handle is a button too
+    await page.evaluate(() => { window.most.lean = 0; });
+    await page.getByRole('button', { name: 'Push the suitcase' }).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
+    await expect(luggage).toHaveCSS('transform', 'none');
+    expect(await page.evaluate(() => window.most.wide)).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(await spots()).toBe(before);
+  });
+
+  test('the latches flip, and the plane on the tag flies to a place and home again', async ({ page }) => {
+    await open(page);
+    const latch = page.getByRole('button', { name: 'Left latch' });
+    await latch.click();
+    await expect(latch).toHaveAttribute('aria-pressed', 'true');
+    await latch.click();
+    await expect(latch).toHaveAttribute('aria-pressed', 'false');
+    const code = page.locator('.tag b');
+    const print = page.locator('.tag .print');
+    const codes = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.code));
+    await expect(code).toHaveText('SEA');
+    await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
+    await expect(code).not.toHaveText('SEA');
+    expect(codes).toContain(await code.textContent());
+    await expect(page.locator('.jet')).toHaveCount(0);
+    await expect(print).toHaveCSS('opacity', '0');
+    await page.getByRole('button', { name: 'Fly the plane home' }).click();
+    await expect(code).toHaveText('SEA');
+    await expect(print).toHaveCSS('opacity', '1');
+    await expect(page.locator('.jet')).toHaveCount(0);
+  });
+
+  test('with reduced motion the suitcase stands still and the tag only changes its code', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await page.getByRole('button', { name: 'Push the suitcase' }).click();
+    await expect(page.locator('.luggage')).toHaveCSS('transform', 'none');
+    await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
+    await expect(page.locator('.tag b')).not.toHaveText('SEA');
+    await expect(page.locator('.jet')).toHaveCount(0);
+  });
+
   test('somewhere new gets a sticker by itself, with every name showing, and a second case once one is full', async ({ page }) => {
     let visit = 0;
     await page.route('**/data/places.json*', async (route) => {

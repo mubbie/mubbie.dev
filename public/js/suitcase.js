@@ -6,6 +6,7 @@
 // One case holds 40. After that there's a second. `arrange` in stickers.js says which stickers go where.
 
 import { stickerLook, stickerSvg } from './stickers.js';
+import { PLANE_PRINT, mountPlay } from './case-play.js';
 import { esc, reducedMotion } from './util.js';
 
 const RIBS = 19;
@@ -15,13 +16,14 @@ function caseHtml({ size, stickers }, n) {
     `<button type="button" class="stick"${place.group === 'been' ? ` data-place="${esc(place.id)}"` : ''} tabindex="${i ? -1 : 0}" aria-label="${esc(place.name)}" aria-pressed="false"></button>`
   )).join('');
   return `<div class="luggage" style="--wide:${size.wide.join('/')};--tall:${size.tall.join('/')}">
-    <div class="grip" aria-hidden="true"><i></i><i></i></div>
-    <div class="tag" aria-hidden="true"><b>SEA</b></div>
+    <button type="button" class="grip" aria-label="Push the suitcase"><i></i><i></i></button>
+    <div class="tag"><b aria-hidden="true">SEA</b><button type="button" class="fly" aria-label="Fly the plane">${PLANE_PRINT}</button></div>
     <div class="case" role="toolbar" aria-label="${n ? 'More places I’ve been' : 'Places I’ve been'}" aria-describedby="case-keys">
-      <div class="flutes" aria-hidden="true">${'<i></i>'.repeat(RIBS)}</div>
+      <div class="flutes" aria-hidden="true">${'<i></i>'.repeat(RIBS)}<b class="sheen"></b></div>
       <svg class="scuff" viewBox="0 0 960 667" preserveAspectRatio="none" aria-hidden="true"><path d="M7 395l9-19m-7 31 4-8M670 651l48-5m-15 4 10-1M942 124l6-17"/></svg>
       <i class="guard"></i><i class="guard b"></i><i class="guard c"></i><i class="guard d"></i>
-      <i class="latch"></i><i class="latch right"></i>
+      <button type="button" class="latch" aria-label="Left latch" aria-pressed="false"><i></i></button>
+      <button type="button" class="latch right" aria-label="Right latch" aria-pressed="false"><i></i></button>
       ${buttons}
     </div>
     <p class="sr-only" role="status"></p>
@@ -375,6 +377,8 @@ function mountCase(luggage, { size, stickers }) {
   }
   document.addEventListener('pointerdown', (e) => { if (held && !box.contains(e.target)) drop(); });
   addEventListener('blur', () => { if (held) drop(); });
+
+  mountPlay(luggage, { pieces, busy: () => held !== null, tell: (text) => { say.textContent = text; } });
 
   return {
     turnOver,

@@ -48,6 +48,7 @@ public/                 the site. `npm run build` bundles it into dist/, which i
   js/connect.js         the run map, the pitch, the week and the photos on /connect
   js/places.js          the list, the stamps, the compass and the trips
   js/suitcase.js        the suitcase in Been there: picking a sticker up, moving it and putting it down
+  js/case-play.js       pushing the suitcase, its latches, and the plane on its tag
   js/stickers.js        its stickers, one for everywhere with a visit. A new place finds its own spot
   js/postcard.js        the postcard a visitor writes a place on
   js/make.js            starts the maker, which is in js/maker/

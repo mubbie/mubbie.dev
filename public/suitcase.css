@@ -18,7 +18,7 @@
   --edge: #15181d;
   --light: #d8eeff38;
   --shade: #0008;
-  --trim: #686f78 ;
+  --trim: #686f78;
 }
 .grip {
   position: absolute;
@@ -146,9 +146,10 @@
   z-index: 2;
   top: 0.1rem;
   left: calc(50% + clamp(2.1rem, 8.6cqi, 5rem));
-  width: 1.45rem;
-  height: 4.1rem;
-  padding-top: 0.95rem;
+  width: 1.6rem;
+  height: 5.2rem;
+  padding: 2.15rem 0 0.35rem;
+  align-content: space-between;
   display: grid;
   justify-items: center;
   background:
@@ -188,6 +189,48 @@
   writing-mode: vertical-rl;
   rotate: 180deg;
 }
+.fly {
+  position: absolute;
+  inset: 0 -0.65rem;
+  border-radius: 3px;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+.print {
+  position: absolute;
+  top: 0.72rem;
+  left: 50%;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: -0.6rem;
+  transform: rotate(-90deg);
+  fill: #137a38;
+}
+.jet {
+  position: absolute;
+  z-index: 3;
+  top: -56px;
+  left: -56px;
+  width: 112px;
+  height: 112px;
+  overflow: visible;
+  pointer-events: none;
+  will-change: transform;
+  fill: #fffbed;
+  stroke: #18374a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.jet.shadow {
+  fill: #071322;
+  stroke: none;
+  filter: blur(3px);
+}
+.jet .wing-shade { fill: #a6bec9; stroke: none; }
+.jet .livery { fill: #116747; }
+.jet .engine { fill: #efa940; }
+.jet .windows { stroke-width: 3; stroke-dasharray: 2 3; }
+.jet .cockpit { fill: #18374a; }
 .flutes {
   position: absolute;
   inset: clamp(13px, 2.6cqi, 24px);
@@ -215,6 +258,13 @@
       var(--shade));
   box-shadow: 0 -1px 1px var(--light), 1px 2px 2px var(--shade);
   opacity: 0.78;
+}
+/* Light that slides over the metal as the case tips */
+.sheen {
+  position: absolute;
+  inset: 0 -30%;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 38%, var(--light) 50%, transparent 62%);
 }
 .guard {
   width: calc(var(--radius) * 1.65);
@@ -318,11 +368,29 @@
 .latch.right {
   left: 80%;
 }
+/* Under the clasp, the catch it holds */
 .latch::before {
   content: "";
   position: absolute;
+  inset: 13% 15% 17%;
+  border-radius: 2px;
+  background:
+    linear-gradient(var(--light), var(--metal) 55%, var(--edge)) 50% 58% / 50% 24% no-repeat,
+    linear-gradient(#090c11, #232933 60%, #11151b);
+  box-shadow: inset 0 2px 3px #000d, 0 1px 0 var(--light);
+}
+/* A thumb needs more room than the latch does */
+.latch::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
+}
+.latch i {
+  position: absolute;
   inset: 9% 13% 15%;
   border-radius: 3px;
+  transform-origin: 50% 4%;
+  transition: transform 0.26s cubic-bezier(0.3, 1.5, 0.5, 1);
   background:
     linear-gradient(
       var(--light),
@@ -333,10 +401,16 @@
     var(--metal);
   box-shadow: 0 1px 0 1px var(--trim), inset -2px 0 1px var(--shade);
 }
-.latch::after {
+.latch[aria-pressed="true"] i {
+  transform: perspective(150px) rotateX(118deg);
+}
+.latch[aria-pressed="false"] i {
+  transition: transform 0.14s ease-in;
+}
+.latch i::after {
   content: "";
   position: absolute;
-  inset: 64% 37% 21%;
+  inset: 66% 32% 16%;
   background: var(--trim);
   border-radius: 8px;
   box-shadow: 0 1px var(--light);
@@ -379,10 +453,31 @@
     margin-inline: -0.5rem;
   }
 }
-/* Only the picked-up piece moves */
-.case {
+.luggage,
+.case,
+.grip,
+.latch {
   touch-action: pan-y pinch-zoom;
 }
+.luggage {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.luggage.tipping {
+  will-change: transform;
+}
+.grip,
+.latch {
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+.grip:focus-visible,
+.latch:focus-visible,
+.fly:focus-visible {
+  outline: 3px solid #075e37;
+  box-shadow: 0 0 0 7px #fff;
+}
+/* Only the picked-up piece moves */
 .stick {
   position: absolute;
   top: 0;
