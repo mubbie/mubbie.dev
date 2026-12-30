@@ -169,7 +169,7 @@
       {"title":"Journey of an African Colony: The Making of Nigeria","by":"2019","wiki":"Journey of an African Colony","url":"https://www.imdb.com/title/tt14452572/","img":"/img/favorites/documentaries-journey-of-an-african-colony-the-making-of-nigeria.webp"}
     ]},
     { "key": "games", "label": "Video games", "kind": "game", "items": [
-      {"title":"Mixtape","by":"2025","wiki":"Mixtape (video game)","url":"https://mixtape.game/","img":"/img/favorites/games-mixtape.webp"},
+      {"title":"Dante’s Inferno","by":"2010","wiki":"Dante's Inferno (video game)","url":"https://www.xbox.com/games/store/dantes-inferno/C0X6N5963CTW","img":"/img/favorites/games-dantes-inferno.webp"},
       {"title":"Red Dead Redemption 2","by":"2018","note":"the best game ever made","wiki":"Red Dead Redemption 2","url":"https://www.rockstargames.com/reddeadredemption2/","img":"/img/favorites/games-red-dead-redemption-2.webp"},
       {"title":"Uncharted 4: A Thief’s End","by":"2016","note":"second only to Red Dead 2","wiki":"Uncharted 4: A Thief's End","url":"https://www.playstation.com/games/uncharted-4-a-thiefs-end/","img":"/img/favorites/games-uncharted-4-a-thiefs-end.webp"},
       {"title":"The Last of Us Part I","by":"2022","wiki":"The Last of Us Part I","url":"https://www.playstation.com/games/the-last-of-us-part-i","img":"/img/favorites/games-the-last-of-us-part-i.webp"},
@@ -183,7 +183,8 @@
       {"title":"It Takes Two","by":"2021","url":"https://store.steampowered.com/app/1426210/","img":"/img/favorites/games-it-takes-two.webp"},
       {"title":"FIFA 15","by":"2014","wiki":"FIFA 15","url":"https://en.wikipedia.org/wiki/FIFA_15","img":"/img/favorites/games-fifa-15.webp"},
       {"title":"FIFA 20","by":"2019","wiki":"FIFA 20","url":"https://en.wikipedia.org/wiki/FIFA_20","img":"/img/favorites/games-fifa-20.webp"},
-      {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://en.wikipedia.org/wiki/FIFA_23","img":"/img/favorites/games-fifa-23.webp"}
+      {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://en.wikipedia.org/wiki/FIFA_23","img":"/img/favorites/games-fifa-23.webp"},
+      {"title":"Mixtape","by":"2025","note":"largely for the music","wiki":"Mixtape (video game)","url":"https://mixtape.game/","img":"/img/favorites/games-mixtape.webp"}
     ]},
     { "key": "albums", "label": "Albums", "kind": "album", "items": [
       {"title":"The Miseducation of Lauryn Hill","by":"Lauryn Hill","note":"the best album ever made","wiki":"The Miseducation of Lauryn Hill","url":"https://open.spotify.com/album/3KfWAE3Y0JDa7CNo8ovJWu","img":"/img/favorites/albums-the-miseducation-of-lauryn-hill.webp"},
