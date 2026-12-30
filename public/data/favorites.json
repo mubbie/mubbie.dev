@@ -360,7 +360,8 @@
       {"title":"The Ezra Klein Show","by":"Ezra Klein","url":"https://www.nytimes.com/column/ezra-klein-podcast","img":"/img/favorites/podcasts-the-ezra-klein-show.webp"},
       {"title":"Patrick Boyle","by":"on finance","url":"https://www.youtube.com/@PBoyle","img":"/img/favorites/podcasts-patrick-boyle.webp"},
       {"title":"Hidden Brain","by":"Shankar Vedantam","url":"https://hiddenbrain.org","img":"/img/favorites/podcasts-hidden-brain.webp"},
-      {"title":"Solved with Mark Manson","by":"Mark Manson","url":"https://markmanson.net/podcast","img":"/img/favorites/podcasts-solved-with-mark-manson.webp"}
+      {"title":"Solved with Mark Manson","by":"Mark Manson","url":"https://markmanson.net/podcast","img":"/img/favorites/podcasts-solved-with-mark-manson.webp"},
+      {"title":"Waveform: The MKBHD Podcast","by":"Marques Brownlee","url":"https://podcasts.voxmedia.com/show/waveform-the-mkbhd-podcast","img":"/img/favorites/podcasts-waveform.webp"}
     ]},
     { "key": "videos", "label": "Talks and videos", "kind": "video", "items": [
       {"title":"The Last Lecture","by":"Randy Pausch","url":"https://www.youtube.com/watch?v=ji5_MqicxSo","img":"/img/favorites/videos-the-last-lecture.webp"},
@@ -443,7 +444,8 @@
       {"title":"AS2 Pro","by":"CYCPLUS","url":"https://www.cycplus.com/products/tiny-e-pump-for-bike-as2-pro","img":"/img/favorites/things-as2-pro.webp"},
       {"title":"40-Piece Tool Kit","by":"HOTO","url":"https://hototools.com/products/household-tool-set","img":"/img/favorites/things-40-piece-tool-kit.webp"},
       {"title":"Boom 2 Plus","by":"Soundcore","url":"https://www.soundcore.com/products/a3134-boom2-plus-outdoor-bass-speaker","img":"/img/favorites/things-boom-2-plus.webp"},
-      {"title":"Echo Spot","by":"Amazon","url":"https://www.amazon.com/dp/B0BFC7WQ6R","img":"/img/favorites/things-echo-spot.webp"}
+      {"title":"Echo Spot","by":"Amazon","url":"https://www.amazon.com/dp/B0BFC7WQ6R","img":"/img/favorites/things-echo-spot.webp"},
+      {"title":"Prime Power Bank","by":"Anker","url":"https://www.anker.com/products/a110a-anker-prime-26k-300w-power-bank","img":"/img/favorites/things-prime-power-bank.webp"}
     ]}
   ],
   "list": [
