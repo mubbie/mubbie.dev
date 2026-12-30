@@ -15,12 +15,14 @@ const INKS = {
   plum: ['#452e58', '#ffd5bf'],
 };
 
-// The two cases the stickers sit on, wide and tall, in the units the spots below are written in
-export const CASES = { wide: [960, 667], tall: [360, 940] };
+// The case is drawn wide, and tall on a phone. These are its two shapes, in the units the spots below use.
+export const SHAPES = { wide: [960, 667], tall: [360, 940] };
+// The most one case holds before the rest go on another
+const FULL = 40;
 
 // Where each sticker goes: the place, its shape, its own ink if the stamp's won't do, then its middle and
 // its width on the wide case and on the tall one, and how far it's turned. The last is on top.
-// A new place doesn't need a line here. It finds a spot by itself (see `arrange`).
+// A new place doesn't need a line here. It finds a spot by itself (see `pack`).
 const SPOTS = [
   ['san-francisco', 'print', null, 110, 99, 142, 70, 76, 101, -9],
   ['chicago', 'ticket', null, 270, 98, 121, 178, 80, 89, 7],
@@ -69,34 +71,126 @@ const CUTS = {
 // How wide a name can run across each shape
 const NAME_WIDTH = { oval: 160, hex: 137, shield: 166, arch: 171, ticket: 166 };
 
+// A long name goes on two lines, split where they come out most alike
+function namedOn(name) {
+  if (name.length <= 10 || !name.includes(' ')) return [name];
+  const words = name.split(' ');
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+  const widest = (lines) => Math.max(...lines.map((l) => l.length));
+  return splits.reduce((a, b) => (widest(b) < widest(a) ? b : a));
+}
+
 // The land on a stamp or a sticker for somewhere I haven't drawn
 export const HILLS = '<circle cx="150" cy="36" r="19" fill="var(--moon)"/><path opacity=".3" d="M0 104L46 70 100 102 146 74 200 100V150H0Z"/><path opacity=".5" d="M0 118Q45 96 108 116T200 106V150H0Z"/>';
 
-// Every place with where its sticker goes. A place without a spot above takes the emptiest one left.
-export function arrange(places) {
-  const byId = new Map(places.map((p) => [p.id, p]));
-  const set = SPOTS.filter(([id]) => byId.has(id)).map(([id, cut, ink, x, y, w, tx, ty, tw, turn]) => (
-    { place: byId.get(id), cut, ink, turn, wide: [x, y, w], tall: [tx, ty, tw] }
-  ));
-  const emptiest = (side, width) => {
-    const [W, H] = CASES[side];
-    let best = [-Infinity];
-    for (let x = 70; x <= W - 70; x += 10) {
-      for (let y = 70; y <= H - 70; y += 10) {
-        const room = Math.min(...set.map(({ [side]: [sx, sy, sw] }) => Math.hypot(sx - x, sy - y) - sw * 0.4));
-        if (room > best[0]) best = [room, x, y];
+// ── Finding room ──
+// Each sticker nudges its neighbors until no two sit on each other, starting from where it's put. If there
+// isn't room for that, they all get a little smaller.
+function settle(set, side, H) {
+  const [W] = SHAPES[side];
+  const edge = W / 45;
+  for (let round = 1; round < 600; round++) {
+    let most = 0;
+    for (let i = 0; i < set.length; i++) {
+      const a = set[i][side];
+      for (let j = i + 1; j < set.length; j++) {
+        const b = set[j][side];
+        const reach = (a[2] + b[2]) / 2;
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const overX = reach - Math.abs(dx);
+        const overY = reach * 0.92 - Math.abs(dy);
+        if (overX <= 0 || overY <= 0) continue;
+        most = Math.max(most, Math.min(overX, overY));
+        const along = overX < overY ? 0 : 1;
+        const push = (along ? overY * (dy < 0 ? -1 : 1) : overX * (dx < 0 ? -1 : 1)) * 0.3;
+        a[along] -= push;
+        b[along] += push;
       }
     }
-    return [best[1], best[2], width];
-  };
-  const placed = new Set(set.map((s) => s.place.id));
-  for (const place of places) {
-    if (placed.has(place.id)) continue;
-    const wide = emptiest('wide', 106);
-    const tall = emptiest('tall', 76);
-    set.push({ place, cut: ['arch', 'shield', 'print', 'disk'][set.length % 4], ink: null, turn: place.id.length % 2 ? 6 : -7, wide, tall });
+    for (const { [side]: at } of set) {
+      const half = at[2] / 2;
+      at[0] = Math.max(half + edge, Math.min(W - half - edge, at[0]));
+      at[1] = Math.max(half * 0.88 + edge, Math.min(H - half * 0.88 - edge, at[1]));
+    }
+    if (most < W / 200) break;
+    if (round % 50 === 0) for (const { [side]: at } of set) at[2] *= 0.98;
   }
-  return set;
+}
+
+// The middle of the emptiest part of a case
+function emptiest(set, side, H) {
+  const [W] = SHAPES[side];
+  let best = [-Infinity];
+  for (let x = 70; x <= W - 70; x += 10) {
+    for (let y = 70; y <= H - 70; y += 10) {
+      const room = Math.min(...set.map(({ [side]: [sx, sy, sw] }) => Math.hypot(sx - x, sy - y) - sw * 0.4));
+      if (room > best[0]) best = [room, x, y];
+    }
+  }
+  return best.slice(1);
+}
+
+// One case and its stickers. The spots above are kept as they are. When more come, the case gets a little
+// deeper, every sticker a little smaller, and they all shuffle up.
+function pack(stickers) {
+  const known = stickers.filter((s) => s.wide);
+  const extra = stickers.filter((s) => !s.wide);
+  const size = {};
+  for (const side of ['wide', 'tall']) {
+    const [W, H] = SHAPES[side];
+    size[side] = [W, H];
+    if (!extra.length) continue;
+    const usual = side === 'wide' ? 122 : 86;
+    let tall;
+    if (known.length) {
+      const n = stickers.length / SPOTS.length;
+      tall = Math.round(H * Math.max(1, Math.min(side === 'wide' ? 1.22 : 1.4, n)));
+      const scale = Math.min(1, Math.sqrt(tall / H / n));
+      for (const s of known) s[side] = [s[side][0], s[side][1] * tall / H, s[side][2] * scale];
+      const set = [...known];
+      for (const s of extra) {
+        s[side] = [...emptiest(set, side, tall), usual * scale];
+        set.push(s);
+      }
+    } else {
+      // A case of new ones only: rows, each starting half a step along from the last
+      const across = side === 'wide' ? 7 : 3.5;
+      const step = (W * 0.97) / across;
+      const rows = [];
+      for (let i = 0; i < extra.length;) {
+        const n = Math.max(1, rows.length % 2 ? Math.floor(across - 0.5) : Math.ceil(across - 0.5));
+        rows.push(extra.slice(i, i += n));
+      }
+      const deep = side === 'wide' ? 121 : 90;
+      tall = Math.round(rows.length * deep + W * 0.07);
+      rows.forEach((row, r) => row.forEach((s, i) => {
+        const wide = usual * [1, 1.09, 0.94, 1.05, 0.97][(r * 3 + i) % 5];
+        s[side] = [W / 2 + (i - (row.length - 1) / 2) * step, W * 0.035 + deep * (r + 0.5) + [3, -4, 1, -2][i % 4], wide];
+      }));
+    }
+    settle(stickers, side, tall);
+    size[side] = [W, tall];
+  }
+  return { size, stickers };
+}
+
+// Every place on its case, the first ones I've given a spot, then the rest in the order they're listed
+export function arrange(places) {
+  const byId = new Map(places.map((p) => [p.id, p]));
+  const known = SPOTS.filter(([id]) => byId.has(id)).map(([id, cut, ink, x, y, w, tx, ty, tw, turn]) => (
+    { place: byId.get(id), cut, ink, turn, wide: [x, y, w], tall: [tx, ty, tw] }
+  ));
+  const placed = new Set(known.map((s) => s.place.id));
+  const extra = places.filter((p) => !placed.has(p.id)).map((place, i) => {
+    // A name on two lines needs one of the shapes with room for it
+    const cuts = namedOn(place.name).length > 1 ? ['print', 'arch', 'oval'] : ['arch', 'shield', 'print', 'disk', 'ticket', 'oval'];
+    return { place, cut: cuts[i % cuts.length], ink: null, turn: [6, -7, 4, -5, 8, -9, 5][i % 7] };
+  });
+  if (known.length + extra.length <= FULL) return [pack([...known, ...extra])];
+  const cases = known.length ? [pack(known)] : [];
+  for (let i = 0; i < extra.length; i += FULL) cases.push(pack(extra.slice(i, i + FULL)));
+  return cases;
 }
 
 // The colors a sticker is printed in and its picture, at that hour
@@ -111,7 +205,7 @@ export function stickerSvg({ place, cut, ink }, now) {
   const { id, name } = place;
   const top = cut === 'ticket' || cut === 'shield'; // the name goes over the picture, not under it
   const light = cut === 'print' || cut === 'oval' || cut === 'hex';
-  const lines = name.length > 10 && name.includes(' ') ? name.split(/ (?=\S+$)/) : [name];
+  const lines = namedOn(name);
   const two = lines.length > 1;
   const at = (one, disk, double, oval, rest) => (top ? one : cut === 'disk' ? disk : two ? double : cut === 'oval' ? oval : rest);
   const band = at(41, 112, 110, 120, 126);

@@ -94,7 +94,7 @@
 .case {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 960/667;
+  aspect-ratio: var(--wide);
   border-radius: var(--radius);
   background:
     linear-gradient(
@@ -353,7 +353,7 @@
 }
 @container (width < 640px) {
   .case {
-    aspect-ratio: 360/940;
+    aspect-ratio: var(--tall);
   }
   .flutes i {
     width: 6.9%;

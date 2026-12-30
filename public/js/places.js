@@ -19,7 +19,8 @@ import { mountRide } from './ride.js';
 import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
 import { mountPostcard } from './postcard.js';
-import { mountSuitcase, suitcaseHtml } from './suitcase.js';
+import { arrange } from './stickers.js';
+import { mountSuitcases, suitcaseHtml } from './suitcase.js';
 
 landStamps();
 
@@ -591,7 +592,7 @@ function turnStamps() {
     const place = state.placeById.get(id);
     if (kit && place) turnStamp(kit, place);
   }
-  state.suitcase?.turnOver();
+  state.suitcase.turnOver();
 }
 
 function mountStamp(slot) {
@@ -785,12 +786,13 @@ function renderBeenSectionHTML(group) {
           <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
       </div>
-      ${suitcaseHtml(beenPlaces())}
+      ${suitcaseHtml(state.cases)}
     </section>
   `;
 }
 
 function renderAllSections() {
+  state.cases = arrange(beenPlaces());
   const html = state.groups.map((g) => {
     if (g.layout === 'been') return renderBeenSectionHTML(g);
     if (g.layout === 'pch') return renderPchSectionHTML(g);
@@ -805,8 +807,7 @@ function renderAllSections() {
     else mountRoadMap(q('.atlas', trip), place);
   }
 
-  const luggage = q('.luggage');
-  if (luggage) state.suitcase = mountSuitcase(luggage, beenPlaces());
+  state.suitcase = mountSuitcases(q('#places-sections'), state.cases);
 
   // Vancouver's card draws the ride there (js/ride.js)
   const ride = q('#ride');

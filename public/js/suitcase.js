@@ -3,46 +3,61 @@
 // A sticker for everywhere with a visit, on a case you can rearrange. A mouse drags one straight away. A
 // finger scrolls the page as ever, and picks one up by pulling it sideways or resting on it. A click or a
 // tap picks one up too, and the next one puts it down there. Where they end up lasts until you leave.
+// One case holds 40. After that there's a second. `arrange` in stickers.js says which stickers go where.
 
-import { CASES, arrange, stickerLook, stickerSvg } from './stickers.js';
+import { stickerLook, stickerSvg } from './stickers.js';
 import { esc, reducedMotion } from './util.js';
 
 const RIBS = 19;
 
-export function suitcaseHtml(places) {
-  const stickers = arrange(places).map(({ place }, i) => (
+function caseHtml({ size, stickers }, n) {
+  const buttons = stickers.map(({ place }, i) => (
     `<button type="button" class="stick"${place.group === 'been' ? ` data-place="${esc(place.id)}"` : ''} tabindex="${i ? -1 : 0}" aria-label="${esc(place.name)}" aria-pressed="false"></button>`
   )).join('');
-  return `<div class="luggage">
+  return `<div class="luggage" style="--wide:${size.wide.join('/')};--tall:${size.tall.join('/')}">
     <div class="grip" aria-hidden="true"><i></i><i></i></div>
     <div class="tag" aria-hidden="true"><b>SEA</b></div>
-    <div class="case" role="toolbar" aria-label="Everywhere I’ve been" aria-describedby="case-keys">
+    <div class="case" role="toolbar" aria-label="${n ? 'More places I’ve been' : 'Places I’ve been'}" aria-describedby="case-keys">
       <div class="flutes" aria-hidden="true">${'<i></i>'.repeat(RIBS)}</div>
       <svg class="scuff" viewBox="0 0 960 667" preserveAspectRatio="none" aria-hidden="true"><path d="M7 395l9-19m-7 31 4-8M670 651l48-5m-15 4 10-1M942 124l6-17"/></svg>
       <i class="guard"></i><i class="guard b"></i><i class="guard c"></i><i class="guard d"></i>
       <i class="latch"></i><i class="latch right"></i>
-      ${stickers}
+      ${buttons}
     </div>
-    <p class="sr-only" id="case-keys">Arrow keys go from sticker to sticker. Space picks one up and puts it down, and the arrows move it. Escape puts it back.</p>
     <p class="sr-only" role="status"></p>
   </div>`;
 }
 
+export function suitcaseHtml(cases) {
+  return `${cases.map(caseHtml).join('')}
+    <p class="sr-only" id="case-keys">Arrow keys go from sticker to sticker. Space picks one up and puts it down, and the arrows move it. Escape puts it back.</p>`;
+}
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function mountSuitcase(luggage, places) {
+// Every case on the page, each with its own stickers to move
+export function mountSuitcases(root, cases) {
+  const all = root.querySelectorAll('.luggage');
+  const mounted = cases.map((each, i) => mountCase(all[i], each));
+  return {
+    turnOver: (now) => mounted.forEach((c) => c.turnOver(now)),
+    show: (el) => mounted.forEach((c) => c.show(el)),
+  };
+}
+
+function mountCase(luggage, { size, stickers }) {
   const box = luggage.querySelector('.case');
   const say = luggage.querySelector('[role="status"]');
 
   // Each piece knows where it sits on the wide case and on the tall one, as a share of the case
   const share = ([x, y, w], [W, H]) => ({ x: x / W, y: y / H, w: w / W });
   const buttons = [...box.querySelectorAll('.stick')];
-  const pieces = arrange(places).map((sticker, i) => ({
+  const pieces = stickers.map((sticker, i) => ({
     sticker,
     el: buttons[i],
     turn: sticker.turn,
-    wide: share(sticker.wide, CASES.wide),
-    tall: share(sticker.tall, CASES.tall),
+    wide: share(sticker.wide, size.wide),
+    tall: share(sticker.tall, size.tall),
   }));
   const byEl = new Map(pieces.map((p) => [p.el, p]));
 
@@ -70,7 +85,7 @@ export function mountSuitcase(luggage, places) {
     if (moving) settle();
     W = w;
     H = h;
-    side = h > w ? 'tall' : 'wide';
+    side = w < 640 ? 'tall' : 'wide'; // as in suitcase.css
     for (const p of pieces) {
       const at = p[side];
       p.w = at.w * W;

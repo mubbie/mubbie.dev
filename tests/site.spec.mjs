@@ -3788,22 +3788,44 @@ test.describe('places', () => {
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Space');
-    await expect(page.locator('.luggage [role="status"]')).toHaveText(`${name} moved.`);
+    await expect(page.locator('.luggage [role="status"]').first()).toHaveText(`${name} moved.`);
     await expect.poll(place).not.toBe(start);
   });
 
-  test('somewhere new gets a sticker by itself, clear of the edges, even without a drawing', async ({ page }) => {
+  test('somewhere new gets a sticker by itself, with every name showing, and a second case once one is full', async ({ page }) => {
+    let visit = 0;
     await page.route('**/data/places.json*', async (route) => {
       const data = await (await route.fetch()).json();
-      for (const id of ['kenya', 'spokane']) data.places.find((p) => p.id === id).visits = [{ when: '2027-06' }];
+      for (const p of data.places.filter((p) => !p.visits.length).slice(0, visit)) p.visits = [{ when: '2027-06' }];
       data.places.push({ id: 'atlantis', name: 'Atlantis <b>', group: 'been', lat: 31, lng: -24, visits: [{}] });
       await route.fulfill({ json: data });
     });
-    await open(page);
-    await page.locator('.case').scrollIntoViewIfNeeded();
-    await expect(page.locator('.case .vinyl')).toHaveCount(36);
-    for (const name of ['Kenya', 'Spokane', 'Atlantis <b>']) await expect(page.locator('.case').getByRole('button', { name, exact: true })).toHaveCount(1);
-    await expect(page.locator('.case b')).toHaveCount(0);
+    // The names with another sticker on top of them, on any case
+    const covered = () => page.evaluate(() => [...document.querySelectorAll('.case')].flatMap((box) => {
+      const all = [...box.querySelectorAll('.stick')];
+      return all.filter((el, i) => [...el.querySelectorAll('text')].some((text) => {
+        const b = text.getBBox();
+        const m = text.getScreenCTM();
+        return [0.1, 0.3, 0.5, 0.7, 0.9].some((across) => {
+          const at = new DOMPoint(b.x + b.width * across, b.y + b.height / 2).matrixTransform(m);
+          return all.slice(i + 1).some((over) => {
+            const cut = over.querySelector('.vinyl > g:last-of-type path');
+            return cut.isPointInFill(at.matrixTransform(cut.getScreenCTM().inverse()));
+          });
+        });
+      })).map((el) => el.ariaLabel);
+    }));
+    for (const [more, cases] of [[0, 1], [6, 1], [7, 2], [30, 2]]) {
+      visit = more;
+      await open(page);
+      await page.locator('.luggage').first().scrollIntoViewIfNeeded();
+      await page.locator('.luggage').last().scrollIntoViewIfNeeded();
+      await expect(page.locator('.luggage')).toHaveCount(cases);
+      await expect(page.locator('.case .vinyl')).toHaveCount(34 + more);
+      expect(await covered(), `${34 + more} places`).toEqual([]);
+    }
+    await expect(page.locator('.case').getByRole('button', { name: 'Atlantis <b>', exact: true })).toHaveCount(1);
+    await expect(page.locator('.case .vinyl b')).toHaveCount(0);
   });
 
   test('a finger that starts on a sticker still scrolls the page, and a sideways pull picks it up', async ({ page, isMobile, browserName }) => {
