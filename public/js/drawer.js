@@ -145,6 +145,12 @@ export function onDrawerKey(e) {
   return true;
 }
 
+// The whole screen, or back to a drawer. It stays the way you left it until you leave the page
+function growTerminal() {
+  const full = els.shade.classList.toggle('full');
+  q('[data-grow-terminal]', els.shade)?.setAttribute('aria-pressed', String(full));
+}
+
 export function initDrawer() {
   const shade = q('#shade');
   const consoleBox = q('#console');
@@ -155,6 +161,9 @@ export function initDrawer() {
 
   shade.addEventListener('click', (e) => { if (e.target === shade) closeTerminal(); });
   q('[data-close-terminal]', shade)?.addEventListener('click', closeTerminal);
+  q('[data-grow-terminal]', shade)?.addEventListener('click', growTerminal);
+  // Double-clicking the bar does the same, as on a Mac
+  q('.termTop', shade)?.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) growTerminal(); });
   // Buttons that run a command: in the drawer, the hero, the footer
   document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-run]');

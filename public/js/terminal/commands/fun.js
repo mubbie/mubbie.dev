@@ -5,6 +5,7 @@ import { cowsay, unquote } from '../shell.js';
 import { isRmRf, openUrl, playSteps } from '../args.js';
 import { startMatrix } from '../../matrix.js';
 import { popPopcorn } from '../../popcorn.js';
+import { throwConfetti } from '../../confetti.js';
 import { IDEAS } from '../../hangout.js';
 import { skyCommand } from '../../sky.js';
 import { openLayers, layersText } from '../../layers.js';
@@ -199,6 +200,13 @@ export function funCommands({ out, box }) {
       out.addLine('$', trimmed, null);
       out.addOk("what's poppin'");
       if (out.live) popPopcorn(box);
+    },
+
+    // Joins on to anything, like Raycast's at the end of a script: read latest && confetti
+    confetti(trimmed) {
+      out.addLine('$', trimmed, null);
+      if (out.live && !throwConfetti()) out.addLine(null, null, 'the confetti is staying put because your system prefers reduced motion.');
+      else out.addOk('congrats, whatever it was for');
     },
 
     receipt(trimmed) {

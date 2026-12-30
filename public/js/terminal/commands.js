@@ -116,6 +116,7 @@ export const COMMAND_DEFS = [
   { name: 'grep',                                       usage: 'grep <term>',       help: 'search site content' },
   { name: 'hangout',  aliases: ['hang'],                usage: 'hangout',           help: 'roll a seattle hangout idea' },
   { name: 'popcorn',                                     usage: 'popcorn',           help: "what's poppin'" },
+  { name: 'confetti',                                   usage: 'confetti',           help: 'for when something goes right' },
   { name: 'sky',                                        usage: 'sky [time]',         help: 'see seattle at another time of day' },
   { name: 'layers',                                     usage: 'layers',             help: 'pull the waterfront apart into its layers' },
   { name: 'ssh',                                        usage: 'ssh',               help: 'connect to a remote host' },
@@ -190,6 +191,7 @@ export const MAN_PAGES = {
   curl:     'Fetch and display content from the web.\n\n  curl xkcd          today\'s xkcd comic\n  curl xkcd random   a random xkcd comic',
   hangout:  'Roll a random Seattle Hangouters activity.\n\n  Run it again for another one. To join: open hangouters\n  Alias: hang',
   popcorn:  'What\'s poppin\'\n\n  Pops popcorn across the terminal.',
+  confetti: 'Throw confetti over the whole page.\n\n  It goes well at the end of a line: read latest && confetti',
   grep:     'Search. On its own it searches the whole site; in a pipe it filters lines.\n\n  grep <term>                 search projects, writing, tools, races, bucket list, …\n  … | grep [-i -v -c -n] <x>  keep lines containing x\n\n  In a pipe, grep uses smart case: lowercase matches any case, and a capital letter makes it exact.\n  Example: ls races | grep half | wc -l',
   tree:     'Print the site as a directory tree, from here or a given path.\n\n  Usage: tree [path]',
   env:      'Print environment variables. Set your own for this visit with export.\n\n  Try echo $USER, echo $PWD, echo $EDITOR\n  Alias: printenv',
@@ -231,7 +233,7 @@ export const MAN_PAGES = {
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
   ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'steal', 'git', 'make', 'credits', 'disclaimer', 'claude']],
-  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
+  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'confetti', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));
 export const HELP_ITEMS = HELP_GROUPS.flatMap(([heading, names]) => [

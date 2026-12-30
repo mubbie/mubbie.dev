@@ -1590,7 +1590,7 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
 test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
   await load(page);
   await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(53);
+  await expect(page.locator('.terminal-help-row')).toHaveCount(54);
   await expect(page.locator('#terminal-history')).toContainText('sky [time]');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
@@ -2476,7 +2476,7 @@ test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
   const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
     'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
-    'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'ssh', 'rm', 'exit', 'quit',
+    'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'confetti', 'ssh', 'rm', 'exit', 'quit',
     'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
     const out = await run(page, `man ${c}`);
@@ -2547,6 +2547,62 @@ test('terminal: curl xkcd shows a linked comic', async ({ page }) => {
   await run(page, 'curl xkcd');
   await expect(page.locator('#terminal-history img.terminal-image')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#terminal-history a')).toHaveAttribute('href', /^https:\/\/xkcd\.com\/\d+\/$/);
+});
+
+test('terminal: confetti covers the page without getting in the way, then clears up', async ({ page }) => {
+  await load(page);
+  expect(await run(page, 'true && confetti', { wait: 400 })).toContain('congrats');
+  const sky = page.locator('canvas.confetti');
+  await expect(sky).toHaveCount(1);
+  const painted = () => sky.evaluate((c) => {
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    let left = 0;
+    let right = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) { if ((i >> 2) % c.width < c.width / 2) left++; else right++; }
+    return Math.min(left, right);
+  }).catch(() => 0);
+  await expect.poll(painted).toBeGreaterThan(200); // both cannons
+  // The terminal still answers under it, and a second go adds to the same sky
+  expect(await run(page, 'echo still here')).toContain('still here');
+  await run(page, 'confetti');
+  await expect(sky).toHaveCount(1);
+  await expect(sky).toHaveCount(0, { timeout: 15000 });
+
+  // On a slow computer it's jerkier, not slower
+  await page.evaluate(() => { window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 300); });
+  await run(page, 'confetti');
+  await expect(sky).toHaveCount(1);
+  await expect(sky).toHaveCount(0, { timeout: 9000 });
+
+  expect(await run(page, 'confetti | wc -l')).toMatch(/\d/);
+  await expect(sky).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await run(page, 'confetti')).toContain('reduced motion');
+  await expect(sky).toHaveCount(0);
+});
+
+test('terminal: it fills the screen and goes back, and stays the way you left it', async ({ page }) => {
+  await load(page);
+  await page.locator('[data-open-terminal]').click();
+  const box = page.locator('#console');
+  const grow = page.locator('[data-grow-terminal]');
+  const covers = () => box.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return Math.round(r.width) >= document.documentElement.clientWidth && Math.round(r.height) >= Math.floor(visualViewport.height) - 1;
+  });
+  expect(await covers()).toBe(false);
+  await grow.click();
+  await expect(grow).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(covers).toBe(true);
+  await expect(page.locator('#terminal-input')).toBeInViewport();
+  await page.locator('[data-close-terminal]').click();
+  await page.locator('[data-open-terminal]').click();
+  await expect.poll(covers).toBe(true);
+  await grow.click();
+  await expect(grow).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(covers).toBe(false);
+  await page.locator('.termTop').dblclick({ position: { x: 40, y: 20 } });
+  await expect.poll(covers).toBe(true);
 });
 
 test('terminal: matrix starts, Esc stops it, reduced motion skips it', async ({ page }) => {
