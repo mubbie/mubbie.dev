@@ -52,6 +52,8 @@ test('make: Rosa stands in for an empty page, and leaves at the first word', asy
 });
 
 test('make: Day and Night change the sky, and a long name stays above the land', async ({ page }) => {
+  // The sky follows the clock, and at dawn Night is still the dawn it is
+  await page.clock.setFixedTime(new Date(2027, 0, 10, 12));
   await start(page);
   await write(page);
   await page.locator('#st-name').fill('Alexandria-Catherine');

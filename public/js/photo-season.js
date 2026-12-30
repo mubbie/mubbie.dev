@@ -589,13 +589,15 @@ export function initPhotoSeason(fig) {
   // Dressed again only when something changed: the day, snow outside, the size of the print or the zoom. The rest of
   // the weather changes on the print as it is, so rain that stops leaves its drops behind to dry
   function sync() {
+    // Measured first: on a slow connection the season's own code comes in once the print is already swinging
+    const room = roomRight(fig);
     const today = seattleDate();
     const now = seasonOn(today, weatherNow()?.sky === 'snow') ?? (shows(climateNow()) || (on?.kind === 'bare' && on.damp()) ? { kind: 'bare', amount: 1 } : null);
     if (now && here[now.kind]?.() === undefined && BRING[now.kind]) {
       coming ??= BRING[now.kind]().then(() => { coming = null; sync(); }, () => { coming = null; }); // no connection: the next change asks again
       return;
     }
-    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, now.much, now.phase, fig.offsetWidth, roomRight(fig), devicePixelRatio].join() : '';
+    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, now.much, now.phase, fig.offsetWidth, room, devicePixelRatio].join() : '';
     // Off the wall, the print keeps what it went down with, and the change shows on the photo behind it
     const size = [fig.offsetWidth, devicePixelRatio].join();
     outside = wants && { ...now, seed: Number(today.replaceAll('-', '')), wind: () => pushOf(weatherNow()), still: () => reducedMotion.matches, climate: climateNow, wants };
