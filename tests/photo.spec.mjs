@@ -29,6 +29,21 @@ async function peel(page, end = 1) {
   await page.mouse.up();
 }
 
+// Holds the fall in the air, just after the tape comes free of the wall, however slow the computer is
+async function holdFall(page, at = '.scrap canvas') {
+  await page.evaluate((at) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let held = [];
+    window.requestAnimationFrame = (then) => raf((now) => {
+      if (held && document.querySelector(at)) held.push(then);
+      else then(now);
+    });
+    window.fallHeld = () => held?.length > 0;
+    window.letFall = () => { const waiting = held; held = null; for (const then of waiting) raf(then); };
+  }, at);
+  return { inAir: () => page.waitForFunction(() => window.fallHeld()), letGo: () => page.evaluate(() => window.letFall()) };
+}
+
 test('photo: pulled aside it follows, and let go it swings back to rest', async ({ page }) => {
   const errors = await open(page);
   const r = await page.locator(PRINT).boundingBox();
@@ -108,18 +123,22 @@ for (const pause of ['Reduce Motion', 'the page pause']) {
     const errors = await open(page);
     const print = page.locator(PRINT);
     const original = await print.boundingBox();
+    const fall = await holdFall(page);
     await peel(page);
+    await fall.inAir();
     const tape = page.locator('.scrap canvas');
     await expect(tape).toHaveCount(1);
     await expect(print).not.toHaveClass(/flat/);
     if (pause === 'Reduce Motion') await page.emulateMedia({ reducedMotion: 'reduce' });
     else await page.getByRole('button', { name: 'Pause the motion here' }).evaluate(button => button.click());
-    await expect(print).toHaveClass(/flat/, { timeout: 600 });
+    // It settles without another frame
+    await expect(print).toHaveClass(/flat/);
+    await fall.letGo();
     const floor = await print.boundingBox(), scrap = await tape.boundingBox();
     expect(scrap.y + scrap.height / 2).toBeGreaterThan(floor.y);
     expect(scrap.y + scrap.height / 2).toBeLessThan(floor.y + floor.height);
     await page.mouse.click(floor.x + floor.width / 2, floor.y + floor.height / 2);
-    expect(await print.getAttribute('class')).not.toMatch(/loose|untaped/);
+    await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 1000 });
     await expect(page.locator('.scrap, .sheet')).toHaveCount(0);
     expect((await print.boundingBox()).height).toBeGreaterThan(original.height * 0.9);
     expect(errors).toEqual([]);
@@ -151,7 +170,9 @@ test('photo: rotating in flight keeps the tape aloft and the paper curved', asyn
   test.skip(browserName !== 'chromium', 'Check the WebGL mesh in Chromium');
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await open(page);
+  const fall = await holdFall(page, 'body:has(.me.meshed) .scrap canvas');
   await peel(page);
+  await fall.inAir();
   const print = page.locator(PRINT);
   const tape = page.locator('.scrap canvas');
   await expect(tape).toHaveCount(1);
@@ -162,6 +183,7 @@ test('photo: rotating in flight keeps the tape aloft and the paper curved', asyn
   const card = await print.boundingBox(), scrap = await tape.boundingBox();
   expect(scrap.y + scrap.height / 2).toBeLessThan(card.y + card.height / 2);
   await expect(print).toHaveClass(/meshed/);
+  await fall.letGo();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(print).toHaveClass(/flat/);
   await expect(print).toHaveClass(/meshed/);
@@ -182,10 +204,12 @@ test('photo: keyboard focus marks the print and Enter and Space work both ways',
   } else await action.focus();
   await expect(action).toBeFocused();
   await expect(print).toHaveCSS('outline-style', 'solid');
+  const fall = await holdFall(page);
   await page.keyboard.press('Enter');
   await expect(print).toHaveClass(/loose/);
   await expect(print).not.toHaveClass(/flat/);
   await expect(page.locator('.hero .under img')).toBeVisible();
+  await fall.letGo();
   await expect(print).toHaveClass(/flat/);
   await expect(page.getByRole('button', { name: 'Put the photo back up' })).toBeFocused();
   await page.keyboard.press('Space');
@@ -193,9 +217,9 @@ test('photo: keyboard focus marks the print and Enter and Space work both ways',
   await expect(action).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.keyboard.press('Space');
-  expect(await print.getAttribute('class')).toContain('flat');
+  await expect(print).toHaveClass(/flat/, { timeout: 1000 });
   await page.keyboard.press('Enter');
-  expect(await print.getAttribute('class')).not.toMatch(/loose|untaped/);
+  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 1000 });
   expect(errors).toEqual([]);
 });
 
