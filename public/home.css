@@ -2985,8 +2985,22 @@ body:has(dialog[open]) {
   background: #fff;
   border-radius: 0.25rem;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.05);
-  transform: rotate(3deg);
+  transform: rotate(var(--tilt));
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  /* It can be pulled on its tape (js/photo-swing.js); up and down still scrolls the page */
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.home .hero .me .sr-only {
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+}
+.home .hero .me:has(button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.1875rem;
 }
 .home .hero .me::before {
   content: "";
@@ -3021,15 +3035,101 @@ body:has(dialog[open]) {
   transform: rotate(-4deg);
   pointer-events: none;
 }
-/* The season settles on the print (js/photo-season.js) */
+/* Its tape while it's being pulled off, and when it's going back on (js/photo-tape.js) */
+.home .hero .me .tape {
+  position: absolute;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Keep absolutely positioned canvases inside main's horizontal clip. */
+.home .hero {
+  position: relative;
+}
+/* The paper bends in front of the other print and under the live season. */
+.home .hero .sheet {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  max-width: none;
+}
+.home .hero .me.meshed {
+  background: transparent;
+}
+.home .hero .me.meshed img,
+.home .hero .me.meshed .season {
+  opacity: 0;
+}
+.home .scrap {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  overflow: clip;
+  pointer-events: none;
+}
+.home .hero .me.untaped::before {
+  visibility: hidden;
+}
+.home .hero .me.loose {
+  z-index: 5;
+}
+.home .hero .me:is(.loose, .held) {
+  transition: none;
+}
+/* Another photo behind it (js/photo-under.js), a little smaller and hung straight */
+.home .hero .under {
+  position: absolute;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.home .hero .under span {
+  position: relative;
+  display: block;
+  width: 89%;
+  padding: 4% 4% 9.5%;
+  background: #fff;
+  border-radius: 0.25rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2), 0 0 0 1px rgb(0 0 0 / 0.06);
+}
+.home .hero .under img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+@media print {
+  .home .hero .under {
+    display: none;
+  }
+}
+/* A swinging print's corner can pass the edge of a phone, and the page mustn't get wider for it */
+.home main {
+  overflow-x: clip;
+}
+/* The season settles on the print, and what's still in the air belongs to the wall (js/photo-season.js) */
+.home .hero {
+  --tilt: 3deg;
+}
+.home .hero > .air {
+  transform: rotate(var(--tilt));
+}
+.home .hero > .air,
+.home .hero .under .season,
 .home .hero .me .season {
   position: absolute;
   z-index: 3;
   max-width: none;
   pointer-events: none;
 }
+/* What's in the air is in front of the print, coming down or lying there */
+.home .hero > .air {
+  z-index: 5;
+}
 /* On paper the soft shadow comes out as a grey block, and the tape loses its green */
 @media print {
+  .home .hero > .air,
   .home .hero .me .season {
     display: none;
   }
@@ -3040,7 +3140,7 @@ body:has(dialog[open]) {
   }
 }
 @media (hover: hover) {
-  .home .hero .me:hover {
+  .home .hero .me:not(.loose):hover {
     transform: rotate(-1deg) translateY(-0.25rem);
   }
 }
@@ -3052,6 +3152,7 @@ body:has(dialog[open]) {
 /* Phones: the print sits beside the greeting, then the intro and the terminal below */
 @media (max-width: 44.375em) {
   .home .hero {
+    --tilt: 4deg;
     grid-template-columns: minmax(0, 1fr) 38%;
     column-gap: 1rem;
   }
@@ -3066,7 +3167,6 @@ body:has(dialog[open]) {
     grid-area: 1 / 2;
     width: 100%;
     padding: 0.375rem 0.375rem 1.375rem;
-    transform: rotate(4deg);
   }
   .home .hero .me::before {
     top: -0.5625rem;
