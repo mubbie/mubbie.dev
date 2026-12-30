@@ -112,7 +112,6 @@
       {"title":"Osuofia in London","by":"2003","wiki":"Osuofia in London","url":"https://letterboxd.com/film/osuofia-in-london/","img":"/img/favorites/movies-osuofia-in-london.webp"},
       {"title":"Django Unchained","by":"2012","wiki":"Django Unchained","url":"https://letterboxd.com/film/django-unchained/","img":"/img/favorites/movies-django-unchained.webp"},
       {"title":"The Color Purple","by":"2023","wiki":"The Color Purple (2023 film)","url":"https://letterboxd.com/film/the-color-purple-2023/","img":"/img/favorites/movies-the-color-purple.webp"},
-      {"title":"Free State of Jones","by":"2016","wiki":"Free State of Jones (film)","url":"https://letterboxd.com/film/free-state-of-jones/","img":"/img/favorites/movies-free-state-of-jones.webp"},
       {"title":"Catch Me If You Can","by":"2002","wiki":"Catch Me If You Can","url":"https://letterboxd.com/film/catch-me-if-you-can-2002/","img":"/img/favorites/movies-catch-me-if-you-can.webp"},
       {"title":"The Adventures of Tintin","by":"2011","wiki":"The Adventures of Tintin (film)","url":"https://letterboxd.com/film/the-adventures-of-tintin/","img":"/img/favorites/movies-the-adventures-of-tintin.webp"},
       {"title":"Oppenheimer","by":"2023","wiki":"Oppenheimer (film)","url":"https://letterboxd.com/film/oppenheimer-2023/","img":"/img/favorites/movies-oppenheimer.webp"}
@@ -711,7 +710,8 @@
       {"title":"Napoleon","by":"2023","wiki":"Napoleon (2023 film)","url":"https://letterboxd.com/film/napoleon-2023/","img":"/img/favorites/next-movies-napoleon.webp"},
       {"title":"Slumdog Millionaire","by":"2008","wiki":"Slumdog Millionaire","url":"https://letterboxd.com/film/slumdog-millionaire/","img":"/img/favorites/next-movies-slumdog-millionaire.webp"},
       {"title":"Full Metal Jacket","by":"1987","wiki":"Full Metal Jacket","url":"https://letterboxd.com/film/full-metal-jacket/","img":"/img/favorites/next-movies-full-metal-jacket.webp"},
-      {"title":"The Smashing Machine","by":"2025","wiki":"The Smashing Machine (2025 film)","url":"https://letterboxd.com/film/the-smashing-machine-2025/","img":"/img/favorites/next-movies-the-smashing-machine.webp"}
+      {"title":"The Smashing Machine","by":"2025","wiki":"The Smashing Machine (2025 film)","url":"https://letterboxd.com/film/the-smashing-machine-2025/","img":"/img/favorites/next-movies-the-smashing-machine.webp"},
+      {"title":"Free State of Jones","by":"2016","wiki":"Free State of Jones (film)","url":"https://letterboxd.com/film/free-state-of-jones/","img":"/img/favorites/next-movies-free-state-of-jones.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
