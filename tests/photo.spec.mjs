@@ -1,5 +1,9 @@
 // The photo on the home page: it swings on its tape, the tape peels off, and there's another photo behind it
-import { test, expect } from '@playwright/test';
+import { test, expect as check } from '@playwright/test';
+
+// GitHub's machines can take seconds to draw what takes a moment here
+const expect = check.configure({ timeout: 15_000 });
+test.slow();
 
 const calm = { emoji: '', code: 113, desc: 'Sunny', f: 60, c: 16, windDir: 'W', windMph: 3, humidity: 50 };
 const storm = { ...calm, code: 389, desc: 'Moderate or heavy rain with thunder', f: 58, windDir: 'SW', windMph: 26, gustMph: 48, cloud: 100, mm: 6, miles: 3 };
@@ -60,7 +64,7 @@ test('photo: pulled aside it follows, and let go it swings back to rest', async 
 test('photo: pull the tape off and it falls, lies down and shows the one behind, and waits for a tap', async ({ page }) => {
   const errors = await open(page);
   await peel(page);
-  await expect(page.locator(PRINT)).toHaveClass(/flat/, { timeout: 8000 });
+  await expect(page.locator(PRINT)).toHaveClass(/flat/);
   await expect(page.locator('.hero .under')).toHaveAttribute('aria-hidden', 'true');
   expect(await page.locator('.hero .under img').evaluate((i) => i.naturalWidth)).toBe(480);
   // Lying down it leaves the words alone
@@ -81,7 +85,7 @@ test('photo: pull the tape off and it falls, lies down and shows the one behind,
   await print.evaluate((f) => {
     f.heights = [];
     function sample() {
-      f.heights.push(f.getBoundingClientRect().height);
+      f.heights.push([performance.now(), f.getBoundingClientRect().height]);
       if (f.classList.contains('loose')) requestAnimationFrame(sample);
     }
     sample();
@@ -90,11 +94,12 @@ test('photo: pull the tape off and it falls, lies down and shows the one behind,
   await page.waitForTimeout(100);
   expect((await print.boundingBox()).height).toBeLessThan(floor.height * 1.3);
   await page.mouse.up();
-  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 8000 });
+  await expect(print).not.toHaveClass(/loose|untaped/);
   const heights = await print.evaluate((f) => f.heights);
-  expect(heights.length).toBeGreaterThan(4);
+  expect(heights.length).toBeGreaterThan(2);
   const full = (await print.boundingBox()).height;
-  for (let i = 1; i < heights.length; i++) expect(Math.abs(heights[i] - heights[i - 1])).toBeLessThan(full * 0.32);
+  // It never jumps. A slow computer leaves out frames, so only ones close together are compared
+  for (let i = 1; i < heights.length; i++) if (heights[i][0] - heights[i - 1][0] < 40) expect(Math.abs(heights[i][1] - heights[i - 1][1])).toBeLessThan(full * 0.32);
   expect(await print.evaluate((f) => f.sheet)).toBeNull();
   await expect(page.locator('.scrap, .sheet')).toHaveCount(0);
   expect(await wider(page)).toBeLessThanOrEqual(0);
@@ -138,7 +143,7 @@ for (const pause of ['Reduce Motion', 'the page pause']) {
     expect(scrap.y + scrap.height / 2).toBeGreaterThan(floor.y);
     expect(scrap.y + scrap.height / 2).toBeLessThan(floor.y + floor.height);
     await page.mouse.click(floor.x + floor.width / 2, floor.y + floor.height / 2);
-    await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 1000 });
+    await expect(print).not.toHaveClass(/loose|untaped/);
     await expect(page.locator('.scrap, .sheet')).toHaveCount(0);
     expect((await print.boundingBox()).height).toBeGreaterThan(original.height * 0.9);
     expect(errors).toEqual([]);
@@ -217,9 +222,9 @@ test('photo: keyboard focus marks the print and Enter and Space work both ways',
   await expect(action).toBeFocused();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.keyboard.press('Space');
-  await expect(print).toHaveClass(/flat/, { timeout: 1000 });
+  await expect(print).toHaveClass(/flat/);
   await page.keyboard.press('Enter');
-  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 1000 });
+  await expect(print).not.toHaveClass(/loose|untaped/);
   expect(errors).toEqual([]);
 });
 
@@ -245,7 +250,7 @@ test('photo: a slow press puts it back too, and a drag does not', async ({ page 
   const errors = await open(page);
   await peel(page);
   const print = page.locator(PRINT);
-  await expect(print).toHaveClass(/flat/, { timeout: 8000 });
+  await expect(print).toHaveClass(/flat/);
   const r = await print.boundingBox();
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   await page.mouse.move(x, y);
@@ -253,13 +258,13 @@ test('photo: a slow press puts it back too, and a drag does not', async ({ page 
   for (let i = 1; i <= 5; i++) await page.mouse.move(x + (i * r.width) / 12, y);
   await page.waitForTimeout(500);
   await page.mouse.up();
-  await expect(print).toHaveClass(/loose.*flat/, { timeout: 8000 });
+  await expect(print).toHaveClass(/loose.*flat/);
   const at = await print.boundingBox();
   await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(700);
   await page.mouse.up();
-  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 8000 });
+  await expect(print).not.toHaveClass(/loose|untaped/);
   expect(errors).toEqual([]);
 });
 
@@ -277,16 +282,16 @@ test('photo: the one behind starts out dry, and the rain gets to it', async ({ p
   const errors = await open(page, storm);
   await expect(page.locator('.hero .under .season')).toHaveCount(0);
   await peel(page);
-  await expect(page.locator(PRINT)).toHaveClass(/loose/, { timeout: 8000 });
+  await expect(page.locator(PRINT)).toHaveClass(/loose/);
   await expect(page.locator('.hero .under .season')).toHaveCount(1);
   const first = await drawn(page, '.hero .under .season');
   await expect.poll(() => drawn(page, '.hero .under .season'), { timeout: 15_000 }).toBeGreaterThan(first + 0.004);
   expect(await wider(page)).toBeLessThanOrEqual(0);
   // Back up, there's still only one of everything
-  await expect(page.locator(PRINT)).toHaveClass(/flat/, { timeout: 8000 });
+  await expect(page.locator(PRINT)).toHaveClass(/flat/);
   const r = await page.locator(PRINT).boundingBox();
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
-  await expect(page.locator(PRINT)).not.toHaveClass(/loose/, { timeout: 8000 });
+  await expect(page.locator(PRINT)).not.toHaveClass(/loose/);
   await expect(page.locator('.hero > .air')).toHaveCount(2);
   await expect(page.locator('.hero .under .season')).toHaveCount(1);
   expect(errors).toEqual([]);

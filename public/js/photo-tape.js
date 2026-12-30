@@ -428,7 +428,8 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
   function tick(now) {
     frame = 0;
     if (!running()) return;
-    const dt = clamp((now - last) / 1000, 0, 0.05);
+    // A slow computer shows fewer frames of the fall, not a slower fall
+    const dt = clamp((now - last) / 1000, 0, 0.25);
     last = now;
     elapsed += dt;
     if (mode === 'gust' || mode === 'press' || mode === 'smooth') {
@@ -476,7 +477,7 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
           b.vx = b.vy = b.va = b.vr = b.vp = 0;
         }
       }
-      if (scrap) flutter(dt);
+      if (scrap) for (let left = dt; left > 0; left -= 0.05) flutter(Math.min(left, 0.05));
     }
     if (asleep()) rest();
     else if (mode !== 'up' && mode !== 'peel') frame = requestAnimationFrame(tick);
