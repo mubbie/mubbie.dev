@@ -32,22 +32,25 @@ export async function handleGithub(request, env) {
 }
 
 // ── Asking ──
-// The cookie ties the answer to the browser that asked, so nobody can be handed someone else's account
-const cookieOf = (url, value, age) => `gh_state=${value}; Path=/api/github; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
+// The cookie ties the answer to the browser that asked, so nobody can be handed someone else's account.
+// Each open maker has a name of its own and a cookie of its own, so two of them never take each other's answer
+const cookieOf = (url, tab, value, age) => `gh_state_${tab}=${value}; Path=/api/github; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
 
 function start(url, env) {
-  const state = `${crypto.randomUUID()}${url.searchParams.has('here') ? HERE : ''}`;
+  const asked = url.searchParams.get('tab') ?? '', tab = TAB.test(asked) ? asked : crypto.randomUUID().slice(0, 8);
+  const state = `${crypto.randomUUID()}.${tab}${url.searchParams.has('here') ? HERE : ''}`;
   // Someone who still has the app only needs to say yes. GitHub's install page would show them its settings
   const to = url.searchParams.has('again')
     ? `${hostOf(env)}/login/oauth/authorize?${new URLSearchParams({ client_id: env.GITHUB_CLIENT_ID, state })}`
     : `${hostOf(env)}/apps/${encodeURIComponent(env.GITHUB_APP)}/installations/new?${new URLSearchParams({ state })}`;
-  return new Response(null, { status: 302, headers: { ...API_HEADERS, Location: to, 'Cache-Control': 'no-store', 'Set-Cookie': cookieOf(url, state, 1800) } });
+  return new Response(null, { status: 302, headers: { ...API_HEADERS, Location: to, 'Cache-Control': 'no-store', 'Set-Cookie': cookieOf(url, tab, state, 1800) } });
 }
 
-const HERE = '-here';
+const HERE = '-here', TAB = /^[0-9a-f]{8}$/;
+const tabOf = (url) => url.searchParams.get('state')?.match(/\.([0-9a-f]{8})(?:-here)?$/)?.[1] ?? '';
 
 async function callback(request, url, env) {
-  const kept = request.headers.get('Cookie')?.match(/(?:^|;\s*)gh_state=([\w-]+)/)?.[1], code = url.searchParams.get('code');
+  const tab = tabOf(url), kept = tab && request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)gh_state_${tab}=([\\w.-]+)`))?.[1], code = url.searchParams.get('code');
   if (!kept || kept !== url.searchParams.get('state')) return back(url, { error: 'state' });
   if (!code) return back(url, { error: url.searchParams.has('error') ? 'no' : 'code' });
   try {
@@ -67,7 +70,7 @@ async function callback(request, url, env) {
 // A small page that hands the answer to the page that asked, on this site only, and closes itself. In the same
 // tab it leaves the answer in that tab's own storage, which /make empties as it reads it
 function back(url, answer) {
-  const here = url.searchParams.get('state')?.endsWith(HERE), nonce = crypto.randomUUID(), note = JSON.stringify(answer).replaceAll('<', '\\u003c');
+  const here = url.searchParams.get('state')?.endsWith(HERE), nonce = crypto.randomUUID(), tab = tabOf(url), note = JSON.stringify({ ...answer, tab }).replaceAll('<', '\\u003c');
   return new Response(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,7 +89,7 @@ location.replace('/make');`
     : `const answer = ${note}, line = new BroadcastChannel('make-github');
 // Until the page that asked says it heard, the app may still be on their account, and the next press needs to know
 if (answer.token) try { localStorage.setItem('make-gh-again', '1'); } catch { /* it asks the usual way */ }
-line.onmessage = ({ data }) => { if (data === 'heard') window.close(); };
+line.onmessage = ({ data }) => { if (data?.heard === answer.tab) window.close(); };
 line.postMessage(answer);
 setTimeout(() => { document.querySelector('p').textContent = 'Go back to your site. If nothing is happening there, press Save to my GitHub again.'; }, 1500);`}
 </script>
@@ -98,7 +101,7 @@ setTimeout(() => { document.querySelector('p').textContent = 'Go back to your si
     'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'`,
     'Referrer-Policy': 'no-referrer',
     'Cache-Control': 'no-store',
-    'Set-Cookie': cookieOf(url, '', 0),
+    ...(tab && { 'Set-Cookie': cookieOf(url, tab, '', 0) }),
   } });
 }
 

@@ -16,7 +16,7 @@
   font-family: var(--sans);
 }
 .lena h1 {
-  font: 500 calc(clamp(2.75rem, 6.2vw, 4.75rem) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.125rem, 10.8vw, 4.625rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
   margin: 0;
 }
@@ -41,7 +41,7 @@
   grid-template-columns: minmax(0, 45rem);
   align-items: center;
   gap: 2.5rem;
-  padding: 2rem 0 4rem;
+  padding: 1.5rem 0 4rem;
 }
 .lena .opening img {
   width: 100%;
@@ -549,7 +549,7 @@
 }
 .paper dd {
   margin: 0;
-  font: 500 2.4375rem/1 Caveat, cursive;
+  font: 500 2.4375rem/1 var(--hand);
   color: #137a38;
   opacity: 0;
   transform: scale(1.6) rotate(-8deg);
@@ -800,13 +800,10 @@
   }
 }
 @media (max-width: 44.375em) {
-  .lena h1 {
-    font-size: calc(clamp(2.25rem, 10.6vw, 3rem) * var(--h-big));
-  }
   .lena .opening {
     grid-template-columns: 1fr;
     gap: 0.5rem;
-    padding: 1.75rem 0 2.75rem;
+    padding: 1rem 0 2.75rem;
   }
   .lena .opening img {
     max-width: 19.375rem;

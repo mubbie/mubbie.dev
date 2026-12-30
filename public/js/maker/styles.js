@@ -1,5 +1,5 @@
 // How a site looks, kept apart from what's on it, so any style goes with any template.
-// The palettes, type and recipes are Astra's. tests/maker.test.mjs checks that every ink reads on its paper.
+// Palettes, type and recipes. tests/maker.test.mjs checks that every ink reads on its paper.
 
 // [paper, ink, soft ink, line, accent]. On an accent, use the paper color for words
 export const PALETTES = {

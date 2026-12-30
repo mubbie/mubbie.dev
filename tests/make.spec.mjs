@@ -258,11 +258,11 @@ test('make: the way online writes out GitHub’s steps from your name, and no li
 });
 
 // GitHub as far as the page can tell, with nothing real behind it. The Worker's half is in github.test.mjs
-async function pretend(context, { say = { token: 'ghu_pretend_key' }, taken = [], commit = () => 200 } = {}) {
+async function pretend(context, { say = { token: 'ghu_pretend_key' }, taken = [], commit = () => 200, back = { off: true, revoked: true } } = {}) {
   const seen = { made: [], files: [], back: 0 }, json = (body, status = 200) => ({ status, json: body });
   await context.route('**/api/github', (r) => r.fulfill(json({ open: true, api: '/pretend' })));
-  await context.route('**/api/github/start*', (r) => r.fulfill({ contentType: 'text/html', body: `<title>Asked</title><button>Answer</button><script>document.querySelector('button').onclick = () => { new BroadcastChannel('make-github').postMessage(${JSON.stringify(say)}); setTimeout(() => window.close(), 200); }; if (location.search.includes('here')) document.querySelector('button').onclick = () => { sessionStorage.setItem('make-github', ${JSON.stringify(JSON.stringify(say))}); location.replace('/make'); }</script>` }));
-  await context.route('**/api/github/done', (r) => { seen.back += 1; return r.fulfill(json({ off: true, revoked: true })); });
+  await context.route('**/api/github/start*', (r) => r.fulfill({ contentType: 'text/html', body: `<title>Asked</title><button>Answer</button><script>document.querySelector('button').onclick = () => { new BroadcastChannel('make-github').postMessage({ ...${JSON.stringify(say)}, tab: new URL(location).searchParams.get('tab') }); setTimeout(() => window.close(), 200); }; if (location.search.includes('here')) document.querySelector('button').onclick = () => { sessionStorage.setItem('make-github', ${JSON.stringify(JSON.stringify(say))}); location.replace('/make'); }</script>` }));
+  await context.route('**/api/github/done', (r) => { seen.back += 1; return r.fulfill(json(back)); });
   await context.route('**/pretend/**', (r) => {
     const { pathname } = new URL(r.request().url()), body = r.request().postDataJSON();
     if (pathname === '/pretend/user') return r.fulfill(json({ login: 'kofi' }));
@@ -619,4 +619,46 @@ test('steal: the way you pick is still picked after a reload, whatever the addre
   await page.goto('/make');
   await page.goto('/steal#%');
   await expect(page.locator('.way:visible')).toHaveCount(1);
+});
+
+test('make: two open makers each keep to their own site', async ({ page, context }) => {
+  test.skip(touch(), 'a phone does it all in one tab');
+  const seen = await pretend(context);
+  await start(page);
+  await page.locator('#st-days').fill('I bake bread.');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  const [asked] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Save to my GitHub' }).click()]);
+  // The other one is waiting on GitHub too
+  const other = await context.newPage();
+  await other.goto('/make');
+  await other.evaluate(() => { window.took = 0; new BroadcastChannel('make-github').onmessage = ({ data }) => { if (data?.heard) window.took += 1; }; });
+  await other.evaluate(() => new BroadcastChannel('make-github').postMessage({ token: 'ghu_someone_else', tab: '00000000' }));
+  await expect(page.locator('.st-hub')).toContainText('GitHub is asking you in another tab');
+  expect(seen.made).toEqual([]);
+  await Promise.all([asked.waitForEvent('close'), asked.getByRole('button', { name: 'Answer' }).click()]);
+  await expect(page.locator('.st-hub')).toContainText('I’ve given my access back.');
+  expect(seen.made).toHaveLength(1);
+  expect(await other.evaluate(() => window.took)).toBe(1);
+});
+
+test('make: it only says access was given back when all of it was', async ({ page, context }) => {
+  await pretend(context, { back: { off: true, revoked: false } });
+  await start(page);
+  await page.locator('#st-days').fill('I bake bread.');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await press(page, 'Save to my GitHub');
+  await expect(page.locator('.st-hub')).toContainText('GitHub still lists it as allowed');
+  await expect(page.locator('.st-hub')).not.toContainText('I’ve given my access back.');
+  await expect(page.locator('.st-hub').getByRole('link', { name: 'this page' })).toHaveAttribute('href', 'https://github.com/settings/apps/authorizations');
+});
+
+test('make: one file comes down even when the skill can’t be fetched, and nothing asks for the skill before that', async ({ page }) => {
+  let asked = 0;
+  await page.route('**/skills/**', (r) => { asked += 1; return r.fulfill({ status: 503 }); });
+  await start(page);
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download my site/ }).click()]);
+  expect(file.suggestedFilename()).toBe('index.html');
+  expect(asked).toBe(0);
 });

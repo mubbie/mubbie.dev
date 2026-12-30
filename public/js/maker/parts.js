@@ -21,7 +21,6 @@ export const clock = (me) => {
 export const find = (me, name = 'find') => me.links.length > 0 && html`<nav${cls(name)} aria-label="${me.words.find}">
 ${me.links.map((l) => html`<a href="${l.href}"${l.kind === 'web' && raw(' rel="me"')}>${l.name}</a>\n`)}</nav>`;
 export const copyMail = (me) => me.mail && html`<button class="copy" type="button" data-copy="${me.mail}" data-done="${me.words.copied}">${me.words.copy}</button>`;
-export const lightSwitch = (me) => html`<button class="light" type="button" data-light>${me.words.light}</button>`;
 // A row's name, as a link when it goes somewhere
 export const named = (r) => (r.href ? html`<a href="${r.href}">${r.name}</a>` : r.name);
 export const shot = (r) => r.photo && html`<img src="${r.photo}" alt="${r.alt}" loading="lazy">`;

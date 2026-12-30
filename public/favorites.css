@@ -329,7 +329,7 @@ a.cover:nth-child(even):focus-visible .art {
 }
 .cover .note {
   display: block;
-  font: 500 1.1875rem/1 Caveat, cursive;
+  font: 500 1.1875rem/1 var(--hand);
   color: var(--accent);
   margin-top: 0.3125rem;
   transform: rotate(-2deg);
@@ -895,7 +895,7 @@ a.cover:nth-child(even):focus-visible .art {
 .pl-name {
   position: absolute;
   inset: 0 0 auto;
-  font: 500 1.3125rem/1.4375rem Caveat, cursive;
+  font: 500 1.3125rem/1.4375rem var(--hand);
   color: #1b2745;
   text-align: center;
   white-space: nowrap;

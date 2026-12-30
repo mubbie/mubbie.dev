@@ -119,7 +119,7 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
   // ── Pages in frames. They hold no scripts. What moves in them is run from here ──
   const fontAt = (f) => `${SITE}/fonts/${f}`;
   const build = (template) => make(a.name?.trim() ? { ...a, updated: a.updated || today() } : { ...a, updated: today(), name: 'Your name', days: a.days || 'What you do goes here, the way you’d say it.' }, { ...(template === pick.template ? pick : looks[template]), template }, { fontAt });
-  const how = () => ({ get light() { return light; }, get sky() { return sky; }, onLight: () => { sky = light === 'dark' ? 'light' : 'dark'; lit(sky); } });
+  const how = () => ({ get light() { return light; }, get sky() { return sky; } });
   // With nothing written yet, Rosa stands in here too, so an empty page is never the first thing they see
   const blank = () => !Object.entries(a).some(([k, v]) => !['zone', 'updated'].includes(k) && some(v) && !(k === 'view' && v === 'hills'));
   const page = () => {
@@ -136,7 +136,9 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
 <div class="st-lone" hidden><p class="st-trouble"></p><button type="button" class="st-link" data-lone>Open it without them</button></div>${INSIDE ? `<p class="st-trouble">You’re in ${INSIDE}’s own browser, which may not let you save your site at the end. Open this page in Safari or Chrome before you start.</p>` : ''}`;
   }
   // Until there's a name to show, the designs show Rosa's
-  let who = a.name?.trim() ? 'me' : 'rosa', her = null;
+  // Their own page shows from the first thing they write, whichever question it answers
+  const begun = () => Object.entries(a).some(([k, v]) => !['zone', 'city', 'lang', 'view', 'updated'].includes(k) && typeof v === 'string' && v.trim());
+  let who = begun() ? 'me' : 'rosa', her = null;
   const meet = async () => { if (who === 'rosa' && !her) { try { her = await (await import('./rosa.js')).rosa(); wall(); } catch { who = 'me'; wall(); } if (open) refresh(frame, page(), how()); } };
   // The one they're looking at first, and one new page at a time, so typing and scrolling stay smooth
   const line = new Set();
@@ -339,26 +341,31 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   // Whether this browser can hand a file to Messages, Mail or another app
   const canSend = () => { try { return touch && navigator.canShare({ files: [new File([''], 'index.html', { type: 'text/html' })] }); } catch { return false; } };
   let packed = null;
+  const get = async (path, as) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path} ${r.status}`); return as === 'uri' ? new Promise((done) => { const f = new FileReader(); f.onload = () => done(f.result.replace(/^data:[^;,]*/, 'data:font/woff2')); r.blob().then((b) => f.readAsDataURL(b)); }) : r.text(); };
+  const every = async (names, path, as) => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(path(n), as)])));
   // Fetched as soon as the studio opens, so a download works even if the connection goes
   function pack() {
-    const get = async (path, as) => { const r = await fetch(path); if (!r.ok) throw new Error(`${path} ${r.status}`); return as === 'uri' ? new Promise((done) => { const f = new FileReader(); f.onload = () => done(f.result.replace(/^data:[^;,]*/, 'data:font/woff2')); r.blob().then((b) => f.readAsDataURL(b)); }) : r.text(); };
-    const every = async (names, path, as) => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await get(path(n), as)])));
     packed ??= (async () => {
       const files = [...new Set(Object.values(TYPES).flatMap((t) => [t.display[0], t.text[0], t.small[0]]).flatMap((f) => f.files.map(([n]) => n)))];
-      const [take, scripts, fonts, legal, list] = await Promise.all([import('./take.js'), every(Object.keys(live), (n) => `/js/maker/live/${n}.js`), every(files, (n) => `/fonts/${n}`, 'uri'), get('/fonts/OFL.txt'), get('/skills/personal-site/files.json').then(JSON.parse)]);
-      return { take, scripts, fonts: { ...fonts, 'OFL.txt': legal }, skill: { ...await every(list, (n) => `/skills/personal-site/${n}`), ...Object.fromEntries([...files.map((n) => [n, fonts[n]]), ['OFL.txt', legal]].map(([n, v]) => [`assets/fonts/${n}`, v])) } };
+      const [take, scripts, fonts, legal] = await Promise.all([import('./take.js'), every(Object.keys(live), (n) => `/js/maker/live/${n}.js`), every(files, (n) => `/fonts/${n}`, 'uri'), get('/fonts/OFL.txt')]);
+      return { take, scripts, fonts: { ...fonts, 'OFL.txt': legal } };
     })().catch((e) => { packed = null; throw e; });
     return packed;
+  }
+  // Only the folder carries the skill, so only the folder waits for it
+  async function skillWith(fonts) {
+    const list = JSON.parse(await get('/skills/personal-site/files.json'));
+    return { ...await every(list, (n) => `/skills/personal-site/${n}`), ...Object.fromEntries(Object.entries(fonts).map(([n, v]) => [`assets/fonts/${n}`, v])) };
   }
   const give = (what, name) => { const url = URL.createObjectURL(what instanceof Blob ? what : new Blob([what], { type: 'text/html' })); Object.assign(document.createElement('a'), { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
   async function takeIt(how, button) {
     if (!a.name?.trim()) { say('It needs your name first.'); show('words'); q('#st-name')?.focus(); return; }
     button.disabled = true;
     try {
-      const { take, scripts, fonts, skill } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
-      if (how === 'file') { give(take.oneFile(a, whole, { scripts, fonts }), 'index.html'); say(`That’s your site, a file called index.html. Next, put it online.${take.leftOut(a, whole) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
+      const { take, scripts, fonts } = await pack(), whole = { ...pick, ...styleOf(pick, templateOf(pick.template).style) };
+      if (how === 'file') { const on = take.onPage(a, whole); give(take.oneFile(a, whole, { scripts, fonts }, on), 'index.html'); say(`That’s your site, a file called index.html. Next, put it online.${take.leftOut(a, whole, on) ? ' It holds what this design shows. The folder keeps all your answers.' : ''}`); }
       if (how === 'send') await navigator.share({ files: [new File([take.oneFile(a, whole, { scripts, fonts })], 'index.html', { type: 'text/html' })] }).catch((e) => { if (e.name !== 'AbortError') throw e; });
-      if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST. Only the site folder goes online.'); }
+      if (how === 'folder') { give(take.folder(a, whole, { scripts, fonts, skill: await skillWith(fonts) }), 'my-website.zip'); say('That’s your folder. Unzip it and open READ ME FIRST. Only the site folder goes online.'); }
       if (how === 'words') { const { SITE_PROMPT } = await import('../terminal/commands/make.js'); await navigator.clipboard.writeText(take.forAgent(a, whole, SITE_PROMPT)); say('Copied. Paste it to your agent and it’ll start from here.'); }
     } catch (e) { console.warn(e); say(how === 'words' ? 'Your browser didn’t let me copy that.' : 'That didn’t work. Check your connection and try again.'); }
     button.disabled = false; button.focus();
@@ -447,7 +454,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
     if (id) {
       if (id === 'zone' && (!a.city || [here, ...zones].some((z) => cityOf(z) === a.city))) { const city = e.target.closest('.st-place').querySelector('input'); city.value = a.city = cityOf(e.target.value); }
       a[id] = e.target.value;
-      if (id === 'name') who = a.name.trim() ? 'me' : 'rosa';
+      who = begun() ? 'me' : 'rosa';
       if (id === 'links') q('.st-became').innerHTML = became();
       const qn = questionOf(id), note = e.target.closest('.st-q')?.querySelector('.st-nudge');
       // It goes as soon as the answer gets better, and only comes when they stop
@@ -467,7 +474,7 @@ ${touch ? `<p>You can carry on from here. Copy your answers and paste them into 
   });
   let asking = null; // a file that came without its photos
   const bring = (got) => {
-    a = { ...fresh().a, ...got.a }; pick = got.pick; looks = {}; past = []; who = a.name?.trim() ? 'me' : 'rosa'; store();
+    a = { ...fresh().a, ...got.a }; pick = got.pick; looks = {}; past = []; who = begun() ? 'me' : 'rosa'; store();
     if (got.pick.template) step(got.pick.template); else { first(); wall(); }
     say(`Welcome back${a.name ? `, ${a.name}` : ''}.`);
   };

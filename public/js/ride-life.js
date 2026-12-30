@@ -489,7 +489,7 @@ export function createRideLife() {
         }
       }
 
-      // 3. Cows & horses grazing in Skagit & Whatcom pastures — lift heads when tapped
+      // 3. Cows and horses. A tap makes them look up
       for (const herd of HERDS) {
         if (herd.day !== day) continue;
         const st = herds.get(herd.id);
@@ -720,7 +720,7 @@ export function createRideLife() {
       }
       g.globalAlpha = 1;
 
-      // 11. Authentic marine life: Salish Sea orca, harbour seal, freshwater/estuary leaping salmon
+      // 11. What lives in the water: orcas, seals and salmon
       const sp = sealPalette(P);
       for (const q of marine) {
         if (q.day !== day || q.t < 0) continue;
@@ -1306,7 +1306,7 @@ export function createRideLife() {
         }
       }
 
-      // 13. Water taps -> crisp ripples + location-authentic marine life (NO orcas/seals in freshwater lakes!)
+      // 13. A tap on water: ripples, then whatever lives there. No orcas or seals in lakes
       const midWx = Math.round(x - cx + road * MID);
       if (y >= 89 && y <= 111 && wetAt(midWx, Math.round(y), day)) {
         addRing(day, midWx, y);

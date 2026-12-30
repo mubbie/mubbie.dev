@@ -150,7 +150,7 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
       out.addLine('$', trimmed, null);
       out.addLine(null, null, `NAME\n    ${resolved}${def?.help ? ` · ${def.help}` : ''}`);
       out.addLine(null, null, `\nSYNOPSIS\n    ${def?.usage || resolved}`);
-      out.addLine(null, null, `\nDESCRIPTION\n    ${page}`);
+      out.addLine(null, null, `\nDESCRIPTION\n    ${page.replace(/\n(?=[^\n])/g, '\n  ')}`);
     },
 
     theme(trimmed, arg) {

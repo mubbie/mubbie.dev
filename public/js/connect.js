@@ -194,13 +194,20 @@ const scene = (el, s) => {
   io.observe(el);
 };
 // Someone who asks for less motion while the page is open gets every scene finished and still
+// Paper gets the same, with the photos in place
 const settled = [];
 if (animate) {
-  reducedMotion.addEventListener('change', () => {
-    if (!reducedMotion.matches || !settled.length) return;
+  const settle = () => {
+    if (!document.documentElement.classList.contains('animate')) return;
     io.disconnect();
     document.documentElement.classList.remove('animate');
     settled.splice(0).forEach((finish) => finish());
+  };
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) settle(); });
+  matchMedia('print').addEventListener('change', (e) => {
+    if (!e.matches) return;
+    settle();
+    for (const img of document.querySelectorAll('main img[loading="lazy"]')) img.loading = 'eager';
   });
   document.documentElement.classList.add('animate');
   for (const el of document.querySelectorAll('.scene .art:not(#run-map, #pitch)')) {

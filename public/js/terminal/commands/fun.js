@@ -92,7 +92,12 @@ export function funCommands({ out, box }) {
         return;
       }
       out.addOk('wake up, neo... (esc or tap to exit)');
-      out.later(() => startMatrix(), 400);
+      // Esc in that moment calls it off, and leaves the terminal open
+      let off = false;
+      const stop = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); off = true; } };
+      const listenNoMore = () => removeEventListener('keydown', stop, true);
+      addEventListener('keydown', stop, true);
+      out.later(() => { listenNoMore(); if (!off) startMatrix(); }, 400, listenNoMore);
     },
 
     coffee(trimmed) {

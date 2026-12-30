@@ -789,9 +789,6 @@ dialog.layers-overlay .layers-title {
   pointer-events: auto;
   transition: opacity 0.18s ease;
 }
-.layers-item.is-dim {
-  opacity: 0.6;
-}
 .layers-label {
   display: flex;
   flex-direction: column;
@@ -842,7 +839,15 @@ dialog.layers-overlay .layers-title {
 }
 
 /* Phones, narrow windows, and 200% text: diagram plate on top, clean scrollable spec sheet below */
+.layers-overlay.layers-compact {
+  --stage: clamp(15rem, 58svh, 36rem);
+}
+/* With big letters the buttons take a row of their own */
+.layers-overlay.layers-compact .layers-bar {
+  flex-wrap: wrap;
+}
 .layers-overlay.layers-compact .layers-head {
+  flex: 1 1 9.5rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
@@ -854,6 +859,8 @@ dialog.layers-overlay .layers-title {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* A note reached from the keyboard stops below the picture, not behind it */
+  scroll-padding-top: var(--stage);
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 .layers-overlay.layers-compact .layers-stage {
@@ -861,11 +868,20 @@ dialog.layers-overlay .layers-title {
   z-index: 1;
   top: 0;
   flex: none;
-  height: clamp(15rem, 58svh, 36rem);
+  height: var(--stage);
   background: var(--bg);
 }
 .layers-overlay.layers-compact .layers-canvas {
   touch-action: pan-y;
+}
+/* A screen too short for the picture and a whole note at once (its height in rem falls as letters grow) */
+@media (max-height: 30rem) {
+  .layers-overlay.layers-compact .layers-body {
+    scroll-padding-top: 0;
+  }
+  .layers-overlay.layers-compact .layers-stage {
+    position: relative;
+  }
 }
 .layers-overlay.layers-compact .layers-list {
   position: static;

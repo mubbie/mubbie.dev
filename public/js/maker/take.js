@@ -1,5 +1,5 @@
 // What people leave with: one file, a folder, or words for their agent. And the way back in, since a file
-// made here can be opened here again. me.md is Fable's format, described in the personal-site skill.
+// made here can be opened here again. The personal-site skill describes me.md.
 import { ROWS, clean, cleanPick, lines } from './answers.js';
 import { icon, make, pageOf } from './build.js';
 import { facesOf } from './styles.js';
@@ -121,15 +121,15 @@ export function onPage(a, pick) {
   return JSON.parse(JSON.stringify(kept), (k, v) => (k === 'photo' ? photos[v.split(',')[1]] : v));
 }
 const inPage = (page) => [...page.matchAll(/src="(data:image[^"]+)"/g)].map(([, src]) => src);
-export function oneFile(a, pick, { scripts, fonts }) {
+export function oneFile(a, pick, { scripts, fonts }, on = onPage(a, pick)) {
   const made = make(a, pick, { fontAt: (f) => fonts[f] }), page = pageOf(made, { scripts }), all = inPage(page);
   // Pictures are already in the page. The note only says which is which
-  const note = JSON.stringify({ a: onPage(a, pick), pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? (all.includes(v) ? `picture ${all.indexOf(v)}` : undefined) : v)).replaceAll('<', '\\u003c');
+  const note = JSON.stringify({ a: on, pick }, (k, v) => (k === 'photo' && typeof v === 'string' && v.startsWith('data:') ? (all.includes(v) ? `picture ${all.indexOf(v)}` : undefined) : v)).replaceAll('<', '\\u003c');
   return page.replace('</body>', () => `<!-- What you answered, so mubbie.dev/make can open this file again. You can delete it -->\n<script type="application/json" id="answers">${note}</script>\n</body>`);
 }
 // Is there anything they gave that this design has no place for?
-export function leftOut(a, pick) {
-  const on = onPage(a, pick), much = (v) => (Array.isArray(v) ? v.flatMap((r) => Object.entries(r).filter(([k, x]) => !['label', 'of'].includes(k) && x)).length : lines(v).length);
+export function leftOut(a, pick, on = onPage(a, pick)) {
+  const much = (v) => (Array.isArray(v) ? v.flatMap((r) => Object.entries(r).filter(([k, x]) => !['label', 'of'].includes(k) && x)).length : lines(v).length);
   return Object.keys(a).some((k) => !['voice', 'off', 'rest', 'view', 'emblem', 'signature', 'words', 'zone', 'lang', 'updated'].includes(k) && much(a[k]) > much(on[k]));
 }
 export function fromPage(text) {

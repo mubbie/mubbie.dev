@@ -38,21 +38,10 @@ export function everyday(doc) {
   doc.addEventListener('redraw', fit);
   win.addEventListener('resize', fit);
 
-  // Light or dark. It follows the computer until someone picks
-  const saved = () => { try { return win.localStorage.getItem('theme'); } catch { return null; } };
-  if (doc.querySelector('[data-light]') && saved()) root.dataset.theme = saved();
-
   doc.addEventListener('click', async (e) => {
     // Your hello. Each press says it another way
     const hello = e.target.closest('[data-ways]');
     if (hello) { const ways = JSON.parse(hello.dataset.ways); hello.textContent = ways[(ways.indexOf(hello.textContent) + 1) % ways.length]; }
-
-    if (e.target.closest('[data-light]')) {
-      const dark = root.dataset.theme ? root.dataset.theme === 'dark' : win.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.dataset.theme = dark ? 'light' : 'dark';
-      try { win.localStorage.setItem('theme', root.dataset.theme); } catch { /* it lasts until the page closes */ }
-      doc.dispatchEvent(new win.Event('redraw'));
-    }
 
     // Copy an email address, and say so on the button for a moment
     const copy = e.target.closest('[data-copy]');

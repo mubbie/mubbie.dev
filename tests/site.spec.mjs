@@ -2612,6 +2612,15 @@ test('terminal: matrix starts, Esc stops it, reduced motion skips it', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);
 
+  // Called off before it starts, it lets go of Esc
+  await run(page, 'matrix');
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(500);
+  await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);
+  await page.evaluate(() => document.addEventListener('keydown', (e) => { window.heard = e.key; }, { capture: true, once: true }));
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.heard)).toBe('Escape');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await run(page, 'matrix', { wait: 700 })).toContain('reduced motion');
   await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);
@@ -2912,6 +2921,8 @@ other.onclick = () => tell('ready', false);</script>` }));
     const data = await (await page.request.get('/data/favorites.json')).json();
     const shelves = [...data.favorites, ...data.list];
     await expect(page.locator('.shelf')).toHaveCount(shelves.length);
+    // A long shelf gets the rest of its covers when it's opened
+    for (const all of await page.locator('.all:visible').all()) await all.click();
     await expect(page.locator('.cover')).toHaveCount(shelves.reduce((n, s) => n + s.items.length, 0));
     await expect(page.locator('.jump a')).toHaveCount(data.favorites.length + 2); // and On repeat, and the list
     await expect(page.locator('#list h2')).toHaveText('On my list');
@@ -2944,7 +2955,6 @@ other.onclick = () => tell('ready', false);</script>` }));
     const total = data.list.find((s) => s.key === 'books').items.length;
     const books = page.locator('#next-books');
     await expect(books.locator('h3')).toHaveText('To read');
-    await expect(books.locator('.cover')).toHaveCount(total);
     const all = books.locator('.all');
     await expect(all).toHaveText(`All ${total}`);
     // Phones show 12 in a row you swipe, then a card that opens the rest; wider screens, one full row
@@ -3107,7 +3117,7 @@ other.onclick = () => tell('ready', false);</script>` }));
     expect(untitled).toEqual([]);
   });
 
-  test('a deep link lands on its shelf; shelves come built with their first covers, the rest after load', async ({ page }) => {
+  test('a deep link lands on its shelf; shelves come built with their first covers, the rest when opened', async ({ page }) => {
     const asked = [];
     page.on('request', (r) => { if (r.url().includes('/data/favorites.json')) asked.push(r.url()); });
     const html = await (await page.request.get('/favorites')).text();
@@ -3116,13 +3126,17 @@ other.onclick = () => tell('ready', false);</script>` }));
     await page.goto('/favorites#games');
     await expect.poll(() => page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
     await expect(page.locator('#shelves')).toHaveClass(/laid/);
-    // Every shelf ends up whole, in order, and the page stays on games
-    await expect(page.locator('#shelves [data-shown]')).toHaveCount(0);
-    expect(asked).toHaveLength(1);
-    const shelves = await page.locator('.shelf').evaluateAll((all) => all.map((el) => [el.id, Number(el.dataset.n), el.querySelectorAll('.cover').length]));
-    for (const [id, n, covers] of shelves) expect(covers, id).toBe(n);
-    expect(await page.locator('#albums .rest').evaluate((b) => b === b.parentElement.lastElementChild)).toBe(true);
+    // Nothing more is fetched until a shelf is opened, and then only that shelf is filled
+    expect(asked).toHaveLength(0);
     expect(await page.locator('#games').evaluate((el) => Math.abs(el.getBoundingClientRect().top) < 80)).toBe(true);
+    const waiting = await page.locator('#shelves [data-shown]').count();
+    expect(waiting).toBeGreaterThan(3);
+    await page.locator('#albums .all').click();
+    await expect(page.locator('#shelves [data-shown]')).toHaveCount(waiting - 1);
+    expect(asked).toHaveLength(1);
+    const [n, covers] = await page.locator('#albums').evaluate((el) => [Number(el.dataset.n), el.querySelectorAll('.cover').length]);
+    expect(covers).toBe(n);
+    expect(await page.locator('#albums .rest').evaluate((b) => b === b.parentElement.lastElementChild)).toBe(true);
   });
 
   test('a shelf opened before the rest of its covers arrive shows them all once they do', async ({ page }) => {

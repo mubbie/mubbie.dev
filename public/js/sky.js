@@ -361,7 +361,7 @@ export function skyCommand(arg) {
   if (value !== 'auto' && !Object.hasOwn(SKY_LABELS, value)) {
     return { error: 'try sky sunrise, sky day, sky sunset, sky night or sky live.' };
   }
-  if (!q('.viewSky')) return { error: 'the waterfront is on the home page. cd ~ takes you there.' };
+  if (!q('.viewSky')) return { error: 'the waterfront is on the home page.' };
   document.dispatchEvent(new CustomEvent('terminal:close'));
   setSky(value);
   q('.viewSky')?.focus({ preventScroll: true });

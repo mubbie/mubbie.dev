@@ -13,19 +13,22 @@ For local dev, copy `.dev.vars.example` to `.dev.vars`. In production the posts
 refresh token is a Worker secret: `npx wrangler secret put REFRESH_TOKEN`.
 
 Deploy with `npm run deploy`. Content lives in `public/data/*.json` (currently, tools,
-races, bucket list, fortunes, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
+races, places, bucket list, fortunes, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
 `"featured": 1` to `5` picks the items shown before "The rest of the list", in that order. In the race lists,
 a race on foot in a cycling season needs `"sport": "run"` (and a ride in a running one `"ride"`), so the waterfront knows.
 
 ## Layout
 
 ```
-public/                 the site (static, no build step)
+public/                 the site. `npm run build` bundles it into dist/, which is what's served
   index.html            the page: header, hero, projects, races, connect, terminal drawer
   base.css              fonts, colors, reset and the header, shared by every page but the 404
   home.css              the homepage: hero, projects, races, connect, terminal drawer
   favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
   plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
+  connect.html/.css     /connect, ways to meet up, race, train and build together
+  places.html/.css      /places, where friends say I should go, with a stamp for each (data/places.json)
+  make.html/.css        /make, a site maker: twenty designs, filled in with your own answers
   lena.html/.css        /lena, three demos of what I build at Lena
   steal.html/.css       /steal, the guide to making your own site, with parts to copy
   steal.md              the same guide in plain text, for AI agents
@@ -42,6 +45,15 @@ public/                 the site (static, no build step)
   js/races.js           season picker, trail, full list (data/races*.json)
   js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
+  js/connect.js         the run map, the pitch, the week and the photos on /connect
+  js/places.js          the list, the stamps, the compass and the trips
+  js/make.js            starts the maker, which is in js/maker/
+  js/maker/             the maker
+    studio.js           the questions, the designs and taking it home
+    build.js            answers and a design in, a page out
+    take.js             one file, a folder, or words for an agent, and the way back in
+    hub.js, github.js   "Save to my GitHub"
+    live/               the small scripts a finished site carries
   js/lena.js            the demos: offline hand-in, load race, agent, search
   js/steal.js           the guide: three ways in, ticks kept in the browser, each part built from its printed code
   js/page-header.js     clock and theme button for /favorites, /plan and /lena
@@ -82,9 +94,17 @@ workers/                the Cloudflare Worker
   index.js              router
   posts.js              /api/posts (Substack) and /api/xkcd proxies
   guestbook.js          guestbook API and moderation
+  guestbook-store.js    where the notes live (a Durable Object)
+  github.js             "Save to my GitHub" on /make: asks GitHub and gives the access back
+  weather.js            the weather for the sky and the terminal
+  card.js, about.js     the card you get from `curl mubbie.dev`
+  slots.js              open times on /connect
   lookalikes.js         letters that pass for Latin ones, from Unicode's confusables.txt
   access.js             Cloudflare Access sign-in check
   http.js               shared response helpers
+scripts/build.mjs       public/ to dist/ (npm run build)
+scripts/favorites.mjs   covers and links for the lists (npm run favorites)
+scripts/skill/          builds skills/personal-site from the maker (npm run skill)
 scripts/lookalikes.mjs  rebuilds workers/lookalikes.js (npm run lookalikes)
 tests/                  worker unit, integration, and Playwright browser tests
 ```
@@ -110,8 +130,9 @@ npm run test:browser        # Playwright: desktop Chrome/Safari/Firefox + iPhone
 
 "Sign my guestbook" at the bottom of the page opens the terminal on `guestbook sign`.
 Visitors read notes with `guestbook` and leave one with `guestbook sign` (or `emacs guestbook`).
-Nothing is public until approved at `/admin/guestbook`. Each note is its own KV key
-(`gb:p:` pending, `gb:a:` published, `gb:r:` rejected), so no two writes ever collide.
+Nothing is public until approved at `/admin/guestbook`. The notes live in one Durable
+Object (`workers/guestbook-store.js`: `gb:p:` pending, `gb:a:` published, `gb:r:` rejected), which
+handles one request at a time, so no two writes ever collide.
 
 Spam and abuse checks, in order: Cloudflare Turnstile → block list → 3 notes/hour per
 visitor → no links, emails or phone numbers → room in the queue (200 waiting at most) →

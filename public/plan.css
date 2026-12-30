@@ -33,6 +33,15 @@ main[aria-busy] .plan-bar {
   color: var(--muted);
   min-height: 100vh;
 }
+/* A short month after a tall wait would lose the scrollbar and slide the page sideways */
+html {
+  scrollbar-gutter: stable;
+}
+@media (scripting: none) {
+  #plan-status {
+    display: none;
+  }
+}
 #schedule,
 #yearview,
 .route {
@@ -113,7 +122,7 @@ main[aria-busy] .plan-bar {
   min-width: 0;
 }
 h1 {
-  font: 500 calc(clamp(2.5625rem, 6.9vw, 4.125rem) * var(--h-big)) / 1.07 var(--news);
+  font: 500 calc(clamp(2.125rem, 10.8vw, 4.625rem) * var(--h-big)) / 1.07 var(--news);
   letter-spacing: -0.033em;
   text-wrap: balance;
 }
@@ -517,9 +526,6 @@ h1 em {
   }
   .mast {
     margin-top: 1.25rem;
-  }
-  .mast h1 {
-    font-size: calc(clamp(1.625rem, 8.5vw, 2.375rem) * var(--h-big));
   }
   .mast h1 em {
     display: block;

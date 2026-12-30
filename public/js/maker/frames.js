@@ -10,12 +10,13 @@ export function fill(el, made, options = {}) {
     if (!doc?.body) return;
     // A browser loads a frame again when it's moved, from the first page it was given
     if (el.made !== made) write(doc, el.made);
-    const { light = lightOf(), sky, onLight = () => {} } = options;
+    const { light = lightOf(), sky } = options;
     doc.documentElement.dataset.theme = light;
     if (sky) doc.documentElement.dataset.sky = sky;
+    // A small picture of a page can't be scrolled, so it doesn't show a scrollbar
+    if (el.closest('.mini, .st-mini')) doc.documentElement.style.scrollbarWidth = 'none';
     doc.addEventListener('click', (e) => {
       if (e.target.closest('a:not([href^="#"])')) e.preventDefault();
-      if (e.target.closest('[data-light]')) { e.stopPropagation(); onLight(); }
     }, true);
     // Clocks and slow drawings wait while their frame is put away
     const { defaultView: win } = doc, every = win.setInterval.bind(win);

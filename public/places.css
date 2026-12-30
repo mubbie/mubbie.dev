@@ -1,7 +1,6 @@
 /* /places: shares fonts, colors and the header with base.css.
    The resets below use :where() so they never outrank a component's own styles. */
 .places {
-  --hand: "Caveat", cursive;
   --stamp-size: 8rem;
   font-size: 1rem;
   overflow-x: clip;
@@ -125,6 +124,11 @@ html:has(.places) {
 /* Until the places arrive, hold their space so the page doesn't jump when they fill in */
 #places-status {
   min-height: 100vh;
+}
+@media (scripting: none) {
+  #places-status {
+    display: none;
+  }
 }
 
 .tool-btn {
@@ -940,9 +944,18 @@ html:has(.places) {
   flex: 1 1 1rem;
   position: relative;
   height: 2px;
-  background: linear-gradient(to right, var(--accent) var(--at), var(--line) var(--at));
+  background: var(--line);
 }
-.ride-line i, .ride-line::after {
+/* How far they've ridden, moved and stretched so nothing is laid out again on every frame */
+.ride-line::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(var(--at, 0));
+  transform-origin: left;
+}
+.ride-line i {
   position: absolute;
   background: var(--muted);
   width: 1px;
@@ -951,10 +964,10 @@ html:has(.places) {
 }
 .ride-line::after {
   content: "";
-  left: var(--at);
-  transform: translateX(-50%);
-  background: var(--accent);
-  width: 6px;
+  position: absolute;
+  inset: -2px 0;
+  background: linear-gradient(var(--accent) 0 0) left / 6px 6px no-repeat;
+  transform: translateX(calc(var(--at, 0) * 100% - 3px));
 }
 .r-miles { text-align: right; min-width: 6ch; margin-left: auto; }
 @media (max-width: 19.9em) {
@@ -1364,10 +1377,6 @@ html:has(.places) {
   }
   .brand {
     font-size: 0.9375rem;
-  }
-  .brand svg {
-    width: 1.375rem;
-    height: 1.375rem;
   }
   .clock {
     font-size: 0.75rem;

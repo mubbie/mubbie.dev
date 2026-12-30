@@ -69,7 +69,8 @@ function initTopButton() {
   };
   addEventListener('scroll', sync, { passive: true });
   addEventListener('resize', sync);
-  const moved = new ResizeObserver(sync);
+  // Measured on the next frame, since the button moving can't be part of the same measuring
+  const moved = new ResizeObserver(() => requestAnimationFrame(sync));
   for (const el of document.querySelectorAll('.viewSky, .panorama .live')) moved.observe(el);
   sync();
   button.addEventListener('click', (e) => {
@@ -129,6 +130,13 @@ safely('landing', () => landOnHash(loads));
 safely('photo season', () => new Promise((quiet) => { (window.requestIdleCallback ?? setTimeout)(quiet, { timeout: 2000 }); })
   .then(() => import('./photo-season.js'))
   .then(({ initPhotoSeason }) => initPhotoSeason(q('.hero .me'))));
+// The handwriting is the biggest font here and nothing at the top is set in it, so it comes with the first scroll
+safely('handwriting', () => {
+  const bring = () => { near.disconnect(); removeEventListener('scroll', bring); document.body.classList.add('hand'); };
+  const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) bring(); });
+  addEventListener('scroll', bring, { passive: true });
+  for (const el of document.querySelectorAll('.tick small, .fan, #activity, .chat, .now')) near.observe(el);
+});
 safely('poster', initPoster);
 safely('hangout', initHangout);
 safely('sky', initSky);

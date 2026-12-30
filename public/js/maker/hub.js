@@ -14,10 +14,14 @@ export function hubPanel({ siteOf, wanted, hear, sameTab = false, here = async (
   let at = 'idle', trouble = '', open = null, box = null, token = '', login = '', repo = null, address = '', taken = '', filled = false, up = false, gave = null, asked = null, tabbed = sameTab;
   // On a phone the page is new again each time GitHub hands it back, so what's half done is written down
   const begun = () => { try { if (repo) sessionStorage.setItem(BEGUN, JSON.stringify({ login, repo, address, filled, done: at === 'done', gave })); else sessionStorage.removeItem(BEGUN); } catch { /* it starts again */ } };
-  try { const was = sameTab && JSON.parse(sessionStorage.getItem(BEGUN)); if (was?.repo) ({ login, repo, address, filled } = was); if (was?.done) { at = 'done'; gave = was.gave === true; } } catch { /* nothing begun */ }
+  try { const was = sameTab && JSON.parse(sessionStorage.getItem(BEGUN)); if (was?.repo) ({ login, repo, address, filled } = was); if (was?.done) { at = 'done'; gave = was.gave ?? false; } } catch { /* nothing begun */ }
+  // The name this page goes by, so an answer meant for another open maker is left alone
+  const me = Array.from(crypto.getRandomValues(new Uint8Array(4)), (n) => n.toString(16).padStart(2, '0')).join('');
   const line = 'BroadcastChannel' in window ? new BroadcastChannel('make-github') : null;
 
-  const gone = () => (gave === null ? 'I’ll give my access back as soon as it’s up.' : gave ? 'I’ve given my access back.' : `I couldn’t take my app off your account. You can, on ${out('https://github.com/settings/installations', 'this page')}.`);
+  const gone = () => (gave === null ? 'I’ll give my access back as soon as it’s up.' : gave === true ? 'I’ve given my access back.'
+    : gave === 'half' ? `My app is off your account, but GitHub still lists it as allowed. You can remove it on ${out('https://github.com/settings/apps/authorizations', 'this page')}.`
+    : `I couldn’t take my app off your account. You can, on ${out('https://github.com/settings/installations', 'this page')}.`);
   const steps = [['make', 'Making the repository'], ['fill', 'Adding your site'], ['turn', 'Turning it on']];
   function draw(focus) {
     if (!box?.isConnected) return;
@@ -50,10 +54,10 @@ ${trouble ? `<p class="st-trouble">${trouble}</p>` : ''}<button type="button" cl
     trouble = '';
     // Opened by their press, before anything else, or the browser would block it
     let again = '';
-    try { again = localStorage.getItem(AGAIN) ? '?again' : ''; } catch { /* asked the usual way */ }
-    if (tabbed) { here().then((yes) => { if (yes) location.assign(`/api/github/start?here${again.replace('?', '&')}`); else { tabbed = false; ask(); } }); return; }
+    try { again = localStorage.getItem(AGAIN) ? '&again' : ''; } catch { /* asked the usual way */ }
+    if (tabbed) { here().then((yes) => { if (yes) location.assign(`/api/github/start?here&tab=${me}${again}`); else { tabbed = false; ask(); } }); return; }
     if (!line) { failed('This browser is too old for that. The steps below still work.'); return; }
-    window.open(`/api/github/start${again}`, '_blank');
+    window.open(`/api/github/start?tab=${me}${again}`, '_blank');
     to('asking', 'GitHub is asking you in another tab.');
   }
   const answer = (data) => {
@@ -62,8 +66,8 @@ ${trouble ? `<p class="st-trouble">${trouble}</p>` : ''}<button type="button" cl
   };
   line?.addEventListener('message', ({ data }) => {
     // Only the tab that asked listens
-    if (at !== 'asking' || data === 'heard') return;
-    line.postMessage('heard');
+    if (at !== 'asking' || data?.tab !== me) return;
+    line.postMessage({ heard: me });
     answer(data);
   });
 
@@ -107,7 +111,11 @@ ${trouble ? `<p class="st-trouble">${trouble}</p>` : ''}<button type="button" cl
     if (!token) return;
     const body = JSON.stringify({ token });
     token = '';
-    try { gave = (await (await fetch('/api/github/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })).json()).off === true; } catch { gave = false; }
+    try {
+      const { off, revoked } = await (await fetch('/api/github/done', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })).json();
+      // Both have to work before it can say so: the app off their account, and their yes taken back
+      gave = off === true && (revoked === true || 'half');
+    } catch { gave = false; }
     if (at === 'done') begun();
     try { if (gave) localStorage.removeItem(AGAIN); else localStorage.setItem(AGAIN, '1'); } catch { /* asked the usual way next time */ }
   }
