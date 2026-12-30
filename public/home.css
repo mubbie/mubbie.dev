@@ -3849,8 +3849,21 @@ h2:hover .hlink,
 #credit .plain::after {
   content: "";
   position: absolute;
-  inset: -0.5rem -0.375rem;
+  inset: -0.75rem -0.375rem;
 }
 #credit .plain:is(:hover, :focus-visible) {
   color: var(--accent);
+}
+/* A dot ends a line and never starts one */
+#credit .copy span {
+  white-space: nowrap;
+}
+/* The one that runs `credits` in the terminal */
+#credit button.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
 }

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff">
+  <title>Make your own site · Mubbie Idoko</title>
+  <meta name="description" content="Type your name, see it in twenty designs, and take the one you like. It’s one file and it costs nothing.">
+  <meta property="og:title" content="Make your own site · Mubbie Idoko">
+  <meta property="og:description" content="Type your name, see it in twenty designs, and take the one you like. It’s one file and it costs nothing.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mubbie.dev/make">
+  <meta property="og:image" content="https://mubbie.dev/og-make.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Make your own site, beside six designs filled in for Rosa, who is made up.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@imubbiee">
+  <meta name="twitter:image" content="https://mubbie.dev/og-make.png">
+  <meta name="twitter:image:alt" content="Make your own site, beside six designs filled in for Rosa, who is made up.">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="canonical" href="https://mubbie.dev/make">
+  <link rel="preload" href="/fonts/plex-sans-400-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/make.css">
+  <script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+</head>
+<body class="make">
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<header id="top">
+<a href="/" class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l8 7-8 7m10-1h8"/></svg>mubbie.dev</a>
+<aside role="none"><button class="mode" type="button" aria-label="Change theme"></button></aside>
+</header>
+</div>
+<main id="main" class="wrap">
+  <div class="mast">
+    <h1>Make your own <em>site</em></h1>
+    <p id="subtitle">Type your name and see it in twenty designs. Take the one you like. It’s free.</p>
+  </div>
+  <div id="studio"><noscript><p>The maker needs JavaScript. <a href="/steal">The guide</a> works without it.</p></noscript></div>
+  <div class="make-or">
+    <p class="mast-or">Work with an AI agent? <a href="/steal#way-agent">Give it the skill</a> and it asks the questions, with the same designs, in the tool you already use.</p>
+    <p class="mast-or">Want ideas first? Look around <a href="https://portfolios.here/">portfolios.here</a>.</p>
+  </div>
+  <footer class="st-foot"><span><a href="/">Back to mubbie.dev</a><a href="/steal">The guide</a></span><a href="#top">Back to top ↑</a></footer>
+</main>
+<script type="module" src="/js/make.js"></script>
+</body>
+</html>

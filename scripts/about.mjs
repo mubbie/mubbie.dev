@@ -41,7 +41,7 @@ const listed = (parts) => parts.filter(Boolean).join(', ');
 
 // ─── The notebook ───
 // Shared with the Worker, which swaps in the newest list
-export const NOTEBOOK = '## My notebook';
+export const NOTEBOOK = '## My writing';
 export function notebookRows(posts) {
   return bullets(posts.map((p) => {
     const minutes = Math.round(Number(p.wordcount) / 250);
@@ -157,7 +157,7 @@ export function aboutText({ pages, data, posts, playlist, mine }) {
     ['## Contact', bullets([...contacts, `Résumé: ${SITE}/resume`, 'Book a 30-minute call: https://cal.com/mubbie/30min'])],
     ['## Things I make', projects.join('\n\n')],
     ['## More about Lena', [...lenaLead, ...lenaParts, bullets([mdLink('See it on my site', `${SITE}/lena`), ...lenaLinks])].join('\n\n')],
-    [NOTEBOOK, `I write about software, training, and anything that makes me curious. Everything is at https://notebook.mubbie.dev\n\n${posts?.length ? notebookRows(posts) : ''}`.trim()],
+    [NOTEBOOK, `I write about software, training, and anything that makes me curious. My essays are at https://notebook.mubbie.dev, and Lena’s blog is at https://lena.africa/now\n\n${posts?.length ? notebookRows(posts) : ''}`.trim()],
     ['## Lately', bullets(lately)],
     ['## Ways to link up', [
       strip(one(connect, /<h1[\s\S]*?<\/h1>\s*<p[^>]*>([\s\S]*?)<\/p>/, 'link up intro')), ...ways,

@@ -1,0 +1,1236 @@
+/* /steal: how to make a site of your own. The top is built like /connect and /places, a title,
+   one line and tabs that stick. Below it are three ways to start, thirteen steps with a tick
+   each, and eight small parts of this site running beside their code. */
+.steal main {
+  padding-bottom: 2.5rem;
+}
+.steal :where(h1, h2, h3, h4, p, ul, ol, dl, dd, pre, figure) {
+  margin: 0;
+}
+.mast {
+  position: relative;
+}
+.mast h1 {
+  font: 500 calc(clamp(2.125rem, 10.8vw, 4.625rem) * var(--h-big)) / 1.07 var(--news);
+  letter-spacing: -0.033em;
+  margin: 1.5rem 0 0.875rem;
+}
+:is(.mast h1, .steal h2) em {
+  color: var(--accent);
+  font-style: italic;
+}
+/* Said out of the side of the mouth, in my handwriting */
+.mast h1 small {
+  display: inline-block;
+  font: 500 0.42em/1 Caveat, cursive;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--hot);
+  rotate: -4deg;
+  translate: 0 -0.15em;
+}
+.mast .lede {
+  margin-bottom: 1.125rem;
+  font: 400 calc(1.125rem * var(--h-mid)) / 1.45 var(--sans);
+  color: var(--muted);
+  max-width: 34em;
+  text-wrap: pretty;
+}
+/* Beside the title on wide screens, under the intro on phones */
+.mdLink {
+  margin: -0.5rem 0 0.875rem;
+  font-size: 1.0625rem;
+}
+/* Two sheets of paper, the front one a page of this guide. They fan out on hover */
+.mdLink .sheets {
+  position: relative;
+  flex: none;
+  width: 2.125rem;
+  height: 2.625rem;
+  margin-right: 0.25rem;
+}
+.sheets .sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.1875rem;
+  padding: 0.4375rem 0.3125rem 0;
+  border-radius: 0.25rem;
+  background: #fffdf5;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14), 0 4px 10px -4px rgb(0 0 0 / 0.45);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sheets .back {
+  transform: translate(0.3125rem, -2px) rotate(9deg);
+  background: #f1f1ee;
+}
+.sheets .sheet:not(.back) {
+  transform: rotate(-4deg);
+}
+.sheets i {
+  height: 1.5px;
+  border-radius: 1px;
+  background: #1e7d3c;
+  opacity: 0.75;
+}
+.sheets i:nth-child(3) {
+  width: 60%;
+}
+.sheets b {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  font: 600 0.5625rem/1 var(--mono);
+  color: #1a1a1a;
+}
+.mdLink:is(:hover, :focus-visible) .back {
+  transform: translate(0.5625rem, -0.1875rem) rotate(16deg);
+}
+.mdLink:is(:hover, :focus-visible) .sheet:not(.back) {
+  transform: translateX(-2px) rotate(-9deg);
+}
+@media (min-width: 53.75em) {
+  .mdLink {
+    position: absolute;
+    top: 2.125rem;
+    right: 0;
+    margin: 0;
+    max-width: 17rem;
+  }
+}
+
+/* ─── The tabs stick to the top. The count of steps done sits at their right, and a green
+   line under them grows as the ticks go in ─── */
+.jump {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  background: var(--bg);
+}
+.jump .tabs {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 0 1.125rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Tabs that don't fit fade out before the count, so no word is cut mid-letter */
+  -webkit-mask: linear-gradient(to left, transparent, #000 1.5rem);
+  mask: linear-gradient(to left, transparent, #000 1.5rem);
+  padding-right: 1.5rem;
+}
+.jump .tabs::-webkit-scrollbar {
+  display: none;
+}
+.jump a {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font: 400 1rem/1.25 var(--sans);
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .jump a:hover {
+    color: var(--ink);
+  }
+}
+.jump a::after {
+  content: "";
+  position: absolute;
+  inset: 0 -0.5625rem;
+}
+/* The last tab's tap area stops at its edge, or the row scrolls and cuts off the first tab */
+.jump a:last-child::after {
+  right: 0;
+}
+/* The tabs scroll sideways, which would clip a focus ring drawn outside them */
+.jump a:focus-visible {
+  outline-offset: -2px;
+}
+.jump a[aria-current] {
+  color: var(--ink);
+  text-decoration: underline solid var(--accent) 2px;
+  text-underline-offset: 0.5625rem;
+}
+.jump .count {
+  flex: none;
+  font: 500 0.8125rem var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.jump .bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+}
+.jump .bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A tab lands its row just under the sticky tabs */
+.steal section,
+.step,
+.part,
+.way {
+  scroll-margin-top: 3.5rem;
+}
+
+.steal section {
+  margin-top: 3.5rem;
+  padding: 2.25rem 0 0;
+}
+/* The first group opens right under the tabs, with no rule, like /connect */
+.steal #start {
+  margin-top: 1.5rem;
+  padding-top: 0;
+  border-top: 0;
+}
+.steal section p {
+  font-size: 1.0625rem;
+}
+.steal h2 {
+  font: 500 calc(2.5rem * var(--h-mid)) / 1.1 var(--news);
+  letter-spacing: -0.02em;
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.steal .intro {
+  max-width: 36em;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.steal code {
+  font: 0.875em var(--mono);
+  overflow-wrap: anywhere;
+}
+/* The small pictures beside a step dress their own links */
+.steal :is(.way, .step, .part, #send) a:not(.show a, .go) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25rem;
+  font-weight: 500;
+}
+
+/* ─── Three ways in: three choices side by side, and the chosen one opens below ─── */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.way-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem 1.125rem 1.125rem;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 0.2s, var(--press);
+}
+.way-tab small {
+  margin: 0;
+  font: 500 0.75rem/1.4 var(--mono);
+  color: var(--muted);
+}
+.way-tab b {
+  font: 500 calc(1.5rem * var(--h-mid)) / 1.15 var(--news);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.way-tab span {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+/* The words keep their colors under a mouse. The edge answers instead */
+@media (hover: hover) {
+  .way-tab:hover {
+    color: inherit;
+    box-shadow: inset 0 0 0 1px var(--muted);
+  }
+}
+.way-tab[aria-selected="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.way-tab[aria-selected="true"] small {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .way-tab:active {
+    scale: 0.985;
+  }
+}
+.way {
+  padding-top: 2rem;
+}
+/* Only the first way shows while the tabs are being set up, so the page doesn't jump. With
+   JavaScript off all three stay open */
+@media (scripting: enabled) {
+  .ways:not([role]) ~ .way:not(#way-maker, :target),
+  .ways:not([role]):has(~ .way:not(#way-maker):target) ~ #way-maker {
+    display: none;
+  }
+  .ways:not([role]) ~ #way-maker > h3 {
+    display: none;
+  }
+}
+.way > h3 {
+  font: 500 calc(1.75rem * var(--h-mid)) / 1.15 var(--news);
+  letter-spacing: -0.015em;
+  margin-bottom: 0.625rem;
+}
+.way > p {
+  max-width: 38em;
+  text-wrap: pretty;
+}
+.way .after {
+  margin-top: 1.25rem;
+}
+.way h4 {
+  margin: 2.5rem 0 0.75rem;
+  font: 500 calc(1.375rem * var(--h-mid)) / 1.2 var(--news);
+  letter-spacing: -0.01em;
+}
+.way h4 + p {
+  margin-bottom: 0.75rem;
+}
+/* Your name in a few designs. js/maker/taste.js draws them */
+#maker { margin-top: 1.5rem; }
+/* The room its three pictures will take, so nothing below them moves */
+@media (scripting: enabled) {
+  #maker:empty { padding-top: 10.125rem; }
+  #maker:empty::before { content: ""; display: block; width: calc((100% - 2 * clamp(0.625rem, 2.5vw, 1.5rem)) / 3); aspect-ratio: 390 / 560; }
+}
+#maker label { display: block; font-weight: 600; }
+#maker input { width: min(100%, 24rem); min-height: 2.875rem; margin-top: 0.5rem; padding: 0.5rem 0.8125rem; border: 1px solid color-mix(in srgb, var(--ink) 48%, var(--bg)); border-radius: 0.625rem; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+.tastes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.625rem, 2.5vw, 1.5rem); margin: 1.5rem 0; padding: 0; list-style: none; }
+.tastes a { display: block; font-weight: 500; }
+.tastes .mini { position: relative; display: block; overflow: hidden; aspect-ratio: 390 / 560; margin-bottom: 0.625rem; border-radius: 0.75rem; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.tastes iframe { position: absolute; inset: 0 auto auto 0; width: 390px; height: 560px; border: 0; transform: scale(var(--k, 0.3)); transform-origin: 0 0; pointer-events: none; }
+#way-maker .go { display: inline-grid; place-items: center; min-height: 3rem; margin: 0.25rem 0 0.75rem; padding: 0 1.375rem; border-radius: 1.5rem; background: #137a38; color: #fff; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { #way-maker .go:hover { background: #0e5f2b; color: #fff; } }
+/* The three things to do with an agent, numbered in the margin */
+.todo {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: todo;
+}
+.todo li {
+  display: flex;
+  gap: 0.875rem;
+  counter-increment: todo;
+}
+.todo li::before {
+  content: counter(todo);
+  flex: none;
+  width: 1rem;
+  font: 500 0.8125rem/1.95 var(--mono);
+  color: var(--accent);
+}
+/* Which file holds what: the path, then what's in it */
+.map {
+  border-top: 1px solid var(--line);
+}
+.map > div {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 0.125rem 1.5rem;
+  padding: 0.6875rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.map dt code {
+  font-weight: 500;
+}
+.map dd {
+  color: var(--muted);
+}
+.map dd code {
+  color: var(--ink);
+}
+
+/* ─── A tick: one thing to do, and a round box that fills when it's done ─── */
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tick input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.0625rem 0 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+/* The round box is small to look at and 44 pixels to press */
+.tick input::after {
+  content: "";
+  position: absolute;
+  inset: -0.6875rem;
+}
+/* The check mark is drawn, so it takes the page's color in either theme */
+.tick input::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 12.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E") center / 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6.5 12.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E") center / 100% no-repeat;
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.15s, scale 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.tick input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.tick input:checked::before {
+  opacity: 1;
+  scale: 1;
+}
+@media (hover: hover) {
+  .tick:hover input {
+    border-color: var(--accent);
+  }
+}
+/* The lists for a cloned copy: one tick a row */
+.ticks {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.ticks li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.ticks .tick span {
+  max-width: 40em;
+}
+.ticks input:checked + span {
+  color: var(--muted);
+}
+
+/* ─── A step: its number and name on the left, what to know and the one thing to do on the right ─── */
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 1rem 4rem;
+  padding: 2.5rem 0;
+}
+.step + .step {
+  border-top: 1px solid var(--line);
+}
+.intro + .step {
+  padding-top: 2.25rem;
+}
+/* The name stays beside the words while they scroll by */
+@media (min-width: 53.8125em) {
+  .step .head {
+    position: sticky;
+    top: 4.5rem;
+    align-self: start;
+  }
+}
+.step .num {
+  display: block;
+  margin-bottom: 0.5rem;
+  font: 500 0.8125rem var(--mono);
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.step.done .num {
+  color: var(--accent);
+}
+.step h3 {
+  font: 500 calc(1.875rem * var(--h-mid)) / 1.15 var(--news);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.step .body > p + p,
+.step .body > :is(ul, .code) + p {
+  margin-top: 0.875rem;
+}
+.step .body > p {
+  text-wrap: pretty;
+}
+.step .body > ul {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.875rem;
+  padding-left: 1.125rem;
+  font-size: 1.0625rem;
+}
+.step .body li::marker {
+  color: var(--accent);
+}
+.step .body .code {
+  margin-top: 0.875rem;
+}
+/* ─── A small picture of the step, under its name ─── */
+.show {
+  margin-top: 1.5rem;
+  max-width: 22rem;
+}
+.show ul {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+/* My list, in my hand. The lines anyone could write are crossed out */
+.show.cut ul {
+  gap: 0.375rem;
+  font: 500 1.375rem/1.2 Caveat, cursive;
+}
+.show.cut s {
+  color: var(--muted);
+  text-decoration: none;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 58% / 100% 0.09375rem;
+  transition: background-size 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.show.cut li:nth-child(2) s {
+  transition-delay: 0.35s;
+}
+.show.cut li:nth-child(4) s {
+  transition-delay: 0.7s;
+}
+.show.cut.wait s {
+  background-size: 0 0.09375rem;
+}
+/* What the terminal prints for credits */
+.show.thanks {
+  font: 400 0.8125rem/1.5 var(--mono);
+  color: var(--muted);
+}
+.show.thanks p {
+  margin-bottom: 0.25rem;
+  font: inherit;
+  color: var(--ink);
+}
+.show.thanks p::before {
+  content: "> ";
+  color: var(--accent);
+}
+.show.thanks a {
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: underline solid var(--line) 1px;
+  text-underline-offset: 0.25em;
+}
+@media (hover: hover) {
+  .show.thanks a:hover {
+    text-decoration-color: var(--accent);
+  }
+}
+/* Rows a finger can tell apart */
+@media (pointer: coarse) {
+  .show.thanks {
+    font-size: 0.875rem;
+  }
+  .show.thanks li {
+    line-height: 2.75rem;
+  }
+  .show.thanks a {
+    padding: 0.75rem 0;
+  }
+}
+/* All the type and color this site has */
+.show.spec ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.75rem;
+  font: 400 0.75rem/1.4 var(--mono);
+  color: var(--muted);
+}
+.show.spec li {
+  display: grid;
+  gap: 0.375rem;
+}
+.show.spec b {
+  display: block;
+  height: 2.5rem;
+  font-size: 2rem;
+  line-height: 2.5rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+.show.spec .serif {
+  font-family: var(--news);
+}
+.show.spec .sans {
+  font-family: var(--sans);
+}
+.show.spec .mono {
+  font-family: var(--mono);
+}
+.show.spec .green {
+  width: 2.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* The same line, said out loud */
+.show.redo {
+  display: grid;
+  gap: 0.5rem;
+}
+.show.redo p {
+  font: 500 1.375rem/1.3 var(--news);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.show.redo s {
+  color: var(--muted);
+  font: 400 1rem/1.4 var(--sans);
+  letter-spacing: 0;
+  text-decoration-color: var(--accent);
+}
+.show.photo img {
+  display: block;
+  width: min(100%, 8.5rem);
+  height: auto;
+  border: 0.375rem solid #fff;
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.35);
+}
+.show figcaption {
+  display: block;
+  margin-top: 0.75rem;
+  font: 400 0.75rem/1.5 var(--mono);
+  color: var(--muted);
+}
+/* One window lit, and nobody told you to look for it */
+.show.quiet span {
+  display: grid;
+  grid-template-columns: repeat(8, 0.75rem);
+  gap: 0.625rem 0.75rem;
+  overflow: hidden;
+  width: max-content;
+  max-width: 100%;
+  padding: 1rem;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: #1b2233;
+}
+.show.quiet i {
+  height: 1rem;
+  background: #2d3750;
+}
+.show.quiet i:nth-child(14) {
+  background: #ffd27a;
+}
+/* One page, twice. The desktop only gets more room */
+.show.sizes {
+  display: flex;
+  align-items: end;
+  gap: 1.5rem;
+}
+.show.sizes > span {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  padding: 0.875rem 0.625rem;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 40%, var(--bg));
+}
+.show.sizes .phone {
+  width: 4.5rem;
+  height: 8.5rem;
+}
+.show.sizes .desk {
+  flex: 0 1 11rem;
+  min-width: 0;
+  height: 7rem;
+  grid-template-columns: 3fr 2fr;
+  border-radius: 0.375rem;
+}
+.show.sizes :is(b, i, u) {
+  height: 0.3125rem;
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--ink) 22%, var(--bg));
+}
+.show.sizes b {
+  height: 0.625rem;
+  margin-bottom: 0.25rem;
+  background: var(--ink);
+}
+.show.sizes :is(b, i, u) {
+  grid-column: 1;
+}
+.show.sizes u {
+  height: 1.125rem;
+  margin-top: 0.375rem;
+  border-radius: 0.5625rem;
+  background: var(--accent);
+}
+.show.sizes .desk u {
+  width: 3.25rem;
+}
+/* A bare address, then the same one with a face */
+.show.chat {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+}
+.show.chat p {
+  overflow: hidden;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: var(--surface);
+  font: 400 0.875rem/1.5 var(--sans);
+}
+.show.chat p + p {
+  display: grid;
+  width: min(100%, 14rem);
+  margin: 0;
+  padding: 0 0 0.625rem;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.show.chat img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 0.5rem;
+}
+.show.chat :is(b, span) {
+  padding: 0 0.875rem;
+}
+.show.chat b {
+  font-weight: 600;
+}
+.show.chat span {
+  color: var(--muted);
+}
+.show.address ul {
+  justify-items: start;
+  gap: 0.5rem;
+}
+.show.address li {
+  padding: 0.375rem 0.875rem;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  font: 400 0.8125rem/1.5 var(--mono);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.show.address b {
+  font-weight: 400;
+}
+.show.address li:first-child {
+  color: var(--ink);
+}
+.show.files {
+  font: 400 0.8125rem/1.5 var(--mono);
+}
+.show.files p {
+  margin: 0;
+  font: inherit;
+}
+.show.files li {
+  position: relative;
+  padding: 0.25rem 0 0.25rem 1.5rem;
+  color: var(--muted);
+}
+.show.files li:first-child {
+  color: var(--ink);
+}
+.show.files li::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 50% 0.375rem;
+  width: 0.75rem;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+}
+.show.files li + li::before {
+  top: -50%;
+}
+.show.ways4 span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.show.ways4 b {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: #1a1a1a;
+  font: 500 1.375rem/1 var(--news);
+}
+.show.ways4 .night {
+  background: #000;
+  color: #e8e8e8;
+}
+.show.ways4 .twice {
+  font-size: 2.75rem;
+}
+.show.ways4 .ring {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.show.year ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr));
+  gap: 0.375rem;
+  max-width: 19rem;
+  padding: 0;
+  list-style: none;
+}
+.show.year li {
+  padding: 0.4375rem 0;
+  border-radius: 0.4375rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: 400 0.75rem/1.4 var(--mono);
+  color: var(--muted);
+  text-align: center;
+}
+.show.year .on {
+  background: #137a38;
+  box-shadow: none;
+  color: #fff;
+}
+.show.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* A phone has no such keys to press */
+@media (hover: none) and (pointer: coarse) {
+  .show.keys {
+    display: none;
+  }
+}
+.show.keys kbd {
+  min-width: 2.75rem;
+  padding: 0.4375rem 0.625rem 0.5rem;
+  border-radius: 0.4375rem;
+  box-shadow: inset 0 0 0 1px var(--line), 0 0.1875rem 0 var(--line);
+  font: 500 0.75rem/1.2 var(--mono);
+  color: var(--muted);
+  text-align: center;
+  transition: translate 0.08s, box-shadow 0.08s, color 0.08s;
+}
+.show.keys kbd.down {
+  translate: 0 0.125rem;
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0.0625rem 0 var(--accent);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .show.cut s,
+  .show.keys kbd {
+    transition: none;
+  }
+  .show.keys kbd.down {
+    translate: none;
+  }
+}
+
+/* The thing to do sits apart from the reading, as the row you tick */
+.step .tick {
+  margin-top: 1.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--surface);
+  font-weight: 500;
+}
+.finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  font-weight: 500;
+}
+.finish button {
+  min-height: 2.75rem;
+  margin-left: auto;
+  font: 0.9375rem var(--sans);
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+
+/* ─── Code: a quiet box that scrolls, with its copy button in the corner ─── */
+.code {
+  position: relative;
+  border-radius: 0.875rem;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.code pre {
+  max-height: 24rem;
+  padding: 1rem 1.125rem;
+  overflow: auto;
+  font: 0.8125rem/1.65 var(--mono);
+  tab-size: 2;
+  border-radius: inherit;
+}
+/* Room at the end of each line, so the copy button never sits on the last of it */
+.code pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 4.5rem;
+  font: inherit;
+  overflow-wrap: normal;
+}
+/* A one-line command wraps, so a phone shows all of it. Copying it still gives one line */
+.code.line pre code {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code.line .copy {
+  top: 0.6875rem;
+  right: 0.6875rem;
+  box-shadow: 0 0 0 1px var(--line);
+}
+/* Words to hand to an agent wrap like words. The long prompt is set to be read, too */
+.code :is(.prose, .soft) {
+  padding-right: 5.5rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code .prose {
+  font: 0.9375rem/1.55 var(--sans);
+}
+.code pre:focus-visible {
+  outline-offset: -2px;
+}
+.code .copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  min-width: 4.125rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--bg);
+  /* The wide edge is the box's own color, and hides any code that runs under the button */
+  box-shadow: 0 0 0 1px var(--line), 0 0 0 0.4375rem var(--surface);
+  font: 500 0.75rem/1.4 var(--mono);
+  color: var(--muted);
+  transition: color 0.2s, var(--press);
+}
+/* A bigger area to press than the button shows */
+.code .copy::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+.code .copy.done {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .code .copy:active {
+    scale: 0.96;
+  }
+}
+
+/* ─── A part to steal: what it is and the thing itself on the left, its code on the right ─── */
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "head code" "stage code";
+  gap: 1.5rem 3rem;
+  padding: 2.75rem 0;
+}
+.part + .part {
+  border-top: 1px solid var(--line);
+}
+.part .head {
+  grid-area: head;
+}
+.part h3 {
+  margin-bottom: 0.5rem;
+  font: 500 calc(1.875rem * var(--h-mid)) / 1.15 var(--news);
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.part .head p {
+  text-wrap: pretty;
+}
+.steal .part .from {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.part .from code {
+  color: var(--ink);
+}
+.part .code {
+  grid-area: code;
+  align-self: start;
+}
+.part .code pre {
+  max-height: 27rem;
+}
+/* The part itself, running. Built from the code beside it (js/steal.js) */
+.stage {
+  grid-area: stage;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 11rem;
+  /* Never so much edge that big text has no room left on a phone */
+  padding: min(1.5rem, 6vw);
+  border-radius: 0.875rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+/* A part can be wider than a phone at 200% text. It wraps before it runs off the side */
+.stage > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.stage:empty {
+  display: none;
+}
+.steal .stage p {
+  font-size: inherit;
+}
+.stage .peek {
+  white-space: nowrap;
+}
+.stage .city-time {
+  display: grid;
+  justify-items: center;
+  font: 500 0.8125rem var(--mono);
+  color: var(--muted);
+}
+.stage .city-time time {
+  font: 500 2.75rem/1.2 var(--mono);
+  color: var(--ink);
+}
+/* The picture needs room above its word */
+.stage[data-part="peek"] {
+  padding-top: 6.5rem;
+}
+/* A finger can't hover, so on a phone the picture is already out */
+@media not ((hover: hover) and (pointer: fine)) {
+  .stage .peek img {
+    opacity: 1;
+    translate: -50% 0;
+    rotate: -5deg;
+    scale: 1;
+  }
+}
+.stage[data-part="sunset"] {
+  padding: 0.75rem;
+}
+/* Dark mode's demo is the real switch for this page */
+.stage .switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem 0 0.875rem;
+  border-radius: 1.375rem;
+  box-shadow: inset 0 0 0 1px var(--muted);
+  font-size: 1rem;
+  font-weight: 500;
+  transition: var(--press);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage .switch:active {
+    scale: 0.97;
+  }
+}
+/* The link preview, as a chat app draws it */
+.unfurl {
+  width: min(100%, 21rem);
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.unfurl img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  border-bottom: 1px solid var(--line);
+}
+.unfurl figcaption {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.75rem 0.875rem 0.875rem;
+}
+.unfurl b {
+  font-weight: 600;
+}
+.unfurl span {
+  color: var(--muted);
+}
+.unfurl small {
+  margin-top: 0.25rem;
+  font: 500 0.75rem var(--mono);
+}
+
+/* ─── The end ─── */
+.steal #send p {
+  max-width: 36em;
+}
+.steal #send .fine {
+  margin-top: 0.875rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+.steal #send .fine a {
+  color: inherit;
+  font-weight: 400;
+}
+.steal-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding-top: 0.5rem;
+  font: 0.9375rem/1.6 var(--sans);
+}
+.steal-footer span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.steal-footer > a {
+  margin-left: auto;
+}
+@media (max-width: 23rem) {
+  .steal-footer > a {
+    margin-inline-start: 0;
+  }
+}
+.steal-footer a {
+  color: var(--muted);
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  text-underline-offset: 0.25rem;
+}
+
+/* ─── Narrower screens: everything in one column ─── */
+@media (max-width: 53.75em) {
+  .step,
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.125rem;
+    padding: 2.25rem 0;
+  }
+  .part {
+    grid-template-rows: auto;
+    grid-template-areas: "head" "stage" "code";
+  }
+  .part .code pre {
+    max-height: 19rem;
+  }
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .way-tab {
+    padding: 0.875rem 1rem 1rem;
+  }
+  .map > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 44.375em) {
+  .steal section {
+    margin-top: 2.5rem;
+    padding-top: 1.75rem;
+  }
+  .steal #start {
+    margin-top: 1rem;
+  }
+  .steal h2 {
+    font-size: calc(2.125rem * var(--h-mid));
+  }
+  .step h3,
+  .part h3 {
+    font-size: calc(1.625rem * var(--h-mid));
+  }
+  .stage {
+    padding: 1.25rem;
+  }
+}
+
+/* Windows high contrast: the system picks the colors, so the ticks and the chosen way are drawn
+   with its own */
+@media (forced-colors: active) {
+  .tick input:checked {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .tick input::before {
+    background: HighlightText;
+  }
+  .way-tab,
+  .code,
+  .stage {
+    border: 1px solid CanvasText;
+  }
+  .way-tab[aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+  .jump .bar i {
+    background: Highlight;
+  }
+  .sheets,
+  .print {
+    forced-color-adjust: none;
+  }
+}
+@media print {
+  .jump,
+  .code .copy,
+  .stage {
+    display: none;
+  }
+  .way[hidden] {
+    display: block !important;
+  }
+}
+.way .after + .code { margin-top: 0.75rem; }
+/* Longer code begins under the copy button, so none of its first line is behind it */
+.code:not(.line) pre:not(.prose, .soft) { padding-top: 3rem; }
+.code .whole { white-space: nowrap; }
+.taste-note { margin: 0.75rem 0 0; }

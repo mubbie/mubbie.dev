@@ -651,3 +651,279 @@ body.editor-open {
     border-color: Highlight;
   }
 }
+
+/* ─── `layers`: exploded drafting plate of the Seattle waterfront ─── */
+/* The 404 page has its own names for the same colors, and its buttons are bare */
+.layers-overlay {
+  --l-ink: var(--ink, var(--text));
+  --l-muted: var(--muted, var(--text-dim));
+  --l-line: var(--line, var(--border));
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--l-ink);
+  font: 400 0.875rem/1.5 var(--mono);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.layers-overlay::backdrop {
+  background: var(--bg);
+}
+.layers-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: max(0.5rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem) 0.5rem;
+  border-bottom: 1px solid var(--l-line);
+}
+.layers-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  min-width: 0;
+}
+dialog.layers-overlay .layers-title {
+  margin: 0;
+  font: 500 0.875rem/1.35 var(--mono);
+  letter-spacing: 0;
+  color: var(--l-ink);
+}
+.layers-meta {
+  font: 400 0.8125rem/1.35 var(--mono);
+  color: var(--l-muted);
+}
+.layers-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.layers-btn,
+.layers-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font: 500 0.8125rem/1 var(--mono);
+  color: var(--l-ink);
+  border-radius: 0.375rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.layers-btn {
+  padding: 0 0.875rem;
+  border: 1px solid var(--l-line);
+  background: none;
+}
+.layers-close {
+  min-width: 2.75rem;
+  font: 400 1.5rem/1 var(--sans);
+  color: var(--l-muted);
+}
+@media (hover: hover) {
+  .layers-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .layers-close:hover {
+    color: var(--l-ink);
+  }
+}
+.layers-overlay button {
+  margin: 0;
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.layers-overlay .layers-btn {
+  border: 1px solid var(--l-line);
+}
+.layers-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.layers-body.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.layers-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.layers-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.layers-list {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.layers-item {
+  position: absolute;
+  pointer-events: auto;
+  transition: opacity 0.18s ease;
+}
+.layers-item.is-dim {
+  opacity: 0.6;
+}
+.layers-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  text-align: left;
+  border-radius: 0.25rem;
+  color: var(--l-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.layers-side-left .layers-label {
+  text-align: right;
+  align-items: flex-end;
+}
+.layers-label-head {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font: 500 0.75rem/1.3 var(--mono);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.layers-side-left .layers-label-head {
+  flex-direction: row-reverse;
+}
+.layers-num {
+  color: var(--l-muted);
+  font-variant-numeric: tabular-nums;
+}
+.layers-name {
+  color: var(--l-ink);
+}
+.layers-item.is-active .layers-num,
+.layers-item.is-active .layers-name,
+.layers-item.is-selected .layers-num,
+.layers-item.is-selected .layers-name {
+  color: var(--accent);
+}
+.layers-note {
+  font: 400 0.75rem/1.45 var(--mono);
+  color: var(--l-muted);
+  text-wrap: pretty;
+}
+.layers-item.is-active .layers-note,
+.layers-item.is-selected .layers-note {
+  color: var(--l-ink);
+}
+
+/* Phones, narrow windows, and 200% text: diagram plate on top, clean scrollable spec sheet below */
+.layers-overlay.layers-compact .layers-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.layers-overlay.layers-compact .layers-meta {
+  font-size: 0.75rem;
+}
+.layers-overlay.layers-compact .layers-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.layers-overlay.layers-compact .layers-stage {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  flex: none;
+  height: clamp(15rem, 58svh, 36rem);
+  background: var(--bg);
+}
+.layers-overlay.layers-compact .layers-canvas {
+  touch-action: pan-y;
+}
+.layers-overlay.layers-compact .layers-list {
+  position: static;
+  pointer-events: auto;
+  border-top: 1px solid var(--l-line);
+}
+.layers-overlay.layers-compact .layers-item {
+  position: static;
+  border-bottom: 1px solid var(--l-line);
+}
+.layers-overlay.layers-compact .layers-label {
+  min-height: 2.75rem;
+  padding: 0.75rem clamp(1rem, 4vw, 1.5rem);
+  text-align: left;
+  align-items: flex-start;
+  border-radius: 0;
+}
+.layers-overlay.layers-compact .layers-side-left .layers-label-head {
+  flex-direction: row;
+}
+.layers-overlay.layers-compact .layers-label-head {
+  font-size: 0.8125rem;
+}
+.layers-overlay.layers-compact .layers-note {
+  font-size: 0.8125rem;
+}
+.layers-overlay.layers-compact .layers-item.is-selected {
+  background: color-mix(in srgb, var(--l-ink) 5%, transparent);
+}
+@media (hover: hover) {
+  .layers-overlay:not(.layers-compact) .layers-label:hover :is(.layers-name, .layers-num) {
+    color: var(--accent);
+  }
+}
+/* A big screen gets a bigger picture, so the words grow with it */
+@media (min-width: 106.25rem) {
+  .layers-overlay:not(.layers-compact) .layers-label-head,
+  .layers-overlay:not(.layers-compact) .layers-note {
+    font-size: 0.9375rem;
+  }
+}
+/* A phone on its side: the picture on the left, the words beside it */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .layers-overlay.layers-compact .layers-body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  .layers-overlay.layers-compact .layers-stage {
+    width: 55%;
+    height: 100%;
+    min-height: 13.75rem;
+  }
+  .layers-overlay.layers-compact .layers-list {
+    flex: 1;
+    min-width: 0;
+    border-top: 0;
+  }
+}
+/* Reached by Tab, or by a screen reader. A tap on the sky does the same */
+.layers-overlay .layers-day:not(:focus-visible) { position: absolute; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.layers-overlay .layers-day { white-space: nowrap; }

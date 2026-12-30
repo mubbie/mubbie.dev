@@ -2,9 +2,9 @@
 //
 // The rider hops. A tree lets go of what it carries that day, a lamp goes off and on, the ferry sounds its
 // horn, the Great Wheel runs its lights, the water rings where it's touched, and the gulls lift and settle.
-// Left alone there are gulls on the rail and over the bay, a heron at dawn, geese in fall and a seal now and
-// then, by season, hour and weather. Who is there is worked out from the climate and t alone, so a still
-// frame is always the same picture; only how they come and go, and what a tap started, is remembered.
+// Left alone there are gulls on the rail and over the bay, a heron at dawn, fall geese, winter ducks
+// and sometimes a seal. Who is there is worked out from the climate and t alone, so a still frame is
+// always the same picture; only how they come and go, and what a tap started, is remembered.
 import { INK, LAMP, PEARL, clamp, h, mix, pens, rgb, smooth } from './pixels.js';
 
 const make = (w, height) => Object.assign(document.createElement('canvas'), { width: w, height });
@@ -24,6 +24,13 @@ const ART = {
   hunch: ['...KK....', '...NNYYY.', '..BBN....', '.BBBB....', '.BBBB....', 'FBBB.....', 'FF.L.....', '...L.....', '...L.....', '...L.....'],
   soar: ['.....FF......', '....BBBF.....', '....BBBB.....', 'LLLBBBBBNNYY.', '....BBB......', '.............', '.............'],
   beat: ['LLLBBBBBNNYY.', '....BBBB.....', '....BBBF.....', '.....FF......', '.............'],
+  // Buffleheads: a white bonnet on the drake, a little white cheek on the hen
+  drake: ['......QEE....', '.....QQEEE...', '.....QQQEE...', '.....QQEEEDD.', '......EEE....', 'E.EEEEQQQ....', '.EEQQQQQQQ...', '..GQQQQQQ....'],
+  hen: ['......EEE....', '.....EEEEE...', '.....EQQEEDD.', '..HHHHEEE....', 'EESSSSSSSS...', '..HDDDDDH....'],
+  drakeDip: ['...EEEE......', '..EEQQQEEE...', '.EEQQQQQQEE..', '.EQQQQQQQQQE.', '...QQQQQQQQEE'],
+  henDip: ['...HHHH......', '..HSSSHHEE...', '.EHHHHHHHHE..', '...GGGGGWWEE.'],
+  drakeTail: ['...E.........', '...EE........', '...EEQQ......', '...EEQQQ.....'],
+  henTail: ['...E.........', '...EE........', '...ESS.......', '...ESSHH.....'],
   // A harbour seal, as much of it as shows: its round head and pale muzzle in profile, and a low length of back behind
   seal: ['.....HHHH...', '....HSSSSS..', '....SSSESSS.', '....SDSSMMME', '....SSDSMMM.', 'HHH.SSSSSS..'],
   nose: ['........ME..', '.....HHSMMM.', '....HSSESMM.', '....SSSSSS..', '....SDSSSS..', 'HHH.SSSSS...'],
@@ -53,7 +60,7 @@ export function createLife() {
 
   // ── What a tap started ──
   const lampAt = [null, null]; // ticks since each lamp was touched, and whether it was lit then
-  let puffs = [], rings = [], shakes = [], flecks = [], wheel = null, risen = null, dabs = 0, shy = null;
+  let puffs = [], rings = [], shakes = [], flecks = [], wheel = null, lift = null, risen = null, dabs = 0, shy = null;
   // ── Who is here: 1 on the rail, 0 away, in between on the wing ──
   const gulls = [0, 1, 2].map((i) => ({ i, on: 0, n: -1, x: 0, lift: null })), heron = { on: 0, lift: null, x: 0 };
   let aloft = 0, skein = 0, woke = false;
@@ -71,6 +78,7 @@ export function createLife() {
     // The heron is grey enough to go either way: pale over dark water, dark over bright
     const grey = mix(mix('#a3b4c6', P.sky[4], .2), mix('#3c4a61', P.glass[0], .4), dim);
     tones = {
+      Q: mix(lit('#ffffff', .22), PEARL, .4 * P.night),
       W: lit('#f6f9fc'), G: lit('#a9b6c4'), D: lit('#5e6a7c', .7), Y: lit('#f0b540', .2), P: lit('#c98f8a'),
       K: mix(INK, grey, .2), B: grey, N: mix(grey, '#f4f6f8', .5), L: mix(INK, grey, .3), F: mix(grey, INK, .42),
       // A wet seal is slate grey, and its back shines with whatever the water shines with
@@ -124,6 +132,83 @@ export function createLife() {
     return { x: from + (q.x - from) * e, y: 96 - 3 * Math.sin(Math.PI * e) + 11 * e ** 4, right: (q.x > from) === (q.goes !== true), air: true, glide: e > .2 && e < .78 };
   }
 
+  // They feed on one side of the bay, then the other. One tips up and the other follows.
+  const ducks = [{ kind: 'drake' }, { kind: 'hen' }];
+  const interval = 460, surface = 38; // about half a minute between dives, two seconds under
+  function swim(c) {
+    const { t, s, flow } = c;
+    for (const [i, q] of ducks.entries()) {
+      q.here = s.day >= 305 || s.day <= 120;
+      if (!q.here) { q.dive = null; continue; }
+      const at = t - (q.dive?.start ?? (-115 + i * 12)), cycle = Math.floor(at / interval);
+      q.age = at < 0 ? at : at - cycle * interval;
+      // Stay at the takeoff point until the tail disappears, including when a tap cuts a swim short.
+      if (q.dive && at < surface) {
+        if (q.dive.under) q.age = surface - 1;
+        continue;
+      }
+      const n = cycle + (q.dive?.next ?? 0) - (q.age < surface ? 1 : 0);
+      const u = q.age < surface ? 1 : (q.age - surface) / (interval - surface), go = n % 2 ? -1 : 1;
+      q.n = n;
+      q.go = go;
+      const gap = clamp(152 - c.L, 14, 18);
+      const from = n === q.dive?.next ? q.dive.from : go > 0 ? Math.max(c.L + 91, 223) : 292;
+      q.x = Math.round(from + go * (u * 26 - i * gap + 2 * Math.sin(t / 45 + i) + 5 * h(n * 29 + 11) - 3));
+      q.y = (i ? 98 : 102) + Math.round((.65 + .65 * s.wind) * Math.sin(flow.quick + q.x * .15) + .35 * Math.sin(t / 27 + i));
+    }
+  }
+  function dive(duck, c) {
+    // Come up clear of the hull and where the rider will be in three seconds.
+    const ride = c.ride === null ? -100 : c.ride + (c.s.outing.sport === 'run' ? 17 : 24);
+    const room = (x) => Math.min(Math.abs(x - ride), Math.abs(x - c.ferry.x), Math.abs(x - duck.x));
+    const spots = duck.go > 0 ? [266, 289, 319] : [211, 235, 257];
+    const middle = spots.reduce((a, b) => room(b) > room(a) ? b : a);
+    for (const q of ducks) {
+      q.dive = { under: q.age >= 8 && q.age < surface + 5, start: c.t + (q === duck ? 0 : 9), next: duck.n + 1, from: middle - 9 * duck.go };
+    }
+  }
+  function bufflehead(g, q, c) {
+    const { x, y, age, kind, go } = q, { box } = pens(g), { t, s } = c;
+    const tip = age >= 2 && age < 8;
+    const pose = tip ? kind + (age < 5 ? 'Dip' : 'Tail') : kind;
+    const height = ART[pose].length, rows = age >= 8 ? Math.round(height * smooth((age - surface) / 8)) : height;
+    const left = x - 6 + (tip ? go * (age < 5 ? 1 : 3) : 0);
+    const sx = KEYS.indexOf(pose) * CW, sy = (go > 0 ? CH : 2 * CH) - height;
+    if (rows) {
+      // A broken reflection, first the breast and then the white of the cheek
+      for (let j = 0; j < rows; j += 2) {
+        g.globalAlpha = (.48 - .05 * j) * (1 - .56 * s.wind);
+        const dx = Math.round(Math.sin(t / 8 - j * .8 + x) * (.5 + s.wind + j * .18));
+        g.drawImage(sheet, sx, sy + rows - j - 1, CW, 1, left + dx, y + 1 + j / 2, CW, 1);
+      }
+      g.globalAlpha = 1;
+      g.drawImage(sheet, sx, sy, CW, rows, left, y - rows + 1, CW, rows);
+      if (age >= surface + 8 || age < 2) {
+        const wake = Math.round(6 + Math.sin(t / 8 + x));
+        g.globalAlpha = .68;
+        box(x + go * 5 - 1, y + 1, 3, 1, tones.rim);
+        box(x - go * wake - 2, y + 1, 4, 1, tones.rim);
+        g.globalAlpha = .4;
+        box(x - go * (wake + 3) - 1, y + 2, 3, 1, tones.rim);
+      }
+    }
+    const wave = age >= surface ? age - surface : age - 5;
+    if (wave >= 0 && wave < 30) {
+      const r = Math.round(3 + wave * .34), d = Math.round(r / 4);
+      g.globalAlpha = .86 * (1 - wave / 30);
+      if (wave < 5 && age < surface) {
+        const spray = Math.round(3 * Math.sin((wave + 1) * .54));
+        box(x - go * 2, y - spray, 1, 1, tones.rim);
+        box(x + go * 4, y - spray - 1, 1, 1, tones.rim);
+      }
+      box(x - r, y, 2, 1, tones.rim);
+      box(x + r, y, 2, 1, tones.rim);
+      box(x - r / 2, y + d, r, 1, tones.rim);
+      if (!rows) box(x - r / 2, y - d, r, 1, tones.rim);
+    }
+    g.globalAlpha = 1;
+  }
+
   // ── What a tree carries, read off the picture so it always matches the tree ──
   // Where the leafy trees stand, generously, the one in front first
   const stand = (c) => c.narrow ? [{ x: c.L - 18, y: 50, w: 46, h: 46 }] : [{ x: 4, y: 68, w: 49, h: 36 }, { x: 52, y: 50, w: 84, h: 44 }, { x: 380, y: 80, w: 55, h: 30 }, { x: 406, y: 34, w: 76, h: 60 }];
@@ -169,23 +254,36 @@ export function createLife() {
     // Only what moves fast needs every frame. Birds on the wing and lamps look the same at 15 a second
     busy: () => Boolean(hop) || bits.length > 0 || shakes.length > 0 || puffs.length > 0 || flecks.some((q) => !q.lain),
     // Anything a tap at x, y belongs to? true means the time of day stays as it is. The rider comes first
-    tap(x, y, c) {
+    // With the picture pulled apart, `only` is the layer the tap was on
+    tap(x, y, c, only) {
       if (!c.P) return false;
-      const { s, P, L, R, lamps } = c;
-      if (c.ride !== null && Math.abs(x - c.ride) <= (hop ? 26 : 21) && y >= (hop ? 70 : 84)) { crew = s.outing.friends; if (hop && hop.t < down()) hop.again = true; else leap(); return true; }
+      const { s, P, L, R, lamps } = c, on = (layer) => !only || only === layer;
+      const distance = (q) => Math.hypot(x - q.x, y - q.y + 2);
+      const duck = on('water') && ducks.filter((q) => q.here && q.age >= surface + 5 && distance(q) <= 17 && Math.abs(q.x - c.ferry.x) > 18)
+        .sort((a, b) => distance(a) - distance(b))[0];
+      // On a small phone a duck may be just clear of the back wheel.
+      const reach = duck && distance(duck) <= 7 ? 14 : hop ? 26 : 21;
+      if (on('path') && c.ride !== null && Math.abs(x - c.ride) <= reach && y >= (hop ? 70 : 84)) { crew = s.outing.friends; if (hop && hop.t < down()) hop.again = true; else leap(); return true; }
+      const needle = y < 31 ? 1.5 : y < 34 ? 4 : y < 42 ? 10 : 2 + Math.abs(62 - y) / 5;
+      if (on('land') && y >= 19 && y < 82 && Math.abs(x - 299.5) <= needle) {
+        if (P.night <= .5) return false;
+        lift = 0;
+        return true;
+      }
+      if (duck) { dive(duck, c); return true; }
       dabs++;
       // Birds on the rail: the nearest goes first and the others follow it up
       const birds = [...gulls.filter((q) => q.on >= 1 && !q.lift), ...(heron.on >= 1 && !heron.lift ? [heron] : [])];
       // The ferry keeps its own deck when a gull sits in front of it
       const deck = Math.abs(x - c.ferry.x) <= 28;
-      const near = birds.find((q) => Math.abs(x - q.x) <= (q === heron ? 15 : 14) && y >= (q === heron ? 86 : deck ? 97 : 90) && y < 120);
+      const near = on('path') && birds.find((q) => Math.abs(x - q.x) <= (q === heron ? 15 : 14) && y >= (q === heron ? 86 : deck ? 97 : 90) && y < 120);
       if (near) {
         for (const q of birds) { const far = Math.abs(q.x - near.x); if (far < 90) q.lift = grounded(s) ? { t: -far / 6, T: 12, shrug: true } : { t: -far / 5, T: q === heron ? 150 : 92 + 14 * h(q.x), dir: q.x < x ? -1 : 1 }; }
         return true;
       }
-      const lamp = lamps.findIndex((lx) => Math.abs(x - lx) <= (y < 96 ? 16 : 10) && y >= 60);
+      const lamp = lamps.findIndex((lx) => on('path') && Math.abs(x - lx) <= (y < 96 ? 16 : 10) && y >= 60);
       if (lamp >= 0) { lampAt[lamp] ??= { t: 0, lit: P.lamps > .45 }; return true; }
-      const leafy = stand(c).find((q) => x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3 && q.x + q.w > L + 6 && q.x < R - 6);
+      const leafy = on('trees') && stand(c).find((q) => x >= q.x - 3 && x <= q.x + q.w + 3 && y >= q.y - 3 && y <= q.y + q.h + 3 && q.x + q.w > L + 6 && q.x < R - 6);
       if (leafy) {
         const got = carried(leafy, c), key = 'g' + leafy.x, q = shakes.find((v) => v.key === key) ?? { key, grove: true, x0: got.x0, w: got.w, top: leafy.y, base: leafy.y + leafy.h + 8, amp: 2 };
         if (got.there) {
@@ -198,7 +296,7 @@ export function createLife() {
           return true;
         }
       }
-      const fir = (c.trees ?? []).findLast((v) => y >= v.y - 3 && y < 112 && Math.abs(x - v.x - v.c.width / 2) <= 5 + (y - v.y) * .22);
+      const fir = on('trees') && (c.trees ?? []).findLast((v) => y >= v.y - 3 && y < 112 && Math.abs(x - v.x - v.c.width / 2) <= 5 + (y - v.y) * .22);
       if (fir) {
         const key = 'f' + fir.x, q = shakes.find((v) => v.key === key) ?? { key, fir: fir.x, amp: 2.4 };
         if (!shakes.includes(q)) shakes.push(q);
@@ -207,9 +305,9 @@ export function createLife() {
         if (fir.c !== fir.bare) { shake(q, c, spots, 'snow', 7); shake(q, c, spots, 'dust', 7); } else if (wetTree(s)) shake(q, c, spots, 'drop', 7);
         return true;
       }
-      if (y >= 84 && y < 112 && Math.abs(x - c.ferry.x) <= 28 && c.ferry.x > L + 8 && c.ferry.x < R - 8) { if (puffs.length < 2) puffs.push({ t: 0, x: c.ferry.x, go: c.ferry.go }); return true; }
-      if (Math.abs(x - 319) <= 17 && y >= 61 && y < 94) { wheel ??= { t: 0 }; return true; }
-      if (y >= 88 && y < 112) {
+      if (on('water') && y >= 84 && y < 112 && Math.abs(x - c.ferry.x) <= 28 && c.ferry.x > L + 8 && c.ferry.x < R - 8) { if (puffs.length < 2) puffs.push({ t: 0, x: c.ferry.x, go: c.ferry.go }); return true; }
+      if (on('land') && Math.abs(x - 319) <= 17 && y >= 61 && y < 94) { wheel ??= { t: 0 }; return true; }
+      if (on('water') && y >= 88 && y < 112) {
         const wy = clamp(Math.round(y), 91, 106);
         if (rings.length > 3) rings.shift();
         rings.push({ t: 0, x: Math.round(x), y: wy });
@@ -231,6 +329,9 @@ export function createLife() {
       for (const q of bits) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; }
       bits = bits.filter((q) => q.t < q.life && q.y < 122);
       relight(c);
+      swim(c);
+      if (lift !== null && ((lift += dt) > 106 || c.P.night <= .5)) lift = null;
+      c.deck = lift === null ? 0 : smooth((lift - 24) / 15) * smooth((86 - lift) / 14);
       const { s, P } = c;
       lampAt.forEach((q, i) => { if (q && (q.t += dt) > (q.lit ? 40 : 70)) lampAt[i] = null; });
       for (const q of puffs) q.t += dt; puffs = puffs.filter((q) => q.t < 64);
@@ -349,6 +450,22 @@ export function createLife() {
         }
         g.globalAlpha = 1;
       }
+      // A light rides the lift to the observation deck, goes round, then comes back down
+      if (lift !== null) {
+        const y = 80 - Math.round(38 * smooth(Math.min(lift, 106 - lift) / 32));
+        box(299, y, 2, 3, LAMP);
+        dot(299, y, PEARL);
+        glow(299, y, 5, LAMP, .38);
+        if (c.deck) {
+          glow(299, 38, 16, LAMP, .36 * c.deck);
+          g.globalAlpha = c.deck;
+          box(291, 35, 17, 1, LAMP);
+          box(295, 41, 9, 1, PEARL);
+          const at = Math.round(6 * Math.sin((lift - 28) * .13));
+          box(298 + at, 38, 3, 2, PEARL);
+          g.globalAlpha = 1;
+        }
+      }
       // The Great Wheel: gold runs round the rim, then rose, then its own colour comes back
       if (wheel) {
         const a = wheel.t, lap = 52, show = ['#ffd98a', '#ff9fb4', P.wheel], seenBy = (col) => mix(col, P.glass[3], .4 * P.day);
@@ -393,6 +510,7 @@ export function createLife() {
         if (q.t < 6) { g.globalAlpha = 1 - q.t / 6; box(q.x, q.y - 1 - Math.round(Math.sin(q.t / 6 * Math.PI) * 2), 1, 2, tones.rim); }
       }
       g.globalAlpha = 1;
+      for (const q of ducks) if (q.here) bufflehead(g, q, c);
       // The seal: the one that keeps its own hours, and the one a touch brought up
       const own = this.seal(c), seals = [];
       if (own) seals.push(own);

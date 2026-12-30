@@ -33,8 +33,7 @@ function cover(item, eager, first) {
     : img
       ? `<span class="art"${tone(item.tone)}><img src="${img}" alt="" loading="${eager ? 'eager' : 'lazy'}"${first ? ' fetchpriority="high"' : ''} decoding="async"></span>`
       : `<span class="art none${item.title.length > 40 ? ' long' : ''}${/\S{10}/.test(item.title) ? ' wordy' : ''}" aria-hidden="true">${esc(item.title)}</span>`;
-  // A title card already shows the title, so the one below it is for screen readers only
-  const text = `<span class="t${img || list ? '' : ' dup'}">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
+  const text = `<span class="t">${esc(item.title)}</span>${item.by ? `<span class="by">${esc(item.by)}</span>` : ''}${item.note ? `<span class="note">${esc(item.note)}</span>` : ''}`;
   return url ? `<a class="cover" href="${esc(url)}">${art}${text}</a>` : `<div class="cover">${art}${text}</div>`;
 }
 

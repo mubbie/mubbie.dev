@@ -13,6 +13,12 @@ const INSPIRED = [
   [['Calissa', 'https://calissa.ai/'], 'for five more'],
   [['Fortune Emmanuel-King', 'https://fortuneking.dev/'], 'for git log and make site'],
   [['T3 Code', 'https://t3.codes/'], 'for steal'],
+  [['Lanternwick', 'https://lanternwick.framer.website/'], 'for windows that light up at night'],
+  [['The Solenne', 'https://solenne-tower-demo.vercel.app/'], 'for more of the same'],
+  [['Bao To', 'https://www.baothiento.com/'], 'for the ducks'],
+  [['Dan Hollick', 'https://www.makingsoftware.com/'], 'for pulling a picture into its layers'],
+  [['Josh Cornfield', 'https://weather.com/2026/11/18/news/weather/gta-6-weather-forecast'], 'at weather.com, for a story about the weather in GTA VI'],
+  [['Modern Font Stacks', 'https://modernfontstacks.com/'], 'for the letters in the site-making skill'],
 ];
 const STUDIED = [
   ['Felix Rieseberg', 'https://felixrieseberg.com/'],
@@ -38,6 +44,17 @@ const STUDIED = [
   ['Jesse Zhou', 'https://jesse-zhou.com/'],
   ['Henry Heffernan', 'https://henryheffernan.com/'],
   ['Blood', 'https://blood-lang.org/'],
+  ['Mayowa Alabi', 'https://shutabug.com/'],
+  ['Sen Zheng', 'https://about.senbuzy.com/'],
+  ['Lottie', 'https://lottie-portfolio.framer.website/'],
+  ['Sébastien Neil', 'https://sebneil.com/'],
+  ['Quang Dinh', 'https://www.quangdinh.im/'],
+  ['Sagar K. Ghosh', 'https://codeofsagar.in/'],
+  ['Janus Tiu', 'https://www.janustiu.com/'],
+  ['Julia Alvarenga', 'https://www.juliaalvarenga.com/'],
+  ['Danilo De Marco', 'https://www.danilodemarco.com/'],
+  ['Arthur Chen', 'https://arthurchen.net/'],
+  ['Urja Srivastava', 'https://www.urjasrivastava.com/'],
 ];
 const FOUND = [
   ['portfolios.here', 'https://portfolios.here/'],

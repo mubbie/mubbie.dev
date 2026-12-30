@@ -8,10 +8,11 @@
 # (guestbook bot check) loads from challenges.cloudflare.com and the terminal's xkcd
 # images from imgs.xkcd.com. Spotify's player on /favorites is a frame from
 # open.spotify.com; none of its code runs on the page itself.
+# "Save to my GitHub" on /make sends the site from the browser to api.github.com.
 # Cloudflare Web Analytics adds its beacon to every page at the edge: it loads from
 # static.cloudflareinsights.com and reports to cloudflareinsights.com.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'sha256-uM0wTm28ouSfaJjfdCw1rz2FfuDl/uYg9AXURYa1IAg=' 'sha256-UGeMazhVf3tc3d7wuRv3ApuVung82JHIrrv5uHaqPdw=' 'sha256-LXPrXFqWZLfqW+ofcr7Exwlz2SmKCxyD+cEFPD1hvPI=' 'sha256-czps3LS2MKH/n6oaMmTuySRTPAdog/vLcTj0Wo+TUIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'sha256-uM0wTm28ouSfaJjfdCw1rz2FfuDl/uYg9AXURYa1IAg=' 'sha256-UGeMazhVf3tc3d7wuRv3ApuVung82JHIrrv5uHaqPdw=' 'sha256-LXPrXFqWZLfqW+ofcr7Exwlz2SmKCxyD+cEFPD1hvPI=' 'sha256-czps3LS2MKH/n6oaMmTuySRTPAdog/vLcTj0Wo+TUIc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://imgs.xkcd.com; font-src 'self'; connect-src 'self' https://api.github.com https://cloudflareinsights.com; frame-src https://challenges.cloudflare.com https://open.spotify.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

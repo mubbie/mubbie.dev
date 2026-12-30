@@ -27,6 +27,8 @@ public/                 the site (static, no build step)
   favorites.html/.css   /favorites, the cover shelves (data/favorites.json)
   plan.html/.css        /plan, the month-by-month reading and writing calendar (data/plan.json)
   lena.html/.css        /lena, three demos of what I build at Lena
+  steal.html/.css       /steal, the guide to making your own site, with parts to copy
+  steal.md              the same guide in plain text, for AI agents
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)
@@ -41,6 +43,7 @@ public/                 the site (static, no build step)
   js/favorites.js       the cover shelves, and On repeat: Spotify’s player next to a photo of me listening
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/lena.js            the demos: offline hand-in, load race, agent, search
+  js/steal.js           the guide: three ways in, ticks kept in the browser, each part built from its printed code
   js/page-header.js     clock and theme button for /favorites, /plan and /lena
   js/poster.js          "Share year": a race poster drawn from freshly fetched data
   js/greeting.js        the rotating greeting (popcorn on "What’s poppin’")
@@ -149,7 +152,29 @@ are allowed by hash, so after editing one, `npm test` fails and prints the hash 
 its origin added there too. That includes Cloudflare features that inject scripts, such
 as Web Analytics' automatic setup.
 
+## Save to my GitHub
+
+The button on `/make` is a GitHub App, [Mubbie Site Maker](https://github.com/apps/mubbie-site-maker), plus
+`workers/github.js`. It stays hidden until all four of these are set. The first two are public and live in
+`wrangler.jsonc`. The other two go in Cloudflare, under Settings, then Variables and Secrets, with the type
+Secret. A plain variable added there is wiped by the next deploy.
+
+| Name | What it is |
+| --- | --- |
+| `GITHUB_APP` | The app's name in its address, `github.com/apps/<this>` |
+| `GITHUB_CLIENT_ID` | On the app's page |
+| `GITHUB_CLIENT_SECRET` | Made on the app's page |
+| `GITHUB_PRIVATE_KEY` | The whole `.pem` file the app's page gives you |
+
+The app needs write access to Repository creation, Contents and Pages, and nothing else. Its
+callback is `https://mubbie.dev/api/github/callback`, "Request user authorization (OAuth)
+during installation" is on, and its webhook is off.
+
+It makes a new public repository, adds the site, turns on Pages, then takes itself off the
+person's account. It never writes to a repository that was already there, and nothing is kept.
+
 ## License
 
 The code is MIT licensed, so use it for your own site. My photos, drawings, writing,
-signature and résumé aren't included. See `LICENSE`.
+signature and résumé aren't included. A website made with `/make` or the skill belongs to
+whoever made it, with no credit or notice needed. See `LICENSE`.

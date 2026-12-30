@@ -7,7 +7,7 @@
 import { test, expect, chromium } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/not-a-page'];
+const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/steal', '/make', '/not-a-page'];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 test.beforeEach(({}, testInfo) => {
@@ -72,6 +72,12 @@ async function scan(page, { rules, include } = {}) {
     .filter((found) => found !== 'label-content-name-mismatch: .sp');
 }
 
+// axe says nothing about words in exactly the color behind them. It takes them for hidden.
+const unseen = (page) => page.evaluate(() => [...document.querySelectorAll('a, button')].filter((el) => {
+  const { color, backgroundColor } = getComputedStyle(el);
+  return color === backgroundColor && el.checkVisibility() && el.innerText?.trim();
+}).map((el) => el.innerText.trim()));
+
 const openTerminal = async (page) => {
   await page.keyboard.press('/');
   await expect(page.locator('#terminal-input')).toBeFocused();
@@ -91,6 +97,7 @@ test.describe('axe finds nothing', () => {
           await page.setViewportSize(viewport);
           await visit(page, path, baseURL);
           expect(await scan(page)).toEqual([]);
+          expect(await unseen(page)).toEqual([]);
         });
       }
     }

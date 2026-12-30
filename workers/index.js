@@ -6,6 +6,7 @@
 //   /api/slots       days open to book on Cal.com      (slots.js)
 //   /api/guestbook*  guestbook notes and moderation    (guestbook.js)
 //   /admin/guestbook the review page, behind Access    (guestbook.js)
+//   /api/github*     "Save to my GitHub" on /make   (github.js)
 //   /api/card        what `curl mubbie.dev` prints  (card.js)
 //   /mubbie.md       the whole site as plain text      (about.js)
 //   *                the 404 page, for a path with no file
@@ -16,6 +17,7 @@ import { json, text } from './http.js';
 import { handleAbout } from './about.js';
 import { handleCard } from './card.js';
 import { handlePosts, handleXkcd } from './posts.js';
+import { handleGithub } from './github.js';
 import { handleGuestbook, handleAdminPage } from './guestbook.js';
 import { handleSlots } from './slots.js';
 import { handleWeather } from './weather.js';
@@ -32,6 +34,7 @@ async function route(request, env, ctx) {
   if (pathname === '/api/weather') return handleWeather();
   if (pathname === '/api/slots') return handleSlots(env, ctx);
   if (pathname === '/api/card') return handleCard(request, env, ctx);
+  if (pathname === '/api/github' || pathname.startsWith('/api/github/')) return handleGithub(request, env);
   if (pathname === '/api/guestbook' || pathname.startsWith('/api/guestbook/')) return handleGuestbook(request, env, ctx);
   if (pathname.startsWith('/api/')) return json({ error: 'not-found' }, 404);
 

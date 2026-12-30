@@ -14,7 +14,7 @@
 // seed, so trees, windows and clouds stay the same ones as the light changes.
 
 import { createAir } from './air.js';
-import { createSea } from './sea.js';
+import { createSea, TOWERS, EXTRA_BLDG } from './sea.js';
 import { createLife } from './life.js';
 import { ME, FRIENDS, INK, LAMP, PEARL, alpha, clamp, drawMoon, h, light, mix, MOODS, palette, pens, rgb, rider, seeded, smooth, wrap } from './pixels.js';
 
@@ -38,14 +38,61 @@ function moonAt(p, high) {
   return { x: 201, y: top + Math.max(0, 96 - top) * k };
 }
 
-// Downtown: x, top, width and kind
-// deno-fmt-ignore
-const TOWERS = [[311, 61, 9, 1], [322, 52, 11, 2], [335, 46, 12, 1], [345, 35, 9, 3], [353, 39, 6, 3], [363, 49, 11, 2], [379, 59, 10, 1], [396, 64, 9, 2]];
+// The nearer roofs and the wheel stand in front of some of the windows.
+const downtown = [...TOWERS, ...EXTRA_BLDG];
+function towerAt(x, y) {
+  if (y >= 82 || Math.hypot(x - 319, y - 77) < 9) return;
+  if (x >= 323 && x < 332 && y >= 50 - Math.floor((x - 323) / 2) && y < 52) return TOWERS[1];
+  if (x >= 347 && x < 352 && y >= 32 && y < 35) return TOWERS[3];
+  if (Math.abs(x - 378) <= 1 + (y - 62) / 3 && y >= 62 && y < 73) return EXTRA_BLDG[2];
+  return downtown.findLast(([left, top, w]) => x >= left && x < left + w && (y >= top || (y >= top - 2 && x > left && x < left + w - 3)));
+}
+
+// Neighbours often come home together. The floor nearest the touch goes first.
+function knock(homes, tower, y) {
+  const [x, top, w] = tower, last = homes.get(x);
+  const on = !last?.on, rooms = last?.rooms ?? [];
+  if (!last) {
+    for (let j = top + 2; j < 82; j += 3) {
+      for (let i = x + 2; i < x + w - 1; i += 3) {
+        if (towerAt(i, j) === tower) rooms.push({ i, j, state: 0 });
+      }
+    }
+  }
+  for (const q of rooms) {
+    const floor = Math.abs(y - q.j);
+    q.wait = Math.min(20, floor * .55) + (floor <= 1.5 ? 0 : 2 + h(q.j * 11 + x) * 8) + h(q.i * 9 + q.j) * 3;
+    q.back = 155 + h(q.j * 7 + x) * 62 + h(q.i + q.j) * 8;
+  }
+  const first = Math.min(...rooms.map((q) => q.wait));
+  for (const q of rooms) q.wait -= first;
+  homes.set(x, { rooms, on, t: 0, y: top, w, shine: last?.shine ?? 0 });
+}
+
+function lights(homes, dt, P) {
+  let changed = false;
+  for (const [x, home] of homes) {
+    home.t += dt;
+    let sum = 0;
+    for (const q of home.rooms) {
+      const next = P.night <= .5 || home.t >= q.back ? 0 : home.t < q.wait ? q.state : home.on ? 1 : -1;
+      if (next !== q.state) changed = true;
+      q.state = next;
+      sum += next;
+    }
+    home.shine = sum / home.rooms.length;
+    if (P.night <= .5 || home.t >= 225) homes.delete(x);
+  }
+  return changed;
+}
 
 // ── What stands still, drawn once for each light ──
 // The water gets the sky's color and glow but not the sun or moon itself: their light path says it better
 function paintSky(c, L, s, P, water = false) {
   const W = c.width, R = L + W, g = c.getContext('2d');
+  // All of it, or a low sun from the last light stays under the horizon, where only layers can see it
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (!water) g.clearRect(0, 0, W, c.height);
   g.setTransform(1, 0, 0, 1, -L, 0);
   const { box, dot, disc, glow } = pens(g), { sky } = P;
   for (let y = 0; y < 90; y++) {
@@ -92,7 +139,7 @@ function paintSky(c, L, s, P, water = false) {
 }
 
 const FLOOR = 88;
-function paintLand(c, L, s, P) {
+function paintLand(c, L, s, P, homes) {
   const W = c.width, R = L + W, g = c.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, W, 128);
@@ -231,13 +278,17 @@ function paintLand(c, L, s, P) {
     box(x, y, Math.floor(w * 0.4), 88 - y, stripe);
     box(x, y, 1, 88 - y, kind === 0 ? glass : edge);
     if (kind !== 0) box(x + 1, y - 2, w - 4, 2, face);
+    const rooms = kind ? homes.get(x)?.rooms : null;
     for (let j = y + 2; j < 87; j += 3) {
       for (let i = x + 2; i < x + w - 1; i += 3) {
         // Each window has its own moment to come on, so the city lights up a few at a time
         const n = rnd(),
           hue = h(i * 31 + j * 7),
-          color = n < P.lit ? (hue < 0.58 ? lamp : hue < 0.86 ? '#ff9d59' : '#acf2fa') : n < 0.74 ? glass : side;
-        if (n < 0.88) box(i, j, kind === 3 ? 1 : 2, 1, color);
+          state = rooms?.find((q) => q.i === i && q.j === j)?.state,
+          warm = hue < 0.58 ? lamp : hue < 0.86 ? '#ff9d59' : '#acf2fa',
+          color = state > 0 ? (hue < .34 ? PEARL : warm) : state < 0 ? side : n < P.lit ? warm : n < .74 ? glass : side;
+        // A second bank of windows lies just inside the tall tower's upright.
+        if (n < .88 || (state > 0 && w < 10)) box(i === 347 && state > 0 ? i + 1 : i, j, kind === 3 ? 1 : 2, 1, color);
       }
     }
   }
@@ -257,9 +308,7 @@ function paintLand(c, L, s, P) {
     box(x, y, 1, 5, wall);
     dot(x, y, side);
   }
-  building(334, 64, 9, 2);
-  building(357, 57, 9, 1);
-  building(374, 73, 7, 1);
+  for (const b of EXTRA_BLDG) building(...b);
   ridge([[374, 71], [377, 62], [378, 62], [381, 71]], 73, side);
   // Space Needle
   const nx = 299,
@@ -812,9 +861,10 @@ function orca(g, whale, t, P, wind) {
 
 // ── Everything together ──
 export function createBay(canvas) {
-  const g = canvas.getContext('2d');
+  const base = canvas.getContext('2d');
   let W = 0, L = 0, R = 0, narrow = false, key = '', P = null, trees = [], forms = null, layers = null, treeKey = '';
   let drops = [], paintedDay = 0;
+  const homes = new Map();
   const air = createAir(), sea = createSea(), life = createLife(), scene = {}, call = (what, ...a) => { for (const q of what === 'water' || what === 'behind' ? [sea, air, life] : [air, sea, life]) q[what]?.(...a); };
   let ferryX = 0,
     ferryGo = 1,
@@ -859,11 +909,12 @@ export function createBay(canvas) {
     ride = 254;
     rest = 0;
   }
-  function relight(s) {
+  function relight(s, dt) {
     const q = (v, n = 32) => Math.round(v * n) / n;
     const next = [q(s.p, 48), q(s.cover), q(s.snow, 8), snowed(s), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16)].join();
     const day = Math.round(s.day);
-    if (next === key && day === paintedDay) return;
+    const same = next === key && day === paintedDay;
+    if (same && !homes.size) return;
     paintedDay = day;
     if (next !== key) {
       key = next;
@@ -880,7 +931,10 @@ export function createBay(canvas) {
         trees = forms.map((t) => ({ ...t, c: white ? snowOn(t, P, white) : t.bare }));
       }
     }
-    paintLand(layers.land, L, s, P);
+    const changed = lights(homes, dt, P);
+    if (same && !changed) return;
+    paintLand(layers.land, L, s, P, homes);
+    if (changed) layers.windows = (layers.windows ?? 0) + 1;
     const m = layers.mirror.getContext('2d');
     m.clearRect(0, 0, W, 128);
     paintSky(layers.mirror, L, s, P, true);
@@ -895,6 +949,7 @@ export function createBay(canvas) {
       m.setTransform(1, 0, 0, 1, 0, 0);
     }
     m.drawImage(layers.land, 0, 0);
+    if (same) return;
     const lamps = narrow ? [L + 31, R - 33] : [138, 382];
     paintPath(layers.path, L, s, P, lamps);
     drops = paintGrove(layers.grove, layers.path, L, s, P, lamps);
@@ -905,7 +960,18 @@ export function createBay(canvas) {
     size,
     busy: () => life.busy?.() || air.busy?.() || sea.busy?.(),
     // x and y in the picture's own pixels, from its top left. true if something there answered
-    tap: (x, y) => [life, sea, air].some((q) => q.tap?.(x + L, y, scene)),
+    // and `only` keeps it to one layer, when they're apart
+    tap(x, y, only) {
+      x += L;
+      const tower = (!only || only === 'land') && towerAt(Math.floor(x), Math.floor(y));
+      const lamp = !only && y >= 71 && Math.abs(x - scene.lamps?.[1]) < (y < 73 ? 2 : 5);
+      if (tower && !lamp) {
+        if (!P || P.night <= .5) return false;
+        knock(homes, tower, y);
+        return true;
+      }
+      return [life, sea, air].some((q) => q.tap?.(x, y, scene, only));
+    },
     orca: () => {
       // Wherever there's open water, away from the ferry and the rider
       const clear = (x) => Math.min(Math.abs(x + 14 - ferryX), Math.abs(x - 6 - ride), 60);
@@ -914,13 +980,48 @@ export function createBay(canvas) {
     star: () => {
       shooting = { t: 0, x: L + W * (0.12 + 0.3 * Math.random()), y: 18 + 8 * Math.random() };
     },
-    draw(s, t, dt) {
-      relight(s);
-      Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
+    // Optional `split` ({ sky, clouds, land, water, trees, path }) paints each layer onto its own canvas
+    draw(s, t, dt, split) {
+      relight(s, dt);
+      Object.assign(scene, { L, R, W, narrow, s, P, t, dt, flow, homes, lamps: narrow ? [L + 31, R - 33] : [138, 382], FLOOR, ferry: { x: ferryX, go: ferryGo }, ride: rest > 0 ? null : Math.round(ride), sun: sunAt(s.p), moon: moonAt(s.p, s.moonUp), litter: drops.find((q) => q.loss > .1)?.color ?? null, layers });
       scene.trees = trees;
       carry(s, t, dt);
       call('step', dt, scene);
-      const { box, dot, line, glow } = pens(g), wind = s.wind, w = P;
+      let g = base, { box, dot, line, glow } = pens(g);
+      const wind = s.wind, w = P;
+      const to = (name, world = true) => {
+        if (!split) return;
+        g = split[name].getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, W, 128);
+        if (world) g.setTransform(1, 0, 0, 1, -L, 0);
+        ({ box, dot, line, glow } = pens(g));
+      };
+      const fadeTop = (ctx) => {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const F = 34;
+        if (!s.dark) {
+          ctx.globalCompositeOperation = 'source-atop';
+          const tint = ['#f6cdec', '#a5dafc', '#cf9fee', '#7faef8'].reduce((c, m, i) => {
+              const v = w.w[MOODS[i]];
+              return rgb(m).map((n, j) => c[j] + n * v);
+            }, [0, 0, 0]),
+            hue = '#' + tint.map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''),
+            tone = mix(hue, w.sky[4], 0.45 * s.cover);
+          for (let y = 0; y < F; y++) {
+            ctx.fillStyle = alpha(tone, (1 - smooth((y - 4) / (F - 2))) * 0.96);
+            ctx.fillRect(0, y, W, 1);
+          }
+        }
+        ctx.globalCompositeOperation = 'destination-in';
+        const fade = ctx.createLinearGradient(0, 0, 0, F);
+        for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${smooth(i / 8).toFixed(3)})`);
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, W, 128);
+        ctx.globalCompositeOperation = 'source-over';
+      };
       ferryX += dt * 0.11 * ferryGo;
       if (ferryX > R + 34) ferryGo = -1;
       if (ferryX < L - 34) ferryGo = 1;
@@ -936,6 +1037,7 @@ export function createBay(canvas) {
       scene.ride = rest > 0 ? null : Math.round(ride);
       scene.ferry.x = ferryX; scene.ferry.go = ferryGo;
 
+      to('sky', false);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
@@ -980,29 +1082,12 @@ export function createBay(canvas) {
       shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
       const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
       for (const f of shells) skyLight(g, f, haze);
+      if (split) fadeTop(g);
+      to('clouds', true);
       call('sky', g, scene);
       // Only the sky melts into the page. On a white page it goes by way of its own blue, not grey
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      const F = 34;
-      if (!s.dark) {
-        g.globalCompositeOperation = 'source-atop';
-        const tint = ['#f6cdec', '#a5dafc', '#cf9fee', '#7faef8'].reduce((c, m, i) => {
-            const v = w.w[MOODS[i]];
-            return rgb(m).map((n, j) => c[j] + n * v);
-          }, [0, 0, 0]),
-          hue = '#' + tint.map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''),
-          tone = mix(hue, w.sky[4], 0.45 * s.cover);
-        for (let y = 0; y < F; y++) {
-          g.fillStyle = alpha(tone, (1 - smooth((y - 4) / (F - 2))) * 0.96);
-          g.fillRect(0, y, W, 1);
-        }
-      }
-      g.globalCompositeOperation = 'destination-in';
-      const fade = g.createLinearGradient(0, 0, 0, F);
-      for (let i = 0; i <= 8; i++) fade.addColorStop(i / 8, `rgba(0,0,0,${smooth(i / 8).toFixed(3)})`);
-      g.fillStyle = fade;
-      g.fillRect(0, 0, W, 128);
-      g.globalCompositeOperation = 'source-over';
+      fadeTop(g);
+      to('land', false);
       g.drawImage(layers.land, 0, 0);
       g.setTransform(1, 0, 0, 1, -L, 0);
 
@@ -1036,6 +1121,7 @@ export function createBay(canvas) {
 
       call('behind', g, scene);
       // ── Water (drawn by sea.js, with the fireworks' reflections on top) ──
+      to('water', true);
       call('water', g, scene);
       if (shells.length || gold) {
         const shimmer = (x, wide, len, c, power, id) => {
@@ -1070,6 +1156,7 @@ export function createBay(canvas) {
       }
 
       // ── Trees: the tops lean a pixel or two in the wind ──
+      to('trees', true);
       for (const { c, x, y, seed, tall } of trees) {
         const gust = Math.sin(flow.slow + x * 0.045) * 0.6 + Math.sin(flow.quick + seed * 9) * 0.4,
           lean = (gust * (0.75 + wind * 2.4) + wind * 1.1) * (0.5 + tall / 130) + life.sway(x);
@@ -1087,6 +1174,7 @@ export function createBay(canvas) {
         g.drawImage(unlit, x - L - 26, 0, 52, 128, x - 26, 0, 52, 128);
         g.globalAlpha = 1;
       });
+      to('path', true);
       g.drawImage(layers.path, L, 0);
       drift(g, drops, t, wind);
       call('ground', g, scene);

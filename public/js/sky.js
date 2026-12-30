@@ -15,7 +15,7 @@ import { outingToday } from './races.js';
 
 const PACIFIC = 'America/Los_Angeles';
 const SEATTLE = [47.6062, -122.3321];
-const RESUME_MS = 20000;
+export const RESUME_MS = 20000;
 const TICK_MS = 1000 / 15;
 const MINUTE = 60000;
 export const SKY_LABELS = { sunrise: 'sunrise', day: 'midday', sunset: 'sunset', night: 'night' };
@@ -31,7 +31,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const wrap = (p) => ((p % 4) + 4) % 4;
 const smooth = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
-const following = (phase) => PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length];
+export const following = (phase) => PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length];
 
 // A clock, so 24-hour, like 07:05 or 22:31. Times people say stay as they say them (7pm)
 export const seattleTime = (d = new Date()) =>
@@ -89,11 +89,29 @@ let midnight = null; // New Year's, while there are fireworks
 // About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
 let untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 let onScreen = false;
+let covered = false;
 let hovering = false;
 let resetTimer = null;
 
 const quiet = () => motion.held || reducedMotion.matches;
-const showNight = (p) => { const w = wrap(p); return w > 2.3 && w < 3.7; };
+export const showNight = (p) => { const w = wrap(p); return w > 2.3 && w < 3.7; };
+// Where the light and the moon stand at a time of day someone asked for. The real moon, if it's up there now
+export const standing = (phase, realNight, moonUp) => ({ p: PHASES.indexOf(phase), moonUp: realNight ? moonUp : MOON_SHOWN });
+// The day always runs forward, never back. The moon only changes height where it can be seen doing it
+export function dayRun(from, to) {
+  let end = to.p;
+  while (end < from.p + 0.02) end += 4;
+  const start = showNight(from.p) ? from.moonUp : to.moonUp;
+  return { from: from.p, to: end, moon: [start, showNight(to.p) ? to.moonUp : start], t: 0, ms: 1100 + 450 * (end - from.p) };
+}
+// Runs it on by ms. true once it's there
+export function runOn(run, sky, ms) {
+  run.t += ms;
+  const k = Math.min(1, run.t / run.ms), eased = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
+  sky.p = wrap(run.from + (run.to - run.from) * eased);
+  sky.moonUp = run.moon[0] + (run.moon[1] - run.moon[0]) * eased;
+  return k === 1;
+}
 
 function realMoon(d = new Date()) {
   sky.moon = SunCalc.getMoonIllumination(d).phase;
@@ -121,27 +139,23 @@ function paint(dt = 0) {
   }
 }
 
-// The day always runs forward, never back. It cuts straight there if nobody can see it run or they
-// asked for less motion.
+// It cuts straight there if nobody can see it run or they asked for less motion.
 function turnTo(p, moonUp) {
-  let to = p;
-  while (to < sky.p + 0.02) to += 4;
-  if (quiet() || !onScreen || to - sky.p > 3.98) {
+  const run = dayRun(sky, { p, moonUp });
+  if (quiet() || !onScreen || run.to - sky.p > 3.98) {
     sweep = null;
     Object.assign(sky, { p: wrap(p), moonUp });
     paint();
     return;
   }
-  // The moon only changes height where it can be seen doing it
-  const start = showNight(sky.p) ? sky.moonUp : moonUp;
-  sweep = { from: sky.p, to, moon: [start, showNight(p) ? moonUp : start], t: 0, ms: 1100 + 450 * (to - sky.p) };
+  sweep = run;
   play();
 }
 
 function newWeather() {
   const now = weatherNow(), to = read(now?.reading ?? {}, now?.sky);
   if (Object.keys(to).every((k) => climate[k] === to[k])) return;
-  before = quiet() || !onScreen ? null : climateNow();
+  before = moving ? climateNow() : null;
   climate = to;
   since = tick;
 }
@@ -159,14 +173,7 @@ let last = 0;
 function step(now) {
   const ms = last ? Math.min(200, now - last) : 16;
   last = now;
-  if (sweep) {
-    sweep.t += ms;
-    const k = Math.min(1, sweep.t / sweep.ms);
-    const eased = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
-    sky.p = wrap(sweep.from + (sweep.to - sweep.from) * eased);
-    sky.moonUp = sweep.moon[0] + (sweep.moon[1] - sweep.moon[0]) * eased;
-    if (k === 1) sweep = null;
-  }
+  if (sweep && runOn(sweep, sky, ms)) sweep = null;
   const dt = ms / TICK_MS;
   tick += dt;
   // Every two to four minutes, a shooting star if the night is clear
@@ -187,7 +194,7 @@ function step(now) {
 }
 
 function play() {
-  const go = Boolean(bay) && onScreen && !document.hidden && !quiet();
+  const go = Boolean(bay) && onScreen && !covered && !document.hidden && !quiet();
   if (go === moving) return;
   moving = go;
   if (go) {
@@ -288,7 +295,7 @@ export function setSky(value) {
   skyMode = value;
   const moonUp = realMoon();
   if (value === 'auto') turnTo(lightAt().p, moonUp);
-  else turnTo(PHASES.indexOf(value), light === 'night' ? moonUp : MOON_SHOWN);
+  else { const to = standing(value, light === 'night', moonUp); turnTo(to.p, to.moonUp); }
   updateSky();
   const status = q('#skyStatus');
   if (status) status.textContent = value === 'auto' ? 'Following Seattle time' : `Seattle at ${SKY_LABELS[value]}`;
@@ -319,6 +326,32 @@ function exploreSky(e) {
   const real = lightAt().phase;
   const next = following(skyMode === 'auto' ? real : skyMode);
   setSky(next === real ? 'auto' : next);
+}
+
+// While something covers the whole page, there's no one to draw for
+export function coverSky(on) {
+  covered = on;
+  play();
+}
+
+// What the waterfront is showing right now, for `layers` in the terminal
+export function skySnapshot() {
+  if (bay) {
+    return {
+      sky: { ...sky, dark: isDark() },
+      tick,
+      phase: skyMode === 'auto' ? (light ?? lightAt().phase) : skyMode,
+      weather: weather ?? weatherNow()?.sky ?? 'clear',
+      climate: climateNow(),
+    };
+  }
+  const now = new Date(), real = lightAt(now), w = weatherNow();
+  const c = read(w?.reading ?? {}, w?.sky);
+  const s = { ...sky, p: real.p, moonUp: realMoon(now), dark: isDark(), day: dayOfYear(now), outing: outingToday(), still: quiet() };
+  const show = newYear(now);
+  s.party = show && real.phase === 'night' ? showSize((Date.now() - show) / MINUTE) : 0;
+  Object.assign(s, live(c, tick, sunLow(s.p)));
+  return { sky: s, tick, phase: real.phase, weather: w?.sky ?? 'clear', climate: c };
 }
 
 // The terminal's `sky` command: returns the line to print, or { error }

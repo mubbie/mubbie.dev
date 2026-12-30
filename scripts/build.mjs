@@ -13,9 +13,10 @@ import { cp, rm, readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { join, basename, extname } from 'node:path';
+import { join, basename, extname, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { aboutText } from './about.mjs';
+import { zip } from '../public/js/maker/zip.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const SRC = join(root, 'public');
@@ -30,6 +31,8 @@ const ENTRIES = {
   plan: 'js/plan.js',
   lena: 'js/lena.js',
   connect: 'js/connect.js',
+  make: 'js/make.js',
+  steal: 'js/steal.js',
   'not-found': 'js/not-found.js',
   // Loaded on demand, named so they're easy to spot
   terminal: 'js/terminal/index.js',
@@ -130,8 +133,8 @@ async function buildHome() {
   };
   const posts = await latestPosts();
   if (posts) {
-    put('notebook', '<section id="notebook" tabindex="-1"><h2>My notebook</h2>\n<p class="loading" role="status">Loading posts…</p>',
-      `<section id="notebook" tabindex="-1" data-built><h2>My notebook</h2>${rows.writingRows(posts)}`);
+    put('notebook', '<section id="notebook" tabindex="-1"><h2>My writing</h2>\n<p class="loading" role="status">Loading posts…</p>',
+      `<section id="notebook" tabindex="-1" data-built><h2>My writing</h2>${rows.writingRows(posts)}`);
   }
   put('lately', '<section id="lately" tabindex="-1"><h2>Lately</h2>',
     `<section id="lately" tabindex="-1" data-built><h2>Lately</h2>${rows.latelyRows(await data('currently.json'))}`);
@@ -178,6 +181,12 @@ export async function buildSite({ quiet = false } = {}) {
   // The row builders run in the browser; give them the two things they look up there
   globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   globalThis.location ??= { href: 'https://mubbie.dev/' };
+  // The agent skill lives at the top of the repo, where installers look for it. The maker puts a copy in the folder people take
+  await cp(join(root, 'skills'), join(OUT, 'skills'), { recursive: true });
+  await writeFile(join(OUT, 'skills/personal-site/files.json'), JSON.stringify((await readdir(join(root, 'skills/personal-site'), { recursive: true })).filter((f) => /\.(md|mjs)$/.test(f)).sort()));
+  // Claude's own apps take a skill as a zip with its folder inside
+  const parts = (await readdir(join(root, 'skills'), { recursive: true, withFileTypes: true })).filter((f) => f.isFile() && !f.name.startsWith('.')).map((f) => join(f.parentPath, f.name)).sort();
+  await writeFile(join(OUT, 'skills/personal-site.zip'), Buffer.from(await zip(Object.fromEntries(await Promise.all(parts.map(async (f) => [relative(join(root, 'skills'), f), new Uint8Array(await readFile(f))])))).arrayBuffer()));
   await buildAbout(await buildHome());
   await buildFavorites();
 

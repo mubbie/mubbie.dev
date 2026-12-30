@@ -1,0 +1,243 @@
+/* /make. The maker keeps the site's own look, so what stands out is the page being made */
+.make main { font: 400 1rem/1.5 var(--sans); padding-bottom: 5rem; }
+.make .wrap { width: min(92%, 100% - 1.75rem, 84rem); }
+.make .mast { padding: 1.5rem 0 2rem; }
+.make h1 { max-width: 14ch; font: 500 clamp(2.75rem, 1.6rem + 4.4vw, 5rem) / 1 var(--news); letter-spacing: -0.035em; text-wrap: balance; }
+.make h1 em { color: var(--accent); }
+.make #subtitle { max-width: 34rem; margin-top: 1.25rem; font-size: 1.1875rem; color: var(--muted); text-wrap: pretty; }
+.studio { --edge: color-mix(in srgb, var(--ink) 48%, var(--bg)); scroll-margin-top: 0.5rem; }
+/* Room for the maker before it's here, so the last line doesn't show and then drop away */
+@media (scripting: enabled) { #studio:not(.studio) { min-height: 100vh; } }
+.studio section { padding: 0; border: 0; }
+.studio p { max-width: 36rem; font-size: 1rem; }
+.studio button { min-width: 2.75rem; min-height: 2.75rem; }
+.studio button:disabled { opacity: 0.5; cursor: progress; }
+.studio :is(fieldset, ol, ul) { min-width: 0; margin: 0; padding: 0; border: 0; list-style: none; }
+.studio .st-link { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; color: var(--ink); font-weight: 500; text-align: start; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.3125rem; cursor: pointer; }
+.studio .st-link:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (hover: hover) { .studio .st-link:hover { color: var(--hot); } }
+.st-link input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.studio .st-main { min-height: 3rem; padding: 0.5rem 1.375rem; border-radius: 1.5rem; background: #137a38; color: #fff; font-weight: 600; transition: var(--press); }
+.studio .st-second { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--edge); }
+@media (hover: hover) { .studio .st-main:hover { background: #0e5f2b; color: #fff; } .studio .st-second:hover { background: var(--surface); color: var(--ink); } }
+@media (prefers-reduced-motion: no-preference) { .studio :is(.st-main, .st-card button):active { scale: 0.985; } }
+
+/* Questions */
+.st-q { margin-bottom: 1.75rem; }
+.st-q :is(legend, .st-label, label:not([class])) , .st-most legend { display: block; padding: 0; font-weight: 600; font-size: 1.0625rem; line-height: 1.35; text-wrap: balance; }
+.studio :is(.st-note, .st-nudge, .st-small) { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
+.st-small { display: block; font-weight: 400; }
+.st-nudge { min-height: 0; }
+.st-nudge:not(:empty) { margin-top: 0.375rem; color: var(--ink); }
+.studio :is(input:not([type="radio"], [type="file"], [type="color"]), textarea, select) { display: block; width: 100%; min-height: 2.875rem; margin: 0.5rem 0 0; padding: 0.5625rem 0.8125rem; border: 1px solid var(--edge); border-radius: 0.625rem; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--sans); }
+.studio textarea { resize: vertical; field-sizing: content; }
+.studio textarea[rows="2"] { min-height: 4.25rem; }
+.studio textarea[rows="3"] { min-height: 5.75rem; }
+.studio textarea[rows="7"] { min-height: 11.75rem; }
+.studio ::placeholder { color: var(--muted); opacity: 1; }
+.studio :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.studio .st-way { min-height: 2.75rem; color: var(--muted); font-size: 0.9375rem; }
+.studio .st-link + .st-way { margin-inline-start: 1.25rem; }
+.st-q:has(> .st-way) { margin-bottom: 1rem; }
+.st-place { display: grid; gap: 0.625rem; }
+.st-became { display: grid; gap: 0.125rem; margin-top: 0.5rem !important; color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.st-became .st-odd { color: var(--hot); }
+.st-rows > li { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.625rem; margin-top: 0.75rem; padding: 0.875rem; border-radius: 0.875rem; background: var(--surface); }
+/* The rest of a thing's boxes come once it has a name */
+.st-rows > li:not(:has(img)):has(> .st-cell:first-child :placeholder-shown) > .st-cell:nth-child(n + 3) { display: none; }
+.st-rows > li > * { grid-column: 1 / -1; }
+.st-rows > li > img { width: 100%; max-height: 14rem; object-fit: contain; border-radius: 0.375rem; }
+.st-row-tools { display: flex; gap: 1.25rem; }
+.st-row-tools button { color: var(--muted); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 0.25rem; }
+.st-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.st-pick img { width: 4rem; height: 4rem; object-fit: cover; border-radius: 0.5rem; }
+.st-pad svg { display: block; width: 100%; max-width: 27rem; height: auto; aspect-ratio: 144 / 64; margin-top: 0.5rem; border: 1px solid var(--edge); border-radius: 0.75rem; background: var(--bg); touch-action: none; cursor: crosshair; }
+.st-pad line { stroke: var(--line); stroke-width: 0.75; }
+.st-pad path { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.st-dealt { margin-top: 0.625rem; padding: 1.125rem 1.125rem 0.5rem; border-radius: 0.875rem; background: var(--surface); }
+.st-dealt p { font: 500 1.375rem/1.2 var(--news); letter-spacing: -0.015em; text-wrap: balance; }
+.st-dealt button:first-of-type { margin-inline-end: 1.25rem; color: var(--accent); font-weight: 600; }
+.st-deck li { margin-top: 0.75rem; }
+.st-friend { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.studio .st-onto { display: block; margin-top: 2rem; }
+/* Pictures you pick between. The real radio sits over each one, so taps and keys just work */
+.studio fieldset label:has([type="radio"]) { position: relative; display: block; cursor: pointer; font-size: 0.875rem; font-weight: 400; line-height: 1.3; }
+.studio [type="radio"] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.studio :checked ~ span { font-weight: 600; }
+.st-views > div, .st-look > div:first-of-type { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.875rem 0.75rem; margin-top: 0.75rem; }
+.st-views i { display: block; margin-bottom: 0.375rem; aspect-ratio: 2; border-radius: 0.5rem; background: url(/img/steal/views.png) 0 0 / 600% 100%; image-rendering: pixelated; }
+.studio :checked + :is(i, b) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio :focus-visible + :is(i, b) { outline: 3px solid var(--ink); outline-offset: 3px; }
+.st-most > div, .st-choice > div { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
+.studio :is(.st-most, .st-choice) span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 1.125rem; border: 1px solid var(--edge); border-radius: 1.5rem; font-size: 1rem; font-weight: 500; }
+.studio :is(.st-most, .st-choice) :checked ~ span { border-color: var(--ink); background: var(--ink); color: var(--bg); font-weight: 500; }
+.studio :is(.st-most, .st-choice) :focus-visible ~ span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Choices with a drawing: no pill, the drawing is the button */
+.st-choice.st-drawn > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.875rem 0.75rem; }
+.st-drawn i { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 0.375rem; border-radius: 0.5rem; box-shadow: inset 0 0 0 1px var(--line); font: 600 1.75rem var(--sans); }
+.st-drawn svg { width: 74%; height: auto; }
+.studio .st-drawn span, .studio .st-drawn :checked ~ span { display: block; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 0.875rem; }
+
+/* The start */
+.st-first { display: grid; gap: 0 2.5rem; }
+.st-first .st-q { margin-bottom: 1.5rem; }
+.st-open { margin-top: 0.75rem; }
+.studio .st-first .st-trouble { margin-top: 1rem; }
+.st-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1.5rem; }
+.st-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: 2rem 1rem; margin-top: 1.5rem; }
+.st-card button { display: block; width: 100%; text-align: start; transition: var(--press); }
+.st-mini { position: relative; display: block; overflow: hidden; aspect-ratio: 390 / 680; margin-bottom: 0.75rem; border-radius: 0.75rem; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 1.25rem 2rem -1.5rem rgb(0 0 0 / 0.35); }
+.st-mini iframe { position: absolute; inset: 0 auto auto 0; width: 390px; height: 680px; border: 0; transform: scale(var(--k, 0.4)); transform-origin: 0 0; pointer-events: none; }
+.st-card b { display: block; font: 500 1.375rem/1.2 var(--news); letter-spacing: -0.015em; }
+.st-card small { font-size: 0.9375rem; text-wrap: pretty; }
+
+/* The room. On a phone you write or you look, and both keep their place */
+.st-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: 1.25rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+.st-back::before { content: "← " / ""; }
+@media (max-width: 45em) { .st-back span { position: absolute; clip-path: inset(50%); } .studio .st-name { font-size: 1.1875rem; } }
+.studio .st-back { font-weight: 500; }
+.studio .st-name { margin: 0; font: 500 1.375rem/1.2 var(--news); outline-offset: 0.375rem; }
+.st-swap, :is(.st-tools, .st-who) [role="group"] { display: flex; padding: 0.1875rem; border-radius: 1.5rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.st-swap { margin-inline-start: auto; }
+.studio :is(.st-swap, .st-tools, .st-who) button { min-height: 2.75rem; padding: 0 min(1rem, 4vw); border-radius: 1.375rem; font-size: 0.9375rem; font-weight: 500; }
+.studio [aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.st-two[data-show="write"] .st-see, .st-two[data-show="see"] .st-panel { display: none; }
+/* On a phone the page itself stays in sight while you pick its colors and letters, under the tabs */
+@media (max-width: 59.99rem) {
+  .st-two { --peek: min(17rem, 22svh); }
+  .st-two[data-show="write"][data-tab="look"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .st-two[data-show="write"][data-tab="look"] .st-panel { display: contents; }
+  .st-two[data-show="write"][data-tab="look"] .st-tabs { position: sticky; top: var(--bar, 3.9375rem); z-index: 4; margin: -1.25rem -0.875rem 0; padding: 0.25rem 0.875rem 0; background: var(--bg); }
+  .st-two[data-show="write"][data-tab="look"] .st-see { display: block; grid-row: 2; position: sticky; top: calc(var(--bar, 3.9375rem) + var(--tabs, 3rem)); z-index: 3; margin: 0 -0.875rem 1.25rem; padding: 0.875rem; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .st-two[data-show="write"][data-tab="look"] :is(.st-tools, .st-hers) { display: none; }
+  .st-two[data-show="write"][data-tab="look"] .st-frame { width: 13.5rem; height: var(--peek); min-height: 0; border-radius: 0.875rem; box-shadow: 0 0 0 1px var(--line); }
+  /* Whatever the keyboard lands on comes out from under it */
+  #st-look :is(input, button) { scroll-margin-top: calc(var(--peek) + var(--tabs, 3rem) + 7rem); }
+}
+/* On its side there's room for one of them, so only the page stays */
+@media (max-width: 59.99rem) and (max-height: 30em) {
+  .st-two { --peek: 40svh; }
+  .st-two[data-show="write"][data-tab="look"] .st-tabs { position: static; }
+  .st-two[data-show="write"][data-tab="look"] .st-see { top: 0; padding-block: 0.5rem; }
+  #st-look :is(input, button) { scroll-margin-top: calc(var(--peek) + 2rem); }
+}
+.st-tabs { display: flex; flex-wrap: wrap; gap: 0 min(1.5rem, 6vw); margin-bottom: 1.5rem; }
+.st-tabs button { white-space: nowrap; border-bottom: 2px solid transparent; color: var(--muted); font-size: 1.0625rem; font-weight: 500; }
+.st-tabs [aria-selected="true"] { border-color: var(--accent); color: var(--ink); }
+.st-panel [role="tabpanel"] { outline-offset: 0.5rem; }
+#st-words > .st-note:first-child { margin-bottom: 1.5rem; }
+.st-see { min-width: 0; }
+.st-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.875rem; }
+.st-frame { position: relative; overflow: hidden; height: calc(100svh - 12rem); min-height: 24rem; border-radius: 0.875rem; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 2rem 3rem -2rem rgb(0 0 0 / 0.35); }
+@media (max-height: 30em) { .st-frame { height: calc(100svh - 5rem); min-height: 0; } }
+.st-frame iframe { position: absolute; inset: 0 auto auto 0; width: 1200px; height: calc(100% / var(--k, 1)); border: 0; transform: scale(var(--k, 1)); transform-origin: 0 0; }
+.st-frame[data-size="phone"] { max-width: 390px; margin-inline: auto; border-radius: 1.75rem; }
+.st-frame[data-size="phone"] iframe { width: 390px; }
+
+.st-more, .st-agent { margin: 0 0 1.75rem; }
+.studio summary { min-height: 2.75rem; color: var(--ink); font-size: 1.0625rem; font-weight: 600; }
+.st-more .st-cell { margin-top: 1rem; }
+.st-more .st-q { margin-bottom: 0; }
+
+/* The look */
+.st-deal { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-bottom: 1.75rem; }
+.st-look { margin-bottom: 2rem !important; }
+.st-look legend { padding: 0; font-weight: 600; font-size: 1.0625rem; }
+.st-look :is(i, b) { display: block; margin-bottom: 0.375rem; border-radius: 0.5rem; }
+.st-look i { height: 3rem; }
+.st-type q { display: block; margin-top: 0.375rem; quotes: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.st-chip { background: linear-gradient(var(--p) 0 0) padding-box; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--i) 22%, transparent); position: relative; }
+.st-chip::before, .st-chip::after { content: ""; position: absolute; inset-block: 0.8125rem; border-radius: 0.125rem; }
+.st-chip::before { inset-inline: 0.75rem 45%; background: linear-gradient(var(--i) 0 0) 0 0.25rem / 100% 0.25rem no-repeat, linear-gradient(var(--i) 0 0) 0 0.875rem / 70% 0.25rem no-repeat; }
+.st-chip::after { inset-inline: auto 0.75rem; width: 1.375rem; border-radius: 50%; background: var(--a); }
+.st-look.st-type > div:first-of-type { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.st-type b { display: grid; place-items: center start; min-height: 4rem; padding: 0.5rem 0.75rem; overflow: hidden; overflow-wrap: anywhere; box-shadow: inset 0 0 0 1px var(--line); background: var(--bg); }
+.st-sheet, .st-corner, .st-room-i { box-shadow: inset 0 0 0 1px var(--line); }
+.st-corner { position: relative; }
+.st-corner::before { content: ""; position: absolute; inset: 0.75rem 0.75rem auto auto; width: 2.5rem; height: 1.625rem; border: solid var(--ink); border-width: var(--r) var(--r) 0 0; border-start-end-radius: var(--c); }
+.st-room-i { background: repeating-linear-gradient(var(--ink) 0 2px, transparent 2px calc(var(--g) + 2px)) 50% 50% / 60% 1.75rem no-repeat; }
+.st-own { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
+.st-own input { order: -1; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.st-own input::-webkit-color-swatch-wrapper { padding: 0.25rem; }
+.st-own input::-webkit-color-swatch { border: 1px solid var(--edge); border-radius: 50%; }
+.st-own input::-moz-color-swatch { border: 1px solid var(--edge); border-radius: 50%; }
+
+/* For people who already work with an agent */
+.make .make-or { margin-top: 3.5rem; }
+.make .mast-or { max-width: 36rem; margin-top: 0.875rem; color: var(--muted); font-size: 1.0625rem; line-height: 1.55; }
+
+/* Taking it */
+.st-way-out { margin-bottom: 2rem; }
+.st-way-out h3 { font: 500 1.5rem/1.2 var(--news); letter-spacing: -0.015em; }
+.st-way-out p { margin: 0.375rem 0 0.875rem; }
+.st-way-out ol { display: grid; gap: 1.125rem; margin: 0.875rem 0 1.25rem; padding-inline-start: 1.375rem; list-style: decimal; }
+.st-way-out li::marker { font-weight: 600; }
+.st-way-out li .st-main { display: block; margin-top: 0.75rem; }
+.studio .st-way-out :is(p, li) a { display: inline; min-height: 0; padding: 0; font: inherit; }
+.st-way-out details { margin-top: 1.25rem; }
+.st-way-out pre { max-width: 100%; margin: 0.75rem 0; padding: 0.875rem 1rem; overflow-x: auto; border-radius: 0.75rem; background: var(--surface); font: 0.875rem/1.6 var(--mono, ui-monospace, monospace); }
+.st-hub b { overflow-wrap: anywhere; }
+.st-spot { padding-block: 1.25rem; border-top: 1px solid var(--line); }
+.st-way-out details.st-spot { margin-top: 0; }
+.st-way-out .st-spot h4 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.st-spot > .st-steps { margin-bottom: 0; }
+.st-spots { display: grid; gap: 0.875rem; margin-top: 0.75rem; }
+.st-spots code { padding: 0.125em 0.35em; border-radius: 0.3125rem; background: var(--surface); font: 0.875em var(--mono, ui-monospace, monospace); white-space: nowrap; }
+.st-hub-hear { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.st-trouble { padding-inline-start: 0.875rem; border-inline-start: 3px solid var(--accent); }
+.st-hub-box form .st-main { margin-top: 1rem; }
+.st-way-out .st-going { padding: 0; list-style: none; gap: 0.625rem; }
+.st-going li { position: relative; padding-inline-start: 1.875rem; color: var(--muted); }
+.st-going li::before { content: ""; position: absolute; inset: 0.25rem auto auto 0; width: 1.125rem; height: 1.125rem; box-sizing: border-box; border: 2px solid var(--edge); border-radius: 50%; }
+.st-going [data-state="now"] { color: var(--ink); font-weight: 600; }
+.st-going [data-state="now"]::before { border-color: #137a38; border-top-color: transparent; }
+.st-going [data-state="done"] { color: var(--ink); }
+.st-going [data-state="done"]::before { border-color: #137a38; background: #137a38 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M3 7.5l2.7 2.7L11 4.5'/%3E%3C/svg%3E") 50% / 100% no-repeat; }
+@media (prefers-reduced-motion: no-preference) { .st-going [data-state="now"]::before { animation: st-turn 0.9s linear infinite; } }
+@keyframes st-turn { to { rotate: 1turn; } }
+.studio .st-done { font-size: 1.125rem; }
+.studio .st-done a { overflow-wrap: anywhere; font-weight: 600; }
+.st-next { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.studio .st-way-out .st-next a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+span.st-next { margin-block: 0.25rem 0.5rem; }
+.st-agent .st-q { margin-top: 0.75rem; }
+
+.st-hers { margin-top: 0.75rem; }
+
+.st-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-top: 4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.st-foot span { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.st-foot > a { margin-inline-start: auto; }
+@media (max-width: 26.5rem) { .st-foot > a { margin-inline-start: 0; } }
+.st-foot a { font: inherit; display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); text-underline-offset: 0.25rem; }
+
+.studio .st-said { position: fixed; inset: auto 1rem calc(1rem + env(safe-area-inset-bottom) + var(--up, 0px)); z-index: 9; width: fit-content; max-width: min(34rem, calc(100% - 2rem)); margin-inline: auto; padding: 0.75rem 1.125rem; border-radius: 0.875rem; background: var(--ink); color: var(--bg); font-weight: 500; }
+.studio .st-said:empty { visibility: hidden; }
+@media (max-width: 19em), (max-height: 30em) { .st-bar { position: static; } }
+@media (forced-colors: active) { .studio .st-main { border: 1px solid; } .st-tabs button { border-color: Canvas; } .studio :checked + *, .studio [aria-pressed="true"] { outline: 3px solid Highlight; } .st-chip, .st-sheet, .st-views i { forced-color-adjust: none; } }
+
+@media (min-width: 45em) {
+    .st-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 2rem; margin-top: 2rem; }
+  .st-mini { aspect-ratio: 4 / 3; }
+  .st-mini iframe { width: 1200px; height: 900px; }
+  .st-short { grid-column: span 2 !important; }
+}
+/* Once a design is open the page is about it. The title stays for anyone listening. The links to elsewhere go */
+.make main:has(.st-room:not([hidden])) .mast { position: absolute; clip-path: inset(50%); }
+.make main:has(.st-room:not([hidden])) .make-or { display: none; }
+@media (min-width: 60rem) {
+  .make main:has(.st-start:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 0 4rem; }
+  .make main:has(.st-start:not([hidden])) :is(#studio, .st-start) { display: contents; }
+  .make .mast { grid-area: 1 / 1; padding: 0.5rem 0 5rem; }
+  .make .st-first { grid-area: 1 / 2; }
+  .make :is(.st-wall, .st-who) { grid-column: 1 / -1; }
+  .make :is(.make-or, .st-foot) { grid-column: 1 / -1; }
+  .make .st-who { grid-area: 1 / 1; align-self: end; }
+  .st-wall { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .st-swap, .studio .st-onto { display: none; }
+  .st-bar { position: static; }
+  .st-two { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .st-two .st-see, .st-two .st-panel { display: block !important; }
+  .st-see { position: sticky; top: 1rem; }
+  .st-frame { height: clamp(28rem, 100vh - 18.5rem, 52rem); }
+}

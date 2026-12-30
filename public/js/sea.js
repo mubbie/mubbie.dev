@@ -5,11 +5,11 @@ const make = (w, height) => Object.assign(document.createElement('canvas'), { wi
 const q = (v, n = 24) => Math.round(v * n);
 
 // Deterministic roof spans matching paintLand() in waterfront.js so snow sits pixel-perfectly on every roof
-const TOWERS = [
+export const TOWERS = [
   [311, 61, 9, 1], [322, 52, 11, 2], [335, 46, 12, 1], [345, 35, 9, 3],
   [353, 39, 6, 3], [363, 49, 11, 2], [379, 59, 10, 1], [396, 64, 9, 2],
 ];
-const EXTRA_BLDG = [[334, 64, 9, 2], [357, 57, 9, 1], [374, 73, 7, 1]];
+export const EXTRA_BLDG = [[334, 64, 9, 2], [357, 57, 9, 1], [374, 73, 7, 1]];
 
 function buildRoofs() {
   const out = [];
@@ -77,8 +77,8 @@ function edgePines(L, R, narrow) {
 }
 
 const CITY_LIGHTS = [
-  [155, 4, 11, 'lamp'], [298, 4, 16, 'pearl'], [319, 6, 20, 'wheel'], [328, 2, 13, 'lamp'],
-  [343, 5, 26, '#ff9656'], [354, 3, 18, 'lamp'], [367, 5, 23, '#88d5ff'], [388, 3, 13, 'lamp'],
+  [155, 4, 11, 'lamp'], [298, 4, 16, 'pearl', 299], [319, 6, 20, 'wheel'], [328, 2, 13, 'lamp', 322],
+  [343, 5, 26, '#ff9656', 335], [354, 3, 18, 'lamp', 353], [367, 5, 23, '#88d5ff', 363], [388, 3, 13, 'lamp', 379],
 ];
 
 export function createSea() {
@@ -186,7 +186,7 @@ export function createSea() {
   // ── Cached reflection canvas (sky + mountain + city + grove + bank pines, pre-flipped) ──
   function updateRef(c) {
     const { s, P, layers } = c;
-    const key = [W, q(s.p, 48), q(s.cover, 32), q(s.snow, 8), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16), Math.round(s.day), q(s.lying ?? 0, 8)].join();
+    const key = [W, layers.windows, q(s.p, 48), q(s.cover, 32), q(s.snow, 8), q(s.fog, 16), q(s.rain, 8), q(s.moon, 256), q(s.moonUp, 16), Math.round(s.day), q(s.lying ?? 0, 8)].join();
     if (key === refKey) return;
     refKey = key;
 
@@ -751,9 +751,14 @@ export function createSea() {
       if (P.lamps > 0.1) {
         const cityPow = 0.84 * P.lamps * (1 - 0.55 * s.fog);
         for (let i = 0; i < CITY_LIGHTS.length; i++) {
-          const [cx, cw, cl, ck] = CITY_LIGHTS[i];
+          const [cx, cw, cl, ck, building] = CITY_LIGHTS[i];
           const col = ck === '#88d5ff' ? mix(ck, LAMP, 0.7 * (P.w.sunset + P.w.sunrise)) : ck === 'lamp' ? LAMP : ck === 'pearl' ? PEARL : ck === 'wheel' ? P.wheel : ck;
-          shimmer(cx, cw, Math.round(cl * wetter), col, cityPow, i + 1, false);
+          const change = building === 299 ? c.deck : c.homes.get(building)?.shine ?? 0;
+          shimmer(cx, cw, Math.round(cl * wetter), col, cityPow * (1 + .8 * change), i + 1, false);
+        }
+        // A few longer splinters of warm light under the windows that just came on
+        for (const [x, q] of c.homes) {
+          if (q.shine > 0) shimmer(x + q.w / 2, q.w * .58, Math.round((88 - q.y) * .52 * wetter), LAMP, cityPow * q.shine * .84, x);
         }
       }
       const full = Math.sin(Math.PI * s.moon);
