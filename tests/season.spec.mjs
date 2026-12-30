@@ -56,6 +56,14 @@ test('photo: it snows when it snows in Seattle', async ({ page }) => {
   await expect.poll(() => settled(page)).toBeGreaterThan(usual * 1.2);
 });
 
+test('photo: the rain falls straight past the leaves', async ({ page }) => {
+  await open(page, '2027-10-25', { weather: { ...calm, code: 389, desc: 'Moderate or heavy rain with thunder', windMph: 26 } });
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'fall', { timeout: 15_000 });
+  // Each leaf turns the canvas. It has to be straight again for the rain
+  const turned = () => page.locator('.hero .air').first().evaluate((c) => { const m = c.getContext('2d').getTransform(); return Math.abs(m.b) + Math.abs(m.c); });
+  for (let i = 0; i < 6; i++) { expect(await turned()).toBe(0); await page.waitForTimeout(120); }
+});
+
 test('photo: it lies around the edges, and the face and the signature stay clear', async ({ page }) => {
   for (const [kind, date] of [['winter', '2027-01-10'], ['spring', '2027-04-01'], ['fall', '2027-10-25']]) {
     // Without motion only what has settled is drawn
@@ -101,7 +109,7 @@ test('photo: a cursor brushes the leaves off, and more come down', async ({ page
 test('photo: with reduced motion it lies still, and still brushes off', async ({ page }, testInfo) => {
   test.skip(phone(testInfo), 'a cursor');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page, '2027-04-01');
+  const errors = await open(page, '2027-04-01');
   await expect(page.locator(PHOTO)).toHaveCount(1);
   const picture = () => page.evaluate(() => document.querySelector('.me .season').toDataURL());
   const first = await picture();
@@ -110,6 +118,7 @@ test('photo: with reduced motion it lies still, and still brushes off', async ({
   const box = await page.locator('.me').boundingBox();
   for (let i = 0; i <= 12; i++) await page.mouse.move(box.x + (box.width * i) / 12, box.y + 4);
   expect(await picture()).not.toBe(first);
+  expect(errors).toEqual([]);
 });
 
 test('photo: it stops while motion is paused', async ({ page }) => {
