@@ -1,6 +1,7 @@
 // The photo on the home page: its swing, its fall and the photo behind it
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { paper, swing } from '../public/js/photo-motion.js';
 import { pick } from '../public/js/photo-under.js';
 import { photoFloor } from '../public/js/photo-floor.js';
@@ -93,4 +94,9 @@ test('photo: the edge of a leaf and scattered snow stay off the signature', () =
   assert.equal(grains.length, 0);
   floor.snow(130, 210, 2);
   assert.ok(grains.length && grains.every(q => q.y + q.ry < 278));
+});
+
+// Once the photo has been tilted, Chrome draws an outline far too thick, and it stays that way
+test('photo: the signature is all fills, no outline', () => {
+  assert.doesNotMatch(readFileSync('public/img/signature.svg', 'utf8'), /stroke/);
 });

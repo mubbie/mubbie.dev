@@ -56,6 +56,18 @@ test('photo: it snows when it snows in Seattle', async ({ page }) => {
   await expect.poll(() => settled(page)).toBeGreaterThan(usual * 1.2);
 });
 
+test('photo: on a slow connection the snow has as much room as ever', async ({ page }) => {
+  const wide = () => page.locator('.me .season').evaluate((c) => c.width);
+  await open(page, '2027-01-10');
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
+  const usual = await wide();
+  // Its code comes in late, with the print already swinging
+  await page.route(/\/chunks?[-/].*\.js|\/photo[^/]*\.js/, async (r) => { await new Promise((done) => setTimeout(done, 1200)); await r.fallback(); });
+  await page.reload();
+  await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'winter', { timeout: 15_000 });
+  expect(await wide()).toBe(usual);
+});
+
 test('photo: the rain falls straight past the leaves', async ({ page }) => {
   await open(page, '2027-10-25', { weather: { ...calm, code: 389, desc: 'Moderate or heavy rain with thunder', windMph: 26 } });
   await expect(page.locator(PHOTO)).toHaveAttribute('data-season', 'fall', { timeout: 15_000 });
