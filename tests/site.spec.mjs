@@ -3832,11 +3832,12 @@ test.describe('places', () => {
     await swipe(x, y, 110, 20);
     await expect.poll(async () => (await middle())[0]).toBeGreaterThan(x + 90);
     expect(await page.evaluate(() => scrollY)).toBe(top);
-    const spot = await sticker.evaluate((el) => el.style.left + el.style.transform);
+    await expect(page.locator('.stick.moving')).toHaveCount(0); // pressed down
+    const spot = await sticker.evaluate((el) => el.style.transform);
     const [x2, y2] = await middle();
     await swipe(x2, y2, 4, -200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 100);
-    await expect.poll(() => sticker.evaluate((el) => el.style.left + el.style.transform)).toBe(spot);
+    await expect.poll(() => sticker.evaluate((el) => el.style.transform)).toBe(spot);
   });
 
   test('the postcard answers what’s written on it, stamps it, and opens an email', async ({ page }) => {
