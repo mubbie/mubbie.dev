@@ -26,7 +26,7 @@ const PILE = 1; // resting along the top edge
 const FACE = 2; // lying on the print
 const HAND = 3; // caught
 
-export function photoLeaves(env) {
+export function photoLeaves(env, sprites) {
   const { kind, W, H, S, P, small, dpr, box, across, right, layer, ledge, face, edge, rnd, between, by, clamp, amount, phase, off, onWall, offWall, idle, fresh, caught } = env;
   const petals = kind === 'spring';
   const high = H + 2 * P;
@@ -71,15 +71,19 @@ export function photoLeaves(env) {
   // What there is to fall, and how much of each: [art, share]
   const early = clamp(1 - phase / 0.26);
   const late = clamp((phase - 0.6) / 0.3);
-  const kinds = [];
-  if (petals) {
-    for (const a of petalSprites(layer, scale, phase)) kinds.push([shaded(a), 1]);
-    if (early > 0.05) for (const a of scaleSprites(layer, scale * 1.15)) kinds.push([shaded(a), early * 5]);
-    if (late > 0.05) for (const a of leafletSprites(layer, scale)) kinds.push([shaded(a), late * 1.6]);
-  } else {
-    for (const a of leafSprites(layer, scale, phase)) kinds.push([shaded(a), 1]);
+  // Both prints share the same air. Draw the leaves and their shadows just once.
+  if (sprites?.kind !== kind || sprites.phase !== phase) {
+    const kinds = [];
+    if (petals) {
+      for (const a of petalSprites(layer, scale, phase)) kinds.push([shaded(a), 1]);
+      if (early > 0.05) for (const a of scaleSprites(layer, scale * 1.15)) kinds.push([shaded(a), early * 5]);
+      if (late > 0.05) for (const a of leafletSprites(layer, scale)) kinds.push([shaded(a), late * 1.6]);
+    } else {
+      for (const a of leafSprites(layer, scale, phase)) kinds.push([shaded(a), 1]);
+    }
+    sprites = { kind, phase, kinds, key: petals ? null : shaded(keySprite(layer, scale)) };
   }
-  const key = petals ? null : shaded(keySprite(layer, scale));
+  const { kinds, key } = sprites;
   const shares = kinds.reduce((sum, [, n]) => sum + n, 0);
   function any() {
     let k = rnd() * shares;
@@ -671,7 +675,7 @@ export function photoLeaves(env) {
       // Faint in front of the face, and gone before the canvas ends. One on its way to a place by the
       // face still has to be seen arriving
       const clear = q.mode === HAND ? Math.max(0.55, face(q.x, q.y)) : q.home || q.near ? Math.max(0.3, face(q.x, q.y)) : face(q.x, q.y);
-      show(a, q, q.alpha * edge(q.x, q.y) * clear);
+      show(a, q, q.alpha * edge(q.x, q.y) * Math.min(clear, env.overPrint(q.x, q.y)));
       q.x = x;
       q.y = y;
     }
@@ -893,6 +897,7 @@ export function photoLeaves(env) {
   for (const q of pile) q.buried = levelAt(q.tx) - q.base > q.art.thick * S * q.size * 2.2;
 
   return {
+    sprites,
     step,
     draw,
     brush,

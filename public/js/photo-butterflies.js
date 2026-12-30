@@ -42,7 +42,7 @@ const thrust = (p) => (p < DOWN ? (0.7 / DOWN) * Math.sin(Math.PI * p / DOWN) **
 const ease = (x) => x * x * (3 - 2 * x);
 
 export function photoButterflies(env) {
-  const { W, H, S, P, right, small, phone, dpr, layer, ledge, tapeTop, tapeH, tapeHalf, tapeTilt, edge, rnd, between, clamp, amount, now, sky, push, still, onWall, offWall, turned, off } = env;
+  const { W, H, S, P, right, small, phone, dpr, layer, ledge, tapeTop, tapeH, tapeHalf, tapeTilt, edge, rnd, between, clamp, amount, now, sky, push, still, onWall, offWall, turned, off, flat: lying } = env;
   const PX = small ? 5.8 : 9 * S; // pixels to a centimeter of butterfly
   const Z = PX / 9; // and how that compares with the print everything was first drawn on
   const G = 981 * PX * 0.5; // gravity, eased: a butterfly's body really does drop that fast between strokes
@@ -90,7 +90,7 @@ export function photoButterflies(env) {
   // Its top edge is somewhere to land when the print has been taken down, and nothing flies in front of its picture
   const lean = env.rest?.() ?? 0;
   const straight = (x, y) => [x * Math.cos(lean) + y * Math.sin(lean) + W / 2, y * Math.cos(lean) - x * Math.sin(lean) + H / 2];
-  const bare = [0.16, 0.5, 0.84].map((share) => { const p = straight((share - 0.5) * 0.89 * W, -0.574 * W); return { sort: 'edge', x: p[0], y: p[1] }; });
+  const bare = [0.16, 0.5, 0.84].map((share) => { const p = straight((share - 0.5) * 0.89 * W, -0.574 * W); return { sort: 'edge', down: true, x: p[0], y: p[1] }; });
   const behind = { x: straight(0, -0.03 * W)[0], y: straight(0, -0.03 * W)[1], rx: 0.37 * W, ry: 0.5 * W };
   // How far a place on the wall is from the face in the photo, or from that picture when the print is down:
   // under 1 is in front of it. room: that much kept clear around it. out: the way straight away from it
@@ -105,13 +105,17 @@ export function photoButterflies(env) {
     out[0] = fx / rx / n; out[1] = fy / ry / n;
     return Math.hypot(fx, fy);
   }
-  const shelter = { sort: 'hang', print: true, x: W / 2 - tapeHalf + 7 * S, y: 0 };
+  const shelter = { sort: 'hang', print: true, x: W / 2 + tapeHalf - 14 * S, y: 0 }; // the end that's clear of the cap's badge
   // The big ones would hang down over the cap in the photo, so in the wet they just don't come
   const fits = (kind) => about(kind).length <= 3.2;
   const byTape = [{ sort: 'flat', print: true, x: W / 2 + tapeHalf + 13 * S, y: 15 * S, moth: true }, { sort: 'flat', print: true, x: W / 2 - tapeHalf - 14 * S, y: 17 * S, moth: true }];
 
   const flies = [];
   const taken = (spot) => flies.some((b) => b.spot === spot);
+  // Is the thing a spot is on there right now: the print when it hangs, the photo behind it when it doesn't
+  const real = (spot) => (spot.print ? !off() : spot.down ? off() && !rising : true);
+  let rising = false; // the print is on its way back up from the floor
+  let wasLying = false;
   const far2 = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
   // A spot's place on the wall right now
   const there = [0, 0];
@@ -122,7 +126,7 @@ export function photoButterflies(env) {
   function pickSpot(b, near) {
     const way = b.way;
     let list = off() ? bare : b.kind === 'moth' ? byTape : spots;
-    if (!off() && (day.wet || day.cold) && b.kind !== 'moth') return taken(shelter) || !fits(b.kind) ? null : shelter;
+    if ((day.wet || day.cold) && b.kind !== 'moth') return off() || taken(shelter) || !fits(b.kind) ? null : shelter;
     if (way.home && b.home && !taken(b.home) && !near && (!b.home.print || !off())) return b.home;
     list = list.filter((s) => !taken(s) && s !== b.last && (!day.blown || s.y > H * 0.5 || s.sort === 'edge'));
     if (near) {
@@ -224,6 +228,8 @@ export function photoButterflies(env) {
     o.sweep = (p < DOWN ? 0.04 - 0.16 * bell : 0.04 + 0.13 * bell);
     o.sweepHind = 0;
     o.twist = (p < DOWN ? 0.16 : -0.22) * bell * strength;
+    // The antennae give a little with each stroke
+    o.feel = 1 + 0.1 * bell * (p < DOWN ? 1 : -0.6);
     // The abdomen swings the other way, as it does
     o.tail = (p < DOWN ? 0.16 : -0.12) * bell;
   }
@@ -233,13 +239,14 @@ export function photoButterflies(env) {
     b.landing = null;
     b.curious = false;
     if (b.leaving) { outside(b.goal, b); return; }
-    if (b.hops > 0) { b.hops--; somewhere(b.goal, b); return; }
+    if (b.hops > 0 || rising) { if (b.hops > 0) b.hops--; somewhere(b.goal, b); return; }
     const spot = pickSpot(b);
     if (!spot) { b.leaving = true; outside(b.goal, b); return; }
     land(b, spot);
   }
   function land(b, spot) {
     b.landing = spot;
+    b.t = 0;
     // Under the tape its wings hang clear of the cap. In a wind it stands head to it
     b.side = spot.sort === 'hang' ? 1 : day.blown ? -Math.sign(push() || 1) : rnd() < 0.5 ? 1 : -1;
     b.skew = between(-0.34, 0.34);
@@ -266,7 +273,8 @@ export function photoButterflies(env) {
     if (b.fright > 0) b.fright -= dt;
     // Reached: the next place, or down onto the spot
     if (b.landing) {
-      if (b.landing.print && off()) { nextGoal(b); return; }
+      // The place is gone, or it can't get to it: somewhere else
+      if (b.landing.print && off() || b.t > 10) { b.t = 0; b.hops = 1; nextGoal(b); return; }
       if (far < 40 * Z && b.fright <= 0 && b.aloft > 1.2) { touchDown(b, far); return; }
     } else if (far < 30 * Z || b.t > 9) {
       if (b.leaving && edge(b.x, b.y) <= 0.02) { b.mode = 'gone'; return; }
@@ -300,6 +308,11 @@ export function photoButterflies(env) {
       } else b.around = 0;
     }
     if (off() && b.y > H * 0.66) wy -= (b.y - H * 0.66) * 5;
+    // Over the signature it makes for the nearest way off it: out past the print's right edge or its foot
+    if (!off() && !b.landing) {
+      const p = offWall(b.x, b.y);
+      if (p[0] > W * 0.36 && p[0] < W + 10 * Z && p[1] > H * 0.72 && p[1] < H + 10 * Z) { if (W - p[0] < H - p[1]) wx += speed * 0.9; else wy += speed * 0.9; }
+    }
     // It keeps to where it can be seen, unless it's on its way out
     if (!b.leaving && b.fright <= 0) {
       const seen = edge(b.x, b.y);
@@ -480,8 +493,6 @@ export function photoButterflies(env) {
     b.x = p[0]; b.y = p[1];
     sitting(b, b.spot);
     turnTo(b, wantF, wantU, 1);
-    // The print came back up under one that stood where its top edge is
-    if (b.on === 'wall' && b.spot.sort === 'edge' && !off() && bare.includes(b.spot)) { b.stay = Math.min(b.stay, 1.5); }
     // Time to go: a spot it doesn't belong on in this weather, or it has been here long enough
     const wrong = (day.wet || day.cold) && b.spot !== shelter && b.kind !== 'moth' && b.settle > 2;
     const sheltered = b.spot === shelter && (day.wet || day.cold || day.night);
@@ -603,7 +614,8 @@ export function photoButterflies(env) {
     return b;
   }
   const another = () => { const here = flies.map((b) => b.kind); const free = cast.filter((k) => !here.includes(k)); return free.length ? free[Math.floor(rnd() ** 1.5 * free.length)] : null; };
-  if (day.night) { if (!day.wet) already('moth', byTape[0]); } else if (day.fine && !day.blown) {
+  // Built again while the print is on the floor (a phone turned over): only the photo behind is there to sit on
+  if (off()) { if (day.fine && !day.blown && lying?.() && rnd() < 0.6) already(cast[0], bare[Math.floor(rnd() * bare.length)]); } else if (day.night) { if (!day.wet) already('moth', byTape[0]); } else if (day.fine && !day.blown) {
     const kind = cast[0];
     const way = WAYS[kind];
     const flatOnes = spots.filter((s) => s.print && s.sort === 'flat' && s.y < H * 0.3);
@@ -653,7 +665,7 @@ export function photoButterflies(env) {
   }
   // Where there's no usual place near the hand: a bare bit of wall or print beside it, clear of the face
   // and the signature
-  const loose = { sort: 'flat', print: false, x: 0, y: 0 };
+  const loose = { sort: 'flat', print: false, down: false, x: 0, y: 0 };
   function beside(b) {
     for (let i = 0; i < flies.length; i++) if (flies[i].spot === loose || flies[i].landing === loose || flies[i].want === loose) return null;
     const gap = 26 * Z + b.shape.reach * 0.7;
@@ -661,8 +673,9 @@ export function photoButterflies(env) {
       const turn = between(0, TAU);
       const x = hand.x + Math.cos(turn) * gap, y = hand.y + Math.sin(turn) * gap * 0.8;
       if (edge(x, y) < 0.9) continue;
-      loose.print = false; loose.x = x; loose.y = y;
-      if (off()) return loose;
+      loose.print = false; loose.down = off(); loose.x = x; loose.y = y;
+      // With the print down, anywhere clear of the picture behind
+      if (off()) { if (faceAt(x, y, b.shape.reach * 0.7) < 1.2 || y > H * 0.6) continue; return loose; }
       const p = offWall(x, y);
       if (p[0] > 0 && p[0] < W && p[1] > 0 && p[1] < H) {
         const room = b.shape.reach * 0.7;
@@ -685,7 +698,7 @@ export function photoButterflies(env) {
       // A slow hand right on top of it is still too close
       if (b.mode === 'sit' && d < 13 * Z + 5 && b.settle > 0.8 && !b.curious) { takeOff(b, false, p[0] - hand.x, p[1] - hand.y - 10); continue; }
       // A hand that stays still for a while is something to land beside
-      if (hand.quiet > 2.4 && day.fine && b.kind !== 'moth' && !b.curious && b.fright <= 0 && !(flies.length > 1 && flies[1 - i].curious) && d > 30 * Z) {
+      if (hand.quiet > 2.4 && day.fine && !rising && b.kind !== 'moth' && !b.curious && b.fright <= 0 && !(flies.length > 1 && flies[1 - i].curious) && d > 30 * Z) {
         if (b.mode === 'air' && !b.leaving || b.mode === 'sit' && b.settle > 5 && d > 70 * Z) {
           const spot = pickSpot(b, hand) ?? beside(b);
           const q = spot && onTheWall(spot);
@@ -700,6 +713,18 @@ export function photoButterflies(env) {
 
   function step(dt) {
     if (now() - day.at > 1) sense();
+    // The print is lifted off the floor, or it's back: whoever is on the photo behind, or about to be, is off
+    // at once, before the print covers the place
+    const lies = off() && !!lying?.();
+    if (wasLying && !lies) rising = off();
+    else if (lies || !off()) rising = false;
+    wasLying = lies;
+    if (rising || !off()) for (let i = 0; i < flies.length; i++) {
+      const b = flies[i];
+      if (b.mode === 'sit' && b.spot.down) { takeOff(b, true, between(-0.5, 0.5), -1); b.crouch = 0.01; } else if (b.mode === 'land' && b.spot?.down) takeOff(b, true);
+      else if (b.landing?.down) { b.landing = null; b.t = 0; somewhere(b.goal, b); }
+      if (b.want?.down) b.want = null;
+    }
     comeAndGo(dt);
     people(dt);
     for (let i = 0; i < flies.length; i++) {
@@ -724,7 +749,7 @@ export function photoButterflies(env) {
   function draw(g, a) {
     for (let i = 0; i < flies.length; i++) {
       const b = flies[i];
-      if (b.mode === 'gone') continue;
+      if (b.mode === 'gone' || b.mode === 'sit' && !real(b.spot)) continue;
       const o = b.o;
       const onPrint = b.on === 'print' && !off();
       const c = onPrint ? g : a;
@@ -776,7 +801,28 @@ export function photoButterflies(env) {
       for (const b of flies) {
         if (b.spot?.print || b.landing?.print) {
           if (b.mode === 'sit') { b.mode = 'lift'; b.t = 0; b.startled = true; b.crouch = 0.01; b.awayX = between(-0.5, 0.5); b.awayY = -1; } else if (b.mode === 'land') takeOff(b, true); else b.landing = null;
+          // In the wet there's nowhere else for it: it goes
+          if (day.wet || day.cold) b.leaving = true;
         }
+      }
+    },
+    // Everything settled at once, with no animation (reduced motion, or the page's pause): whoever sits on
+    // something that's there stays sitting, wings at rest, and whoever is in the air is gone
+    calm() {
+      hand.on = false;
+      rising = false;
+      wasLying = off() && !!lying?.();
+      for (let i = flies.length - 1; i >= 0; i--) {
+        const b = flies[i];
+        if (b.mode === 'sit' && real(b.spot)) {
+          b.settle = Math.max(b.settle, 9);
+          b.stay = Math.max(b.stay, 4);
+          b.open = b.openTo = rest(b);
+          b.walkTo = b.walk; b.turnTo = b.turn;
+          b.o.stand = undefined;
+          sit(b, 0);
+        }
+        if (b.mode !== 'sit' || !real(b.spot)) flies.splice(i, 1);
       }
     },
     quick() { for (let i = 0; i < flies.length; i++) if (flies[i].mode !== 'sit' || flies[i].settle < 1) return true; return false; },

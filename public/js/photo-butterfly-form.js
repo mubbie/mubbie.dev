@@ -296,13 +296,6 @@ export function form(kit, layer) {
         limb(c, A[0], A[1], hr * K * 0.36, B[0], B[1], hr * K * 0.16);
       }
     }
-    // The light catches the upper left of the thorax
-    const lit = place(0, 0, 0);
-    c.globalAlpha = alpha * 0.2;
-    c.fillStyle = '#fff';
-    c.beginPath();
-    c.ellipse(lit[0] - tr * K * 0.3, lit[1] - tr * K * 0.36, tr * K * 0.42, tr * K * 0.3, -0.6, 0, TAU);
-    c.fill();
     c.globalAlpha = alpha;
   }
 

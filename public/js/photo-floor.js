@@ -11,25 +11,31 @@ export function photoFloor({ W, H, S, layer, face, rnd, between, clamp, flat }) 
   let slid = 0;
   let speed = 0;
   // Never on the face or over the signature
-  const clear = (x, y) => (x > W * 0.4 && y > H - 92 * S ? 0 : face(x, y));
+  const clear = (x, y, r = 0) => (x + r > W * 0.4 && y + r > H - 92 * S ? 0 : face(x, y));
 
   function snow(x, y, r) {
     const open = clear(x, y);
-    if (open < 0.2) return;
-    powder ??= layer(W, H);
-    snowed = 1;
-    const g = powder[1];
-    g.fillStyle = '#fff';
+    if (open < 0.2) return false;
+    let landed = false;
     // A flake breaks up as it lands. It has some height, which a print seen from this low down doesn't
     for (let i = 0; i < 6; i++) {
-      g.globalAlpha = open * between(0.5, 0.95);
+      const px = x + between(-7, 7) * S, py = y + between(-26, 26) * S;
+      const alpha = Math.min(open, clear(px, py, r * 3.1));
+      if (alpha < 0.2) continue;
+      powder ??= layer(W, H);
+      const g = powder[1];
+      landed = true;
+      snowed = 1;
+      g.fillStyle = '#fff';
+      g.globalAlpha = alpha * between(0.5, 0.95);
       g.beginPath();
-      g.ellipse(x + between(-7, 7) * S, y + between(-26, 26) * S, r * between(0.7, 1.35), r * between(1.6, 3.1), 0, 0, 7);
+      g.ellipse(px, py, r * between(0.7, 1.35), r * between(1.6, 3.1), 0, 0, 7);
       g.fill();
     }
+    return landed;
   }
   function leaf(x, y, art, size, a) {
-    if (lying.length >= 16 || clear(x, y) < 0.95) return false;
+    if (lying.length >= 16 || clear(x, y, art.size * size) < 0.95) return false;
     lying.push({ x, y, art, size, a, sq: between(0.8, 1), side: rnd() < 0.2 ? -1 : 1 });
     return true;
   }
@@ -67,7 +73,7 @@ export function photoFloor({ W, H, S, layer, face, rnd, between, clamp, flat }) 
       g.translate(q.x, q.y);
       g.rotate(q.a);
       g.scale(q.size, q.size * q.sq * q.side);
-      g.globalAlpha = fade;
+      g.globalAlpha = fade * clear(q.x, q.y + slid, q.art.size * q.size);
       const { lying: shade, picture, under, size } = q.art;
       g.drawImage(shade.picture, -shade.size, -shade.size, 2 * shade.size, 2 * shade.size);
       g.drawImage(q.side < 0 && under ? under : picture, -size, -size, 2 * size, 2 * size);

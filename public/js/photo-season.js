@@ -182,15 +182,13 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
     const r = (sky2.offsetParent ?? document.body).getBoundingClientRect();
     return [r.left + scrollX + at[0] + W / 2, r.top + scrollY + at[1] + H / 2];
   }
-  function pageToWall(x, y, to = []) {
-    const [mx, my] = middle();
+  function pageToWall(x, y, to = [], [mx, my] = middle()) {
     const [dx, dy, c, s] = [x - mx, y - my, Math.cos(rest), Math.sin(rest)];
     to[0] = dx * c + dy * s + W / 2;
     to[1] = dy * c - dx * s + H / 2;
     return to;
   }
-  function wallToPage(x, y) {
-    const [mx, my] = middle();
+  function wallToPage(x, y, [mx, my]) {
     const [dx, dy, c, s] = [x - W / 2, y - H / 2, Math.cos(rest), Math.sin(rest)];
     return [mx + dx * c - dy * s, my + dx * s + dy * c];
   }
@@ -221,9 +219,22 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
   // The photo that's out in the open brings in what falls. The other one only sees out what's on its way
   let second = null;
   const idle = () => (front ? !front.classList.contains('loose') : !!second);
+  const print = front ?? fig;
+  let center;
   const wall = { off, onWall, offWall, withPrint, rest: () => rest, turned: () => Math.atan2(pose.s, pose.c), idle, fresh, plain: !!front, faceAt: [faceX * S, faceY * S],
-    // Whether something falling in front of the photo behind comes down on the print on the floor
-    caught: front ? (q) => { const p = wallToPage(q.x, q.y); return !!front.photo?.floor?.(p[0], p[1], q); } : () => false };
+    // What falls can cross the moving portrait as well as the one on the wall.
+    overPrint(x, y) {
+      if (!print.sheet) return 1;
+      const page = wallToPage(x, y, center ??= middle());
+      return print.photo?.clear?.(...print.sheet.local(...page)) ?? 1;
+    },
+    // A leaf already in flight when the tape came off can land here too.
+    caught(q) {
+      if (q.missed || !print.classList.contains('flat')) return false;
+      const [x, y] = wallToPage(q.x, q.y, center ??= middle());
+      return !!print.photo?.floor?.(x, y, q);
+    },
+  };
   let dark = false;
   let t = 0;
   let asked = -9;
@@ -253,7 +264,7 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
 
   // ── Spring and fall: petals and maple leaves, which see to themselves (photo-leaves.js) ──
   let leaves = null;
-  const spring = () => { leaves = photoLeaves({ ...wall, kind, W, H, S, P, small, dpr, box, across, right, layer, ledge, face, edge, rnd, between, by, clamp, amount, phase, sky: () => sky, push: () => push, dark: () => dark, swung, flat, still }); };
+  const spring = () => { leaves = photoLeaves({ ...wall, kind, W, H, S, P, small, dpr, box, across, right, layer, ledge, face, edge, rnd, between, by, clamp, amount, phase, sky: () => sky, push: () => push, dark: () => dark, swung, flat, still }, front?.photo?.sprites); };
   const fall = spring;
 
   // ── Summer: a dandelion clock, moving air and evening motes (photo-summer.js), and butterflies (photo-butterflies.js) ──
@@ -305,8 +316,16 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
     }
     return !(q.life > 0 && q.y < H + P && q.x > -P - FAR - 40 && q.x < W + P + FAR + 40);
   }
-  const give = () => air.splice(0).map((q) => Object.assign(q, { at: wallToPage(q.x, q.y) }));
-  function take(list) { for (const q of list) { [q.x, q.y] = pageToWall(...q.at); air.push(q); } }
+  function give() {
+    if (!air.length) return [];
+    const origin = middle();
+    return air.splice(0).map((q) => Object.assign(q, { at: wallToPage(q.x, q.y, origin) }));
+  }
+  function take(list) {
+    if (!snow || !list.length) return;
+    const origin = middle();
+    for (const q of list) { [q.x, q.y] = pageToWall(...q.at, spot, origin); air.push(q); }
+  }
   // ── On the floor (photo-floor.js) ──
   const floor = front ? null : photoFloor({ W, H, S, layer, face, rnd, between, clamp, flat });
   // Something at a place on the page, falling. true when it came down on the print. Each comes down at its own distance
@@ -314,14 +333,18 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
   function onFloor(x, y, q) {
     if (q.missed || !flat() || !fig.sheet) return false;
     q.deep ??= between(0.05, 0.95);
-    const [lx, ly] = fig.sheet.at(0, H * q.deep);
-    if (y < ly) return false;
-    q.missed = true;
-    const [rx, ry] = fig.sheet.at(W, H * q.deep);
+    const depth = H * q.deep;
+    const [lx, ly] = fig.sheet.at(0, depth);
+    if (y < ly - 0.1 * H) return false;
+    const [rx] = fig.sheet.at(W, depth);
     const u = (x - lx) / (rx - lx);
-    if (u < 0.02 || u > 0.98 || y > Math.max(ly, ry) + 24) return false;
-    if (!q.art) { floor.snow(u * W, H * q.deep, q.r); return true; }
-    return floor.leaf(clamp(u, 0.05, 0.95) * W, H * q.deep, q.art, q.size, between(0, 6.28));
+    // The two corners are at different heights. Meet the paper under this flake.
+    const [, surface] = fig.sheet.at(clamp(u) * W, depth);
+    if (y < surface) return false;
+    q.missed = true;
+    if (u < 0.02 || u > 0.98 || y > surface + 24) return false;
+    if (!q.art) return floor.snow(u * W, depth, q.r);
+    return floor.leaf(u * W, depth, q.art, q.size, between(0, 6.28));
   }
   let down = false;
   // The print has come down, or has gone back up
@@ -334,6 +357,7 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
   // warming: the season's head start before the first picture, which the weather sits out
   function step(dt, warming = false) {
     t += dt;
+    center = null;
     place();
     handOver();
     floor?.step(dt, (sky?.f ?? 30) > 34 && !sky?.snow);
@@ -365,7 +389,8 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
       const p = away ? [q.x, q.y] : offWall(q.x, q.y);
       const over = p[0] > 0 && p[0] < W && p[1] < H && p[1] > (away ? 0 : ledge(p[0]));
       const white = dark || over;
-      a.globalAlpha = alpha * (q.dim ?? 1) * (white ? 0.9 * (over ? face(p[0], p[1]) : 1) : 0.6);
+      const clear = Math.min(over ? face(p[0], p[1]) : 1, wall.overPrint(q.x, q.y));
+      a.globalAlpha = alpha * (q.dim ?? 1) * clear * (white ? 0.9 : 0.6);
       a.fillStyle = white ? '#fff' : '#c3d2e4';
       a.beginPath();
       a.arc(q.x, q.y, q.r, 0, 7);
@@ -407,7 +432,7 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
     const steps = Math.max(1, Math.ceil(Math.hypot(now.x - from.x, now.y - from.y) / 6));
     for (let i = 1; snow && !off() && i <= steps; i++) snow.brush(from.x + ((now.x - from.x) * i) / steps, from.y + ((now.y - from.y) * i) / steps, vx, vy, !e.buttons && !still());
     leaves?.brush(now, from, vx, vy, secs);
-    if (still()) { air = []; leaves?.clear(); draw(); }
+    if (still()) { air = []; leaves?.calm(); draw(); }
   }
   const lift = (e) => { was = null; held = null; leaves?.lift(); if (e?.pointerType === 'touch' || e?.type === 'pointercancel') { summerSim?.leave(); flies?.leave(); } };
 
@@ -498,6 +523,13 @@ export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, 
     // true while a caught petal or leaf is in the visitor's hand, so a drag isn't taken for a pull on the print
     holding: () => !!leaves?.holding(),
     floor: onFloor,
+    clear(u, v) {
+      if (Math.abs(u) >= W / 2 || Math.abs(v) >= H / 2) return 1;
+      const x = u + W / 2, y = v + H / 2;
+      const ink = clamp(Math.max(W * 0.42 - x, H - 80 * S - y) / (16 * S));
+      return Math.min(face(x, y), ink);
+    },
+    sprites: leaves?.sprites,
     give,
     take,
     wake: play,

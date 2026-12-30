@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { paper, swing } from '../public/js/photo-motion.js';
 import { pick } from '../public/js/photo-under.js';
+import { photoFloor } from '../public/js/photo-floor.js';
 
 test('photo: pulled aside, it swings and comes to rest where it hung', () => {
   let p = { a: 14, v: 0 };
@@ -78,4 +79,18 @@ test('photo: the one behind follows the day, and the weather first', () => {
   assert.equal(pick('2027-07-10', { rain: 0.6, snow: 0 }), 'rain');
   assert.equal(pick('2027-04-01', { rain: 0, snow: 0.5 }), 'winter');
   assert.equal(pick('2027-12-25', { rain: 0.6, snow: 0 }), 'christmas');
+});
+
+test('photo: the edge of a leaf and scattered snow stay off the signature', () => {
+  const grains = [];
+  const floor = photoFloor({
+    W: 272, H: 370, S: 1, face: () => 1, rnd: () => 0.5, between: (a, b) => b,
+    layer: () => [null, { beginPath() {}, ellipse(x, y, rx, ry) { grains.push({ x, y, rx, ry }); }, fill() {} }],
+  });
+  assert.equal(floor.leaf(101, 302, { size: 14 }, 1, 0), false);
+  assert.equal(floor.leaf(80, 302, { size: 14 }, 1, 0), true);
+  floor.snow(130, 250, 2);
+  assert.equal(grains.length, 0);
+  floor.snow(130, 210, 2);
+  assert.ok(grains.length && grains.every(q => q.y + q.ry < 278));
 });

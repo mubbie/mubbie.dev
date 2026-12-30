@@ -169,7 +169,7 @@ export function sheet(fig, w, h, onLost) {
   const density = w > 200 ? 1.4 : 2;
   coat.width = Math.round((w + 2 * margin) * density);
   coat.height = Math.round((h + 2 * margin) * density);
-  const g = coat.getContext('2d', { willReadFrequently: true });
+  const g = coat.getContext('2d');
   gl.uniform1i(gl.getUniformLocation(program, 'season'), 1);
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -178,12 +178,19 @@ export function sheet(fig, w, h, onLost) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, coat.width, coat.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  let coated = false, previous = null;
+  let coated, previous = null;
+  const read = () => new Uint32Array(g.getImageData(0, 0, coat.width, coat.height).data.buffer);
   function dress(check) {
-    coated = true;
     const layer = fig.querySelector('.season');
-    gl.uniform1i(dressed, layer ? 1 : 0);
-    if (!layer) return false;
+    if (!layer) {
+      gl.uniform1i(dressed, 0);
+      previous = null;
+      const changed = coated;
+      coated = false;
+      return changed;
+    }
+    // On the first check at rest the canvas still holds the last upload.
+    if (check && coated) previous ??= read();
     const pad = -parseFloat(layer.style.left);
     const scale = layer.width / parseFloat(layer.style.width);
     // The season canvas may still be at the old size just after rotation.
@@ -193,15 +200,20 @@ export function sheet(fig, w, h, onLost) {
     g.drawImage(layer, from, from, (w + 2 * margin) * ratio * scale, (h + 2 * margin) * ratio * scale, 0, 0, coat.width, coat.height);
     // Air can be busy with nothing moving on the print. On the floor
     // compare the cropped pixels before waking the GPU to draw it again.
-    const image = g.getImageData(0, 0, coat.width, coat.height);
-    const pixels = new Uint32Array(image.data.buffer);
-    if (check && previous) {
-      let i = 0;
-      while (i < pixels.length && pixels[i] === previous[i]) i++;
-      if (i === pixels.length) return false;
+    if (check) {
+      const pixels = read();
+      if (previous) {
+        let i = 0;
+        while (i < pixels.length && pixels[i] === previous[i]) i++;
+        if (i === pixels.length) return false;
+      }
+      previous = pixels;
+    } else {
+      previous = null;
     }
-    previous = pixels;
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    coated = true;
+    gl.uniform1i(dressed, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, coat);
     return true;
   }
   function refresh(b, translation) {
@@ -270,7 +282,7 @@ export function sheet(fig, w, h, onLost) {
       if (!canvas.isConnected) fig.before(canvas);
       fig.classList.add('meshed');
     }
-    if (!coated || refresh) dress();
+    if (coated === undefined || refresh) dress();
     canvas.style.translate = translation;
     for (let i = 0; i < nodes.length; i++) {
       const q = nodes[i], p = q.p;

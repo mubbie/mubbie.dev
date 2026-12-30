@@ -431,7 +431,7 @@ export function photoWeather(env) {
       let [x, y] = [q.x, q.y];
       if (!away) [x, y] = offWall(x, y);
       const shade = inside(x, y);
-      const f = face(x, y);
+      const f = Math.min(face(x, y), env.overPrint(q.x, q.y));
       const label = away ? 1 : ink(x, y, q.r * 3);
       const fade = edge(x, y) * f * f * (shade ? .13 + .87 * label : 1);
       if (fade < .012) continue;

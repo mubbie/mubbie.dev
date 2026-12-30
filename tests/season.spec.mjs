@@ -109,7 +109,7 @@ test('photo: a cursor brushes the leaves off, and more come down', async ({ page
 test('photo: with reduced motion it lies still, and still brushes off', async ({ page }, testInfo) => {
   test.skip(phone(testInfo), 'a cursor');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open(page, '2027-04-01');
+  const errors = await open(page, '2027-04-01');
   await expect(page.locator(PHOTO)).toHaveCount(1);
   const picture = () => page.evaluate(() => document.querySelector('.me .season').toDataURL());
   const first = await picture();
@@ -118,6 +118,7 @@ test('photo: with reduced motion it lies still, and still brushes off', async ({
   const box = await page.locator('.me').boundingBox();
   for (let i = 0; i <= 12; i++) await page.mouse.move(box.x + (box.width * i) / 12, box.y + 4);
   expect(await picture()).not.toBe(first);
+  expect(errors).toEqual([]);
 });
 
 test('photo: it stops while motion is paused', async ({ page }) => {

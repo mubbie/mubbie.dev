@@ -7,7 +7,8 @@ const PRINT = '.hero .me';
 
 async function open(page, weather = calm) {
   const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  // Safari's own notice when the screen turns, with or without the photo
+  page.on('pageerror', (e) => !/^ResizeObserver loop/.test(e.message) && errors.push(e.message));
   await page.route('**/api/weather', (r) => r.fulfill({ json: weather }));
   await page.goto('/');
   // The photo's own code comes in after the page
@@ -125,6 +126,27 @@ for (const pause of ['Reduce Motion', 'the page pause']) {
   });
 }
 
+test('photo: turning mid-peel keeps the loose end under the same grip', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await open(page);
+  const print = page.locator(PRINT);
+  const r = await print.boundingBox();
+  const x = r.x + r.width / 2 + 18, y = r.y + 7;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 32, y);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => print.locator('.tape').evaluate(c => parseFloat(c.style.width))).toBeGreaterThan(400);
+  await page.mouse.move(x - 42, y);
+  await expect(print).not.toHaveClass(/loose/);
+  await page.mouse.move(x - 130, y);
+  await page.mouse.up();
+  await expect(print).toHaveClass(/loose/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(print).toHaveClass(/flat/);
+  expect(errors).toEqual([]);
+});
+
 test('photo: rotating in flight keeps the tape aloft and the paper curved', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Check the WebGL mesh in Chromium');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -163,6 +185,7 @@ test('photo: keyboard focus marks the print and Enter and Space work both ways',
   await page.keyboard.press('Enter');
   await expect(print).toHaveClass(/loose/);
   await expect(print).not.toHaveClass(/flat/);
+  await expect(page.locator('.hero .under img')).toBeVisible();
   await expect(print).toHaveClass(/flat/);
   await expect(page.getByRole('button', { name: 'Put the photo back up' })).toBeFocused();
   await page.keyboard.press('Space');

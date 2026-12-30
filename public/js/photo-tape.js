@@ -220,7 +220,7 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
     const near = e.pointerType === 'mouse' ? 4 : 12;
     if (Math.abs(x) > parseFloat(css.width) / 2 + near || Math.abs(y - parseFloat(css.top) - parseFloat(css.height) / 2) > parseFloat(css.height) / 2 + near) return false;
     begin(css, Math.sign(x) || 1);
-    peelHand = { id: e.pointerId, x: e.clientX, y: e.clientY, start: performance.now(), touch: e.pointerType === 'touch' };
+    peelHand = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, start: performance.now(), touch: e.pointerType === 'touch' };
     return true;
   }
   function begin(css, end) {
@@ -239,6 +239,8 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
   }
   function peelTo(e) {
     const x = e.clientX - peelHand.x, y = e.clientY - peelHand.y;
+    peelHand.dx = x;
+    peelHand.dy = y;
     if (peelHand.touch && !peelHand.sideways) {
       if (Math.abs(x) < 5 || Math.abs(x) < Math.abs(y)) return;
       peelHand.sideways = true;
@@ -284,7 +286,7 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
     home = { ...measure(), width: innerWidth, end: strip.end, speed };
     const start = { x: (r.left + r.right) / 2 + scrollX, y: (r.top + r.bottom) / 2 + scrollY, angle };
     b = paper({ ...home, pin: strip.w * 0.43, start });
-    fig.sheet = { at: b.at };
+    fig.sheet = { at: b.at, local: b.local };
     if (!still()) {
       show();
       jolt(0.68, strip.end);
@@ -546,6 +548,22 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
     if (pull?.active && e.cancelable && e.touches.length === 1) e.preventDefault();
   }
   function resize() {
+    if (strip && (peelHand || b?.pinned)) {
+      const css = getComputedStyle(fig, '::before');
+      const scale = parseFloat(css.width) / strip.w;
+      // Keep the same fraction peeled and the same grip through a turn.
+      if (peelHand) {
+        peelHand.x += peelHand.dx * (1 - scale);
+        peelHand.y += peelHand.dy * (1 - scale);
+        peelHand.dx *= scale;
+        peelHand.dy *= scale;
+        mesh?.resize(fig.offsetWidth, fig.offsetHeight);
+      }
+      strip.canvas.remove();
+      const { free, rise } = strip;
+      Object.assign(strip, washi(fig, css, strip.end), { free, rise: rise * scale });
+      strip.roll(free, strip.rise);
+    }
     if (!b || (innerWidth === home.width && b.w === fig.offsetWidth)) return;
     const old = home;
     const { end, speed } = home;
@@ -556,13 +574,6 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
     b.resize({ ...home, pin: w * 0.43 });
     mesh?.resize(home.w, home.h);
     if (pull) { pull.u *= sx; pull.v *= sy; }
-    if (strip) {
-      const previous = strip;
-      previous.canvas.remove();
-      strip = washi(fig, getComputedStyle(fig, '::before'), end);
-      strip.free = previous.free;
-      strip.rise = previous.rise * w / previous.w;
-    }
     if (scrap) {
       const gap = scrap.ground - scrap.y;
       scrap.w = w;
@@ -585,12 +596,16 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
   const on = [[window, 'blur', lost], [window, 'pointerdown', down], [window, 'pointermove', move], [window, 'pointerup', lift], [window, 'pointercancel', lift], [window, 'resize', resize]];
   for (const [el, type, fn] of on) el.addEventListener(type, fn, { passive: true });
   fig.addEventListener('touchmove', touch, { passive: false });
+  // Otherwise the browser takes a pull for selecting text, and Safari scrolls the page toward the cursor
+  const mine = (e) => { if (peelHand || pull) e.preventDefault(); };
+  document.addEventListener('mousedown', mine);
   return {
     get on() { return mode !== 'up' && mode !== 'gust'; },
     peel, flap, wake,
     stop() {
       for (const [el, type, fn] of on) el.removeEventListener(type, fn);
       fig.removeEventListener('touchmove', touch);
+      document.removeEventListener('mousedown', mine);
       cancelAnimationFrame(frame);
       action.remove();
       clearStrip();
