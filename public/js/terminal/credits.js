@@ -13,6 +13,7 @@ const INSPIRED = [
   [['Calissa', 'https://calissa.ai/'], 'for five more'],
   [['Fortune Emmanuel-King', 'https://fortuneking.dev/'], 'for git log and make site'],
   [['T3 Code', 'https://t3.codes/'], 'for steal'],
+  [['Raycast', 'https://www.raycast.com/'], 'for confetti'],
   [['Lanternwick', 'https://lanternwick.framer.website/'], 'for windows that light up at night'],
   [['The Solenne', 'https://solenne-tower-demo.vercel.app/'], 'for more of the same'],
   [['Bao To', 'https://www.baothiento.com/'], 'for the ducks'],
