@@ -495,7 +495,7 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
       : fig.contains(e.target) && b.local(e.pageX, e.pageY);
     if (!point) return;
     const [u, v] = point;
-    pull = { id: e.pointerId, touch: e.pointerType === 'touch', u, v, x: e.pageX, y: e.pageY, fromX: e.pageX, fromY: e.pageY, start: performance.now(), at: e.timeStamp, vx: 0, vy: 0 };
+    pull = { id: e.pointerId, touch: e.pointerType === 'touch', u, v, x: e.pageX, y: e.pageY, fromX: e.pageX, fromY: e.pageY, start: performance.now(), at: e.timeStamp, vx: 0, vy: 0, lay: mode === 'floor' };
     if (!still()) wake();
   }
   function move(e) {
@@ -529,7 +529,8 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
       elapsed = 0;
       wake();
     } else if (pull?.id === e.pointerId) {
-      const tap = !pull.moved && performance.now() - pull.start < 350;
+      // A slow press on the print where it lies is still a tap. Caught in the air, a long one lets it fall again
+      const tap = !pull.moved && (pull.lay || performance.now() - pull.start < 350);
       if (pull.moved && e.type === 'pointerup' && e.timeStamp - pull.at < 45) {
         b.vx += (pull.vx - b.vx) * 0.34;
         b.vy += (pull.vy - b.vy) * 0.34;

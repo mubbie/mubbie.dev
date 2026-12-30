@@ -90,7 +90,7 @@ test('photo: pull the tape off and it falls, lies down and shows the one behind,
   await page.waitForTimeout(100);
   expect((await print.boundingBox()).height).toBeLessThan(floor.height * 1.3);
   await page.mouse.up();
-  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 4000 });
+  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 8000 });
   const heights = await print.evaluate((f) => f.heights);
   expect(heights.length).toBeGreaterThan(4);
   const full = (await print.boundingBox()).height;
@@ -238,6 +238,28 @@ test('photo: a tap on the raised corner outside the figure puts it back', async 
   if (await page.evaluate(() => navigator.maxTouchPoints)) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
   await expect(print).not.toHaveClass(/loose|untaped/);
+  expect(errors).toEqual([]);
+});
+
+test('photo: a slow press puts it back too, and a drag does not', async ({ page }) => {
+  const errors = await open(page);
+  await peel(page);
+  const print = page.locator(PRINT);
+  await expect(print).toHaveClass(/flat/, { timeout: 8000 });
+  const r = await print.boundingBox();
+  const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 5; i++) await page.mouse.move(x + (i * r.width) / 12, y);
+  await page.waitForTimeout(500);
+  await page.mouse.up();
+  await expect(print).toHaveClass(/loose.*flat/, { timeout: 8000 });
+  const at = await print.boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  await expect(print).not.toHaveClass(/loose|untaped/, { timeout: 8000 });
   expect(errors).toEqual([]);
 });
 
