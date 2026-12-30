@@ -704,7 +704,11 @@
       {"title":"Enemy at the Gates","by":"2001","wiki":"Enemy at the Gates","url":"https://letterboxd.com/film/enemy-at-the-gates/","img":"/img/favorites/next-movies-enemy-at-the-gates.webp"},
       {"title":"Jurassic Park","by":"1993","wiki":"Jurassic Park (film)","url":"https://letterboxd.com/film/jurassic-park/","img":"/img/favorites/next-movies-jurassic-park.webp"},
       {"title":"War Horse","by":"2011","wiki":"War Horse (film)","url":"https://letterboxd.com/film/war-horse/","img":"/img/favorites/next-movies-war-horse.webp"},
-      {"title":"West Side Story","by":"2021","wiki":"West Side Story (2021 film)","url":"https://letterboxd.com/film/west-side-story-2021/","img":"/img/favorites/next-movies-west-side-story.webp"}
+      {"title":"West Side Story","by":"2021","wiki":"West Side Story (2021 film)","url":"https://letterboxd.com/film/west-side-story-2021/","img":"/img/favorites/next-movies-west-side-story.webp"},
+      {"title":"Pearl Harbor","by":"2001","wiki":"Pearl Harbor (film)","url":"https://letterboxd.com/film/pearl-harbor/","img":"/img/favorites/next-movies-pearl-harbor.webp"},
+      {"title":"Napoleon","by":"2023","wiki":"Napoleon (2023 film)","url":"https://letterboxd.com/film/napoleon-2023/","img":"/img/favorites/next-movies-napoleon.webp"},
+      {"title":"Slumdog Millionaire","by":"2008","wiki":"Slumdog Millionaire","url":"https://letterboxd.com/film/slumdog-millionaire/","img":"/img/favorites/next-movies-slumdog-millionaire.webp"},
+      {"title":"Full Metal Jacket","by":"1987","wiki":"Full Metal Jacket","url":"https://letterboxd.com/film/full-metal-jacket/","img":"/img/favorites/next-movies-full-metal-jacket.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
