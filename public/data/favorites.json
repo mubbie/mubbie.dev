@@ -114,7 +114,8 @@
       {"title":"The Color Purple","by":"2023","wiki":"The Color Purple (2023 film)","url":"https://letterboxd.com/film/the-color-purple-2023/","img":"/img/favorites/movies-the-color-purple.webp"},
       {"title":"Catch Me If You Can","by":"2002","wiki":"Catch Me If You Can","url":"https://letterboxd.com/film/catch-me-if-you-can-2002/","img":"/img/favorites/movies-catch-me-if-you-can.webp"},
       {"title":"The Adventures of Tintin","by":"2011","wiki":"The Adventures of Tintin (film)","url":"https://letterboxd.com/film/the-adventures-of-tintin/","img":"/img/favorites/movies-the-adventures-of-tintin.webp"},
-      {"title":"Oppenheimer","by":"2023","wiki":"Oppenheimer (film)","url":"https://letterboxd.com/film/oppenheimer-2023/","img":"/img/favorites/movies-oppenheimer.webp"}
+      {"title":"Oppenheimer","by":"2023","wiki":"Oppenheimer (film)","url":"https://letterboxd.com/film/oppenheimer-2023/","img":"/img/favorites/movies-oppenheimer.webp"},
+      {"title":"Dallas Buyers Club","by":"2013","wiki":"Dallas Buyers Club","url":"https://letterboxd.com/film/dallas-buyers-club/","img":"/img/favorites/movies-dallas-buyers-club.webp"}
     ]},
     { "key": "tv", "label": "TV shows", "kind": "tv", "items": [
       {"title":"Band of Brothers","by":"2001","note":"the best show I’ve ever seen","wiki":"Band of Brothers (miniseries)","url":"https://www.imdb.com/title/tt0185906/","img":"/img/favorites/tv-band-of-brothers.webp"},
@@ -184,6 +185,12 @@
       {"title":"FIFA 15","by":"2014","wiki":"FIFA 15","url":"https://en.wikipedia.org/wiki/FIFA_15","img":"/img/favorites/games-fifa-15.webp"},
       {"title":"FIFA 20","by":"2019","wiki":"FIFA 20","url":"https://en.wikipedia.org/wiki/FIFA_20","img":"/img/favorites/games-fifa-20.webp"},
       {"title":"FIFA 23","by":"2022","wiki":"FIFA 23","url":"https://en.wikipedia.org/wiki/FIFA_23","img":"/img/favorites/games-fifa-23.webp"},
+      {"title":"Midnight Club 3: DUB Edition","by":"2005","wiki":"Midnight Club 3: Dub Edition","url":"https://www.rockstargames.com/games/midnightclub3","img":"/img/favorites/games-midnight-club-3-dub-edition.webp"},
+      {"title":"Need for Speed Rivals","by":"2013","wiki":"Need for Speed Rivals","url":"https://store.steampowered.com/app/1262600/","img":"/img/favorites/games-need-for-speed-rivals.webp"},
+      {"title":"Beach Buggy Racing","by":"2014","url":"https://www.xbox.com/games/store/beach-buggy-racing/C17DJVSST02N","img":"/img/favorites/games-beach-buggy-racing.webp"},
+      {"title":"Zuma Deluxe","by":"2003","wiki":"Zuma (video game)","url":"https://store.steampowered.com/app/3330/","img":"/img/favorites/games-zuma-deluxe.webp"},
+      {"title":"Brothers: A Tale of Two Sons Remake","by":"2024","wiki":"Brothers: A Tale of Two Sons","url":"https://store.steampowered.com/app/2153350/","img":"/img/favorites/games-brothers-a-tale-of-two-sons-remake.webp"},
+      {"title":"Microsoft Solitaire","by":"2012","wiki":"Microsoft Solitaire Collection","url":"https://www.xbox.com/games/store/microsoft-solitaire-collection/9WZDNCRFHWD2","img":"/img/favorites/games-microsoft-solitaire.webp"},
       {"title":"Mixtape","by":"2025","note":"largely for the music","wiki":"Mixtape (video game)","url":"https://mixtape.game/","img":"/img/favorites/games-mixtape.webp"}
     ]},
     { "key": "albums", "label": "Albums", "kind": "album", "items": [
@@ -711,7 +718,9 @@
       {"title":"Slumdog Millionaire","by":"2008","wiki":"Slumdog Millionaire","url":"https://letterboxd.com/film/slumdog-millionaire/","img":"/img/favorites/next-movies-slumdog-millionaire.webp"},
       {"title":"Full Metal Jacket","by":"1987","wiki":"Full Metal Jacket","url":"https://letterboxd.com/film/full-metal-jacket/","img":"/img/favorites/next-movies-full-metal-jacket.webp"},
       {"title":"The Smashing Machine","by":"2025","wiki":"The Smashing Machine (2025 film)","url":"https://letterboxd.com/film/the-smashing-machine-2025/","img":"/img/favorites/next-movies-the-smashing-machine.webp"},
-      {"title":"Free State of Jones","by":"2016","wiki":"Free State of Jones (film)","url":"https://letterboxd.com/film/free-state-of-jones/","img":"/img/favorites/next-movies-free-state-of-jones.webp"}
+      {"title":"Free State of Jones","by":"2016","wiki":"Free State of Jones (film)","url":"https://letterboxd.com/film/free-state-of-jones/","img":"/img/favorites/next-movies-free-state-of-jones.webp"},
+      {"title":"A Complete Unknown","by":"2024","wiki":"A Complete Unknown","url":"https://letterboxd.com/film/a-complete-unknown/","img":"/img/favorites/next-movies-a-complete-unknown.webp"},
+      {"title":"Lincoln","by":"2012","wiki":"Lincoln (film)","url":"https://letterboxd.com/film/lincoln/","img":"/img/favorites/next-movies-lincoln.webp"}
     ]},
     { "key": "games", "label": "To play", "kind": "game", "items": [
       {"title":"Max Payne 3","by":"2012","wiki":"Max Payne 3","url":"https://www.rockstargames.com/maxpayne3","img":"/img/favorites/next-games-max-payne-3.webp"},
@@ -737,7 +746,10 @@
       {"title":"Grand Theft Auto V","by":"2013","wiki":"Grand Theft Auto V","url":"https://www.rockstargames.com/gta-v","img":"/img/favorites/next-games-grand-theft-auto-v.webp"},
       {"title":"Indiana Jones and the Great Circle","by":"2024","url":"https://store.steampowered.com/app/2677660/","img":"/img/favorites/next-games-indiana-jones-and-the-great-circle.webp"},
       {"title":"Tomb Raider: Legacy of Atlantis","by":"2027","wiki":"Tomb Raider: Legacy of Atlantis","url":"https://www.tombraider.com/products/games/tomb-raider-legacy-of-atlantis","img":"/img/favorites/next-games-tomb-raider-legacy-of-atlantis.webp"},
-      {"title":"The Wolf Among Us 2","by":"2027","wiki":"The Wolf Among Us 2","url":"https://telltale.com/the-wolf-among-us-2","img":"/img/favorites/next-games-the-wolf-among-us-2.webp"}
+      {"title":"The Wolf Among Us 2","by":"2027","wiki":"The Wolf Among Us 2","url":"https://telltale.com/the-wolf-among-us-2","img":"/img/favorites/next-games-the-wolf-among-us-2.webp"},
+      {"title":"Ghost of Tsushima","by":"2020","wiki":"Ghost of Tsushima","url":"https://store.steampowered.com/app/2215430/","img":"/img/favorites/next-games-ghost-of-tsushima.webp"},
+      {"title":"Heavy Rain","by":"2010","wiki":"Heavy Rain","url":"https://store.steampowered.com/app/960910/","img":"/img/favorites/next-games-heavy-rain.webp"},
+      {"title":"Wheel World","by":"2025","wiki":"Wheel World","url":"https://store.steampowered.com/app/1497460/","img":"/img/favorites/next-games-wheel-world.webp"}
     ]}
   ]
 }
