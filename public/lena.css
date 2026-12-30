@@ -549,7 +549,7 @@
 }
 .paper dd {
   margin: 0;
-  font: 500 2.4375rem/1 Caveat, cursive;
+  font: 500 2.4375rem/1 var(--hand);
   color: #137a38;
   opacity: 0;
   transform: scale(1.6) rotate(-8deg);

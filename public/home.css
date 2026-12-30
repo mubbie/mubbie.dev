@@ -2754,6 +2754,7 @@ body:has(dialog[open]) {
   color: var(--muted);
 }
 #credit .status {
+  line-height: 1.3; /* as tall before its font is in as after */
   display: flex;
   flex-wrap: wrap;
   justify-content: center;

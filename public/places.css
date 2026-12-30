@@ -1,7 +1,6 @@
 /* /places: shares fonts, colors and the header with base.css.
    The resets below use :where() so they never outrank a component's own styles. */
 .places {
-  --hand: "Caveat", cursive;
   --stamp-size: 8rem;
   font-size: 1rem;
   overflow-x: clip;
