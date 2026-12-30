@@ -6,14 +6,32 @@
 // has right now. When it's really snowing there, in any month, there's a lot more snow. A cursor
 // or a finger brushes them off, and more come down.
 //
-// It's all drawn on one canvas inside the figure, so it tilts with the print. The canvas takes
-// no clicks and screen readers skip it. Nothing runs while the photo is off screen, the tab is
-// hidden, motion is paused, or the visitor asked for less of it (then what settled just lies there).
+// There are two canvases. What has settled is on the print's own canvas, and goes where the print goes.
+// What's in the air is on the wall's (.air), which stays put when the print swings, and goes on when the print
+// has been taken down. Then the photo behind it is out in the open, and is dressed the same way: it starts out
+// clean and dry, since it was covered, and what was already in the air comes down on it. They take no clicks and screen
+// readers skip them. Nothing runs while the photo is off screen, the tab is hidden, motion is paused, or the visitor
+// asked for less of it (then what settled just lies there).
 
 import { motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
 import { whileOpen } from './while-open.js';
-import { butterfly, drawButterfly, leafSprites, petalSprites } from './season-art.js';
+import { live, read } from './climate.js';
+import { hang } from './photo-swing.js';
+import { photoWeather } from './photo-weather.js';
+import { under } from './photo-under.js';
+import { photoFloor } from './photo-floor.js';
+
+// Each season's own code comes when that season does
+const leafing = async () => { ({ photoLeaves } = await import('./photo-leaves.js')); };
+const BRING = {
+  winter: async () => { ({ photoWinter } = await import('./photo-winter.js')); },
+  spring: leafing,
+  summer: async () => { [{ photoSummer }, { photoButterflies }] = await Promise.all([import('./photo-summer.js'), import('./photo-butterflies.js')]); },
+  fall: leafing,
+};
+let photoWinter, photoLeaves, photoSummer, photoButterflies;
+const here = { winter: () => photoWinter, spring: () => photoLeaves, summer: () => photoSummer, fall: () => photoLeaves };
 
 // When each season starts to show, is all there, starts to go, and is gone. Month and day, in Seattle
 const CALENDAR = [
@@ -37,7 +55,8 @@ export function seasonOn(iso, snowing = false) {
     const at = since(dayOf(md));
     if (at >= since(gone)) continue;
     const share = Math.min(1, at / since(full), (since(gone) - at) / (since(gone) - since(wane)));
-    return { kind, amount: Math.round((LEAST + (1 - LEAST) * Math.max(0, share)) * 100) / 100 };
+    // phase: how far through its weeks the season is, 0 to 1 (the leaves turn, the petals give way to leaves)
+    return { kind, amount: Math.round((LEAST + (1 - LEAST) * Math.max(0, share)) * 100) / 100, phase: Math.round((at / since(gone)) * 100) / 100 };
   }
   return null;
 }
@@ -54,15 +73,16 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 // Room for the canvas to the right of the print. It stops at the edge of the screen, tilt and all,
 // since going past it would make the whole page wider
 const around = (fig) => (fig.offsetWidth >= 200 ? 104 : innerWidth < 900 ? 46 : 88);
-function roomRight(fig) {
+function roomRight(fig, most = around(fig)) {
+  if (fig.style.rotate) return clamp(fig.seasonRoom ?? 0, -8, most); // as it was when it hung still
   const r = fig.getBoundingClientRect();
-  const corner = (fig.offsetHeight / 2 + around(fig)) * 0.08;
-  return Math.floor(clamp(document.documentElement.clientWidth - (r.left + r.right) / 2 - corner - fig.offsetWidth / 2 - 1, -8, around(fig)));
+  const corner = (fig.offsetHeight / 2 + most) * 0.08;
+  return fig.seasonRoom = Math.floor(clamp(document.documentElement.clientWidth - (r.left + r.right) / 2 - corner - fig.offsetWidth / 2 - 1, -8, most));
 }
 
-const LOST = 1.35; // seconds a brushed piece stays in the air, at most
-
-export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 0, still = () => false }) {
+// front: for the photo behind, the print that hangs in front of it. behind(): for that print, how the photo behind
+// it is dressed, once it's been uncovered. fresh: nothing has settled on it yet. falling: things are already in the air
+export function dress(fig, { kind, amount = 1, much = 0, phase = 0.5, seed = 1, wind = () => 0, still = () => false, climate = () => null, hit, front = null, behind = () => null, fresh = false, falling = !fresh, person }) {
   let s = (seed % 2147483646) + 1;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const between = (a, b) => a + rnd() * (b - a);
@@ -78,8 +98,9 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
   const small = W < 200;
   const ratio = devicePixelRatio || 1;
   const dpr = ratio < 2 ? ratio * 1.5 : Math.min(3, ratio);
-  const P = around(fig); // room around the print
-  const right = roomRight(fig);
+  // Room around the print. Both have the same stretch of wall
+  const P = front ? around(front) + Math.round((front.offsetWidth - W) / 2) : around(fig);
+  const right = roomRight(fig, P);
   const across = W + P + right;
   canvas.className = 'season';
   canvas.setAttribute('aria-hidden', 'true');
@@ -87,11 +108,21 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
   canvas.height = Math.round((H + 2 * P) * dpr);
   Object.assign(canvas.style, { left: `${-P}px`, top: `${-P}px`, width: `${across}px`, height: `${H + 2 * P}px` });
   fig.append(canvas);
+  // The wall's canvas covers the same place, tilted as the print hangs when nobody touches it
+  const sky2 = Object.assign(canvas.cloneNode(), { className: 'air' });
+  const a = sky2.getContext('2d');
+  if (front) sky2.style.setProperty('--tilt', '0deg'); // that one hangs straight
+  // Its place inside the hero
+  const spotIn = () => { let [x, y] = [0, 0]; for (let e = fig; e && e !== sky2.offsetParent; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return [x, y]; };
+  let at = [0, 0];
+  const hangs = () => { at = spotIn(); Object.assign(sky2.style, { left: `${at[0] - P}px`, top: `${at[1] - P}px`, transformOrigin: `${P + W / 2}px ${P + H / 2}px` }); };
+  (front ?? fig).after(sky2);
+  hangs();
 
-  const layer = (w, h) => {
-    const c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * dpr), height: Math.ceil(h * dpr) });
+  const layer = (w, h, scale = dpr) => {
+    const c = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * scale), height: Math.ceil(h * scale) });
     const x = c.getContext('2d');
-    x.scale(dpr, dpr);
+    x.scale(scale, scale);
     return [c, x];
   };
 
@@ -112,358 +143,133 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
   // (on a phone the name is right beside it, so hardly past its left side)
   const phone = P < 80;
   const edge = (x, y) => clamp(Math.min(x + (phone ? 14 : P), W + right - x, y + P, H + P - y) / (phone ? 18 : 54));
+  const [faceX, faceY, faceW, faceH] = person ?? [133, 158, 84, 104];
   const face = (x, y) => {
-    const d = Math.hypot((x - 133 * S) / (84 * S), (y - 158 * S) / (104 * S));
+    const d = Math.hypot((x - faceX * S) / (faceW * S), (y - faceY * S) / (faceH * S));
     return d >= 1.12 ? 1 : d <= 0.8 ? 0.12 : 0.12 + (0.88 * (d - 0.8)) / 0.32;
   };
 
-  let tilt = angle(getComputedStyle(fig));
+  // ── Where the print is, over the wall ──
+  // Places on the print are counted from its top left corner, in its own pixels. Places on the wall are the same,
+  // for a print that hangs still. pose is what takes one to the other while it swings or straightens up
+  const DEG = Math.PI / 180;
+  const rest = angle(getComputedStyle(sky2));
+  const off = () => fig.classList.contains('loose'); // taken down
+  const pose = { c: 1, s: 0, x: 0, y: 0 };
+  let css = [rest, 0, 0]; // the figure's own CSS transform: its turn and its shift
+  let turning = false; // while it straightens up under a cursor, or goes back
+  function readCss() {
+    if (off()) return;
+    const m = new DOMMatrix(getComputedStyle(fig).transform.replace('none', ''));
+    css = [Math.atan2(m.b, m.a), m.e, m.f];
+  }
+  const swung = () => (parseFloat(fig.style.rotate) || 0) * DEG; // how far it has swung, in radians
+  const tilt = () => css[0] + swung();
+  const flat = () => fig.classList.contains('flat');
+  function place() {
+    if (turning) readCss();
+    const e = swung();
+    const [x = 0, y = 0] = (fig.style.translate || '0').split(' ').map((v) => parseFloat(v) || 0);
+    const [tx, ty] = [x + css[1] * Math.cos(e) - css[2] * Math.sin(e), y + css[1] * Math.sin(e) + css[2] * Math.cos(e)];
+    const by = e + css[0] - rest;
+    pose.c = Math.cos(by);
+    pose.s = Math.sin(by);
+    pose.x = tx * Math.cos(rest) + ty * Math.sin(rest) + W / 2;
+    pose.y = ty * Math.cos(rest) - tx * Math.sin(rest) + H / 2;
+  }
+  // The middle of the print's place on the wall, on the page
+  function middle() {
+    const r = (sky2.offsetParent ?? document.body).getBoundingClientRect();
+    return [r.left + scrollX + at[0] + W / 2, r.top + scrollY + at[1] + H / 2];
+  }
+  function pageToWall(x, y, to = []) {
+    const [mx, my] = middle();
+    const [dx, dy, c, s] = [x - mx, y - my, Math.cos(rest), Math.sin(rest)];
+    to[0] = dx * c + dy * s + W / 2;
+    to[1] = dy * c - dx * s + H / 2;
+    return to;
+  }
+  function wallToPage(x, y) {
+    const [mx, my] = middle();
+    const [dx, dy, c, s] = [x - W / 2, y - H / 2, Math.cos(rest), Math.sin(rest)];
+    return [mx + dx * c - dy * s, my + dx * s + dy * c];
+  }
+  const spot = [0, 0];
+  // A place on the print, as a place on the wall. Off the wall, the paper itself says where it is (photo-tape.js).
+  // Both of these hand back the same array every time, so read it straight away
+  function onWall(x, y) {
+    const page = off() && fig.sheet?.at(x, y);
+    if (page) return pageToWall(page[0], page[1], spot);
+    const [dx, dy] = [x - W / 2, y - H / 2];
+    spot[0] = dx * pose.c - dy * pose.s + pose.x;
+    spot[1] = dx * pose.s + dy * pose.c + pose.y;
+    return spot;
+  }
+  function offWall(x, y) {
+    const [dx, dy] = [x - pose.x, y - pose.y];
+    spot[0] = dx * pose.c + dy * pose.s + W / 2;
+    spot[1] = dy * pose.c - dx * pose.s + H / 2;
+    return spot;
+  }
+  // Sets the wall's canvas up for things kept as places on the print, which move with it until it's taken down
+  function withPrint(g) {
+    if (off()) return;
+    g.translate(pose.x, pose.y);
+    g.transform(pose.c, pose.s, -pose.s, pose.c, 0, 0);
+    g.translate(-W / 2, -H / 2);
+  }
+  // The photo that's out in the open brings in what falls. The other one only sees out what's on its way
+  let second = null;
+  const idle = () => (front ? !front.classList.contains('loose') : !!second);
+  const wall = { off, onWall, offWall, withPrint, rest: () => rest, turned: () => Math.atan2(pose.s, pose.c), idle, fresh, plain: !!front, faceAt: [faceX * S, faceY * S],
+    // Whether something falling in front of the photo behind comes down on the print on the floor
+    caught: front ? (q) => { const p = wallToPage(q.x, q.y); return !!front.photo?.floor?.(p[0], p[1], q); } : () => false };
   let dark = false;
   let t = 0;
   let asked = -9;
   let push = 0;
   let air = [];
-  // The theme, the print's tilt (it straightens under a cursor) and the wind, looked up once a second
+  // Seattle's weather at this moment, gusts and showers included (climate.js), or null when it isn't known
+  let sky = null;
+  // The theme, the print's tilt and the wind, looked up once a second
   function look() {
     asked = t;
     dark = document.documentElement.dataset.theme === 'dark';
-    tilt = angle(getComputedStyle(fig));
+    if (!turning) readCss();
     push = clamp(wind(), -1, 1);
+    const now = climate();
+    sky = now && live(now, performance.now() * 0.015);
+    // The rain blows the way the leaves and the snow do
+    if (sky && Math.abs(push) > 0.04) sky.dir = Math.sign(push) * Math.abs(sky.dir);
   }
 
-  // ── Winter: a drift along the top edge, and a little frost in the corners ──
-  const N = Math.round(W);
-  const depth = new Float32Array(N);
-  const goal = new Float32Array(N);
-  const wintry = kind === 'winter';
-  const [snowLayer, snowX] = wintry ? layer(W + 8, 100) : [];
-  const [frostLayer, frostX] = wintry ? layer(W, H) : [];
-  const [heapLayer, heapX] = wintry ? layer(W, H) : [];
-  const [shadeLayer, shadeX] = wintry ? layer(W, H) : [];
-  let grains = [];
   const pad = parseFloat(getComputedStyle(fig).paddingLeft) || 0;
   const box = { x: pad, y: pad, w: W - 2 * pad, h: (W - 2 * pad) * 1.25 }; // the picture inside the print
-  let snowStale = true;
-  let frostStale = true;
-  let regrown = false;
-  let painted = 0;
+  let snow = null;
   function winter() {
-    const waves = [[0.021, between(0, 6), 0.5], [0.047, between(0, 6), 0.28], [0.11, between(0, 6), 0.14], [0.23, between(0, 6), 0.05]];
-    for (let i = 0; i < N; i++) {
-      const u = i / S;
-      const fromEnd = Math.min(u, 272 - u);
-      const c = Math.abs(i - W / 2);
-      const step = Math.abs(c - tapeHalf) / S; // thinner where the tape makes a step
-      let h = by(15, 23) + by(6, 8.5) * waves.reduce((sum, [f, p, k]) => sum + Math.sin(u * f + p) * k, 0);
-      h *= Math.min(1, Math.sqrt(fromEnd / by(24, 32))) * (0.35 + 0.65 * amount); // a dusting still shows on a white page
-      if (step < 20) h *= 0.5 + 0.5 * (step / 20) ** 0.6;
-      if (c < tapeHalf + 1) h *= 0.62 * Math.min(1, Math.sqrt(Math.max(0, tapeHalf - c) / S / 12));
-      goal[i] = depth[i] = Math.max(0, h * S * (small ? 1.15 : 1));
-    }
-    // Snow blown in around the picture's own edges, deepest in the corners
-    const wave = (u, p) => 0.62 + 0.38 * Math.sin(u * 0.045 + p) * Math.sin(u * 0.019 + p * 2) + 0.18 * Math.sin(u * 0.13 + p);
-    const phase = [0, 1, 2, 3].map(() => between(0, 6));
-    const deep = by(1, 1.7) * (0.45 + 0.55 * amount);
-    const n = Math.round((small ? 620 : 1900) * by(1, 1.7) * amount);
-    // First the lumps, sitting half on the white border, then the fine grains blown further in
-    const uneven = (u, p) => 0.5 + 0.42 * Math.sin(u * 0.052 + p) + 0.3 * Math.sin(u * 0.021 + p * 3) + 0.16 * Math.sin(u * 0.17 + p * 5);
-    // put() takes how far along the edge and how far in; ends() thins a bank out, 1 is all of it
-    const lumps = (length, put, { width, corner, floor = 0, p, spill = 1.2, ends = () => 1 }) => {
-      const long = length / S;
-      for (let u = 0; u < long; u += 1.3) {
-        const heaped = corner[0] * Math.exp(-((u / 30) ** 1.3)) + corner[1] * Math.exp(-(((long - u) / 30) ** 1.3));
-        const d = deep * (width * Math.max(floor, uneven(u, p)) + heaped) * clamp(ends(u)) ** 0.7;
-        if (d < 0.9) continue;
-        for (let k = 0; k < 2; k++) {
-          const z = Math.max(0.7, d * between(0.36, 0.66));
-          const [x, y] = put(u + between(-1, 1), (d - z) * between(0.35, 1) - spill * Math.min(1, d / 4));
-          grains.push({ x, y, r: z * S, a: 1, on: true, off: 0, lump: true });
-        }
-      }
-    };
-    const [right, foot] = [box.x + box.w, box.y + box.h];
-    lumps(box.h, (u, d) => [box.x + d * S, box.y + u * S], { width: 2.9, corner: [5, 7], p: phase[0] });
-    lumps(box.h, (u, d) => [right - d * S, box.y + u * S], { width: 2.6, corner: [6, 0], p: phase[1], ends: (u) => (box.h / S - 46 - u) / 60 });
-    lumps(box.w, (u, d) => [box.x + u * S, box.y + d * S], { width: 3, corner: [4, 5], floor: 0.35, p: phase[2], ends: (u) => (Math.abs(u * S + box.x - W / 2) - tapeHalf - 5) / S / 16 });
-    lumps(box.w, (u, d) => [box.x + u * S, foot - d * S], { width: 5, corner: [9, 0], floor: 0.5, p: phase[3], spill: 0.4, ends: (u) => (106 - u) / 62 });
-    const least = grains.length;
-    for (let i = 0; i < n * 14 && grains.length < least + n; i++) {
-      // Two tries in three hug an edge, where most of it is
-      let x = between(box.x, box.x + box.w);
-      let y = between(box.y, box.y + box.h);
-      const hug = rnd() ** 2 * 34 * S;
-      const side = Math.floor(rnd() * 6);
-      if (side === 0) x = box.x + hug;
-      else if (side === 1) x = box.x + box.w - hug;
-      else if (side === 2) y = box.y + hug;
-      else if (side === 3) y = box.y + box.h - hug;
-      const [l, r, u, d] = [(x - box.x) / S, (box.x + box.w - x) / S, (y - box.y) / S, (box.y + box.h - y) / S];
-      const bank = (dist, width, along, p) => Math.exp(-((dist / (width * deep * wave(along, p))) ** 1.4));
-      const corner = (a, c, size) => Math.exp(-((Math.hypot(a, c) / (size * deep)) ** 1.6));
-      let there = Math.min(1, bank(l, 9, u, phase[0]) + bank(r, 8, u, phase[1]) + bank(u, 9, l, phase[2]) + bank(d, 13, l, phase[3])
-        + corner(l, u, 30) + corner(r, u, 34) + corner(l, d, 36) + corner(r, d, 18) * 0.6);
-      // Lighter behind the signature, so it still reads
-      if (l > 88 && d < 34) there *= 0.3;
-      const taped = Math.abs(x - W / 2) < tapeHalf + 4 && y < ledge(x) + tapeH + 5 * S;
-      if (taped || rnd() > there) continue;
-      const z = Math.sqrt(S);
-      grains.push({ x, y, r: Math.max(0.35, (between(0.3, 0.75) + there ** 2 * between(0, 0.6)) * z), a: Math.min(0.95, between(0.2, 0.5) + there ** 2 * 0.5), on: true, off: 0 });
-    }
-  }
-  function paintFrost() {
-    const spot = (x, q) => { x.globalAlpha = q.a; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); };
-    heapX.clearRect(0, 0, W, H);
-    frostX.clearRect(0, 0, W, H);
-    heapX.fillStyle = frostX.fillStyle = '#fff';
-    for (const q of grains) if (q.on) spot(q.lump ? heapX : frostX, q);
-    // Lit from above, like the drift on top: blue along the lower edge of every lump, white over it
-    const put = (y, colour, blur) => {
-      frostX.save();
-      frostX.shadowColor = colour;
-      frostX.shadowBlur = blur * dpr * S;
-      frostX.shadowOffsetX = 0.3 * dpr * S;
-      frostX.shadowOffsetY = y * dpr * S;
-      frostX.globalAlpha = 1;
-      frostX.drawImage(heapLayer, 0, 0, W, H);
-      frostX.restore();
-    };
-    put(2, 'rgba(32,52,88,.42)', 4);
-    put(1, '#a9c0da', 1.2);
-    frostX.drawImage(lumps3d(), 0, 0, W, H);
-    frostStale = false;
-    painted = t;
-  }
-  // The lumps with their own soft shading: the shape again, a little higher, over a pale blue one
-  function lumps3d() {
-    shadeX.save();
-    shadeX.globalCompositeOperation = 'copy';
-    shadeX.drawImage(heapLayer, 0, 0, W, H);
-    shadeX.globalCompositeOperation = 'source-atop';
-    shadeX.fillStyle = '#d3e1f0';
-    shadeX.fillRect(0, 0, W, H);
-    shadeX.shadowColor = '#fff';
-    shadeX.shadowBlur = 2.2 * dpr * S;
-    // Only the shadow lands here: the shape itself is drawn far off to the side
-    shadeX.shadowOffsetX = 4000 * dpr;
-    shadeX.shadowOffsetY = -1.7 * dpr * S;
-    shadeX.drawImage(heapLayer, -4000, 0, W, H);
-    shadeX.drawImage(heapLayer, -4000, 0, W, H);
-    shadeX.restore();
-    return shadeLayer;
-  }
-  const UP = 76; // the drift's layer starts this far above the print
-  function paintSnow() {
-    const x = snowX;
-    x.setTransform(dpr, 0, 0, dpr, 4 * dpr, UP * dpr);
-    x.clearRect(-4, -UP, W + 8, 100);
-    // In runs, so a brushed gap is a real gap
-    for (let i = 0; i < N; i++) {
-      if (depth[i] < 0.7) continue;
-      let j = i;
-      while (j < N && depth[j] >= 0.7 && (j === i || Math.abs(ledge(j) - ledge(j - 1)) < 1.5)) j++;
-      const under = (k) => ledge(k) + Math.min((1.8 + 1.3 * Math.sin((k / S) * 0.09) * Math.sin((k / S) * 0.037 + 1)) * S, depth[k] * 0.25);
-      const outline = () => {
-        x.beginPath();
-        x.moveTo(i, under(i));
-        for (let k = i; k < j; k++) x.lineTo(k, ledge(k) - depth[k]);
-        for (let k = j - 1; k >= i; k--) x.lineTo(k, under(k));
-        x.closePath();
-      };
-      x.save();
-      x.shadowColor = 'rgba(40,62,96,.3)';
-      x.shadowBlur = 3 * dpr * S;
-      x.shadowOffsetY = 1.4 * dpr * S;
-      outline();
-      x.fillStyle = '#fff';
-      x.fill();
-      x.restore();
-      x.save();
-      outline();
-      x.clip();
-      // Lit from above: white on top, blue on the slopes that face right and along the bottom
-      for (let k = i; k < j; k++) {
-        const top = ledge(k) - depth[k];
-        const slope = k > i + 2 && k < j - 3 ? depth[k + 2] - ledge(k + 2) - depth[k - 2] + ledge(k - 2) : 0;
-        const shade = clamp(0.08 - slope * 0.1, 0, 0.4);
-        const fill = x.createLinearGradient(0, top, 0, under(k));
-        fill.addColorStop(0, '#fbfdff');
-        fill.addColorStop(0.36, '#fff');
-        fill.addColorStop(0.68, `rgb(${Math.round(240 - shade * 60)},${Math.round(246 - shade * 36)},252)`);
-        fill.addColorStop(1, '#c4d6eb');
-        x.fillStyle = fill;
-        x.fillRect(k, top - 1, 1.4, under(k) - top + 2);
-      }
-      x.restore();
-      i = j - 1;
-    }
-    snowStale = false;
+    snow = photoWinter({ ...wall, fig, hit, H, S, P, small, box, dpr, layer, ledge, tapeHalf, tapeH, face, edge,
+      amount, by, rnd, between, clamp, still, sky: () => sky, push: () => push, dark: () => dark });
   }
 
-  // ── Spring and fall: pieces with a place to rest ──
-  // Blurring a shadow is slow on some computers, so each petal and leaf has its two drawn once: one for
-  // when it's lying down, and a softer one for the air
-  const [LYING, FLYING] = kind === 'spring' ? ['rgba(96,40,62,.26)', 'rgba(96,40,62,.14)'] : ['rgba(48,28,12,.34)', 'rgba(48,28,12,.16)'];
-  function shaded({ picture, size }) {
-    const shade = (colour, blur) => {
-      const z = size + 2 * blur * S;
-      const [c, x] = layer(2 * z, 2 * z);
-      x.shadowColor = colour;
-      x.shadowBlur = blur * dpr * S;
-      // Only the shadow lands here: the piece itself is drawn far off to the side
-      x.shadowOffsetX = 1000 * dpr;
-      x.drawImage(picture, z - size - 1000, z - size, 2 * size, 2 * size);
-      return { picture: c, size: z };
-    };
-    return { picture, size, lying: shade(LYING, 2.4), flying: shade(FLYING, 5) };
-  }
-  let homes = [];
-  const [lyingLayer, lyingX] = kind === 'spring' || kind === 'fall' ? layer(across, H + 2 * P) : [];
-  let lyingStale = true;
-  let art = [];
-  const rest = (x, y, o) => homes.push({ x: x * S, y: y * S, a: between(0, 6.28), sq: between(0.62, 1), size: 1, art: art[Math.floor(rnd() * art.length)], on: true, off: -99, ...o });
-  function spring() {
-    art = petalSprites(layer, S * (small ? 1.5 : 1.12)).map(shaded);
-    // Heaped along the top, more towards the left, a few on the tape
-    const heap = Math.round(small ? by(20, 34) : by(44, 84));
-    for (let i = 0; i < heap; i++) {
-      const left = rnd() < 0.62;
-      const x = left ? 4 + 92 * rnd() ** 1.35 : 268 - 78 * rnd() ** 1.2;
-      const high = by(7, 12) * (left ? 1 - x / 130 : (x - 176) / 110) + 2;
-      rest(x, ledge(x * S) / S + 1.5 - rnd() ** 1.5 * high, { sq: between(0.58, 0.95), size: between(0.78, 1.12) });
-    }
-    for (let i = 0; i < (small ? 2 : by(4, 8)); i++) { const x = between(86, 184); rest(x, ledge(x * S) / S - between(-1, 3), { sq: between(0.5, 0.8) }); }
-    // Blown into the corners and along the sides of the picture, and heaped at its foot
-    scatter(Math.round(small ? by(15, 28) : by(36, 74)), 0.74, 1.12);
-  }
-  // Around the picture's edges: thick in the corners, thin along the sides, and clear of the signature
-  function scatter(n, from, to) {
-    const foot = box.y / S + box.h / S;
-    for (let i = 0; i < n; i++) {
-      const at = rnd();
-      const far = rnd() ** 1.7;
-      const inn = rnd() ** 1.6;
-      let x;
-      let y;
-      if (at < 0.46) [x, y] = [10 + 92 * far, foot + 24 - 40 * inn * (1 - far * 0.6)]; // the foot, on the left
-      else if (at < 0.64) [x, y] = [12 + 40 * inn * (1 - far * 0.5), 14 + 90 * far]; // top left
-      else if (at < 0.82) [x, y] = [260 - 40 * inn * (1 - far * 0.5), 14 + 96 * far]; // top right
-      else if (at < 0.91) [x, y] = [13 + 7 * inn, between(100, foot - 40)];
-      else [x, y] = [260 - 7 * inn, between(100, foot - 60)];
-      rest(x, y, { size: between(from, to) });
-    }
-  }
-  function fall() {
-    art = leafSprites(layer, S * (small ? 1.2 : 1)).map(shaded);
-    // Placed by hand, the ones that matter most first
-    const spots = [[30, -5, -0.62, 0, 0.86], [58, -4, 1.9, 2, 0.8], [238, -5, 0.5, 1, 0.84], [24, 340, 0.9, 4, 0.95], [259, 2, 2.6, 4, 0.8], [78, -1, -2.5, 3, 0.66], [47, 353, -0.5, 3, 0.92]];
-    for (const [x, y, a, i, sq] of spots) rest(x + between(-3, 3), y, { a: a + between(-0.3, 0.3), sq, art: art[i] });
-    for (let i = 0; i < (small ? by(4, 9) : by(9, 20)); i++) {
-      const left = rnd() < 0.6;
-      const x = left ? between(6, 96) : between(192, 268);
-      rest(x, ledge(x * S) / S - between(-1, by(6, 12)), { sq: between(0.6, 0.95), size: between(0.62, 1) });
-    }
-    if (!small) rest(between(110, 160), ledge(136 * S) / S - 3, { sq: 0.66, size: 0.7 });
-    scatter(Math.round(small ? by(7, 14) : by(12, 28)), 0.6, 1.02);
-  }
-  // Early and late in a season there are fewer places in use, and at least two
-  const thin = () => { homes = homes.filter((_, i) => i < 2 || (kind === 'fall' ? i < Math.ceil(homes.length * amount) : rnd() < amount)); };
+  // ── Spring and fall: petals and maple leaves, which see to themselves (photo-leaves.js) ──
+  let leaves = null;
+  const spring = () => { leaves = photoLeaves({ ...wall, kind, W, H, S, P, small, dpr, box, across, right, layer, ledge, face, edge, rnd, between, by, clamp, amount, phase, sky: () => sky, push: () => push, dark: () => dark, swung, flat, still }); };
+  const fall = spring;
 
-  // ── Summer: a western tiger swallowtail, Seattle's big yellow butterfly ──
-  let flies = [];
-  let perches = [];
-  let seeds = [];
+  // ── Summer: a dandelion clock, moving air and evening motes (photo-summer.js), and butterflies (photo-butterflies.js) ──
+  let summerSim = null;
+  let flies = null;
   function summer() {
-    perches = [[218, -5, 0.35], [34, -7, -0.5], [24, 340, 0.7], [66, 352, -0.4], [262, 92, 1.1], [134, -16, 0.1], [12, 176, -1]].map(([x, y, a]) => ({ x: x * S, y: y * S, a }));
-    const n = small ? by(2, 3) : by(3, 5);
-    const first = [0, 2, 1, 4, 5];
-    for (let i = 0; i < n; i++) {
-      const at = first[i];
-      const size = [1, 0.8, 0.66, 0.74, 0.6][i];
-      flies.push({ ...perches[at], at, wings: butterfly(layer, (small ? 0.32 : 0.48) * size, dpr), mode: 'rest', until: between(3, 8) + i * 6, p: between(0, 6), vx: 0, vy: 0 });
-    }
-    seeds = ['#fff', '#8fa0ad'].map(seedSprite);
-  }
-  // A dandelion seed: a stalk, and a head of fine hairs
-  function seedSprite(c) {
-    const z = 9 * S * (small ? 1.2 : 1);
-    const [picture, x] = layer(2 * z, 2 * z);
-    x.translate(z, z);
-    x.scale(z / 9, z / 9);
-    x.strokeStyle = x.fillStyle = c;
-    x.lineCap = 'round';
-    x.lineWidth = 0.5;
-    for (let i = -5; i <= 5; i++) {
-      const w = i * 0.27;
-      x.globalAlpha = 0.85;
-      x.beginPath();
-      x.moveTo(0, 0.5);
-      x.quadraticCurveTo(Math.sin(w) * 2.6, 0.5 - Math.cos(w) * 3, Math.sin(w) * 6, -Math.cos(w) * 5.4);
-      x.stroke();
-    }
-    x.globalAlpha = 1;
-    x.beginPath();
-    x.moveTo(0, 0.5);
-    x.lineTo(0, 6);
-    x.stroke();
-    x.beginPath();
-    x.ellipse(0, 6.8, 0.7, 1.5, 0, 0, 7);
-    x.fill();
-    return { picture, size: z };
-  }
-  function takeOff(fly, vx, vy) {
-    const l = Math.hypot(vx, vy) || 1;
-    fly.mode = 'off';
-    fly.vx = (vx / l) * 118;
-    fly.vy = Math.min(-40, (vy / l) * 118);
-  }
-  function flutter(f, dt) {
-    const lean = (k) => clamp(f.vx / 80, -k, k);
-    if (f.mode === 'rest') { if (t > f.until) takeOff(f, between(-60, 60), -90); return; }
-    if (f.mode === 'away') {
-      if (t < f.until) return;
-      const free = perches.map((_, i) => i).filter((i) => !flies.some((o) => o.at === i));
-      f.at = free[Math.floor(rnd() * free.length)];
-      const to = perches[f.at];
-      const side = to.x < W / 2 ? -1 : 1;
-      f.x = side < 0 ? 4 - P : W + P - 4;
-      f.y = to.y > H / 2 ? between(H * 0.86, H + P * 0.4) : between(-P * 0.7, 0);
-      f.vx = -side * 40;
-      f.vy = 0;
-      f.mode = 'home';
-    }
-    const bob = Math.sin(t * 5 + f.p) * 52 + Math.sin(t * 2.3 + f.p * 2) * 26;
-    // It goes round the face, not over it
-    f.vx += Math.sign(f.x - 133 * S || 1) * (1 - face(f.x, f.y)) * 190 * dt;
-    if (f.mode === 'home') {
-      const to = perches[f.at];
-      const [dx, dy] = [to.x - f.x, to.y - f.y];
-      const d = Math.hypot(dx, dy) || 1;
-      const v = Math.min(74, 16 + d * 1.1);
-      const near = Math.min(1, d / 46);
-      f.vx += ((dx / d) * v - f.vx) * dt * 3.4;
-      f.vy += ((dy / d) * v - f.vy) * dt * 3.4;
-      f.x += f.vx * dt;
-      f.y += (f.vy + bob * 0.62 * near) * dt;
-      f.a += (lean(0.6) * near + to.a * (1 - near) - f.a) * dt * 4;
-      if (d < 2.2) Object.assign(f, to, { mode: 'rest', until: t + between(14, 30) });
-      return;
-    }
-    f.vx += (Math.sin(t * 1.9 + f.p) * 60 + push * 40) * dt;
-    f.vy += (-46 - f.vy) * dt * 0.8;
-    f.x += f.vx * dt;
-    f.y += (f.vy + bob) * dt;
-    f.a += (lean(0.8) - f.a) * dt * 5;
-    if (f.x < -P || f.x > W + P || f.y < -P || f.y > H + P) Object.assign(f, { mode: 'away', until: t + between(5, 9) });
+    const env = { ...wall, fig, W, H, S, P, small, phone, dpr, box, across, right, layer, ledge, tapeTop, tapeH, tapeHalf, tapeTilt, face, edge, rnd, between, clamp, by, amount, now: () => t, sky: () => sky, push: () => push, dark: () => dark, still, tilt, flat };
+    summerSim = photoSummer(env);
+    if (!front) flies = photoButterflies(env); // they fly past both
   }
 
   // ── The air ──
   // How many are falling at once (around a small print, by the room there is), and how long one takes to come down
   const IN_AIR = {
     winter: { most: small ? P * by(2.6, 5) : by(190, 400), secs: 23, make: flake },
-    spring: { most: small ? P * by(0.13, 0.24) : by(16, 34), secs: 24, make: petal },
-    fall: { most: small ? P * by(0.07, 0.12) : by(8, 17), secs: 18, make: loose },
-    summer: { most: small ? P * by(0.09, 0.17) : by(9, 20), secs: 46, make: seedling },
-  }[kind];
+  }[kind] ?? { most: 0, secs: 1 }; // the other seasons keep their own, and weather alone brings none
   let due = 0;
   // They start further upwind the harder it blows, so that side of the photo isn't left bare
   const FAR = 220;
@@ -474,263 +280,236 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
     const near = rnd() ** 1.6;
     return { snow: true, x: start(), r: (0.55 + near * 1.95) * (small ? 0.85 : 1), dim: 0.62 + 0.38 * Math.min(1, near * 2.2), vy: 15 + near * 24 + between(-2, 2), vx: between(-3, 3), p: between(0, 6) };
   }
-  function petal() {
-    const near = rnd();
-    return { art: art[Math.floor(rnd() * art.length)], size: 0.55 + 0.6 * near, x: start(), vx: 0, vy: 16 + near * 16, a: between(0, 6.28), va: between(-0.9, 0.9), p: between(0, 6.28) };
-  }
-  function loose() {
-    const near = rnd();
-    return { art: art[Math.floor(rnd() * art.length)], size: 0.55 + 0.45 * near, x: start(), vx: 0, vy: 24 + near * 14, a: between(0, 6.28), va: between(-0.9, 0.9), p: between(0, 6.28) };
-  }
-  function seedling() {
-    return { seed: true, size: between(0.6, 1.1), x: start(), vx: between(-3, 5), vy: between(9, 15), a: between(-0.4, 0.4), va: 0, p: between(0, 6.28) };
-  }
   function moreToCome(dt) {
+    if (summerSim) { summerSim.step(dt); flies?.step(dt); return; }
+    if (idle()) return;
     due += (dt * IN_AIR.most * (0.5 + 0.5 * amount) * (1 + Math.abs(upwind()) / (W + 2 * P))) / IN_AIR.secs;
     for (; due > 1; due--) air.push({ passing: true, y: -P, life: 1, ...IN_AIR.make() });
-    for (const f of flies) flutter(f, dt);
-    if (wintry) {
-      // Brushed snow comes back a grain at a time, painted twice a second
-      for (let k = 0; k < 10; k++) { const q = grains[Math.floor(rnd() * grains.length)]; if (q && !q.on && t - q.off > 6) q.on = regrown = true; }
-      if (regrown && t - painted > 0.5) { regrown = false; frostStale = true; }
-      return;
-    }
-    const petals = kind === 'spring';
-    const free = homes.filter((h) => !h.on && !h.due && t - h.off > 2);
-    if (free.length && rnd() < dt * (petals ? 4 : 2)) {
-      const h = free[Math.floor(rnd() * free.length)];
-      h.due = true;
-      air.push({ art: h.art, size: h.size, sq: h.sq, home: h, x: h.x + between(-34, 34) * S - push * 70, y: -P, vx: 0, vy: petals ? between(20, 30) : between(27, 38), a: between(0, 6.28), va: between(-0.8, 0.8), p: between(0, 6.28), life: 1 });
-    }
   }
   // true once the piece is done
-  function move(q, dt) {
+  function move(q, dt, warming) {
     if (q.flung) {
       const drag = Math.exp(-dt * (q.snow ? 2.6 : 2));
       q.vx = q.vx * drag + push * 40 * dt;
-      q.vy = q.vy * drag + (q.snow ? 150 : kind === 'spring' ? 58 : 86) * dt;
+      q.vy = q.vy * drag + 150 * dt;
       q.x += (q.vx + (q.snow ? 0 : Math.sin(t * 2.4 + q.p) * 14)) * dt;
       q.y += q.vy * dt;
       q.a += (q.va ?? 0) * dt * 2.4;
       q.life -= dt * (q.snow ? 1.05 : 0.34);
-    } else if (q.home) {
-      // Steers for its place, slows for the last bit and turns to lie the way it will
-      const h = q.home;
-      const left = h.y - q.y;
-      q.y += q.vy * (0.38 + 0.62 * clamp(left / (20 * S))) * dt;
-      q.x += (h.x - q.x) * Math.min(1, (dt * q.vy) / Math.max(12, left)) + Math.sin(t * 1.7 + q.p) * clamp(left / 40) * 16 * dt;
-      if (left > 26) q.a += q.va * dt;
-      else q.a += (((((h.a - q.a) % 6.283) + 9.425) % 6.283) - 3.1416) * Math.min(1, dt * 5);
-      if (q.y >= h.y) { Object.assign(h, { on: true, due: false, a: q.a }); lyingStale = true; return true; }
     } else {
       q.y += q.vy * dt;
       q.x += (q.vx + push * (q.snow ? 44 : 30) + Math.sin(t * 0.9 + q.p) * (q.snow ? 5 : 17)) * dt;
       if (q.va) q.a += q.va * dt;
-      const k = Math.round(q.x);
-      if (q.snow && k > 0 && k < N - 1 && q.y > ledge(k) - depth[k] && q.y < ledge(k) + 8) {
-        for (let i = Math.max(0, k - 7); i <= Math.min(N - 1, k + 7); i++) if (depth[i] < goal[i]) { depth[i] = Math.min(goal[i], depth[i] + 0.62 * Math.exp(-((i - k) ** 2) / 14)); snowStale = true; }
-        return true;
-      }
+      if (q.snow && !off() && !(warming && fresh)) { const p = offWall(q.x, q.y); if (snow.land(p[0], p[1], q.r)) return true; }
+      if (q.snow && front && !warming && wall.caught(q)) return true;
     }
-    if (q.life > 0 && q.y < H + P && q.x > -P - FAR - 40 && q.x < W + P + FAR + 40) return false;
-    if (q.home) q.home.due = false;
-    return true;
+    return !(q.life > 0 && q.y < H + P && q.x > -P - FAR - 40 && q.x < W + P + FAR + 40);
   }
-  function step(dt) {
+  const give = () => air.splice(0).map((q) => Object.assign(q, { at: wallToPage(q.x, q.y) }));
+  function take(list) { for (const q of list) { [q.x, q.y] = pageToWall(...q.at); air.push(q); } }
+  // ── On the floor (photo-floor.js) ──
+  const floor = front ? null : photoFloor({ W, H, S, layer, face, rnd, between, clamp, flat });
+  // Something at a place on the page, falling. true when it came down on the print. Each comes down at its own distance
+  // from the wall, and those that miss go on past
+  function onFloor(x, y, q) {
+    if (q.missed || !flat() || !fig.sheet) return false;
+    q.deep ??= between(0.05, 0.95);
+    const [lx, ly] = fig.sheet.at(0, H * q.deep);
+    if (y < ly) return false;
+    q.missed = true;
+    const [rx, ry] = fig.sheet.at(W, H * q.deep);
+    const u = (x - lx) / (rx - lx);
+    if (u < 0.02 || u > 0.98 || y > Math.max(ly, ry) + 24) return false;
+    if (!q.art) { floor.snow(u * W, H * q.deep, q.r); return true; }
+    return floor.leaf(clamp(u, 0.05, 0.95) * W, H * q.deep, q.art, q.size, between(0, 6.28));
+  }
+  let down = false;
+  // The print has come down, or has gone back up
+  function handOver() {
+    if (off() !== down) { down = !down; if (down) for (const one of [snow, leaves, summerSim, flies]) one?.unhung?.(); }
+    // What's in the air goes on falling, past whichever photo is there now
+    const now = down ? behind() : null;
+    if (now !== second) { (now ?? { take }).take((now ? { give } : second).give()); second = now; }
+  }
+  // warming: the season's head start before the first picture, which the weather sits out
+  function step(dt, warming = false) {
     t += dt;
+    place();
+    handOver();
+    floor?.step(dt, (sky?.f ?? 30) > 34 && !sky?.snow);
     moreToCome(dt);
-    air = air.filter((q) => !move(q, dt));
-    if (kind !== 'winter') return;
-    for (let k = 1; k < N - 1; k++) {
-      if (depth[k] >= goal[k] - 0.01) continue;
-      depth[k] = Math.min(goal[k], depth[k] + dt * 0.08 * S * (depth[k - 1] + depth[k + 1] > depth[k] * 2 ? 2 : 0.5));
-      snowStale = true;
-    }
+    if (held && performance.now() - held.since >= 350) { const secs = (performance.now() - held.since) / 1000; HELD(held.p, secs, dt); if (!off()) weather?.held(held.p, secs, dt); }
+    if (!warming) weather?.step(dt);
+    leaves?.step(dt);
+    air = air.filter((q) => !move(q, dt, warming));
+    snow?.step(dt);
   }
 
   // ── The picture ──
-  function piece(q, alpha, lying, x = g) {
-    const flat = lying || q.home ? q.sq : 0.55 + 0.45 * Math.abs(Math.cos(t * 1.6 + q.p));
-    const put = ({ picture, size }, dx, dy) => {
-      const z = size * (q.size ?? 1);
-      x.save();
-      x.globalAlpha = alpha;
-      x.translate(q.x + dx * S, q.y + dy * S);
-      x.rotate(q.a);
-      x.scale(1, flat);
-      x.drawImage(picture, -z, -z, 2 * z, 2 * z);
-      x.restore();
-    };
-    // The shadow falls straight down whichever way the piece is turned
-    if (lying) put(q.art.lying, 0.5, 1.6);
-    else put(q.art.flying, 0.5, 5);
-    put(q.art, 0, 0);
-  }
-  function paintLying() {
-    lyingX.setTransform(dpr, 0, 0, dpr, 0, 0);
-    lyingX.clearRect(0, 0, across, H + 2 * P);
-    lyingX.translate(P, P);
-    for (const h of homes) if (h.on) piece(h, 1, true, lyingX);
-    lyingStale = false;
-  }
   function draw() {
     if (t - asked > 1) look();
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, across, H + 2 * P);
-    g.translate(P, P);
-    if (kind === 'winter') {
-      if (frostStale) paintFrost();
-      if (snowStale) paintSnow();
-      g.drawImage(frostLayer, 0, 0, frostLayer.width / dpr, frostLayer.height / dpr);
-      g.drawImage(snowLayer, -4, -UP, snowLayer.width / dpr, snowLayer.height / dpr);
+    place();
+    for (const c of [g, a]) {
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.globalAlpha = 1;
+      c.clearRect(0, 0, across, H + 2 * P);
+      c.translate(P, P);
     }
-    if (homes.length) {
-      if (lyingStale) paintLying();
-      g.drawImage(lyingLayer, -P, -P, lyingLayer.width / dpr, lyingLayer.height / dpr);
-    }
+    snow?.draw(g, a);
+    leaves?.draw(g, a);
+    const away = off();
     for (const q of air) {
-      const a = clamp(q.life * 1.6) * edge(q.x, q.y);
-      if (q.seed) {
-        const z = seeds[0].size * q.size;
-        const over = q.x > 0 && q.x < W && q.y < H && q.y > 0;
-        g.save();
-        g.globalAlpha = a * face(q.x, q.y) * (dark || over ? 0.85 : 0.8);
-        g.translate(q.x, q.y);
-        g.rotate(q.a + Math.sin(t * 0.8 + q.p) * 0.3);
-        g.drawImage(seeds[dark || over ? 0 : 1].picture, -z, -z, 2 * z, 2 * z);
-        g.restore();
-        continue;
-      }
-      if (!q.snow) { piece(q, a * (q.home ? Math.max(0.25, face(q.x, q.y)) : face(q.x, q.y)), false); continue; }
+      const alpha = clamp(q.life * 1.6) * edge(q.x, q.y);
+      if (!alpha) continue;
       // White over the photo and at night. On a white page a flake is only a pale blue-gray
-      const over = q.x > 0 && q.x < W && q.y < H && q.y > ledge(q.x);
+      const p = away ? [q.x, q.y] : offWall(q.x, q.y);
+      const over = p[0] > 0 && p[0] < W && p[1] < H && p[1] > (away ? 0 : ledge(p[0]));
       const white = dark || over;
-      g.globalAlpha = a * (q.dim ?? 1) * (white ? 0.9 * (over ? face(q.x, q.y) : 1) : 0.6);
-      g.fillStyle = white ? '#fff' : '#c3d2e4';
-      g.beginPath();
-      g.arc(q.x, q.y, q.r, 0, 7);
-      g.fill();
+      a.globalAlpha = alpha * (q.dim ?? 1) * (white ? 0.9 * (over ? face(p[0], p[1]) : 1) : 0.6);
+      a.fillStyle = white ? '#fff' : '#c3d2e4';
+      a.beginPath();
+      a.arc(q.x, q.y, q.r, 0, 7);
+      a.fill();
     }
-    g.globalAlpha = 1;
-    for (const f of flies) if (f.mode !== 'away') drawButterfly(g, f.wings, f, t, S, f.mode === 'rest' ? 1 : edge(f.x, f.y) * face(f.x, f.y));
+    a.globalAlpha = 1;
+    summerSim?.draw(g, a);
+    weather?.draw(g, a);
+    flies?.draw(g, a);
+    floor?.draw(g);
   }
 
   // ── The brush ──
   let was = null;
-  // The pointer in the print's own space, tilt and all; null when it's nowhere near
+  // The pointer as a place on the print, or on the wall once the print is off it. null when it's nowhere near
   function where(e) {
-    const r = fig.getBoundingClientRect();
-    if (e.clientX < r.left - 70 || e.clientX > r.right + 70 || e.clientY < r.top - 70 || e.clientY > r.bottom + 70) return null;
-    const [dx, dy] = [e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2];
-    const [sin, cos] = [Math.sin(tilt), Math.cos(tilt)];
-    return { x: dx * cos + dy * sin + W / 2, y: dy * cos - dx * sin + H / 2, at: e.timeStamp };
+    let [x, y] = pageToWall(e.clientX + scrollX, e.clientY + scrollY);
+    if (!off()) [x, y] = offWall(x, y);
+    if (x < -70 || x > W + 70 || y < -70 || y > H + 70) return null;
+    return { x, y, at: e.timeStamp };
   }
-  const reach = small ? 15 : 21;
+  const covered = () => front && idle();
   function brush(e) {
-    if (motion.held) return;
+    if (motion.held || covered()) return;
     const now = where(e);
     const from = was;
     was = now;
-    if (!now) return;
-    for (const f of flies) if (!still() && (f.mode === 'rest' || f.mode === 'home') && Math.hypot(f.x - now.x, f.y - now.y) < (small ? 38 : 52)) takeOff(f, f.x - now.x + between(-14, 14), f.y - now.y - 26);
+    if (snow && !still() && (fig.classList.contains('untaped') || snow.pointer(e, now))) return;
+    if (!now) { leaves?.lift(); summerSim?.pointer(null, from, 0); flies?.pointer(null, from, 0); return; }
     // A slow computer reports the pointer only a few times a second, and that is still one movement
-    if (!from || now.at - from.at > 400) return;
-    const secs = Math.max(0.008, (now.at - from.at) / 1000);
+    const valid = from && now.at - from.at <= 400;
+    const secs = valid ? Math.max(0.008, (now.at - from.at) / 1000) : 0;
+    summerSim?.pointer(now, valid ? from : null, secs);
+    flies?.pointer(now, valid ? from : null, secs);
+    if (!valid) { if (still() && summerSim) draw(); return; }
     const vx = clamp((now.x - from.x) / secs, -900, 900);
     const vy = clamp((now.y - from.y) / secs, -900, 900);
+    if (!off()) weather?.brush(from, now, vx, vy);
     const steps = Math.max(1, Math.ceil(Math.hypot(now.x - from.x, now.y - from.y) / 6));
-    for (let i = 1; i <= steps; i++) {
-      const x = from.x + ((now.x - from.x) * i) / steps;
-      const y = from.y + ((now.y - from.y) * i) / steps;
-      if (kind === 'winter') sweep(x, y, vx, vy);
-      else for (const h of homes) if (h.on && Math.hypot(h.x - x, h.y - y) < reach + h.art.size * 0.3) flick(h, vx, vy, secs / steps);
-    }
-    if (still()) { air = []; draw(); }
+    for (let i = 1; snow && !off() && i <= steps; i++) snow.brush(from.x + ((now.x - from.x) * i) / steps, from.y + ((now.y - from.y) * i) / steps, vx, vy, !e.buttons && !still());
+    leaves?.brush(now, from, vx, vy, secs);
+    if (still()) { air = []; leaves?.clear(); draw(); }
   }
-  const spray = (o) => { if (air.length < IN_AIR.most + 260) air.push({ snow: true, flung: true, p: 0, ...o }); };
-  function sweep(x, y, vx, vy) {
-    let n = 0;
-    // Wiped off what's already painted, which is much quicker than painting the rest again
-    frostX.save();
-    frostX.globalCompositeOperation = 'destination-out';
-    frostX.globalAlpha = 1;
-    frostX.beginPath();
-    frostX.arc(x, y, reach, 0, 7);
-    frostX.fill();
-    frostX.restore();
-    for (const q of grains) {
-      if (!q.on || Math.hypot(q.x - x, q.y - y) > reach) continue;
-      q.on = false;
-      q.off = t;
-      if (n++ % 9 === 0) spray({ x: q.x, y: q.y, r: q.r * 1.1, vx: vx * between(0.1, 0.34) + between(-26, 26), vy: vy * between(0.1, 0.3) + between(-46, 6), life: between(0.6, 1.1) });
-    }
-    for (let k = Math.max(0, Math.floor(x - reach)); k < Math.min(N, x + reach); k++) {
-      const top = ledge(k) - depth[k];
-      const half = Math.sqrt(Math.max(0, reach ** 2 - (k - x) ** 2));
-      if (depth[k] < 0.4 || y + half < top || y - half > ledge(k) + 4) continue;
-      const cut = clamp(y + half - top, 0, depth[k]);
-      depth[k] -= cut;
-      snowStale = true;
-      if (rnd() < cut * 0.1) spray({ x: k, y: ledge(k) - cut * rnd(), r: between(0.8, 2.5) * (small ? 0.7 : 1), vx: vx * between(0.12, 0.4) + between(-30, 30), vy: Math.min(0, vy * 0.2) + between(-78, -8), life: between(0.7, 1.25) });
-    }
+  const lift = (e) => { was = null; held = null; leaves?.lift(); if (e?.pointerType === 'touch' || e?.type === 'pointercancel') { summerSim?.leave(); flies?.leave(); } };
+
+  // ── Taps, holds and shakes ──
+  // Every season answers in its own way. p is a place in the print's own space (its top left is 0, 0)
+  const TAPPED = { winter(p) { if (!still() && !off()) snow.tap(p, air); }, summer(p) { summerSim.tap(p); flies?.tap(p); } }[kind] ?? ((p) => leaves?.tap(p));
+  // Called on every frame while a finger or the button stays down in one place. secs is how long so far
+  const HELD = { winter(p, secs, dt) { if (!off()) snow.held(p, secs, dt); }, summer(p, secs, dt) { summerSim.held(p, secs, dt); flies?.held(p, secs, dt); } }[kind] ?? ((p, secs, dt) => leaves?.held(p, secs, dt));
+  // The print was jolted: power 0 to 1, dir -1 (to the left) to 1
+  const SHAKEN = { winter(power, dir) { snow.shaken(power, dir); }, summer(power, dir) { summerSim.shaken(power, dir); flies?.shaken(power, dir); } }[kind] ?? ((power, dir) => leaves?.shaken(power, dir));
+  let held = null;
+  function press(e) {
+    if (motion.held || covered() || (snow && (!e.isPrimary || fig.classList.contains('untaped')))) { held = null; return; }
+    const p = where(e);
+    held = p && { p, since: performance.now(), moved: 0 };
+    if (p) leaves?.press(p);
   }
-  function flick(h, vx, vy, secs) {
-    lyingStale = true;
-    // A slow touch only nudges it
-    if (Math.hypot(vx, vy) < 140 && !still()) {
-      h.x += vx * secs * 0.5;
-      h.a += vx * 0.0006;
-      if (Math.abs(h.x - (h.x0 ??= h.x)) < 10 * S) return;
-    }
-    h.x = h.x0 ?? h.x;
-    h.on = false;
-    h.off = t;
-    air.push({ art: h.art, size: h.size, flung: true, x: h.x, y: h.y, a: h.a, va: between(-1.6, 1.6), p: Math.acos(clamp((h.sq - 0.55) / 0.45)) - t * 1.6, vx: vx * between(0.1, 0.26) + between(-18, 18), vy: vy * between(0.14, 0.3) + between(-34, 4), life: between(1, LOST) });
+  function stray(e) {
+    const p = held && where(e);
+    if (p && Math.hypot(p.x - held.p.x, p.y - held.p.y) > 8) held = null;
   }
-  const lift = () => { was = null; };
+  function release(e) {
+    if (snow?.release(e)) held = null;
+    if (held && performance.now() - held.since < 350) { TAPPED(held.p); if (!off()) weather?.tap(held.p); }
+    held = null;
+  }
+  function jolt(power, dir = 0) { if (!still()) { SHAKEN(clamp(power), clamp(dir, -1, 1)); weather?.shaken(clamp(power), clamp(dir, -1, 1)); } }
 
   // ── Running ──
   let frame = 0;
   let last = 0;
   let onScreen = true;
+  let seenAt = 0;
   const running = () => onScreen && !document.hidden && !still() && !motion.held;
   function tick(now) {
+    // Covered up again, it stops once what was falling in front of it has gone
+    if (!covered()) seenAt = now;
+    if (now - seenAt > 26_000) { frame = 0; return; }
     frame = running() ? requestAnimationFrame(tick) : 0;
     // Thirty a second is plenty for things that drift; what was just brushed, or a wingbeat, gets every frame
-    const quick = air.some((q) => q.flung) || flies.some((f) => f.mode !== 'rest' && f.mode !== 'away');
+    const quick = snow?.quick() || weather?.quick() || summerSim?.quick() || flies?.quick() || leaves?.quick() || air.some((q) => q.flung);
     if (!quick && now - last < 30) return;
     step(Math.min(0.05, (now - last) / 1000));
     last = now;
     draw();
   }
   const play = () => {
-    if (!frame && running()) { last = performance.now(); frame = requestAnimationFrame(tick); }
-    if (still()) { air = []; draw(); }
+    if (snow && !running()) { snow.cancel(); lift(); }
+    if (!frame && running()) { last = seenAt = performance.now(); frame = requestAnimationFrame(tick); }
+    if (still()) calm();
   };
-
-  look();
-  ({ winter, spring, summer, fall })[kind]();
-  if (homes.length) thin();
-  // Start with them already falling, all the way down
-  if (!still()) {
-    const waiting = flies;
-    flies = [];
-    for (let i = 0; i < IN_AIR.secs * 14; i++) step(0.07);
-    flies = waiting;
-    for (const f of flies) f.until += t;
+  // With no motion, whatever was in the air is gone, and what has settled stays
+  function calm() {
+    place();
+    handOver();
+    air = [];
+    for (const one of [snow, leaves, summerSim, flies]) one?.calm?.();
+    draw();
   }
+
+  // Real weather over any season: rain on the print, fog, frost and so on (photo-weather.js)
+  let weather = null;
+  look();
+  // Under frost a finger also wipes the soft mist. One sample per CSS pixel suffices for that mask.
+  const wetLayer = (w, h) => layer(w, h, kind === 'winter' && w === W && h === H ? 1 : dpr);
+  weather = photoWeather({ ...wall, fig, kind, W, H, S, P, small, dpr, box, across, right, layer: wetLayer, ledge, face, edge, rnd, between, clamp, now: () => t, sky: () => sky, push: () => push, tilt, swung, flat, dark: () => dark, still });
+  ({ winter, spring, summer, fall })[kind]?.();
+  // Start with them already falling, all the way down
+  const HEAD = { winter: 23, spring: 24, fall: 18 }[kind] ?? 0; // seconds
+  if (!still() && falling) for (let i = 0; i < HEAD * 14; i++) step(0.07, true);
   draw();
   const seen = new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; play(); });
   seen.observe(fig);
   const listeners = [
-    [window, 'pointermove', brush], [window, 'pointerdown', brush], [window, 'pointerup', lift], [window, 'pointercancel', lift],
-    [document, 'visibilitychange', play], [document, 'motion:held', play], [reducedMotion, 'change', play],
+    [window, 'pointermove', brush], [window, 'pointerdown', brush], [window, 'pointerdown', press], [window, 'pointermove', stray], [window, 'pointerup', release], [window, 'pointerup', lift], [window, 'pointercancel', lift],
+    [fig, 'transitionrun', () => { turning = true; }], [fig, 'transitionend', () => { readCss(); turning = false; }], [fig, 'transitioncancel', () => { turning = false; }],
+    [window, 'resize', hangs], [document, 'visibilitychange', play], [document, 'motion:held', play], [reducedMotion, 'change', play],
   ];
+  if (snow) for (const type of ['resize', 'pointercancel', 'blur']) listeners.push([window, type, () => { snow.cancel(); lift(); }]);
   for (const [el, type, fn] of listeners) el.addEventListener(type, fn, { passive: true });
   play();
 
   return {
+    kind,
+    jolt,
+    snowAt: (e) => snow?.canPack(where(e)),
+    damp: () => !!weather?.damp(),
+    // true while a caught petal or leaf is in the visitor's hand, so a drag isn't taken for a pull on the print
+    holding: () => !!leaves?.holding(),
+    floor: onFloor,
+    give,
+    take,
+    wake: play,
+    // The print was taken down or put back, and nothing's running that would notice
+    moved() { if (still() || motion.held) calm(); },
+    leaves: () => leaves?.count(),
     stop() {
+      snow?.stop();
+      leaves?.stop();
+      summerSim?.stop();
+      flies?.stop();
+      sky2.remove();
       onScreen = false;
       cancelAnimationFrame(frame);
       seen.disconnect();
@@ -742,22 +521,74 @@ export function dress(fig, { kind, amount = 1, much = 0, seed = 1, wind = () => 
 
 const seattleDate = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 
+// Seattle's climate right now (climate.js), worked out once for each new reading
+let feed;
+let known = null;
+function climateNow() {
+  const w = weatherNow();
+  if (w !== feed) { feed = w; known = w?.reading ? read(w.reading, w.sky) : null; }
+  return known;
+}
+// Weather worth drawing on a photo that has no season on it
+const shows = (c) => !!c && (c.rain > 0 || c.fog > 0.1 || c.wet > 0.05 || c.frost > 0.1 || c.lying > 0.05 || c.thunder > 0);
+
 export function initPhotoSeason(fig) {
   if (!fig) return;
   let on = null;
   let wearing = '';
-  // Dressed again only when something changed: the day, the weather, the size of the print or the zoom
+  let second = null; // { card, wearing, on }: the photo behind, once it's been out in the open
+  let outside = null; // what it's like out there: how both are dressed
+  let dressedAt = '';
+  let coming = null; // a season's code on its way
+  let later = false; // the print is dressed again once it's back up
+  // The photo behind has nothing in front of it any more
+  function open() {
+    const { card, person } = back;
+    if (!card || !outside) return null;
+    if (second?.card !== card || second.wearing !== outside.wants) {
+      const before = second;
+      before?.on?.stop();
+      const quiet = reducedMotion.matches || motion.held; // nothing would get to settle on it
+      second = { card, wearing: outside.wants, on: dress(card, { ...outside, seed: outside.seed + 7, front: fig, person, fresh: !quiet, falling: before?.card === card && !quiet }) };
+    }
+    second.on?.wake();
+    return second.on;
+  }
+  // Dressed again only when something changed: the day, snow outside, the size of the print or the zoom. The rest of
+  // the weather changes on the print as it is, so rain that stops leaves its drops behind to dry
   function sync() {
     const today = seattleDate();
-    const now = seasonOn(today, weatherNow()?.sky === 'snow');
-    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, now.much, fig.offsetWidth, roomRight(fig), devicePixelRatio].join() : '';
-    if (wants === wearing) return;
+    const now = seasonOn(today, weatherNow()?.sky === 'snow') ?? (shows(climateNow()) || (on?.kind === 'bare' && on.damp()) ? { kind: 'bare', amount: 1 } : null);
+    if (now && here[now.kind]?.() === undefined && BRING[now.kind]) {
+      coming ??= BRING[now.kind]().then(() => { coming = null; sync(); }, () => { coming = null; }); // no connection: the next change asks again
+      return;
+    }
+    const wants = now && fig.offsetWidth > 60 ? [today, now.kind, now.amount, now.much, now.phase, fig.offsetWidth, roomRight(fig), devicePixelRatio].join() : '';
+    // Off the wall, the print keeps what it went down with, and the change shows on the photo behind it
+    const size = [fig.offsetWidth, devicePixelRatio].join();
+    outside = wants && { ...now, seed: Number(today.replaceAll('-', '')), wind: () => pushOf(weatherNow()), still: () => reducedMotion.matches, climate: climateNow, wants };
+    if (wants === wearing) { later = false; return; }
+    if (on && fig.classList.contains('loose') && size === dressedAt) { later = true; return; }
+    later = false;
+    dressedAt = size;
     wearing = wants;
     on?.stop();
-    on = wants ? dress(fig, { ...now, seed: Number(today.replaceAll('-', '')), wind: () => pushOf(weatherNow()), still: () => reducedMotion.matches }) : null;
+    on = wants ? dress(fig, { ...outside, hit: swing.hit, behind: open, fresh: fig.classList.contains('loose') }) : null;
+    fig.photo = on; // the swing uses this
     if (wants) fig.dataset.season = now.kind;
     else delete fig.dataset.season;
   }
+  // Gusts and all, for the swing
+  const gale = () => { const c = climateNow(); return pushOf(weatherNow()) * (0.35 + (c ? live(c, performance.now() * 0.015).gust : 0)); };
+  const back = under(fig, climateNow, () => on?.moved());
+  let loose = false;
+  new MutationObserver(() => {
+    if (loose === fig.classList.contains('loose')) return;
+    loose = !loose;
+    if (later && !loose) sync();
+    on?.moved();
+  }).observe(fig, { attributeFilter: ['class'] });
+  const swing = hang(fig, { wind: gale, jolt: (power, dir) => on?.jolt(power, dir) });
   sync();
   let wait;
   new ResizeObserver(() => { clearTimeout(wait); wait = setTimeout(sync, 150); }).observe(fig);
