@@ -2612,6 +2612,15 @@ test('terminal: matrix starts, Esc stops it, reduced motion skips it', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);
 
+  // Called off before it starts, it lets go of Esc
+  await run(page, 'matrix');
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(500);
+  await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);
+  await page.evaluate(() => document.addEventListener('keydown', (e) => { window.heard = e.key; }, { capture: true, once: true }));
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.heard)).toBe('Escape');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await run(page, 'matrix', { wait: 700 })).toContain('reduced motion');
   await expect(page.locator('#matrix-canvas')).not.toHaveClass(/on/);

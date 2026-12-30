@@ -95,8 +95,9 @@ export function funCommands({ out, box }) {
       // Esc in that moment calls it off, and leaves the terminal open
       let off = false;
       const stop = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); off = true; } };
+      const listenNoMore = () => removeEventListener('keydown', stop, true);
       addEventListener('keydown', stop, true);
-      out.later(() => { removeEventListener('keydown', stop, true); if (!off) startMatrix(); }, 400);
+      out.later(() => { listenNoMore(); if (!off) startMatrix(); }, 400, listenNoMore);
     },
 
     coffee(trimmed) {
