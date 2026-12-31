@@ -17,7 +17,7 @@ const SHOWS = [-120, -90, -60, -30];
 // How bright they are, 0 to 1, by minutes from midnight
 export function lightsUp(m) {
   for (const from of SHOWS) if (m >= from && m < from + 10) return smooth((m - from) / 0.25) * smooth((from + 10 - m) / 0.25);
-  return m >= 0 && m < 10 ? 0.75 * smooth(m / 0.15) * smooth((10 - m) / 0.4) : 0;
+  return m >= 0 && m < 10 ? 0.75 * smooth(m / 0.07) * smooth((10 - m) / 0.4) : 0;
 }
 
 // Each show has three acts (beginning, middle, end) with its own palette and beam motion
@@ -424,17 +424,22 @@ function alive(name, pt, t) {
   return [x, y, c];
 }
 
-function drones(g, s, year, L, haze, still) {
+function drones(g, s, year, L, haze, still, halo) {
+  // A still picture changes twice a minute, so it keeps the old year up instead of stopping on a number
+  if (still && s >= COUNT && s < 0) s = COUNT - 1;
   const now = drawing(s, year);
   if (!now) return;
-  const { dot, glow } = pens(g), to = shape(now.name), from = shape(drawing(now.since - 0.01, year)?.name ?? '');
+  const { dot, glow } = pens(g), to = shape(now.name), prev = drawing(now.since - 0.01, year), from = shape(prev?.name ?? '');
   const cx = middle(L), cy = 36 + (still ? 0 : Math.sin(s / 5) * 0.7), slow = now.over > 2;
   const age = Math.max(0, s - now.since), launch = !from && Boolean(to), land = Boolean(from) && !to;
-  if (to) glow(cx, cy, 44, spot(to, DRONES / 2)[2], 0.11 * haze * (still ? 1 : smooth(age / 1.5)));
+  if (halo && to) glow(cx, cy, 44, spot(to, DRONES / 2)[2], 0.11 * haze * (still ? 1 : smooth(age / 1.5)));
+  if (halo) return;
   const flip = Math.floor((now.since + 600) / EACH) % 2 ? -1 : 1;
+  const moved = !still && from && to && now.over > 2 ? (p) => alive(prev.name, p, now.since - prev.since - prev.over) : null;
   let lastTo = null;
   for (let i = 0; i < DRONES; i++) {
-    const a = spot(from, i), b = spot(to, i);
+    // It leaves from where the last shape had got to, not from where that one began
+    const rest = spot(from, i), a = moved ? moved(rest) : rest, b = spot(to, i);
     // Coherent spatial stagger: a wave peels across neighbours instead of random scatter
     let late = 0;
     if (slow) {
@@ -593,9 +598,11 @@ function washed(g, s, power) {
 export function front(g, { show, year, size, L, haze, still }) {
   const power = strength(show) * haze;
   if (power > 0.01) washed(g, show * 60, power);
-  drones(g, show * 60, year, L, haze, still);
+  drones(g, show * 60, year, L, haze, still, true);
   if (show >= 0 && size) fans(g, still ? Math.floor(show / 0.25) * 15 + 1.5 : show * 60, size, haze);
 }
+// The drones' own lights go over the fog, which would hide them
+export const lights = (g, { show, year, L, haze, still }) => drones(g, show * 60, year, L, haze, still, false);
 // What the water gives back: [x, how wide, how long, colour, how strong]
 export function onWater(show, year, L, haze) {
   const all = [], power = strength(show) * haze, now = drawing(show * 60, year);

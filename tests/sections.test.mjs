@@ -111,6 +111,9 @@ test('waterfront: fireworks around the drones from 23:50 to 00:10 every New Year
     assert.ok(size(`${y}-01-01T08:09:59Z`) > 0);
     assert.equal(size(`${y}-01-01T08:10:00Z`), 0);
   }
+  // To the millisecond, whenever the page was opened
+  assert.equal(newYear(new Date('2027-01-01T07:59:52.900Z')), Date.parse('2027-01-01T08:00:00Z'));
+  assert.equal(newYear(new Date('2027-01-01T08:00:07.250Z')), Date.parse('2027-01-01T08:00:00Z'));
   // Midnight somewhere else, and midnight on any other day
   for (const iso of ['2027-01-01T00:00:00Z', '2027-01-01T05:00:00Z', '2027-01-02T08:00:00Z', '2027-07-05T07:00:00Z']) assert.equal(size(iso), 0, iso);
 });
@@ -151,6 +154,14 @@ test('waterfront: the midnight row clears the drones and still opens without the
   assert.ok(row.every((f) => f.kind === 'peony' && f.y === row[0].y && f.y < 19 && f.light > 0));
   assert.ok(row[0].x < 299 && row[2].x === 299 && row[4].x > 299);
   assert.notDeepEqual(row[2].colors, row[0].colors);
+  // On a 360-pixel phone nothing runs into the year or off the edge, and the sky is never empty for long
+  let quiet = 0;
+  for (let s = 0; s < 594; s += 0.5) {
+    const up = shellsAt(s, needle, 140, 380);
+    for (const f of up) assert.ok(f.x - f.r * 1.1 > 218 && f.x + f.r * 1.1 < 380, `${f.kind} at ${s}`);
+    quiet = up.some((f) => f.light > 0.02) ? 0 : quiet + 0.5;
+    assert.ok(quiet <= 5, `nothing up at ${s}`);
+  }
   const kinds = new Set();
   for (let s = 0; s < 600; s++) {
     for (const f of shellsAt(s, needle)) {

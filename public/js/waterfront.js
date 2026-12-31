@@ -731,25 +731,28 @@ const KINDS = ['peony', 'willow', 'ring', 'crackle', 'palm'];
 
 // A cue every two and a half seconds. A late arrival sees the same shells, even the smoke.
 const CUE = 2.5;
-export function shellsAt(s, needle) {
+export function shellsAt(s, needle, L = 113, R = 407) {
+  // From the drones on the left to the edge on the right, the same both ways
+  const room = Math.min(R - 1 - 299, 299 - Math.max(150, L + 42) - 37);
   const shells = [], last = Math.floor(s / CUE);
   for (let k = last - 3; k <= last; k++) {
     const at = k * CUE, m = at / 60, size = showSize(m), seed = k * 31;
     // Give the last row five seconds to fall away.
     if (!size || at > 595) continue;
     const big = size > 0.8, row = at >= 0 && (at % (big ? 15 : 30) === 0 || at === 595);
-    if (at < 0 ? (at + 600) % 10 : !row && h(seed) > 0.4 + size * 0.6) continue;
+    if (at < 0 ? (at + 600) % 10 : !row && k % 2 && h(seed) > 0.4 + size * 0.6) continue;
     const only = needle?.colors(m), falling = at === 592.5, pair = falling || (at >= 0 && h(seed + 1) < size);
     const count = row ? 5 : at >= 0 && big ? 3 : pair ? 2 : 1;
     const spacing = 33 + h(seed + 2) * 5, side = h(seed + 3) < 0.5 ? -1 : 1;
     for (let i = 0; i < count; i++) {
-      const id = seed + i * 5 + 4, small = row && i === 2 + 2 * side;
+      const id = seed + i * 5 + 4, small = row && at > 0 && at < 595 && i === 2 + 2 * side;
       const age = s - at - (small ? 0.66 : row ? 0.08 * Math.abs(i - 2) : i * 0.48 + h(id) * 0.5);
       if (age < 0 || age >= 8) continue;
       const kind = row ? 'peony' : falling ? 'willow' : KINDS[Math.floor(h(id + 1) * KINDS.length)];
-      const x = 299 + (row ? (i - 2) * spacing : side * [1, -1, 0.3][i] * (30 + h(id + 2) * 42));
       const y = row ? 17 + 1.9 * h(seed + 29) : 21 + h(id + 3) * 16;
       const r = row ? (small ? 10 : i === 2 ? 13 : 15 + h(id) * 2) : 17 + h(id) * 10;
+      const out = side * [1, -1, 0.3][i], far = room - r * 1.1 - (kind === 'crackle' ? 5 : 1);
+      const x = 299 + (row ? (i - 2) * Math.min(spacing, (room - 19) / 2) : clamp(out * (30 + h(id + 2) * 42), -far, far));
       const color = row ? ROWS[m < 1 ? 0 : (at / 30 | 0) % ROWS.length][i === 2 ? 1 : 0] : kind === 'willow' ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)];
       const colors = only ? only[(k + i) % only.length] : color;
       const life = kind === 'willow' ? 4.6 : 3.2, a = age - 1;
@@ -1109,13 +1112,14 @@ export function createBay(canvas) {
       const haze = clamp(1 - 0.45 * s.rain - 0.6 * s.fog);
       // needle.js has the lights and the drones. Neither shows against a brighter sky
       const needle = s.show !== null && w.night > 0.6 ? s.needle : null, year = needle && new Date(s.midnight).getUTCFullYear();
-      const seconds = (s.show ?? 0) * 60;
+      // Lights this strong carry further through fog and rain than a firework's embers do
+      const beam = 0.45 + 0.55 * haze, seconds = (s.show ?? 0) * 60;
       // Hold a full bloom, not the empty sky between cues.
       const still = seconds < 0 ? -600 : seconds >= 525 ? 525 : Math.floor(seconds / 30) * 30;
       const cue = s.still ? still + 2.1 : seconds;
-      const shells = s.party && w.night > 0.6 ? shellsAt(cue, needle) : [];
+      const shells = s.party && w.night > 0.6 ? shellsAt(cue, needle, L, R) : [];
       const veil = haze * smooth(((cue < 0 ? -420 : 600) - cue) / 4);
-      needle?.behind(g, s.show, haze);
+      needle?.behind(g, s.show, beam);
       if (split) fadeTop(g);
       to('clouds', true);
       call('sky', g, scene);
@@ -1164,9 +1168,10 @@ export function createBay(canvas) {
       }
       if (gold) needleSparks(g, cue * 15, gold);
       for (const f of shells) firework(g, f, veil);
-      needle?.front(g, { show: s.show, year, size: s.party, L, haze, still: s.still });
+      needle?.front(g, { show: s.show, year, size: s.party, L, haze: beam, still: s.still });
 
       call('behind', g, scene);
+      needle?.lights(g, { show: s.show, year, L, haze: beam, still: s.still });
       // ── Water (drawn by sea.js, with New Year's reflections on top) ──
       to('water', true);
       call('water', g, scene);
@@ -1185,7 +1190,7 @@ export function createBay(canvas) {
           g.globalAlpha = 1;
         };
         for (const f of shells) shimmer(f.x, f.r, 26, f.colors[0], 0.85 * veil * f.light, f.id, true);
-        needle?.onWater(s.show, year, L, haze).forEach((q, i) => shimmer(...q, 60 + i));
+        needle?.onWater(s.show, year, L, beam).forEach((q, i) => shimmer(...q, 60 + i));
         if (gold) shimmer(299, 5, 17, LAMP, 0.36 * gold, 39);
       }
 
