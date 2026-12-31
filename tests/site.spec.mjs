@@ -1190,6 +1190,14 @@ const pixelsOf = (page, hex) => page.locator('#skyline').evaluate((c, want) => {
   return n;
 }, parseInt(hex.slice(1), 16));
 
+// And how many are close to one
+const pixelsNear = (page, rgb) => page.locator('#skyline').evaluate((c, want) => {
+  const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (want.every((v, j) => Math.abs(v - data[i + j]) < 30)) n++;
+  return n;
+}, rgb);
+
 test('skyline: fireworks at New Year’s in Seattle, and not a minute before or after', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   const view = page.locator('.viewSky');
@@ -1218,6 +1226,44 @@ test('skyline: fireworks at New Year’s in Seattle, and not a minute before or 
   await expect(view).toHaveAttribute('aria-label', /fireworks/);
   expect(await frameOf(page)).not.toBe(dark);
   await expect.poll(() => moves(page)).toBe(false);
+});
+
+test('skyline: the light shows, the drones and the new year over the Needle', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('console', (m) => { if (/skyline/.test(m.text())) errors.push(m.text()); });
+  const view = page.locator('.viewSky');
+  const at = async (time) => {
+    await page.clock.setFixedTime(new Date(`2027-01-01T${time}Z`));
+    await load(page);
+    await expect(page.locator('#skyline')).toHaveAttribute('data-phase', 'night');
+    await view.scrollIntoViewIfNeeded();
+  };
+  await at('06:20:00');
+  await expect(view).toHaveAttribute('aria-label', /night\. Show/);
+  const dark = await frameOf(page), red = await pixelsNear(page, [255, 98, 114]);
+  await at('06:05:00');
+  await expect(view).toHaveAttribute('aria-label', /night, light show\. Show/);
+  await expect.poll(() => frameOf(page)).not.toBe(dark);
+  // The last thing they draw before the year is a heart
+  await at('07:58:55');
+  await expect(view).toHaveAttribute('aria-label', /night, drones\. Show/);
+  await expect.poll(() => pixelsNear(page, [255, 98, 114])).toBeGreaterThan(red + 80);
+  expect(errors).toEqual([]);
+});
+
+test('skyline: without the lights and the drones there are still fireworks', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
+  await page.route(/needle/, (route) => route.abort());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.setFixedTime(new Date('2027-01-01T08:11:00Z'));
+  await load(page);
+  const dark = await frameOf(page);
+  await page.clock.setFixedTime(new Date('2027-01-01T08:00:30Z'));
+  await load(page);
+  await expect(page.locator('.viewSky')).toHaveAttribute('aria-label', /fireworks/);
+  await expect.poll(() => frameOf(page)).not.toBe(dark);
 });
 
 test('skyline: the clock and the year turn over right at midnight', async ({ page }) => {

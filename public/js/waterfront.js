@@ -7,7 +7,7 @@
 // The light is one number, p, that goes round with the day: 0 sunrise, 1 midday, 2 sunset, 3 night,
 // 4 sunrise again. Anything between two of them is a blend, so the day can run forward smoothly.
 //
-// A few things are rare: fireworks on New Year's Eve, friends along on race days, and an orca.
+// A few things are rare: New Year's Eve at the Needle, friends along on race days, and an orca.
 //
 // The middle 260 columns hold the mountain, the Needle, the ferry and the rider, which is what a
 // phone sees. Wider screens see more shore on both sides. Every random choice has its own fixed
@@ -726,7 +726,7 @@ const SHOW = [['#ffd98a', '#fff3cf'], ['#7ff0bd', '#f4fff6'], ['#ff9fb4', '#ffe3
   '#ffb06a',
   '#fff0d0',
 ]];
-function shellAt(id) {
+function shellAt(id, only) {
   const willow = h(id + 3) > 0.7;
   return {
     id,
@@ -736,7 +736,7 @@ function shellAt(id) {
     y: 27 + h(id + 1) * 17,
     size: (willow ? 23 : 17) + h(id + 2) * 9,
     life: willow ? 70 : 52,
-    colors: willow ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)],
+    colors: only ? only[Math.floor(h(id + 4) * only.length)] : willow ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)],
   };
 }
 // Each one lights the sky behind it. The light swells and dies away, never a flash
@@ -1073,7 +1073,7 @@ export function createBay(canvas) {
         if (s.still && !shells.length) shells = [[0, 16], [2, 24], [4, 11]].map(([i, age]) => ({ ...shellAt(i), age: age + 9 }));
         untilShell -= dt;
         if (untilShell <= 0 && dt) {
-          shells.push(shellAt(Math.floor(Math.random() * 900)));
+          shells.push(shellAt(Math.floor(Math.random() * 900), s.needle?.colors(s.show)));
           untilShell = (6 + 6 * Math.random()) / s.party;
         }
       }
@@ -1081,6 +1081,9 @@ export function createBay(canvas) {
       if (!s.party && (s.still || w.night < 0.4)) shells = [];
       shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
       const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
+      // needle.js has the lights and the drones. Neither shows against a brighter sky
+      const needle = s.show !== null && w.night > 0.6 ? s.needle : null, year = needle && new Date(s.midnight).getUTCFullYear();
+      needle?.behind(g, s.show, haze);
       for (const f of shells) skyLight(g, f, haze);
       if (split) fadeTop(g);
       to('clouds', true);
@@ -1118,12 +1121,13 @@ export function createBay(canvas) {
       const gold = s.still && s.party ? 1 : smooth((s.party - 0.45) / 0.4); // the Needle itself pours gold at midnight
       if (gold) needleSparks(g, t, haze * gold);
       for (const f of shells) firework(g, f, haze);
+      needle?.front(g, { show: s.show, year, size: s.party, L, haze, still: s.still });
 
       call('behind', g, scene);
-      // ── Water (drawn by sea.js, with the fireworks' reflections on top) ──
+      // ── Water (drawn by sea.js, with New Year's reflections on top) ──
       to('water', true);
       call('water', g, scene);
-      if (shells.length || gold) {
+      if (shells.length || gold || needle) {
         const shimmer = (x, wide, len, c, power, id) => {
           if (power <= 0.03) return;
           for (let i = 0; i < len; i++) {
@@ -1138,6 +1142,7 @@ export function createBay(canvas) {
           const k = f.age - 9;
           if (k > 0) shimmer(f.x, 26, 28, f.colors[0], 0.8 * haze * smooth(k / 7) * smooth((f.life - k) / 22), 40 + (f.id % 20));
         });
+        needle?.onWater(s.show, year, L, haze).forEach((q, i) => shimmer(...q, 60 + i));
         if (gold) shimmer(299, 7, 24, LAMP, 0.7 * haze * gold, 39);
       }
 
