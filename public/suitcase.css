@@ -338,3 +338,10 @@
     forced-color-adjust: none;
   }
 }
+
+/* Nothing to play with on paper */
+@media print {
+  #sec-been {
+    display: none;
+  }
+}

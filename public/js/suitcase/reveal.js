@@ -130,6 +130,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   let lean = 0, foot = 0.5, swing = 0, flare = 0, rolls = [0, 4], parked = PARKING.wide;
   let frame = 0, last = 0, restless = false;
   let lag = 0, heavy = false; // how far behind the drawing runs, and if 3D is too much for it
+  let pace = 1, rested = 0; // how finely it can be drawn while it moves. Standing still, it's always all of it.
   const dirty = { case: true, tag: true, vinyl: true };
   const dark = () => document.documentElement.dataset.theme === 'dark';
 
@@ -165,6 +166,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     const dt = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60;
     if (last) keepUp(now - last);
     last = now;
+    if (shot || restless || lean || swing) { clearTimeout(rested); finer(pace); }
     if (shot) paint(clamp((now - shot.start) / MS), dt);
     if (restless) {
       const n = Math.max(1, Math.ceil(dt * 240));
@@ -185,10 +187,19 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     last = 0;
     if (heavy && !holding()) {
       heavy = false;
-      detail.at = 1;
+      pace = detail.at = 1;
       for (const it of [shell, ...sheets]) it.lost = true;
       afresh();
+    } else if (detail.at < 1) {
+      clearTimeout(rested);
+      rested = setTimeout(() => { finer(1); ask(); }, 160);
     }
+  }
+  function finer(at) {
+    if (detail.at === at) return;
+    detail.at = at;
+    see();
+    dirty.case = dirty.tag = dirty.vinyl = true;
   }
   // A slow machine gets fewer dots first. If even that's behind, it's drawn flat once it's next at rest.
   function keepUp(ms) {
@@ -196,7 +207,8 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     lag += (ms - lag) * 0.06;
     if (lag < 40) return;
     lag = 0;
-    if (detail.at > 0.5) { detail.at = Math.max(0.5, detail.at * 0.7); see(); dirty.case = dirty.tag = dirty.vinyl = true; } else heavy = !plainly();
+    if (pace > 0.5) finer(pace = Math.max(0.5, pace * 0.7));
+    else heavy = !plainly();
   }
   function hang() {
     const s = clamp(swing, -13, 13);
