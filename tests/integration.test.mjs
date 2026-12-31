@@ -88,7 +88,7 @@ test('unknown /api route → JSON 404', async () => {
 test('static assets are served', async () => {
   const paths = [
     '/', '/base.css', '/home.css', '/pages.css', '/favicon.svg', '/favicon.ico', '/apple-touch-icon.png', '/og-image.png', '/og-places.png', '/og-connect.png', '/og-favorites.png', '/og-plan.png', '/og-lena.png',
-    '/data/races.json', '/data/bucketlist.json', '/data/currently.json', '/data/fortunes.json',
+    '/data/races.json', '/data/bucketlist.json', '/data/currently.json',
     '/lena', '/lena.css', '/js/lena.js', '/js/main.js', '/js/terminal/index.js',
     '/places', '/places.css', '/js/places.js', '/js/stamps.js', '/js/records.js', '/js/suitcase.js', '/js/suitcase/case.js', '/js/suitcase/stickers.js', '/img/suitcase/wide-light.webp', '/img/suitcase/tall-dark.webp', '/js/postcard.js', '/suitcase.css', '/data/places.json', '/img/places/bahamas-2.webp', '/img/places/waterfront.webp',
     '/records.css', '/connect', '/connect.css', '/js/connect.js', '/data/races-2027.json', '/img/connect/run-streets.svg', '/img/connect/race-ride.webp',

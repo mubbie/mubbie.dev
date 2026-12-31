@@ -804,12 +804,12 @@
   font: 500 1.1875rem/1 var(--hand);
   color: var(--hot);
 }
-/* One bar, then it rests. With the song on, the script counts along at its 127 beats a minute */
+/* The step goes round and round. With the song on, the script counts along at its 127 beats a minute */
 .beat {
   --beat: 0.45s;
 }
 .animate .beat.played .count8 li {
-  animation: hit calc(var(--beat) * 8) 1;
+  animation: hit calc(var(--beat) * 8) infinite;
 }
 .animate .beat.played .count8 .tap {
   animation-name: hit-tap;
@@ -870,7 +870,7 @@
 }
 
 /* Once the song says where it is, the count lights from that instead of the loop above */
-.beat:is(.in-time, .rested) .count8 li {
+.beat.in-time .count8 li {
   animation: none !important;
   transition:
     background 0.18s ease,
@@ -892,12 +892,12 @@
 }
 /* Without the song, the sides light with the loop too: left for 1 to 4, right for 5 to 8 */
 .animate .beat.played .sides span {
-  animation: side calc(var(--beat) * 8) 1;
+  animation: side calc(var(--beat) * 8) infinite;
 }
 .beat .sides span + span {
   animation-delay: calc(var(--beat) * 4) !important;
 }
-.beat:is(.in-time, .rested) .sides span {
+.beat.in-time .sides span {
   animation: none !important;
 }
 .beat.in-time .sides .on {
@@ -1146,6 +1146,24 @@
 .pitch .replay:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The steps pause and carry on at a tap, the same way */
+.beat .steps {
+  position: relative;
+}
+.beat .hold {
+  position: absolute;
+  inset: -0.25rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+.beat .hold:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.beat.held .steps * {
+  animation-play-state: paused !important;
 }
 
 /* Off screen, anything still moving waits */

@@ -40,29 +40,6 @@ export const OPENABLES = [
   { name: 'resume', href: '/resume' },
 ];
 
-// ─── 8-ball responses ───
-
-export const EIGHT_BALL_RESPONSES = [
-  'it is certain.',
-  'without a doubt.',
-  'you may rely on it.',
-  'yes, definitely.',
-  'as I see it, yes.',
-  'most likely.',
-  'outlook good.',
-  'signs point to yes.',
-  'reply hazy, try again.',
-  'ask again later.',
-  'better not tell you now.',
-  'cannot predict now.',
-  'concentrate and ask again.',
-  'don\'t count on it.',
-  'my reply is no.',
-  'my sources say no.',
-  'outlook not so good.',
-  'very doubtful.',
-];
-
 // ─── Neofetch output lines ───
 
 export const NEOFETCH_LINES = [
@@ -80,7 +57,7 @@ export const NEOFETCH_LINES = [
 // and a handler in commands/, in the file for its theme.
 
 export const COMMAND_DEFS = [
-  { name: 'help',     aliases: ['?'],                   usage: 'help',               help: 'show this list' },
+  { name: 'help',     aliases: ['?'],                   usage: 'help',               help: 'the short list' },
   { name: 'ls',       aliases: ['ll', 'la'],            usage: 'ls [-l] [path]',     help: 'list what\'s here, or in a path' },
   { name: 'cd',                                         usage: 'cd <dir>',           help: 'move to a section (cd .., cd -, cd ~)' },
   { name: 'cat',                                        usage: 'cat <file>',         help: 'read a file' },
@@ -152,7 +129,7 @@ export const COMMAND_DEFS = [
 // ─── Man pages ───
 
 export const MAN_PAGES = {
-  help:     'Display a list of all available commands with brief descriptions.',
+  help:     'What you can type here.\n\n  help       the short list\n  help all   every command',
   ls:       'List directory contents. With no path, lists the current directory.\n\n  Paths:\n    ~, .        home directory (site sections)\n    ..          one level up\n    <section>   what\'s in a section (try ls lately or ls cycling)\n    /dev        hidden developer files\n\n  Options:\n    -l          long format\n    -a          include . and ..\n    -1          one entry per line\n\n  Aliases: ll, la',
   cd:       'Change directory. The prompt shows where you are, and the page scrolls there.\n\n  cd <section>   projects, writing, lately, races, bucketlist, connect\n  cd ..          up one level\n  cd -           back to the previous directory\n  cd ~ (or cd)   home\n  cd /dev        the hidden developer directory\n\n  Shortcuts work from anywhere: now, tools/uses, running, cycling, bucket.\n  cd running / cd cycling also open that year\'s race tab.',
   cat:      'Print a file. Paths are relative to where you are.\n\n  Try cat about.txt, cat bucketlist.md, cat /dev/secrets.txt\n  In ~/lately: cat reading, cat watching, …\n  Run ls or ls /dev to see what\'s there. Works in pipes: cat bucketlist.md | grep x',
@@ -164,11 +141,7 @@ export const MAN_PAGES = {
   weather:  'Fetch current weather for Seattle via wttr.in.\n\n  Displays temperature (°F/°C), wind, and humidity.',
   sudo:     'Execute a command as superuser.\n\n  Try sudo hire-me',
   matrix:   'Enter the Matrix. Green rain falls.\n\n  Press Esc or tap anywhere to exit.\n  Alias: hack',
-  coffee:   'Brew a virtual cup of coffee.\n\n  Alias: brew',
   cocktail: 'Conjure your next drink on sorcery.lol.\n\n  Usage:\n    cocktail                 show guide\n    cocktail random          surprise me\n    cocktail <shelf> <phial> choose your own\n\n  Shelves (how much you want to spend):\n    tavern      budget\n    merchant    mid-range\n    alchemist   premium\n    archmage    top-shelf\n\n  Phials (how you feel):\n    brooding        dark & smoky\n    celebratory     bubbly & bright\n    contemplative   smooth & mellow\n    amorous         sweet & romantic\n    courageous      bold & strong\n    weary           easy & comforting\n\n  Aliases: drink, sorcery',
-  flip:     'Flip a fair coin. Heads or tails.\n\n  Alias: coin',
-  '8ball':  'Ask the Magic 8-Ball a yes/no question.\n\n  Usage: 8ball <question>',
-  random:   'Get a random fortune cookie message.\n\n  Alias: fortune',
   echo:     'Print text. Variables expand: echo $USER, echo $PWD, echo $?\n\n  Usage: echo <text>',
   date:     'Print the current date and time.',
   pwd:      'Print the current working directory. It follows cd.',
@@ -192,7 +165,7 @@ export const MAN_PAGES = {
   tree:     'Print the site as a directory tree, from here or a given path.\n\n  Usage: tree [path]',
   env:      'Print environment variables. Set your own for this visit with export.\n\n  Try echo $USER, echo $PWD, echo $EDITOR\n  Alias: printenv',
   which:    'Show where a command lives, or what an alias points to.\n\n  Usage: which <command>\n  Alias: type',
-  cowsay:   'A cow says your text. Reads from a pipe too.\n\n  Try cowsay hello, random | cowsay, whoami | cowsay',
+  cowsay:   'A cow says your text. Reads from a pipe too.\n\n  Try cowsay hello, whoami | cowsay',
   head:     'First lines of input (default 10).\n\n  Usage: … | head [-n N | -N]\n  Example: ls races | head -3',
   tail:     'Last lines of input (default 10).\n\n  Usage: … | tail [-n N | -N]',
   wc:       'Count lines, words, and characters.\n\n  Usage: … | wc [-l] [-w] [-c]\n  Example: ls races/cycling | wc -l',

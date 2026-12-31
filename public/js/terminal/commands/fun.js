@@ -1,6 +1,6 @@
-// ─── The fun stuff: sudo, matrix, coffee, cocktail, ssh, sl, cowsay, 8ball, … ───
+// ─── The fun stuff: sudo, matrix, cocktail, ssh, sl, cowsay, … ───
 
-import { EIGHT_BALL_RESPONSES, NEOFETCH_LINES, FILES, OPENABLES } from '../commands.js';
+import { NEOFETCH_LINES, FILES, OPENABLES } from '../commands.js';
 import { cowsay, unquote } from '../shell.js';
 import { isRmRf, openUrl, playSteps } from '../args.js';
 import { startMatrix } from '../../matrix.js';
@@ -100,16 +100,6 @@ export function funCommands({ out, box }) {
       out.later(() => { listenNoMore(); if (!off) startMatrix(); }, 400, listenNoMore);
     },
 
-    coffee(trimmed) {
-      out.addLine('$', trimmed, null);
-      playSteps(out, [
-        ['grinding beans...', 0],
-        ['heating water...', 600],
-        ['brewing...', 1200],
-        ['adding a splash...', 1800],
-      ], { text: 'freshly brewed. enjoy.', delay: 2400 });
-    },
-
     cocktail(trimmed, arg) {
       const args = arg ? arg.trim().toLowerCase().split(/\s+/) : [];
       let url = null;
@@ -156,16 +146,7 @@ export function funCommands({ out, box }) {
     },
 
     cowsay(trimmed, arg) {
-      out.addLine('$', trimmed, cowsay(unquote(arg.trim()) || 'moo. (try random | cowsay)').join('\n'));
-    },
-
-    flip(trimmed) {
-      out.addLine('$', trimmed, Math.random() < 0.5 ? 'heads' : 'tails');
-    },
-
-    '8ball'(trimmed, arg) {
-      if (!arg) out.addLine('$', trimmed, 'ask me a question, like 8ball will I ship this feature?', true);
-      else out.addLine('$', trimmed, pick(EIGHT_BALL_RESPONSES));
+      out.addLine('$', trimmed, cowsay(unquote(arg.trim()) || 'moo. (try whoami | cowsay)').join('\n'));
     },
 
     hangout(trimmed) {

@@ -1783,6 +1783,14 @@ html:has(.places) {
   }
 }
 
+/* Very large text on a small phone: the address on the postcard stays on the card */
+@media (max-width: 12.9em) {
+  .pc-lines {
+    padding-left: 0;
+    font-size: min(1.35rem, 11vw);
+  }
+}
+
 /* Windows high contrast: the system picks the colors. The stamps and the postcard keep theirs */
 @media (forced-colors: active) {
   .stamp-slot,

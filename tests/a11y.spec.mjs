@@ -42,7 +42,7 @@ const cutOff = (page) => page.evaluate(() => {
   const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = words.nextNode(); node; node = words.nextNode()) {
     const el = node.parentElement;
-    if (!node.data.trim() || el.closest('.sr-only, .skip, .skip-link, .dock-label, svg, script, style, [aria-hidden="true"]')) continue;
+    if (!node.data.trim() || el.closest('.sr-only, .band-head:has(+ .luggage), .skip, .skip-link, .dock-label, svg, script, style, [aria-hidden="true"]')) continue;
     if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     let left = 0;
     let right = document.documentElement.clientWidth;

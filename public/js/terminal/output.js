@@ -5,7 +5,7 @@ import { externalLinks } from '../util.js';
 
 // The prompt given to addLine is the one the line was typed at
 export function createOutput(historyEl) {
-  // Timers for multi-step animations (sudo, coffee, ssh…), cancelled by clear(). Each keeps
+  // Timers for multi-step animations (sudo, ssh…), cancelled by clear(). Each keeps
   // what to do if that happens, if anything
   const pending = new Map();
   // Bumped by Ctrl+C and clear, so a network reply that lands afterwards is dropped

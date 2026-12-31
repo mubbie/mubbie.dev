@@ -13,7 +13,7 @@ For local dev, copy `.dev.vars.example` to `.dev.vars`. In production the posts
 refresh token is a Worker secret: `npx wrangler secret put REFRESH_TOKEN`.
 
 Deploy with `npm run deploy`. Content lives in `public/data/*.json` (currently, tools,
-races, places, bucket list, fortunes, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
+races, places, bucket list, favorites, reading and writing plan); edit those, no code changes needed. In the bucket list,
 `"featured": 1` to `5` picks the items shown before "The rest of the list", in that order. In the race lists,
 a race on foot in a cycling season needs `"sport": "run"` (and a ride in a running one `"ride"`), so the waterfront knows.
 

@@ -1,5 +1,6 @@
 // Fills in the /connect scenes. The race bib comes from /data/races-2027.json, the week shows the
-// days that are open to book, and the other scenes play once when they come into view.
+// days that are open to book, the dance steps keep going, and the other scenes play once when they
+// come into view.
 import { courseOf, roadFor } from './courses.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
@@ -214,13 +215,13 @@ if (animate) {
     scene(el, {
       show: () => { el.classList.remove('away'); el.classList.add('played'); },
       peek: () => el.classList.remove('away'),
-      // Mid-play it waits where it is. Finished, it starts over next time. The terminal types only once
+      // Mid-play it waits where it is. Finished, it starts over next time
       hide: () => {
         const busy = el.getAnimations({ subtree: true })
           .some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
         el.classList.add('away');
-        if (!busy && !el.classList.contains('term')) {
-          el.classList.remove('played', 'rested');
+        if (!busy) {
+          el.classList.remove('played');
           el.dispatchEvent(new Event('startover'));
         }
       },
@@ -575,14 +576,13 @@ if (animate) {
       // Counts 1 to 4 step left, 5 to 8 step right
       sides.forEach((s, n) => s.classList.toggle('on', i >= 0 && (i < 4) === (n === 0)));
     };
+    let held = false;
     const tick = () => {
       const beat = Math.floor((performance.now() - anchor - FIRST) / BEAT);
-      light(beat < 0 ? -1 : beat % 8);
+      if (!held) light(beat < 0 ? -1 : beat % 8);
       frame = requestAnimationFrame(tick);
     };
     const stop = () => {
-      // After the song, the count rests until the card comes back into view
-      if (card.classList.contains('in-time')) card.classList.add('rested');
       cancelAnimationFrame(frame);
       anchor = null;
       card.classList.remove('in-time');
@@ -602,6 +602,17 @@ if (animate) {
     });
     document.addEventListener('rec:stop', stop);
     settled.push(stop);
+    // The steps keep going until they're tapped, and carry on at the next tap
+    if (animate) {
+      const hold = card.querySelector('.hold');
+      hold.hidden = false;
+      hold.addEventListener('click', () => {
+        held = !held;
+        card.classList.toggle('held', held);
+        hold.setAttribute('aria-label', held ? 'Carry on with the steps' : 'Pause the steps');
+      });
+      settled.push(() => { hold.hidden = true; });
+    }
   }
 }
 

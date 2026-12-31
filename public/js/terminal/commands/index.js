@@ -20,7 +20,7 @@ import { NETWORK_COMMANDS as WEB_NETWORK_COMMANDS } from './web.js';
 // Commands whose output arrives over the network, so they can't feed a pipe
 export const NETWORK_COMMANDS = new Set([...WEB_NETWORK_COMMANDS, ...ME_NETWORK_COMMANDS]);
 
-// deps: { out, sh, history, getFortunes, focusInput }
+// deps: { out, sh, history, focusInput }
 export function createHandlers(deps) {
   const handlers = {};
   const has = (name) => Object.hasOwn(handlers, name);

@@ -20,7 +20,7 @@ const WHICH_SPECIAL = {
   nano: '/usr/bin/nano',
 };
 
-export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
+export function builtinCommands({ out, sh, history, has, idea }) {
   function printEnv(trimmed) {
     const shown = Object.entries(sh.env).filter(([k]) => k !== '?').sort(([a], [b]) => a.localeCompare(b));
     out.addLine('$', trimmed, shown.map(([k, v]) => `${k}=${v}`).join('\n'));
@@ -64,11 +64,6 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
       const m = Math.floor((seconds % 3600) / 60);
       const parts = [h && `${h}h`, m && `${m}m`, `${seconds % 60}s`].filter(Boolean);
       out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(Date.now() - elapsed).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
-    },
-
-    random(trimmed) {
-      const fortunes = getFortunes();
-      out.addLine('$', trimmed, fortunes[Math.floor(Math.random() * fortunes.length)]);
     },
 
     echo(trimmed, arg) {

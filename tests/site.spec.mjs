@@ -563,7 +563,7 @@ test('steal: opens the guide, and says what stays mine', async ({ page }) => {
   const out = await run(page, 'steal');
   for (const words of ['the code is yours to use', 'photos, drawings, writing, signature and résumé stay mine', 'opening mubbie.dev/steal']) expect(out).toContain(words);
   expect(await page.evaluate(() => window.__opened)).toEqual(['/steal']);
-  expect(await run(page, 'help')).toContain('steal');
+  expect(await run(page, 'help all')).toContain('steal');
 });
 
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
@@ -1587,14 +1587,23 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   await expectClearedToIntro(page);
 });
 
-test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
+test('terminal: help is the short list, and help all has every visible command', async ({ page }, testInfo) => {
   await load(page);
-  await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(54);
-  await expect(page.locator('#terminal-history')).toContainText('sky [time]');
+  const rows = page.locator('.terminal-help-row');
+  const short = await run(page, 'help');
+  await expect(rows).toHaveCount(24);
+  expect(short).toContain('sky [time]');
+  expect(short).toMatch(/help all\s+all 50 commands/);
+  expect(short).not.toContain('cowsay');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
   else await expect(hint).toContainText('to autocomplete');
+  await run(page, 'clear');
+  const all = await run(page, 'help all');
+  await expect(rows).toHaveCount(50);
+  for (const name of ['confetti', 'cowsay', 'matrix', 'neofetch', 'ping', 'curl xkcd', 'steal']) expect(all).toContain(name);
+  // The toys that went say so like any other word it doesn't know
+  for (const gone of ['coffee', 'flip', '8ball', 'random']) expect(await run(page, gone)).toContain('command not found');
   expect(await run(page, 'officecat')).toContain('officecat reads Word docs in your terminal');
   expect(await run(page, 'man sky')).toContain('sky live');
 });
@@ -1791,7 +1800,7 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(none).toEqual(['0']);
   expect((await run(page, 'echo green | grep -c orange || echo NONE')).split('\n').slice(1)).toEqual(['0', 'NONE']);
   expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
-  expect(await run(page, 'random | cowsay')).toContain('(oo)');
+  expect(await run(page, 'whoami | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
   expect(await run(page, 'weather | head')).toContain("can't be piped");
   expect(await run(page, 'echo "a|b; c"')).toContain('a|b; c'); // quotes protect | and ;
@@ -1838,10 +1847,10 @@ test.describe('shell keys', () => {
     await input.press('Control+c');
     await expect(input).toHaveValue('');
     await expect(page.locator('#terminal-history')).toContainText('half typed^C');
-    await run(page, 'coffee');
+    await run(page, 'ssh');
     await input.press('Control+c');
     await page.waitForTimeout(2600);
-    await expect(page.locator('#terminal-history')).not.toContainText('freshly brewed');
+    await expect(page.locator('#terminal-history')).not.toContainText('access granted');
   });
 
   test('Ctrl+R searches history; Enter runs the match, Esc restores', async ({ page }) => {
@@ -2358,8 +2367,6 @@ const COMMANDS = [
   ['theme blue', "unknown value 'blue'"],
   ['theme blue', 'use dark, light or default'],
   ['echo hello <b>x</b>', 'hello <b>x</b>'],
-  ['8ball', 'ask me a question'],
-  ['8ball will it ship?', '.'],
   ['ping', 'pong'],
   ['claude', 'helped build'],
   ['exit', 'bye for now.'],
@@ -2474,8 +2481,8 @@ test('terminal: read latest never links a script URL', async ({ page }) => {
 
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
-  const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
-    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
+  const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix',
+    'cocktail', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
     'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'confetti', 'ssh', 'rm', 'exit', 'quit',
     'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
@@ -2485,15 +2492,8 @@ test('terminal: man page exists for every command', async ({ page }) => {
   }
 });
 
-test('terminal: random, flip, uptime, date', async ({ page }) => {
+test('terminal: uptime, date', async ({ page }) => {
   await load(page);
-  const fortunes = await (await page.request.get('/data/fortunes.json')).json();
-  // Until the file of lines has loaded, it picks from a few built-in ones
-  await expect.poll(async () => {
-    const out = await run(page, 'random');
-    return fortunes.some((f) => out.includes(f));
-  }).toBe(true);
-  expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
 });
@@ -2529,7 +2529,7 @@ test('terminal: open, open latest, repo and the popup-blocked fallback', async (
 
 test('terminal: timed animations finish, and clear cancels them', async ({ page }) => {
   await load(page);
-  expect(await run(page, 'coffee', { wait: 2700 })).toContain('freshly brewed');
+  expect(await run(page, 'ssh', { wait: 2700 })).toContain('access granted');
   expect(await run(page, 'sudo rm -rf /', { wait: 4400 })).toContain('just kidding');
   await run(page, 'sudo rm -rf /', { wait: 400 });
   await run(page, 'clear', { wait: 4000 });
@@ -2873,13 +2873,13 @@ test('terminal: closing it while its code loads drops the button you pressed', a
 
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
   await load(page);
-  await run(page, 'coffee');
-  await expect(page.locator('#terminal-history')).toContainText('grinding');
+  await run(page, 'ssh');
+  await expect(page.locator('#terminal-history')).toContainText('connecting');
   await page.locator('.termTop [data-run="help"]').click();
   await page.waitForTimeout(4000);
   const text = await page.locator('#terminal-history').innerText();
   expect(text).toContain('guestbook [sign]');
-  expect(text).not.toContain('brewing');
+  expect(text).not.toContain('authenticating');
 });
 
 test('long unbroken words wrap instead of widening the page', async ({ page }, testInfo) => {
@@ -5169,7 +5169,7 @@ test('every fan link has the same angles, order and hover', async ({ page }, tes
     return `${s.transform} ${s.zIndex}`;
   }));
   const links = await page.locator('.shelfLink:has(.fan)').all();
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(4);
   const rest = await read(links[0]);
   expect(rest).toHaveLength(3);
   expect(rest.map((s) => s.split(' ').pop())).toEqual(['auto', '1', 'auto']);
@@ -5419,36 +5419,62 @@ test('connect: asking for less motion part way finishes every scene', async ({ p
   await page.locator('#pitch').scrollIntoViewIfNeeded();
   await expect(page.locator('#score')).toHaveText('1');
   await expect(page.locator('#pitch .replay')).toBeHidden();
-  await page.locator('.term').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
-  await expect(page.locator('#term-lines .caret')).toHaveCount(await page.evaluate(async () => {
-    const html = await (await fetch('/connect')).text();
-    return new DOMParser().parseFromString(html, 'text/html').querySelectorAll('#term-lines .caret').length;
-  }));
   await page.locator('#run-map').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   expect(await view.getAttribute('style')).toBe(at);
 });
 
-test('connect: the terminal waits off screen without checking over and over, then carries on', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__timers = 0;
-    const real = window.setTimeout;
-    window.setTimeout = (fn, ms, ...rest) => { window.__timers++; return real(fn, ms, ...rest); };
-  });
+test('connect: leg day and the terminal are finished when you get there', async ({ page }) => {
   await page.goto('/connect');
-  const term = page.locator('.term');
-  await term.scrollIntoViewIfNeeded();
-  await expect(term).toHaveClass(/played/);
+  await expect(page.locator('.log [role="checkbox"]').first()).toBeEnabled();
+  for (const box of await page.locator('.log [role="checkbox"]').all()) await expect(box).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#term-lines')).toContainText('To github.com:you/your-idea.git');
+  await page.locator('.log').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  for (const card of ['.log', '.term']) {
+    expect(await page.locator(card).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.effect.target.closest('i, #term-lines')).length), card).toBe(0);
+  }
+});
+
+test('connect: the dance steps keep going, and a tap pauses them', async ({ page }) => {
+  await page.goto('/connect');
+  const card = page.locator('.beat');
+  const hold = card.locator('.hold');
+  await card.locator('.count8').scrollIntoViewIfNeeded();
+  await expect(card).toHaveClass(/played/);
+  const steps = () => card.locator('.count8').evaluate((el) => el.getAnimations({ subtree: true }).map((a) => [a.playState, a.effect.getTiming().iterations]));
+  expect(await steps()).toEqual(Array(8).fill(['running', Infinity]));
+  await expect(hold).toHaveText('');
+  await hold.click();
+  await expect(hold).toHaveAttribute('aria-label', 'Carry on with the steps');
+  expect((await steps()).every(([state]) => state === 'paused')).toBe(true);
+  await hold.press('Enter');
+  expect((await steps()).every(([state]) => state === 'running')).toBe(true);
+  // Off screen they wait
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await expect(term).toHaveClass(/away/);
-  await page.waitForTimeout(700);
-  const [before, typed] = await page.evaluate(() => [window.__timers, document.querySelector('#term-lines').textContent]);
-  await page.waitForTimeout(1000);
-  expect(await page.evaluate(() => window.__timers) - before).toBeLessThan(3);
-  await expect(page.locator('#term-lines')).toHaveText(typed);
-  await term.scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator('#term-lines').textContent().then((t) => t.length)).toBeGreaterThan(typed.length);
+  await expect(card).toHaveClass(/away/);
+  expect((await steps()).every(([state]) => state !== 'running')).toBe(true);
+});
+
+test('connect: with less motion the dance steps are still, with nothing to pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/connect');
+  await page.locator('.beat').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.beat .count8').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(page.locator('.beat .hold')).toBeHidden();
+});
+
+test('connect: a click anywhere on the pitch plays the goal again', async ({ page }) => {
+  await page.goto('/connect');
+  const score = page.locator('#score');
+  await page.locator('#pitch').scrollIntoViewIfNeeded();
+  await expect(score).toHaveText('0');
+  await expect(score).toHaveText('1', { timeout: 15000 });
+  await expect(page.locator('#pitch .replay')).toHaveText('');
+  await page.locator('#pitch .field').click({ position: { x: 12, y: 12 }, force: true });
+  await expect(score).toHaveText('0');
+  await expect(score).toHaveText('1', { timeout: 15000 });
 });
 
 test('connect: without the race list there’s no empty picker, and a race that’s been isn’t offered', async ({ page }) => {
@@ -6029,19 +6055,6 @@ test('connect: skip a lift on leg day and you hear about it', async ({ page }) =
   await expect(page.locator('.log .pen')).toHaveText('good luck with the stairs');
 });
 
-test('connect: a box tapped before it’s ticked itself gets ticked, not skipped', async ({ page }) => {
-  await page.goto('/connect');
-  const last = page.locator('.log [role="checkbox"]').last();
-  await expect(last).toBeEnabled();
-  await page.locator('.log').scrollIntoViewIfNeeded();
-  await last.click();
-  await expect(last).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.log .pen')).toHaveText('');
-  expect(await last.locator('i').evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true);
-  await last.click();
-  await expect(last).toHaveAttribute('aria-checked', 'false');
-});
-
 test('connect: the crossed-out words come out of the draft at a tap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/connect');
@@ -6156,10 +6169,9 @@ test('connect: the terminal there works, git included, and a push opens an email
   expect(asked.filter((p) => /\/terminal(\/index)?(-\w+)?\.js$/.test(p))).toEqual([]);
   expect(await page.evaluate(() => document.activeElement === document.body), 'no phone keyboard until it’s asked for').toBe(true);
   const height = await page.locator('#build').evaluate((el) => el.offsetHeight);
-  // A tap while it types itself finishes that, and the cursor is there
+  // A tap puts the cursor there
   if (isMobile(testInfo)) await term.tap();
   else await term.click();
-  await expect(term).not.toHaveClass(/typing/);
   await expect(page.locator('#term-lines')).toContainText('To github.com:you/your-idea.git');
   const history = term.locator('.terminal-history');
   const run = async (line) => { await page.keyboard.type(line); await page.keyboard.press('Enter'); };
@@ -6297,18 +6309,6 @@ test('connect: a long line wraps as one, a click finds its letter, and the recei
   await expect(input).not.toBeFocused();
   await line.tap();
   await expect(input).toBeFocused();
-});
-
-test('connect: a screen reader gets the terminal’s lines at once while they type', async ({ page }) => {
-  await page.goto('/connect');
-  const term = page.locator('.term');
-  await expect(term).toHaveClass(/typing/);
-  await expect(term.locator('.sr-only')).toContainText('To github.com:you/your-idea.git');
-  await expect(page.locator('#term-lines')).toHaveAttribute('aria-hidden', 'true');
-  await term.locator('input').focus();
-  await expect(term).not.toHaveClass(/typing/);
-  await expect(term.locator('.sr-only')).toHaveCount(0);
-  await expect(page.locator('#term-lines')).not.toHaveAttribute('aria-hidden');
 });
 
 test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {

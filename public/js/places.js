@@ -853,14 +853,9 @@ function updateStats() {
   q('#stats').innerHTML = `<span>${toGo} to go</span><span>${beenPlaces().length} been</span>`;
 }
 
-// The town signs, the compass lines and the postmarks all start when they scroll into view
+// The postmarks land when they scroll into view
 function initObservers() {
-  const towns = q('#towns-block');
-  const stage = q('.compass-stage');
-
   if (reducedMotion.matches || !('IntersectionObserver' in window)) {
-    if (towns) towns.classList.add('in-view');
-    stage.classList.add('in-view');
     for (const [id, place] of state.placeById.entries()) {
       const visit = latestDoneVisit(place);
       if (visit) {
@@ -870,17 +865,6 @@ function initObservers() {
     }
     return;
   }
-
-  const io = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add('in-view');
-      io.unobserve(entry.target);
-    }
-  }, { threshold: 0.45 });
-  if (towns) io.observe(towns);
-  // The compass lines draw out from Seattle when you get there, not while you're up top
-  io.observe(stage);
 
   // Postmark scroll-in thunk for any place with 1+ completed visits in places.json
   const visitObserver = new IntersectionObserver((entries) => {
