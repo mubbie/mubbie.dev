@@ -53,7 +53,14 @@ async function flick(page, me) {
 // It sways, so it's never still enough for a click that waits for that
 async function press(page, button) {
   await expect(button).toBeVisible();
-  const r = await button.locator('svg').boundingBox();
+  // But the photo has to be done turning over, or the click lands where the button was
+  let r;
+  await expect.poll(async () => {
+    const was = await button.locator('svg').boundingBox();
+    await page.waitForTimeout(100);
+    r = await button.locator('svg').boundingBox();
+    return Math.hypot(r.x - was.x, r.y - was.y) + Math.abs(r.width - was.width);
+  }).toBeLessThan(3);
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
 }
 
