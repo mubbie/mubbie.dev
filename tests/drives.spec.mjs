@@ -166,9 +166,16 @@ test('drives: with reduced motion both are still pictures that answer nothing', 
     const view = page.locator(sel);
     await expect(view).toHaveAttribute('role', 'img');
     await view.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await page.waitForTimeout(300);
     const shot = () => view.locator('canvas').evaluate((c) => c.toDataURL());
-    const before = await shot(), box = await view.boundingBox();
+    // It's plain black till the browser says it's near, which a slow machine can take a while over
+    let before;
+    await expect.poll(async () => {
+      const was = before;
+      before = await shot();
+      const drawn = await view.locator('canvas').evaluate((c) => new Set(new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer)).size > 9);
+      return drawn && before === was;
+    }, { intervals: [600], timeout: 15_000 }).toBe(true);
+    const box = await view.boundingBox();
     for (const x of [0.2, 0.5, 0.8]) await view.click({ position: { x: box.width * x, y: box.height * 0.6 } });
     await page.waitForTimeout(300);
     expect(await shot() === before).toBe(true);
