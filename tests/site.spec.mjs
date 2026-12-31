@@ -5228,7 +5228,7 @@ test('every fan link has the same angles, order and hover', async ({ page }, tes
     return `${s.transform} ${s.zIndex}`;
   }));
   const links = await page.locator('.shelfLink:has(.fan)').all();
-  expect(links).toHaveLength(4);
+  expect(links).toHaveLength(5);
   const rest = await read(links[0]);
   expect(rest).toHaveLength(3);
   expect(rest.map((s) => s.split(' ').pop())).toEqual(['auto', '1', 'auto']);
