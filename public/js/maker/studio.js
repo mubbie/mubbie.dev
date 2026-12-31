@@ -172,7 +172,9 @@ ${['words', 'look', 'take'].map((id) => `<div role="tabpanel" id="st-${id}" aria
     if (card.was === now) return;
     card.was = now;
     refresh(el, made, how());
-    if (el.contentDocument) el.contentDocument.documentElement.dataset.theme = light;
+    // Moved a moment ago, Firefox has an empty page here until the frame loads again
+    const top = el.contentDocument?.documentElement;
+    if (top) top.dataset.theme = light;
   }
   const order = () => { const lead = MOST.find(([id]) => id === most)?.[2] ?? []; return [...TEMPLATES].sort((x, y) => (lead.indexOf(x.id) + 1 || 99) - (lead.indexOf(y.id) + 1 || 99)); };
   function wall() {
