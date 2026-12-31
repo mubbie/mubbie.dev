@@ -13,8 +13,8 @@
   -webkit-user-select: none;
 }
 .luggage,
-.case,
-.grip {
+:where(.luggage) .case,
+:where(.luggage) .grip {
   touch-action: pan-y pinch-zoom;
 }
 .luggage :is(button, .peel i) {
@@ -48,11 +48,11 @@
 
 /* ─── The case, drawn on canvases (js/suitcase/reveal.js) ─── */
 
-.body {
+:where(.luggage) .body {
   position: relative;
   z-index: 1;
 }
-.over {
+:where(.luggage) .over {
   position: absolute;
   z-index: 3;
   left: 0;
@@ -60,41 +60,41 @@
   pointer-events: none;
 }
 /* Its shape here is what holds its place on the page until it's drawn */
-.sides {
+:where(.luggage) .sides {
   position: relative;
   aspect-ratio: 960 / 640;
 }
 @container (width < 640px) {
-  .sides {
+  :where(.luggage) .sides {
     aspect-ratio: 360 / 470;
   }
 }
-.leaf,
-.case {
+:where(.luggage) .leaf,
+:where(.luggage) .case {
   position: absolute;
   inset: 0;
 }
-.case[inert] {
+:where(.luggage) .case[inert] {
   visibility: hidden;
 }
-.metal,
-.papers {
+:where(.luggage) .metal,
+:where(.luggage) .papers {
   position: absolute;
   display: block;
   pointer-events: none;
 }
-.papers {
+:where(.luggage) .papers {
   z-index: 2;
 }
-.vinyls {
+:where(.luggage) .vinyls {
   z-index: 5;
 }
-.metal[hidden],
-.papers[hidden],
-.peel[hidden] {
+:where(.luggage) .metal[hidden],
+:where(.luggage) .papers[hidden],
+:where(.luggage) .peel[hidden] {
   display: none;
 }
-.grip {
+:where(.luggage) .grip {
   position: absolute;
   bottom: 100%;
   left: 50%;
@@ -106,57 +106,57 @@
   transform-origin: 50% 100%;
   cursor: default;
 }
-[data-side="places"] .grip {
+:where(.luggage)[data-side="places"] .grip {
   cursor: pointer;
 }
-.tipping :is(.body, .over) {
+:where(.luggage).tipping :is(.body, .over) {
   will-change: transform;
 }
-[data-turning] :is(.fly, .grip, .peel, .peel i) {
+:where(.luggage)[data-turning] :is(.fly, .grip, .peel, .peel i) {
   pointer-events: none;
 }
 
 /* The two that peel off the plain side */
-.peel {
+:where(.luggage) .peel {
   position: absolute;
   z-index: 6;
   translate: -50% -50%;
   border-radius: 1.5rem;
   pointer-events: none;
 }
-.peel i {
+:where(.luggage) .peel i {
   position: absolute;
   inset: 0;
   pointer-events: auto;
   cursor: grab;
   touch-action: pan-y pinch-zoom;
 }
-.peel.held i {
+:where(.luggage) .peel.held i {
   cursor: grabbing;
 }
 
 /* ─── The tag, and the plane (js/suitcase/tag.js, js/suitcase/plane.js) ─── */
 
-.tag {
+:where(.luggage) .tag {
   position: absolute;
   top: 0;
   width: var(--tag-wide);
   transform: rotate(4deg);
   transform-origin: 50% 0;
 }
-.tag b {
+:where(.luggage) .tag b {
   position: absolute;
   visibility: hidden;
   font: 600 0.85rem/1.1 var(--sans);
 }
-.stand {
+:where(.luggage) .stand {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
   width: var(--plane);
   height: var(--plane);
 }
-.stand .mark {
+:where(.luggage) .stand .mark {
   display: none;
   width: 100%;
   height: 100%;
@@ -165,7 +165,7 @@
   opacity: 0.16;
 }
 /* The loop round the handle is the handle's to press. Below it, the tag is the plane's. */
-.fly {
+:where(.luggage) .fly {
   position: absolute;
   inset: 0 calc((var(--tag-wide) - 2.75rem) / 2);
   border-radius: 3px;
@@ -173,13 +173,13 @@
   touch-action: pan-y pinch-zoom;
 }
 /* The plane stands on the metal, and on a sticker if one's put there. One in the air goes over it. */
-[data-side="plain"] .over {
+:where(.luggage)[data-side="plain"] .over {
   z-index: 9;
 }
-[data-side="plain"] .over.under {
+:where(.luggage)[data-side="plain"] .over.under {
   z-index: 3;
 }
-[data-side="plain"] .fly {
+:where(.luggage)[data-side="plain"] .fly {
   inset: auto;
   top: 0;
   left: 50%;
@@ -190,9 +190,9 @@
   min-height: 2.75rem;
   border-radius: 50%;
 }
-.jet,
-.cast,
-.haze {
+:where(.luggage) .jet,
+:where(.luggage) .cast,
+:where(.luggage) .haze {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -202,15 +202,15 @@
   overflow: visible;
   pointer-events: none;
 }
-.cast {
+:where(.luggage) .cast {
   fill: #091324;
   opacity: 0.72;
 }
-.haze {
+:where(.luggage) .haze {
   opacity: 0;
 }
 /* In the air it's drawn at its largest and made smaller, so no browser has to stretch a small picture */
-.aloft {
+:where(.luggage) .aloft {
   top: 0;
   left: 0;
   z-index: 8;
@@ -219,14 +219,14 @@
   margin: calc(var(--aloft) / -2);
   will-change: transform, opacity;
 }
-.aloft.behind {
+:where(.luggage) .aloft.behind {
   z-index: 0;
 }
 
 /* ─── The places (js/suitcase/case.js) ─── */
 
 /* Only the one that's open or picked up goes above the rest */
-.stick {
+:where(.luggage) .stick {
   position: absolute;
   top: 0;
   left: 0;
@@ -235,80 +235,80 @@
   line-height: 0;
   cursor: pointer;
 }
-.stick:focus-visible,
-.stick:focus-visible + .perch {
+:where(.luggage) .stick:focus-visible,
+:where(.luggage) .stick:focus-visible + .perch {
   z-index: 2147483646 !important;
 }
-.stick[aria-pressed="true"],
-.stick[aria-pressed="true"] + .perch {
+:where(.luggage) .stick[aria-pressed="true"],
+:where(.luggage) .stick[aria-pressed="true"] + .perch {
   z-index: 2147483647 !important;
 }
-.stick[aria-pressed="true"] {
+:where(.luggage) .stick[aria-pressed="true"] {
   cursor: grab;
 }
-.carrying,
-.carrying .stick {
+:where(.luggage) .carrying,
+:where(.luggage) .carrying .stick {
   cursor: grabbing;
 }
-.stick svg {
+:where(.luggage) .stick svg {
   display: block;
   width: 100%;
   height: auto;
   overflow: visible;
   pointer-events: none;
 }
-.stick .vinyl {
+:where(.luggage) .stick .vinyl {
   position: relative;
   color: var(--ps-ink);
   transition: scale 0.18s ease-out;
 }
 @media (hover: hover) {
-  .case:not(.carrying) .stick[aria-pressed="false"]:hover .vinyl {
+  :where(.luggage) .case:not(.carrying) .stick[aria-pressed="false"]:hover .vinyl {
     scale: 1.07;
   }
 }
 /* Its shadow, seen once it's off the case */
-.stick .lifted {
+:where(.luggage) .stick .lifted {
   position: absolute;
   inset: 0;
   opacity: 0;
   filter: blur(5px);
   transition: filter 0.2s;
 }
-.stick[aria-pressed="true"] .lifted {
+:where(.luggage) .stick[aria-pressed="true"] .lifted {
   filter: blur(11px);
 }
-.stick.moving,
-.stick.moving svg,
-.stick.moving + .perch > span {
+:where(.luggage) .stick.moving,
+:where(.luggage) .stick.moving svg,
+:where(.luggage) .stick.moving + .perch > span {
   will-change: transform;
 }
-.printed {
+:where(.luggage, .stickers-plain) .printed {
   font-family: var(--news);
   font-weight: 500;
   fill: currentColor;
 }
-.painted {
+:where(.luggage, .stickers-plain) .painted {
   font-family: var(--sans);
   font-weight: 600;
   fill: #fffbed;
 }
 /* Whatever stands on a sticker: the same box, laid over it, moved and tilted as it is */
-.perch {
+:where(.luggage) .perch {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
 }
-.perch > span {
+:where(.luggage) .perch > span {
   position: absolute;
   inset: 0;
 }
-.perch :is(.jet, .cast) {
+:where(.luggage) .perch :is(.jet, .cast) {
   top: var(--y);
   left: var(--x);
 }
-.parked {
+:where(.luggage) .parked {
   --press: max(2.75rem, var(--plane));
   position: absolute;
   top: var(--y);

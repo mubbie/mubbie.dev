@@ -4151,6 +4151,8 @@ test.describe('places', () => {
     // The side that's down can't be reached (inert)
     const turn = page.locator('.postcard:not([inert])').getByRole('button', { name: 'See the picture on the postcard' });
     const back = page.locator('.pc-pic:not([inert])');
+    const card = () => page.locator('.pc-card').evaluate((el) => [el.offsetWidth, el.offsetHeight]);
+    const was = await card();
     await expect(back).toHaveCount(0);
     await turn.focus();
     await page.keyboard.press('Enter');
@@ -4158,6 +4160,14 @@ test.describe('places', () => {
     await expect(back).toHaveAccessibleName(/Back to the message/);
     await expect(turn).toHaveCount(0);
     await expect.poll(() => page.locator('.pc-pic img').evaluate((img) => img.complete && img.naturalWidth)).toBe(460);
+    // Turned over, it's the card it was: as wide, and a click still gets to it
+    expect(await card()).toEqual(was);
+    await back.click();
+    await expect(turn).toHaveCount(1);
+    expect(await card()).toEqual(was);
+    await turn.focus();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(turn).toBeFocused();
     await expect(back).toHaveCount(0);
