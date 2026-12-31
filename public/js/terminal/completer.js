@@ -52,6 +52,7 @@ function argCandidates(cmd, word, ctx) {
   if (cmd === 'theme') return starts(['dark', 'light', 'default']);
   if (cmd === 'man' || cmd === 'which') return starts(ctx.commands);
   if (cmd === 'cocktail') return starts(['random', 'tavern', 'merchant', 'alchemist', 'archmage']);
+  if (cmd === 'help') return starts(['all']);
   if (cmd === 'history') return starts(['-c']);
   if (cmd === 'guestbook') return starts(['sign']);
   if (cmd === 'project') return starts(PROJECTS.map((p) => p.name));

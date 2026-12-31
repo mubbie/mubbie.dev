@@ -18,16 +18,7 @@ export function legDay(card) {
   boxes.forEach((box) => {
     box.disabled = false;
     const row = box.closest('li');
-    box.addEventListener('click', (e) => {
-      // Tapped while it still looks empty, on its way to being ticked: tick it now
-      if (e.detail > 0 && document.documentElement.classList.contains('animate')) {
-        card.classList.add('played');
-        const coming = row.classList.contains('again') ? [] : row.getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
-        if (coming.some((a) => a.effect.target === row.querySelector('i'))) {
-          coming.forEach((a) => a.finish());
-          return;
-        }
-      }
+    box.addEventListener('click', () => {
       const on = box.getAttribute('aria-checked') !== 'true';
       box.setAttribute('aria-checked', on);
       row.classList.toggle('off', !on);

@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/places.css">
   <link rel="stylesheet" href="/records.css">
+  <link rel="stylesheet" href="/suitcase.css">
   <script>
     let saved = null;
     try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
@@ -76,20 +77,30 @@
         <p class="sr-only" id="compass-status" role="status"></p>
         <div class="stats" id="stats"></div>
       </div>
-      <div class="postcard">
-        <div class="pc-msg">
-          <h2 id="invite-heading">Where else should I go?</h2>
-          <p class="pc-note">Email me and I’ll add it.</p>
+      <div class="pc-flip">
+        <div class="pc-card">
+          <div class="pc-side postcard">
+            <button type="button" class="pc-turn" aria-label="See the picture on the postcard"></button>
+            <div class="pc-msg">
+              <h2 id="invite-heading">Where else should I go?</h2>
+              <form class="pc-write">
+                <input type="text" aria-label="A place I should go" autocomplete="off" maxlength="28" enterkeyhint="send" dir="auto">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L18 2q1-1 3 1t1 3L8 20zM15 5l4 4M4 16l4 4"/></svg>
+              </form>
+              <p class="pc-note" role="status"><a href="mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20">Email me</a> and I’ll add it.</p>
+            </div>
+            <ul class="pc-lines">
+              <li>Mubbie Idoko</li>
+              <li>Seattle, WA</li>
+              <li><a class="pc-to" href="mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20">hi@mubbie.dev</a></li>
+            </ul>
+            <div class="pc-stamp" aria-hidden="true">
+              <svg viewBox="0 0 200 150"><rect width="200" height="150" fill="#ffdaa0"/><circle cx="150" cy="36" r="19" fill="#fff5bf"/><g fill="currentColor"><path opacity=".3" d="M0 104L46 70 100 102 146 74 200 100V150H0Z"/><path opacity=".5" d="M0 118Q45 96 108 116T200 106V150H0Z"/><text x="100" y="112" text-anchor="middle" font-size="108" font-weight="600">?</text></g><rect x="2" y="2" width="196" height="146" stroke="currentColor" stroke-width="4" fill="none"/></svg>
+            </div>
+            <svg class="pc-post" viewBox="0 0 174 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="40" cy="40" r="36" stroke-dasharray="94 1 35 2 80 1 14 1"/><path stroke-width="1.2" d="M12 30a30 30 0 0 1 56 0M12 50a30 30 0 0 0 56 0M6 31H74M6 49H74"/><path d="M82 21q11-7 22 0t22 0 22 0 22 0M82 34q11-7 22 0t22 0 22 0 22 0M82 47q11-7 22 0t22 0 22 0 22 0M82 60q11-7 22 0t22 0 22 0 22 0"/></g><g fill="currentColor" text-anchor="middle"><text x="40" y="25" font-size="10">SEATTLE</text><text x="40" y="44" class="pc-day" font-size="13"></text><text x="40" y="62" class="pc-year" font-size="11"></text></g></svg>
+          </div>
+          <button type="button" class="pc-side pc-pic" aria-label="Seattle’s waterfront at sunset in pixel art. Back to the message" inert><img src="/img/places/waterfront.webp" alt="" width="460" height="252" loading="lazy" draggable="false"><span>Seattle, WA</span></button>
         </div>
-        <ul class="pc-lines">
-          <li><a class="pc-to" href="mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20">hi@mubbie.dev</a></li>
-          <li>Mubbie Idoko</li>
-          <li>Seattle, WA</li>
-        </ul>
-        <span class="pc-stamp" aria-hidden="true">
-          <svg viewBox="0 0 200 150"><rect width="200" height="150" fill="#fff7cd"/><circle cx="150" cy="40" r="20" fill="#ffdf8a"/><path d="M0 150V112Q50 94 100 108T200 100V150Z" fill="currentColor" opacity=".25"/><text x="100" y="112" text-anchor="middle" font-size="96" font-family="Source Serif 4, Georgia, serif" font-weight="500" fill="currentColor">?</text><rect x="1" y="1" width="198" height="148" stroke="currentColor" stroke-width="4" fill="none"/></svg>
-        </span>
-        <svg class="pc-post" viewBox="0 0 150 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="30" cy="30" r="25"/><circle cx="30" cy="30" r="20" stroke-width="1.1"/><path d="M60 16q10-7 20 0t20 0t20 0t20 0M60 30q10-7 20 0t20 0t20 0t20 0M60 44q10-7 20 0t20 0t20 0t20 0"/></g><text x="30" y="28" text-anchor="middle" font-size="7.6" font-weight="600" font-family="IBM Plex Mono, monospace" fill="currentColor">SEATTLE</text><text x="30" y="39" text-anchor="middle" font-size="7.6" font-weight="600" font-family="IBM Plex Mono, monospace" fill="currentColor">WA</text></svg>
       </div>
     </section>
 

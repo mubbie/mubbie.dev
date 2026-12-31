@@ -18,14 +18,6 @@ import { createHandlers } from './commands/index.js';
 import { createExecutor } from './executor.js';
 import { createInput } from './input.js';
 import { isMatrixActive, stopMatrix } from '../matrix.js';
-import { fetchJSON } from '../dom.js';
-
-// Used until data/fortunes.json loads (or if it can't)
-const DEFAULT_FORTUNES = [
-  'the best time to start was yesterday. the second best time is now.',
-  'fortune favors the bold.',
-  'have you tried turning it off and on again?',
-];
 
 // away: not on the home page, so a cd has no section to scroll to (js/inline-terminal.js).
 // idea: git works on a small repo of the visitor's own, as on /connect.
@@ -52,9 +44,6 @@ export function initTerminal({ away = false, idea = false, box = document.getEle
   const history = createHistory(idea ? ['git push -u origin with-mubbie', 'git commit -m "half works, ship it"', 'git checkout -b with-mubbie'] : []);
   const router = createRouter(base);
 
-  let fortunes = DEFAULT_FORTUNES;
-  fetchJSON('/data/fortunes.json').then((data) => { fortunes = data; }).catch(() => {});
-
   const handlers = createHandlers({
     away,
     idea,
@@ -62,7 +51,6 @@ export function initTerminal({ away = false, idea = false, box = document.getEle
     out: router.out,
     sh,
     history,
-    getFortunes: () => fortunes,
     focusInput: () => els.inputEl.focus(),
   });
 

@@ -507,6 +507,13 @@ a.cover:nth-child(even):focus-visible .art {
   .later.tall .row { --cols: 7; }
 }
 
+/* On phones a row shows three covers and a bit. The ones further along load once it's touched (favorites.js) */
+@media (max-width: 44.375em) and (scripting: enabled) {
+  .shelf:not(.icon, .open, .swiped) .cover:nth-child(n + 7) img {
+    display: none;
+  }
+}
+
 /* Until the script lays the shelves out (it adds .laid), the built page shows one row per
    shelf, as the script will, so covers past it don't load with the page */
 @media (max-width: 44.375em) {

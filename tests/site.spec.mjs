@@ -563,7 +563,7 @@ test('steal: opens the guide, and says what stays mine', async ({ page }) => {
   const out = await run(page, 'steal');
   for (const words of ['the code is yours to use', 'photos, drawings, writing, signature and résumé stay mine', 'opening mubbie.dev/steal']) expect(out).toContain(words);
   expect(await page.evaluate(() => window.__opened)).toEqual(['/steal']);
-  expect(await run(page, 'help')).toContain('steal');
+  expect(await run(page, 'help all')).toContain('steal');
 });
 
 test('make site: copies the agent prompt and prints it', async ({ page, browserName }, testInfo) => {
@@ -1587,14 +1587,23 @@ test('terminal drawer: opens from anywhere, traps focus, and gives it back', asy
   await expectClearedToIntro(page);
 });
 
-test('terminal: help lists every visible command, including sky', async ({ page }, testInfo) => {
+test('terminal: help is the short list, and help all has every visible command', async ({ page }, testInfo) => {
   await load(page);
-  await run(page, 'help');
-  await expect(page.locator('.terminal-help-row')).toHaveCount(54);
-  await expect(page.locator('#terminal-history')).toContainText('sky [time]');
+  const rows = page.locator('.terminal-help-row');
+  const short = await run(page, 'help');
+  await expect(rows).toHaveCount(24);
+  expect(short).toContain('sky [time]');
+  expect(short).toMatch(/help all\s+all 50 commands/);
+  expect(short).not.toContain('cowsay');
   const hint = page.locator('.terminal-help-hint');
   if (isMobile(testInfo)) await expect(hint).toHaveText('tap the prompt, type a command, and hit enter.');
   else await expect(hint).toContainText('to autocomplete');
+  await run(page, 'clear');
+  const all = await run(page, 'help all');
+  await expect(rows).toHaveCount(50);
+  for (const name of ['confetti', 'cowsay', 'matrix', 'neofetch', 'ping', 'curl xkcd', 'steal']) expect(all).toContain(name);
+  // The toys that went say so like any other word it doesn't know
+  for (const gone of ['coffee', 'flip', '8ball', 'random']) expect(await run(page, gone)).toContain('command not found');
   expect(await run(page, 'officecat')).toContain('officecat reads Word docs in your terminal');
   expect(await run(page, 'man sky')).toContain('sky live');
 });
@@ -1791,7 +1800,7 @@ test('shell: pipes, chaining, variables, and exit status', async ({ page }) => {
   expect(none).toEqual(['0']);
   expect((await run(page, 'echo green | grep -c orange || echo NONE')).split('\n').slice(1)).toEqual(['0', 'NONE']);
   expect(await run(page, 'help | grep theme')).toContain('theme [mode]');
-  expect(await run(page, 'random | cowsay')).toContain('(oo)');
+  expect(await run(page, 'whoami | cowsay')).toContain('(oo)');
   expect(await run(page, 'ls |')).toContain('syntax error');
   expect(await run(page, 'weather | head')).toContain("can't be piped");
   expect(await run(page, 'echo "a|b; c"')).toContain('a|b; c'); // quotes protect | and ;
@@ -1838,10 +1847,10 @@ test.describe('shell keys', () => {
     await input.press('Control+c');
     await expect(input).toHaveValue('');
     await expect(page.locator('#terminal-history')).toContainText('half typed^C');
-    await run(page, 'coffee');
+    await run(page, 'ssh');
     await input.press('Control+c');
     await page.waitForTimeout(2600);
-    await expect(page.locator('#terminal-history')).not.toContainText('freshly brewed');
+    await expect(page.locator('#terminal-history')).not.toContainText('access granted');
   });
 
   test('Ctrl+R searches history; Enter runs the match, Esc restores', async ({ page }) => {
@@ -2358,8 +2367,6 @@ const COMMANDS = [
   ['theme blue', "unknown value 'blue'"],
   ['theme blue', 'use dark, light or default'],
   ['echo hello <b>x</b>', 'hello <b>x</b>'],
-  ['8ball', 'ask me a question'],
-  ['8ball will it ship?', '.'],
   ['ping', 'pong'],
   ['claude', 'helped build'],
   ['exit', 'bye for now.'],
@@ -2474,8 +2481,8 @@ test('terminal: read latest never links a script URL', async ({ page }) => {
 
 test('terminal: man page exists for every command', async ({ page }) => {
   await load(page);
-  const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix', 'coffee',
-    'cocktail', 'flip', '8ball', 'random', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
+  const cmds = ['help', 'ls', 'cd', 'cat', 'open', 'whoami', 'theme', 'weather', 'sudo', 'matrix',
+    'cocktail', 'echo', 'date', 'pwd', 'repo', 'steal', 'clear', 'claude', 'history',
     'neofetch', 'ping', 'man', 'uptime', 'curl', 'grep', 'popcorn', 'confetti', 'ssh', 'rm', 'exit', 'quit',
     'project', 'read', 'race', 'favorite', 'places', 'lena', 'officecat'];
   for (const c of cmds) {
@@ -2485,15 +2492,8 @@ test('terminal: man page exists for every command', async ({ page }) => {
   }
 });
 
-test('terminal: random, flip, uptime, date', async ({ page }) => {
+test('terminal: uptime, date', async ({ page }) => {
   await load(page);
-  const fortunes = await (await page.request.get('/data/fortunes.json')).json();
-  // Until the file of lines has loaded, it picks from a few built-in ones
-  await expect.poll(async () => {
-    const out = await run(page, 'random');
-    return fortunes.some((f) => out.includes(f));
-  }).toBe(true);
-  expect(await run(page, 'flip')).toMatch(/heads|tails/);
   expect(await run(page, 'uptime')).toMatch(/up (\d+h )?(\d+m )?\d+s, since/);
   expect(await run(page, 'date')).toMatch(/\d{4}/);
 });
@@ -2529,7 +2529,7 @@ test('terminal: open, open latest, repo and the popup-blocked fallback', async (
 
 test('terminal: timed animations finish, and clear cancels them', async ({ page }) => {
   await load(page);
-  expect(await run(page, 'coffee', { wait: 2700 })).toContain('freshly brewed');
+  expect(await run(page, 'ssh', { wait: 2700 })).toContain('access granted');
   expect(await run(page, 'sudo rm -rf /', { wait: 4400 })).toContain('just kidding');
   await run(page, 'sudo rm -rf /', { wait: 400 });
   await run(page, 'clear', { wait: 4000 });
@@ -2873,13 +2873,13 @@ test('terminal: closing it while its code loads drops the button you pressed', a
 
 test('terminal: a new button stops the last one still animating', async ({ page }) => {
   await load(page);
-  await run(page, 'coffee');
-  await expect(page.locator('#terminal-history')).toContainText('grinding');
+  await run(page, 'ssh');
+  await expect(page.locator('#terminal-history')).toContainText('connecting');
   await page.locator('.termTop [data-run="help"]').click();
   await page.waitForTimeout(4000);
   const text = await page.locator('#terminal-history').innerText();
   expect(text).toContain('guestbook [sign]');
-  expect(text).not.toContain('brewing');
+  expect(text).not.toContain('authenticating');
 });
 
 test('long unbroken words wrap instead of widening the page', async ({ page }, testInfo) => {
@@ -3643,10 +3643,11 @@ test.describe('places', () => {
     const toGo = places.filter((p) => p.group !== 'been');
     const been = places.filter((p) => p.visits.length > 0);
     const ids = [...toGo, ...toGo.flatMap((p) => p.towns || [])].map((p) => p.id);
-    for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
+    for (const id of ids) await expect(page.locator(`[data-place="${id}"]:not(.stick)`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
     // Every stamp has its slot now, and is drawn as it comes near (see the next test)
-    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length + been.length);
+    await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length);
+    await expect(page.locator('.case .stick')).toHaveCount(been.length);
     await expect(page.locator('#stats')).toContainText(`${toGo.length} to go`);
     await expect(page.locator('#stats')).toContainText(`${been.length} been`);
     expect(errors).toEqual([]);
@@ -3701,25 +3702,534 @@ test.describe('places', () => {
     await expect.poll(() => asked.length).toBe(1);
   });
 
-  test('Been there shows every place with a trip behind it, postmarked, and keeps them off the compass', async ({ page }) => {
+  // Scrolls to the suitcase, which is only built once you're near it
+  const suitcase = async (page) => {
+    test.slow();
     await open(page);
+    const luggage = page.locator('.luggage');
+    await luggage.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    // The first drawing takes seconds with no graphics chip
+    await expect(page.locator('.peel').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Dartmouth sticker. Peel it off.' })).toBeVisible({ timeout: 20_000 });
+    return luggage;
+  };
+  // Round to the places. On a slow machine the turn takes a while.
+  const turned = async (page, side = 'places') => {
+    await expect(page.locator(`.luggage[data-side="${side}"]:not([data-turning])`)).toBeVisible({ timeout: 20_000 });
+  };
+  const toPlaces = async (page) => {
+    await page.getByRole('button', { name: 'Fly the plane to the other side, with the places' }).click();
+    await turned(page);
+  };
+  const middle = async (at) => {
+    const b = await at.boundingBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width };
+  };
+  const sticker = (page, name) => page.locator('.case').getByRole('button', { name, exact: true });
+  // They're only marked as moving when the next frame is drawn, which a slow machine can take a while over
+  const still = async (page) => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(page.locator('.stick.moving')).toHaveCount(0);
+  };
+
+  test('Been there is a suitcase that opens on its plain side, and is only built once you’re near it', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (/\/(assets\/suitcase-.*\.js|img\/suitcase\/|img\/signature)/.test(r.url())) asked.push(r.url()); });
+    await open(page);
+    // Its heading is there to be read out, not seen. The sticker says the same thing
+    await expect(page.getByRole('heading', { name: 'Been there' })).toHaveCount(1);
+    expect(await page.locator('#sec-been .band-head').evaluate((el) => el.offsetHeight)).toBe(1);
+    const tall = () => page.locator('#sec-been').evaluate((el) => el.offsetHeight);
+    const was = await tall();
+    await page.waitForTimeout(500);
+    expect(asked).toEqual([]);
+    await expect(page.locator('.stick svg')).toHaveCount(0);
+    await page.locator('.luggage').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
+    expect(asked.length).toBeGreaterThan(0);
+    // It held its place, so nothing moved when it came
+    expect(await tall()).toBe(was);
+    await expect(page.locator('.luggage')).toHaveAttribute('data-side', 'plain');
+    await expect(page.locator('.case')).toHaveAttribute('inert');
+    await expect(page.locator('.stick').first()).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+
+  test('the suitcase arriving and turning leaves the page where you scrolled it', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => document.fonts.ready); // which move things too
+    const compass = page.locator('.compass-stage');
+    await compass.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const at = () => compass.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const was = await at();
+    await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(Math.abs(await at() - was)).toBeLessThan(3);
+    await page.locator('.fly').dispatchEvent('click');
+    await turned(page);
+    expect(Math.abs(await at() - was)).toBeLessThan(3);
+  });
+
+  test('the places have a sticker for everywhere with a trip behind it, and keep off the compass', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
     const { places } = await (await page.request.get('/data/places.json')).json();
     const been = places.filter((p) => p.visits.length > 0);
-    await page.locator('#jump a[href="#sec-been"]').click();
-    await expect(page.locator('#sec-been h2')).toHaveText('Been there');
-    await expect(page.locator('#sec-been .been-name')).toHaveText(been.map((p) => p.name));
-    for (const item of await page.locator('#sec-been .been-item').all()) await item.scrollIntoViewIfNeeded();
-    await expect(page.locator('#sec-been .ps-front .ps-mark')).toHaveCount(been.length);
+    const names = await page.locator('.case .stick').evaluateAll((all) => all.map((el) => el.ariaLabel));
+    expect(names.sort()).toEqual(been.map((p) => p.name).sort());
+    await expect(page.locator('.case .vinyl')).toHaveCount(been.length);
+    // Each has its name printed on it, and sits on the case
+    const off = await page.locator('.case').evaluate((box) => {
+      const letters = (text) => text.toLowerCase().replace(/[^a-z]/g, '');
+      const b = box.getBoundingClientRect();
+      return [...box.querySelectorAll('.stick')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        const printed = letters([...el.querySelectorAll('text')].map((t) => t.textContent).join(''));
+        return printed !== letters(el.ariaLabel) || r.left < b.left - 2 || r.right > b.right + 2 || r.top < b.top - 2 || r.bottom > b.bottom + 2;
+      }).map((el) => el.ariaLabel);
+    });
+    expect(off).toEqual([]);
     for (const p of places.filter((p) => p.group === 'been')) {
       await expect(page.locator(`.compass-node[data-node-id="${p.id}"]`)).toHaveCount(0);
     }
   });
 
-  test('the postcard at the bottom asks where else to go and opens an email', async ({ page }) => {
+  test('the Dartmouth sticker peels off, falls, and goes back on', async ({ page }) => {
+    await suitcase(page);
+    const status = page.locator('.luggage [role="status"]');
+    const peel = page.locator('.peel').first();
+    const up = await middle(peel);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Dartmouth sticker, on the floor. Put it back.', { timeout: 20_000 });
+    await expect(status).toHaveText('The sticker fell off. Under it, Thayer School of Engineering.');
+    expect((await middle(peel)).y).toBeGreaterThan(up.y + 120);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Dartmouth sticker. Peel it off.', { timeout: 20_000 });
+    await expect(status).toHaveText('Stuck back on.');
+    // where it was, if a little more crooked
+    await expect.poll(async () => Math.abs((await middle(peel)).y - up.y)).toBeLessThan(75);
+  });
+
+  test('the plane takes the suitcase round to the places, and the handle turns it back', async ({ page }) => {
+    test.slow();
+    // In 3D even where there's no graphics chip, which is most of the machines these run on
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, options) {
+        if (kind === 'webgl2' && this.width > 8) window.in3D = true;
+        return real.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+      const { RENDERER } = WebGL2RenderingContext, ask = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function getParameter(what) {
+        return what === RENDERER ? 'A graphics chip' : ask.call(this, what);
+      };
+    });
+    await suitcase(page);
+    if (await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) expect(await page.evaluate(() => window.in3D)).toBe(true);
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await toPlaces(page);
+    await expect(page.locator('.case')).not.toHaveAttribute('inert');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await expect(page.locator('.stick').first()).toBeVisible();
+    // With the keyboard, you come round with it
+    await page.getByRole('button', { name: 'See the other side' }).press('Enter');
+    await turned(page, 'plain');
+    const plane = page.getByRole('button', { name: 'Fly the plane to the other side, with the places' });
+    await expect(plane).toBeFocused();
+    await plane.press('Enter');
+    await turned(page);
+    await expect(page.locator('.stick:focus')).toHaveCount(1);
+  });
+
+  test('a sticker opens with a click, and closes with another, a click outside it or Escape', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
+    const portland = sticker(page, 'Portland');
+    const small = await middle(portland);
+    const wide = async () => (await middle(portland)).w;
+    const shut = async () => {
+      await expect(portland).toHaveAttribute('aria-pressed', 'false');
+      expect(Math.abs(await wide() - small.w)).toBeLessThan(4);
+    };
+    await portland.click();
+    await expect(portland).toHaveAttribute('aria-pressed', 'true');
+    expect(await wide()).toBeGreaterThan(small.w * 2);
+    // Everyone else made room, and it's all still on the case
+    const under = await page.locator('.case').evaluate((box) => {
+      const at = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const [b, o] = [box, box.querySelector('[aria-pressed="true"]')].map((el) => el.getBoundingClientRect());
+      return [...box.querySelectorAll('[aria-pressed="false"]')].filter((el) => {
+        const [x, y] = at(el);
+        return (x > o.left && x < o.right && y > o.top && y < o.bottom) || x < b.left || x > b.right || y < b.top || y > b.bottom;
+      }).map((el) => el.ariaLabel);
+    });
+    expect(under).toEqual([]);
+    await portland.click();
+    await shut();
+    await portland.click();
+    await sticker(page, 'Maine').click();
+    await expect(sticker(page, 'Maine')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(1);
+    await page.locator('#sec-been').click({ position: { x: 5, y: 5 } });
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    if (isMobile) return;
+    await portland.click();
+    await page.keyboard.press('Escape');
+    await expect(portland).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a sticker drags with a mouse and stays where it’s put, on a case of any size', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await suitcase(page);
+    await toPlaces(page);
+    const portland = sticker(page, 'Portland');
+    const from = await middle(portland);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 120, from.y + 40, { steps: 6 });
+    await page.mouse.up();
+    await still(page);
+    const to = await middle(portland);
+    expect(Math.hypot(to.x - from.x + 120, to.y - from.y - 40)).toBeLessThan(4);
+    // and the click that ended the drag didn't open it
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('.luggage [role="status"]')).toHaveText('Portland moved.');
+    // A little narrower, it's still there, as a share of the case
+    const share = () => page.locator('.case').evaluate((box) => {
+      const [b, r] = [box, box.querySelector('[data-place="portland"]')].map((n) => n.getBoundingClientRect());
+      return [(r.left + r.width / 2 - b.left) / b.width, (r.top + r.height / 2 - b.top) / b.height];
+    });
+    const was = await share();
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect.poll(async () => Math.max(...(await share()).map((v, i) => Math.abs(v - was[i])))).toBeLessThan(0.01);
+  });
+
+  test('a drag too quick for the browser to say it moved is still a drag', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await suitcase(page);
+    await toPlaces(page);
+    await page.evaluate(() => addEventListener('pointermove', (e) => e.stopImmediatePropagation(), true));
+    const portland = sticker(page, 'Portland');
+    const from = await middle(portland);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 120, from.y + 40);
+    await page.mouse.up();
+    await still(page);
+    const to = await middle(portland);
+    expect(Math.hypot(to.x - from.x + 120, to.y - from.y - 40)).toBeLessThan(4);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+  });
+
+  test('stickers work from the keyboard, and Escape closes one', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a keyboard');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
+    await expect(page.locator('.stick[tabindex="0"]')).toHaveCount(1);
+    await page.locator('.stick[tabindex="0"]').focus();
+    const first = await page.locator('.stick:focus').getAttribute('aria-label');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
+    const now = page.locator('.stick:focus');
+    expect(await now.getAttribute('aria-label')).not.toBe(first);
+    await expect(page.locator('.stick[tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press('Space');
+    await expect(now).toHaveAttribute('aria-pressed', 'true');
+    // Open, the arrows move it, away from whichever edge it's by
+    const from = await middle(now);
+    const box = await middle(page.locator('.case'));
+    await page.keyboard.press(from.y < box.y ? 'ArrowDown' : 'ArrowUp');
+    expect(Math.abs((await middle(now)).y - from.y)).toBeGreaterThan(10);
+    await page.keyboard.press('Escape');
+    await expect(now).toHaveAttribute('aria-pressed', 'false');
+    await expect(now).toBeFocused();
+  });
+
+  test('the suitcase tips when it is pushed and comes to rest where it was', async ({ page, isMobile }) => {
+    const luggage = await suitcase(page);
+    const sides = page.locator('.sides');
+    // The furthest it leans, and how wide the page gets while it does
+    await sides.evaluate((el) => {
+      window.most = { lean: 0, wide: 0 };
+      (function look() {
+        const lean = Math.abs(parseFloat(el.style.transform.slice(7)) || 0);
+        window.most = { lean: Math.max(window.most.lean, lean), wide: Math.max(window.most.wide, document.documentElement.scrollWidth) };
+        requestAnimationFrame(look);
+      })();
+    });
+    const b = await sides.boundingBox();
+    const at = [b.x + b.width * 0.96, b.y + b.height * 0.4];
+    await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+    await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
+    await expect(sides).toHaveCSS('transform', 'none', { timeout: 15_000 }); // two and a half seconds on a fast one
+    await expect(luggage).not.toHaveClass(/tipping/);
+    // The handle is a button too
+    await page.evaluate(() => { window.most.lean = 0; });
+    await page.getByRole('button', { name: 'Push the suitcase' }).press('Enter');
+    await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
+    await expect(sides).toHaveCSS('transform', 'none', { timeout: 15_000 });
+    expect(await page.evaluate(() => window.most.wide)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+
+  test('the plane on the tag lands on a sticker, goes where it goes, and is called home by the handle', async ({ page, isMobile }) => {
+    test.slow();
+    await suitcase(page);
+    await toPlaces(page);
+    const parked = page.getByRole('button', { name: 'Fly the plane home' });
+    const status = page.locator('.luggage [role="status"]');
+    const names = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.name));
+    const fly = page.getByRole('button', { name: 'Fly the plane', exact: true });
+    await fly.click();
+    await expect(parked).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.stand .jet')).toHaveCount(0);
+    // It's on top of its sticker, which has opened, with room for a finger
+    const under = page.locator('.stick:has(+ .perch)');
+    await still(page);
+    const name = await under.getAttribute('aria-label');
+    expect(names).toContain(name);
+    await expect(status).toHaveText(`The plane is in ${name}.`);
+    await expect(under).toHaveAttribute('aria-pressed', 'true');
+    const press = await parked.boundingBox();
+    expect(Math.min(press.width, press.height)).toBeGreaterThanOrEqual(43.9);
+    const [on, plane] = [await under.boundingBox(), await middle(page.locator('.perch .jet'))];
+    expect(plane.x).toBeGreaterThan(on.x);
+    expect(plane.x).toBeLessThan(on.x + on.width);
+    expect(plane.y).toBeGreaterThan(on.y);
+    expect(plane.y).toBeLessThan(on.y + on.height);
+    // Dragged by the plane, the sticker comes along with it, and that isn't a tap
+    if (!isMobile) {
+      const from = await middle(under);
+      const box = await middle(page.locator('.case'));
+      const way = from.x < box.x ? 1 : -1;
+      await page.mouse.move(plane.x, plane.y);
+      await page.mouse.down();
+      await page.mouse.move(plane.x + way * 90, plane.y, { steps: 5 });
+      await page.mouse.up();
+      await still(page);
+      const [now, there] = [await middle(under), await middle(page.locator('.perch .jet'))];
+      expect((now.x - from.x) * way).toBeGreaterThan(50);
+      expect(Math.abs((there.x - plane.x) - (now.x - from.x))).toBeLessThan(3);
+    }
+    await parked.click();
+    await expect(page.locator('.stand .jet')).toHaveCount(1, { timeout: 20_000 });
+    await expect(status).toHaveText('The plane is home.');
+    await expect(parked).toHaveCount(0);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    // The case doesn't turn without it
+    await fly.click();
+    await expect(parked).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'See the other side' }).click();
+    await turned(page, 'plain');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+  });
+
+  test('with reduced motion the suitcase stands still, and everything’s simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await page.getByRole('button', { name: 'Push the suitcase' }).click();
+    await expect(page.locator('.sides')).toHaveCSS('transform', 'none');
+    const peel = page.locator('.peel').nth(1);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Been there sticker, on the floor. Put it back.');
+    await toPlaces(page);
+    await expect(page.locator('.aloft')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
+    await expect(page.locator('.perch .jet')).toHaveCount(1);
+    await expect(page.locator('.aloft')).toHaveCount(0);
+    // Home again, nothing's left on the sticker, and the keyboard is on the tag
+    await page.getByRole('button', { name: 'Fly the plane home' }).press('Enter');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await expect(page.locator('.perch')).toHaveCount(0);
+    await expect(page.locator('.fly')).toBeFocused();
+  });
+
+  test('somewhere new gets a sticker by itself, and however many there are, every name shows', async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    let visit = 0;
+    await page.route('**/data/places.json*', async (route) => {
+      const data = await (await route.fetch()).json();
+      for (const p of data.places.filter((p) => !p.visits.length).slice(0, visit)) p.visits = [{ when: '2027-06' }];
+      data.places.push({ id: 'atlantis', name: 'Atlantis <b>', group: 'been', lat: 31, lng: -24, visits: [{}] });
+      await route.fulfill({ json: data });
+    });
+    // The names with another sticker on top of them, and stickers that aren't on the case
+    const wrong = () => page.locator('.case').evaluate((box) => {
+      const all = [...box.querySelectorAll('.stick')];
+      const b = box.getBoundingClientRect();
+      return all.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || [...el.querySelectorAll('text')].some((text) => {
+          const t = text.getBBox();
+          const m = text.getScreenCTM();
+          return [0.1, 0.5, 0.9].some((across) => {
+            const at = new DOMPoint(t.x + t.width * across, t.y + t.height / 2).matrixTransform(m);
+            return all.some((over) => {
+              const cut = over.querySelector('.vinyl > g:last-of-type path');
+              return over !== el && cut.isPointInFill(at.matrixTransform(cut.getScreenCTM().inverse()));
+            });
+          });
+        });
+      }).map((el) => el.ariaLabel);
+    });
+    for (const more of [0, 40]) {
+      visit = more;
+      await suitcase(page);
+      await toPlaces(page);
+      await expect(page.locator('.case .vinyl')).toHaveCount(34 + more);
+      expect(await wrong(), `${34 + more} places`).toEqual([]);
+    }
+    await expect(sticker(page, 'Atlantis <b>')).toHaveCount(1);
+    await expect(page.locator('.case .vinyl b')).toHaveCount(0);
+  });
+
+  test('3D worked out on the processor counts as no 3D', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { RENDERER } = WebGL2RenderingContext, ask = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function getParameter(what) {
+        return what === RENDERER ? 'llvmpipe (LLVM 15.0.7, 256 bits)' : ask.call(this, what);
+      };
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+        if (kind === 'webgl2' && this.width > 8) window.in3D = true;
+        return real.call(this, kind, ...rest);
+      };
+    });
+    await suitcase(page);
+    await expect(page.locator('canvas.metal:not([hidden])')).toHaveCount(1);
+    expect(await page.evaluate(() => window.in3D)).toBeUndefined();
+  });
+
+  test('3D that turns out slow is given up before anyone touches the suitcase', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = WebGL2RenderingContext.prototype.readPixels;
+      WebGL2RenderingContext.prototype.readPixels = function readPixels(...how) {
+        for (const start = performance.now(); performance.now() - start < 60;); // three canvases, so 180 ms
+        return real.apply(this, how);
+      };
+    });
+    await suitcase(page);
+    await expect.poll(() => page.locator('canvas.metal:not([hidden])').evaluate((c) => Boolean(c.getContext('2d')))).toBe(true);
+  });
+
+  test('without 3D the suitcase is drawn flat, and does all it did', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+        return kind.startsWith('webgl') ? null : real.call(this, kind, ...rest);
+      };
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await suitcase(page);
+    // The case is a picture of itself
+    await expect.poll(() => page.locator('canvas.metal:not([hidden])').evaluate((c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3])).toBe(255);
+    const peel = page.locator('.peel').nth(1);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Been there sticker, on the floor. Put it back.', { timeout: 20_000 });
+    await toPlaces(page);
+    await expect(page.locator('.stick').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('if the suitcase can’t load, its stickers are on the page in rows', async ({ page }) => {
+    await page.route('**/assets/suitcase-*.js', (r) => r.abort());
+    await open(page);
+    await page.locator('.luggage').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const { places } = await (await page.request.get('/data/places.json')).json();
+    await expect(page.locator('.stickers-plain li')).toHaveCount(places.filter((p) => p.visits.length > 0).length);
+    await expect(page.locator('.stickers-plain .vinyl').first()).toBeVisible();
+    await expect(page.locator('.luggage')).toHaveCount(0);
+    expect(await page.locator('#sec-been .band-head').evaluate((el) => el.offsetHeight)).toBeGreaterThan(20); // and the heading shows
+  });
+
+  test('a finger that starts on a sticker still scrolls the page, and a sideways pull picks it up', async ({ page, isMobile, browserName }) => {
+    test.skip(!isMobile || browserName !== 'chromium', 'needs real touches');
+    await suitcase(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toPlaces(page);
+    const client = await page.context().newCDPSession(page);
+    const send = (type, x, y) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const swipe = async (x, y, dx, dy) => {
+      await send('touchStart', x, y);
+      for (let i = 1; i <= 12; i++) {
+        await send('touchMove', x + (dx * i) / 12, y + (dy * i) / 12);
+        await page.waitForTimeout(16);
+      }
+      await send('touchEnd');
+    };
+    const maine = sticker(page, 'Maine');
+    await maine.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const from = await middle(maine);
+    const way = from.x < page.viewportSize().width / 2 ? 1 : -1;
+    const top = await page.evaluate(() => scrollY);
+    await swipe(from.x, from.y, 110 * way, 20);
+    await expect.poll(async () => ((await middle(maine)).x - from.x) * way).toBeGreaterThan(90);
+    expect(await page.evaluate(() => scrollY)).toBe(top);
+    const spot = await maine.evaluate((el) => el.style.transform);
+    const now = await middle(maine);
+    await swipe(now.x, now.y, 4, -200);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 100);
+    await expect.poll(() => maine.evaluate((el) => el.style.transform)).toBe(spot);
+  });
+
+  test('the postcard answers what’s written on it, stamps it, and opens an email', async ({ page }) => {
     await open(page);
     await expect(page.locator('.postcard h2')).toHaveText('Where else should I go?');
-    await expect(page.locator('.postcard .pc-to')).toHaveAttribute('href', 'mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20');
-    await expect(page.locator('#copy-email')).toHaveCount(0);
+    const to = page.locator('.postcard .pc-to');
+    const note = page.locator('.pc-note');
+    await expect(to).toHaveAttribute('href', 'mailto:hi@mubbie.dev?subject=You%20should%20go%20to%20');
+    await expect(note).toHaveText('Email me and I’ll add it.');
+    const field = page.getByRole('textbox', { name: 'A place I should go' });
+    for (const [name, back] of [
+      ['Lisbon', 'Send it and I’ll add it.'],
+      ['the bahamas', 'Already on my list.'],
+      ['Austin', 'I’ve been. Should I go back?'],
+      ['Ghana', 'I’ve been. It’s on my list again.'],
+      ['Seattle', 'I live here.'],
+    ]) {
+      await field.fill(name);
+      await expect(note).toHaveText(back);
+      await expect(to).toHaveAttribute('href', `mailto:hi@mubbie.dev?subject=${encodeURIComponent(`You should go to ${name}`)}`);
+    }
+    await expect(page.locator('.pc-post.inked')).toHaveCount(1);
+    // What's written is only ever text
+    await field.fill('<img src=x onerror=1>');
+    await expect(page.locator('.pc-stamp text').last()).toHaveText('<img src=x onerror=1>');
+    await field.fill('');
+    await expect(note).toHaveText('Email me and I’ll add it.');
+    await expect(page.locator('.pc-stamp')).toHaveText('?');
+  });
+
+  test('the postcard turns over to its picture and back, one side at a time', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    // The side that's down can't be reached (inert)
+    const turn = page.locator('.postcard:not([inert])').getByRole('button', { name: 'See the picture on the postcard' });
+    const back = page.locator('.pc-pic:not([inert])');
+    const card = () => page.locator('.pc-card').evaluate((el) => [el.offsetWidth, el.offsetHeight]);
+    const was = await card();
+    await expect(back).toHaveCount(0);
+    await turn.focus();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await expect(back).toHaveAccessibleName(/Back to the message/);
+    await expect(turn).toHaveCount(0);
+    await expect.poll(() => page.locator('.pc-pic img').evaluate((img) => img.complete && img.naturalWidth)).toBe(460);
+    // Turned over, it's the card it was: as wide, and a click still gets to it
+    expect(await card()).toEqual(was);
+    await back.click();
+    await expect(turn).toHaveCount(1);
+    expect(await card()).toEqual(was);
+    await turn.focus();
+    await page.keyboard.press('Enter');
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(turn).toBeFocused();
+    await expect(back).toHaveCount(0);
   });
 
   test('the links under the intro jump to every group and stay at the top, marking the one you are in', async ({ page }) => {
@@ -3882,26 +4392,20 @@ test.describe('places', () => {
     await expect(i90.locator('.hw-current strong')).toHaveText('Chicago');
   });
 
-  test('a link to a group lands on its heading, and one to a place you’ve been opens its fold', async ({ page }) => {
+  test('a link to a group lands on its heading, and one to a place you’ve been lands on its sticker', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // The spotlight fades after 3.2 seconds, which a slow phone run can outlast before it looks, so the
-    // page notes each place that lights up
-    await page.addInitScript(() => {
-      window.__lit = [];
-      new MutationObserver((changes) => {
-        for (const { target } of changes) if (target.classList?.contains('is-spotlight')) window.__lit.push(target.dataset.place);
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    });
     await page.goto('/places#sec-europe');
     const europe = page.locator('#sec-europe h2');
     await expect(europe).toBeInViewport();
     await expect.poll(() => europe.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(200);
     await page.goto('about:blank');
     await page.goto('/places#houston');
+    // Its side of the suitcase, with it open
     const houston = page.locator('[data-place="houston"]');
+    await turned(page);
+    await expect(houston).toHaveAttribute('aria-pressed', 'true');
     await expect(houston).toBeInViewport();
-    await expect.poll(() => page.evaluate(() => window.__lit)).toContain('houston');
-    await expect(houston.locator('.been-name')).toBeFocused();
+    await expect(houston).toBeFocused();
   });
 
   test('a stamp comes up close with a tap, and a tap, Escape or scrolling puts it back', async ({ page }) => {
@@ -4115,7 +4619,8 @@ test.describe('places', () => {
     await expect(chip).not.toContainText('Vancouver');
     const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
     await chip.click();
-    await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
+    // The first is where it's written up. Somewhere I'd go again is on the suitcase too.
+    await expect(page.locator(`[data-place="${id}"]`).first()).toBeInViewport();
   });
 
   test('Pick one for me at the top goes down to the compass and picks there', async ({ page }) => {
@@ -4723,7 +5228,7 @@ test('every fan link has the same angles, order and hover', async ({ page }, tes
     return `${s.transform} ${s.zIndex}`;
   }));
   const links = await page.locator('.shelfLink:has(.fan)').all();
-  expect(links).toHaveLength(5);
+  expect(links).toHaveLength(4);
   const rest = await read(links[0]);
   expect(rest).toHaveLength(3);
   expect(rest.map((s) => s.split(' ').pop())).toEqual(['auto', '1', 'auto']);
@@ -4973,36 +5478,62 @@ test('connect: asking for less motion part way finishes every scene', async ({ p
   await page.locator('#pitch').scrollIntoViewIfNeeded();
   await expect(page.locator('#score')).toHaveText('1');
   await expect(page.locator('#pitch .replay')).toBeHidden();
-  await page.locator('.term').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
-  await expect(page.locator('#term-lines .caret')).toHaveCount(await page.evaluate(async () => {
-    const html = await (await fetch('/connect')).text();
-    return new DOMParser().parseFromString(html, 'text/html').querySelectorAll('#term-lines .caret').length;
-  }));
   await page.locator('#run-map').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   expect(await view.getAttribute('style')).toBe(at);
 });
 
-test('connect: the terminal waits off screen without checking over and over, then carries on', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__timers = 0;
-    const real = window.setTimeout;
-    window.setTimeout = (fn, ms, ...rest) => { window.__timers++; return real(fn, ms, ...rest); };
-  });
+test('connect: leg day and the terminal are finished when you get there', async ({ page }) => {
   await page.goto('/connect');
-  const term = page.locator('.term');
-  await term.scrollIntoViewIfNeeded();
-  await expect(term).toHaveClass(/played/);
+  await expect(page.locator('.log [role="checkbox"]').first()).toBeEnabled();
+  for (const box of await page.locator('.log [role="checkbox"]').all()) await expect(box).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#term-lines')).toContainText('To github.com:you/your-idea.git');
+  await page.locator('.log').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  for (const card of ['.log', '.term']) {
+    expect(await page.locator(card).evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.effect.target.closest('i, #term-lines')).length), card).toBe(0);
+  }
+});
+
+test('connect: the dance steps keep going, and a tap pauses them', async ({ page }) => {
+  await page.goto('/connect');
+  const card = page.locator('.beat');
+  const hold = card.locator('.hold');
+  await card.locator('.count8').scrollIntoViewIfNeeded();
+  await expect(card).toHaveClass(/played/);
+  const steps = () => card.locator('.count8').evaluate((el) => el.getAnimations({ subtree: true }).map((a) => [a.playState, a.effect.getTiming().iterations]));
+  expect(await steps()).toEqual(Array(8).fill(['running', Infinity]));
+  await expect(hold).toHaveText('');
+  await hold.click();
+  await expect(hold).toHaveAttribute('aria-label', 'Carry on with the steps');
+  expect((await steps()).every(([state]) => state === 'paused')).toBe(true);
+  await hold.press('Enter');
+  expect((await steps()).every(([state]) => state === 'running')).toBe(true);
+  // Off screen they wait
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-  await expect(term).toHaveClass(/away/);
-  await page.waitForTimeout(700);
-  const [before, typed] = await page.evaluate(() => [window.__timers, document.querySelector('#term-lines').textContent]);
-  await page.waitForTimeout(1000);
-  expect(await page.evaluate(() => window.__timers) - before).toBeLessThan(3);
-  await expect(page.locator('#term-lines')).toHaveText(typed);
-  await term.scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator('#term-lines').textContent().then((t) => t.length)).toBeGreaterThan(typed.length);
+  await expect(card).toHaveClass(/away/);
+  expect((await steps()).every(([state]) => state !== 'running')).toBe(true);
+});
+
+test('connect: with less motion the dance steps are still, with nothing to pause', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/connect');
+  await page.locator('.beat').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  expect(await page.locator('.beat .count8').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await expect(page.locator('.beat .hold')).toBeHidden();
+});
+
+test('connect: a click anywhere on the pitch plays the goal again', async ({ page }) => {
+  await page.goto('/connect');
+  const score = page.locator('#score');
+  await page.locator('#pitch').scrollIntoViewIfNeeded();
+  await expect(score).toHaveText('0');
+  await expect(score).toHaveText('1', { timeout: 15000 });
+  await expect(page.locator('#pitch .replay')).toHaveText('');
+  await page.locator('#pitch .field').click({ position: { x: 12, y: 12 }, force: true });
+  await expect(score).toHaveText('0');
+  await expect(score).toHaveText('1', { timeout: 15000 });
 });
 
 test('connect: without the race list there’s no empty picker, and a race that’s been isn’t offered', async ({ page }) => {
@@ -5583,19 +6114,6 @@ test('connect: skip a lift on leg day and you hear about it', async ({ page }) =
   await expect(page.locator('.log .pen')).toHaveText('good luck with the stairs');
 });
 
-test('connect: a box tapped before it’s ticked itself gets ticked, not skipped', async ({ page }) => {
-  await page.goto('/connect');
-  const last = page.locator('.log [role="checkbox"]').last();
-  await expect(last).toBeEnabled();
-  await page.locator('.log').scrollIntoViewIfNeeded();
-  await last.click();
-  await expect(last).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('.log .pen')).toHaveText('');
-  expect(await last.locator('i').evaluate((el) => el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished'))).toBe(true);
-  await last.click();
-  await expect(last).toHaveAttribute('aria-checked', 'false');
-});
-
 test('connect: the crossed-out words come out of the draft at a tap', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/connect');
@@ -5710,10 +6228,9 @@ test('connect: the terminal there works, git included, and a push opens an email
   expect(asked.filter((p) => /\/terminal(\/index)?(-\w+)?\.js$/.test(p))).toEqual([]);
   expect(await page.evaluate(() => document.activeElement === document.body), 'no phone keyboard until it’s asked for').toBe(true);
   const height = await page.locator('#build').evaluate((el) => el.offsetHeight);
-  // A tap while it types itself finishes that, and the cursor is there
+  // A tap puts the cursor there
   if (isMobile(testInfo)) await term.tap();
   else await term.click();
-  await expect(term).not.toHaveClass(/typing/);
   await expect(page.locator('#term-lines')).toContainText('To github.com:you/your-idea.git');
   const history = term.locator('.terminal-history');
   const run = async (line) => { await page.keyboard.type(line); await page.keyboard.press('Enter'); };
@@ -5853,18 +6370,6 @@ test('connect: a long line wraps as one, a click finds its letter, and the recei
   await expect(input).toBeFocused();
 });
 
-test('connect: a screen reader gets the terminal’s lines at once while they type', async ({ page }) => {
-  await page.goto('/connect');
-  const term = page.locator('.term');
-  await expect(term).toHaveClass(/typing/);
-  await expect(term.locator('.sr-only')).toContainText('To github.com:you/your-idea.git');
-  await expect(page.locator('#term-lines')).toHaveAttribute('aria-hidden', 'true');
-  await term.locator('input').focus();
-  await expect(term).not.toHaveClass(/typing/);
-  await expect(term.locator('.sr-only')).toHaveCount(0);
-  await expect(page.locator('#term-lines')).not.toHaveAttribute('aria-hidden');
-});
-
 test('404: if the terminal can’t load it says so, and the way home still works', async ({ page }) => {
   await page.route(/\/(js\/terminal\/index|assets\/terminal-\w+)\.js$/, (r) => r.abort());
   await page.goto('/no/such-place');
@@ -5936,6 +6441,22 @@ test('stamps: each keeps its own place’s time, and turns over at sunset withou
   await expect(page.locator('.stamp-slot[data-stamp="london"] .ps-kit')).toHaveClass(/is-night/);
   await page.locator('.stamp-slot[data-stamp="hawaii"]').scrollIntoViewIfNeeded();
   await expect(page.locator('.stamp-slot[data-stamp="hawaii"] .ps-kit:not(.is-night)')).toHaveCount(1);
+});
+
+test('stickers: each keeps its own place’s time too, and turns over at sunset where it was left', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-16T00:40:00Z') }); // 16:40 in Seattle, sunset is 16:47
+  await page.goto('/places');
+  await page.locator('.luggage').scrollIntoViewIfNeeded();
+  await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
+  const sky = (name) => page.locator(`.stick[aria-label="${name}"] .vinyl`).evaluate((el) => el.style.getPropertyValue('--sky'));
+  const [boston, tacoma] = [await sky('Boston'), await sky('Tacoma')];
+  expect(tacoma).toBe('#a9e4da'); // the paper it's printed on, by day
+  expect(boston).not.toBe('#c3deff');
+  const spot = await page.locator('.stick[aria-label="Tacoma"]').getAttribute('style');
+  await page.clock.runFor(25 * 60_000);
+  await expect.poll(() => sky('Tacoma')).not.toBe(tacoma);
+  expect(await sky('Boston')).toBe(boston);
+  expect(await page.locator('.stick[aria-label="Tacoma"]').getAttribute('style')).toBe(spot);
 });
 
 test('races: the line is solid as far as the last race that’s been and gone, marked done or not', async ({ page }) => {

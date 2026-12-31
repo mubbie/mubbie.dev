@@ -7,19 +7,23 @@ import { ART } from './stamp-art.js';
 import { dimmed, isDark, nightColors } from './stamp-night.js';
 import { esc } from './util.js';
 
-const PALETTES = {
+export const PALETTES = {
   green: ['#115933', '#b8eac8'],
   blue: ['#194bb4', '#c3deff'],
   orange: ['#983806', '#ffd2ae'],
   teal: ['#143b74', '#aae5ef'],
   slate: ['#253040', '#e1e5ff'],
 };
+// What the drawings are filled with at that hour, from a palette's ink and paper
 const DAY = { snow: '#fffdf3', moon: '#fff7cd', glow: '#fff7cd' };
 const NIGHT = { snow: '#d9d8cf', moon: '#fff3c4', glow: '#ffd98a' };
 const ANGLES = [-4, 3, -2, 4, -3, 2];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-const drawn = new Map(ART.map(([id, palette, art], i) => [id, { palette, art, i }]));
+export const tints = ([ink, paper], night) => (night ? { ...nightColors(ink, paper), ...NIGHT } : { ink, paper, sky: paper, ...DAY });
+export const custom = (colors) => Object.entries(colors).map(([name, value]) => [name === 'ink' ? '--ps-ink' : `--${name}`, value]);
+
+export const drawn = new Map(ART.map(([id, palette, art], i) => [id, { palette, art, i }]));
 
 // A place without a drawing gets its airport code, or its initials, over its name
 function plain(id, place) {
@@ -36,17 +40,21 @@ function mark(visit) {
   return `<svg class="ps-mark" viewBox="0 0 220 170" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5">${waves}<circle cx="158" cy="88" r="55"/><circle cx="158" cy="88" r="47" stroke-width="2"/><path d="M118 71H198M118 103H198"/></g><g fill="currentColor" text-anchor="middle" font-family="monospace" font-weight="bold"><text x="158" y="94" font-size="${date.length > 7 ? 17 : 18}">${date}</text><text x="158" y="64" font-size="15">POST</text><text x="158" y="122" font-size="17">★</text></g></svg>`;
 }
 
+// A place's drawing at that hour, or nothing for one I haven't drawn
+export function artAt(id, night) {
+  const art = drawn.get(id)?.art ?? '';
+  return (night ? dimmed(art) : art).replaceAll(`<g data-when="${night ? 'day' : 'night'}"`, '<g display="none"');
+}
+
 // What a stamp looks like at that hour: its colors as custom properties, and its picture
 function look(id, place, night) {
   const hash = Array.from(id).reduce((h, c) => (31 * h + c.codePointAt(0)) >>> 0, 0);
   const own = drawn.get(id);
   const [ink, paper] = PALETTES[own?.palette ?? Object.keys(PALETTES)[hash % 5]];
-  const colors = night ? { ...nightColors(ink, paper), ...NIGHT } : { ink, paper, sky: paper, ...DAY };
-  const art = (night ? dimmed(own?.art ?? '') : own?.art ?? '')
-    .replaceAll(`<g data-when="${night ? 'day' : 'night'}"`, '<g display="none"') || plain(id, place);
+  const art = artAt(id, night) || plain(id, place);
   return {
     angle: ANGLES[(own?.i ?? hash) % 6],
-    colors: Object.entries(colors).map(([name, value]) => [name === 'ink' ? '--ps-ink' : `--${name}`, value]),
+    colors: custom(tints([ink, paper], night)),
     picture: `<svg viewBox="0 0 200 150"><rect width="200" height="150" fill="var(--sky)"/><g fill="currentColor">${art}</g><rect x="1" y="1" width="198" height="148" stroke="currentColor" stroke-width="3" fill="none"/></svg>`,
   };
 }

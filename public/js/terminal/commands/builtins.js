@@ -1,6 +1,6 @@
 // ─── Shell builtins: help, echo, env, export, which, history, man, theme, … ───
 
-import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
+import { HELP_ITEMS, HELP_SHORT, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
 import { GIT_THERE } from './your-idea.js';
 import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
@@ -20,7 +20,7 @@ const WHICH_SPECIAL = {
   nano: '/usr/bin/nano',
 };
 
-export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
+export function builtinCommands({ out, sh, history, has, idea }) {
   function printEnv(trimmed) {
     const shown = Object.entries(sh.env).filter(([k]) => k !== '?').sort(([a], [b]) => a.localeCompare(b));
     out.addLine('$', trimmed, shown.map(([k, v]) => `${k}=${v}`).join('\n'));
@@ -34,9 +34,10 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
   };
 
   return {
-    help(trimmed) {
+    help(trimmed, arg) {
       out.addLine('$', trimmed, null);
-      out.addHelpTable(idea ? HELP_ITEMS.map((h) => (h.c === 'git log' ? { c: GIT_THERE.usage, d: GIT_THERE.help } : h)) : HELP_ITEMS);
+      const items = arg.trim() === 'all' ? HELP_ITEMS : HELP_SHORT;
+      out.addHelpTable(idea ? items.map((h) => (h.c === 'git log' ? { c: GIT_THERE.usage, d: GIT_THERE.help } : h)) : items);
     },
 
     about(trimmed) {
@@ -63,11 +64,6 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
       const m = Math.floor((seconds % 3600) / 60);
       const parts = [h && `${h}h`, m && `${m}m`, `${seconds % 60}s`].filter(Boolean);
       out.addLine('$', trimmed, `up ${parts.join(' ')}, since ${new Date(Date.now() - elapsed).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}`);
-    },
-
-    random(trimmed) {
-      const fortunes = getFortunes();
-      out.addLine('$', trimmed, fortunes[Math.floor(Math.random() * fortunes.length)]);
     },
 
     echo(trimmed, arg) {

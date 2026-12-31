@@ -1,5 +1,6 @@
 // Fills in the /connect scenes. The race bib comes from /data/races-2027.json, the week shows the
-// days that are open to book, and the other scenes play once when they come into view.
+// days that are open to book, the dance steps keep going, and the other scenes play once when they
+// come into view.
 import { courseOf, roadFor } from './courses.js';
 import { fetchJSON } from './dom.js';
 import { initHeader } from './page-header.js';
@@ -214,13 +215,13 @@ if (animate) {
     scene(el, {
       show: () => { el.classList.remove('away'); el.classList.add('played'); },
       peek: () => el.classList.remove('away'),
-      // Mid-play it waits where it is. Finished, it starts over next time. The terminal types only once
+      // Mid-play it waits where it is. Finished, it starts over next time
       hide: () => {
         const busy = el.getAnimations({ subtree: true })
           .some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime));
         el.classList.add('away');
-        if (!busy && !el.classList.contains('term')) {
-          el.classList.remove('played', 'rested');
+        if (!busy) {
+          el.classList.remove('played');
           el.dispatchEvent(new Event('startover'));
         }
       },
@@ -575,14 +576,13 @@ if (animate) {
       // Counts 1 to 4 step left, 5 to 8 step right
       sides.forEach((s, n) => s.classList.toggle('on', i >= 0 && (i < 4) === (n === 0)));
     };
+    let held = false;
     const tick = () => {
       const beat = Math.floor((performance.now() - anchor - FIRST) / BEAT);
-      light(beat < 0 ? -1 : beat % 8);
+      if (!held) light(beat < 0 ? -1 : beat % 8);
       frame = requestAnimationFrame(tick);
     };
     const stop = () => {
-      // After the song, the count rests until the card comes back into view
-      if (card.classList.contains('in-time')) card.classList.add('rested');
       cancelAnimationFrame(frame);
       anchor = null;
       card.classList.remove('in-time');
@@ -602,81 +602,22 @@ if (animate) {
     });
     document.addEventListener('rec:stop', stop);
     settled.push(stop);
+    // The steps keep going until they're tapped, and carry on at the next tap
+    if (animate) {
+      const hold = card.querySelector('.hold');
+      hold.hidden = false;
+      hold.addEventListener('click', () => {
+        held = !held;
+        card.classList.toggle('held', held);
+        hold.setAttribute('aria-label', held ? 'Carry on with the steps' : 'Pause the steps');
+      });
+      settled.push(() => { hold.hidden = true; });
+    }
   }
 }
 
-// ─── The terminal types its commands, and each output appears whole ───
+// ─── The terminal has its commands in it already, and its line is there to type on ───
 const term = document.querySelector('.term');
-const pre = $('term-lines');
-if (term && document.documentElement.classList.contains('animate')) {
-  const lines = pre.textContent.split('\n').map((text) => ({ cmd: text.startsWith('$ '), text: text.replace(/^\$ /, '') }));
-  const written = pre.innerHTML;
-  // A screen reader gets all of it at once, not letter by letter
-  const whole = Object.assign(document.createElement('div'), { className: 'sr-only', textContent: pre.textContent });
-  term.prepend(whole);
-  pre.ariaHidden = 'true';
-  // The line to type on takes over where the typing ends
-  term.classList.add('typing');
-  // Hold the finished height so nothing below moves while it types
-  pre.style.minHeight = `${pre.offsetHeight}px`;
-  pre.innerHTML = '<span class="ps">$</span> <span class="caret"></span>';
-  // A step that comes due while the terminal is off screen waits for it to come back
-  let timer = 0;
-  let due = null;
-  const away = () => term.classList.contains('away');
-  const later = (fn, ms) => { timer = setTimeout(() => { if (away()) due = fn; else fn(); }, ms); };
-  const back = new MutationObserver(() => {
-    if (!due || away()) return;
-    const fn = due;
-    due = null;
-    fn();
-  });
-  back.observe(term, { attributes: true, attributeFilter: ['class'] });
-  const start = () => {
-    let html = '';
-    let li = 0;
-    const next = () => {
-      if (li >= lines.length) { finish(); return; }
-      const { cmd, text } = lines[li++];
-      if (!cmd) {
-        html += `<span class="out">${esc(text)}</span>\n`;
-        pre.innerHTML = li < lines.length ? `${html}<span class="ps">$</span> <span class="caret"></span>` : written;
-        return li < lines.length ? later(next, 350) : finish();
-      }
-      let n = 0;
-      const type = () => {
-        n += 1;
-        pre.innerHTML = `${html}<span class="ps">$</span> ${esc(text.slice(0, n))}<span class="caret"></span>`;
-        if (n < text.length) return later(type, 38);
-        html += `<span class="ps">$</span> ${esc(text)}\n`;
-        later(next, 450);
-      };
-      later(type, 300);
-    };
-    next();
-  };
-  const first = new MutationObserver(() => {
-    if (!term.classList.contains('played')) return;
-    first.disconnect();
-    start();
-  });
-  first.observe(term, { attributes: true, attributeFilter: ['class'] });
-  // Also what a tap in the middle of it does, so there's never a wait to type
-  const finish = () => {
-    if (!term.classList.contains('typing')) return;
-    clearTimeout(timer);
-    first.disconnect();
-    back.disconnect();
-    pre.innerHTML = written;
-    pre.style.minHeight = '';
-    pre.removeAttribute('aria-hidden');
-    whole.remove();
-    term.classList.remove('typing');
-  };
-  term.addEventListener('pointerdown', finish);
-  term.addEventListener('focusin', finish);
-  settled.push(finish);
-}
 inlineTerminal(term, { options: { idea: true }, onClose: (input) => input.blur() });
 
 // ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───
