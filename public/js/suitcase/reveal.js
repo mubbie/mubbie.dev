@@ -163,7 +163,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   function ask() { frame ||= requestAnimationFrame(draw); }
   function draw(now) {
     frame = 0;
-    const dt = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
     if (last) keepUp(now - last);
     last = now;
     if (shot || restless || lean || swing) { clearTimeout(rested); finer(pace); }
@@ -203,8 +203,8 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   }
   // A slow machine gets fewer dots first. If even that's behind, it's drawn flat once it's next at rest.
   function keepUp(ms) {
-    if (ms > 400 || document.hidden) return;
-    lag += (ms - lag) * 0.06;
+    if (document.hidden) return;
+    lag += (Math.min(ms, 400) - lag) * 0.06;
     if (lag < 40) return;
     lag = 0;
     if (pace > 0.5) finer(pace = Math.max(0.5, pace * 0.7));

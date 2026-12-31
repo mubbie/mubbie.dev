@@ -27,11 +27,14 @@ export function mountPush(luggage, box, busy, moving) {
 
   function tick(now) {
     frame = 0;
-    const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016) / 4;
+    // A slow machine draws fewer frames, and takes no longer over it
+    const since = Math.min(0.1, last ? (now - last) / 1000 : 0.016);
+    const steps = Math.ceil(since * 240);
+    const dt = since / steps;
     const pull = hand?.lean;
     let live = false;
     last = now;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < steps; i++) {
       const was = speed;
       const force = (pull === undefined ? 0 : (pull - lean) * 120 - speed * 18) + Math.sign(shove) * SHOVE;
       shove -= clamp(shove, -dt, dt);

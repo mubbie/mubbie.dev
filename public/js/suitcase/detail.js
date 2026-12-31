@@ -4,13 +4,21 @@ export const detail = { at: 1 };
 // Some graphics drivers take every order, report no error and still put nothing on the page.
 // So paint a small square in 3D, copy it onto an ordinary canvas and look at it.
 // Others have no graphics chip and work the 3D out on the processor, which is far slower than drawing it flat.
+// They're meant to turn this down when asked. The ones that don't still give the name of what's drawing.
+const BY_HAND = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+function drawnBy(gl) {
+  const name = gl.getParameter(gl.RENDERER);
+  const more = /webkit/i.test(name) && gl.getExtension('WEBGL_debug_renderer_info');
+  return more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : name;
+}
+
 let seen;
 export function draws() {
   if (seen !== undefined) return seen;
   seen = true;
   const [test, page] = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: 8, height: 8 }));
   const gl = test.getContext('webgl2', { failIfMajorPerformanceCaveat: true }), g = page.getContext('2d');
-  if (!gl || !g) return (seen = false);
+  if (!gl || !g || BY_HAND.test(drawnBy(gl))) return (seen = false);
   // Blue on the left the ordinary way, green on the right in 3D
   gl.clearColor(0.2, 0.6, 0.2, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);

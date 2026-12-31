@@ -3811,10 +3811,16 @@ test.describe('places', () => {
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function getContext(kind, options) {
+        if (kind === 'webgl2' && this.width > 8) window.in3D = true;
         return real.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+      const { RENDERER } = WebGL2RenderingContext, ask = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function getParameter(what) {
+        return what === RENDERER ? 'A graphics chip' : ask.call(this, what);
       };
     });
     await suitcase(page);
+    if (await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'))) expect(await page.evaluate(() => window.in3D)).toBe(true);
     await expect(page.locator('.stand .jet')).toHaveCount(1);
     await toPlaces(page);
     await expect(page.locator('.case')).not.toHaveAttribute('inert');
@@ -4059,6 +4065,23 @@ test.describe('places', () => {
     }
     await expect(sticker(page, 'Atlantis <b>')).toHaveCount(1);
     await expect(page.locator('.case .vinyl b')).toHaveCount(0);
+  });
+
+  test('3D worked out on the processor counts as no 3D', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { RENDERER } = WebGL2RenderingContext, ask = WebGL2RenderingContext.prototype.getParameter;
+      WebGL2RenderingContext.prototype.getParameter = function getParameter(what) {
+        return what === RENDERER ? 'llvmpipe (LLVM 15.0.7, 256 bits)' : ask.call(this, what);
+      };
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+        if (kind === 'webgl2' && this.width > 8) window.in3D = true;
+        return real.call(this, kind, ...rest);
+      };
+    });
+    await suitcase(page);
+    await expect(page.locator('canvas.metal:not([hidden])')).toHaveCount(1);
+    expect(await page.evaluate(() => window.in3D)).toBeUndefined();
   });
 
   test('without 3D the suitcase is drawn flat, and does all it did', async ({ page }) => {
