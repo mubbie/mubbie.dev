@@ -5800,7 +5800,7 @@ test('search engines get a list of every page, and the 404 stays out', async ({ 
   expect(await robots.text()).toContain('Sitemap: https://mubbie.dev/sitemap.xml');
   const map = await (await page.request.get('/sitemap.xml')).text();
   const urls = [...map.matchAll(/<loc>https:\/\/mubbie\.dev(.*?)<\/loc>/g)].map((m) => m[1]);
-  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places', '/steal', '/make']);
+  expect(urls).toEqual(['/', '/connect', '/lena', '/plan', '/favorites', '/places', '/steal', '/make', '/play/pointers/']);
   for (const url of urls) {
     const res = await page.request.get(url, { maxRedirects: 0 });
     expect(res.status(), url).toBe(200);
