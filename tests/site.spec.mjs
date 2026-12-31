@@ -3643,7 +3643,7 @@ test.describe('places', () => {
     const toGo = places.filter((p) => p.group !== 'been');
     const been = places.filter((p) => p.visits.length > 0);
     const ids = [...toGo, ...toGo.flatMap((p) => p.towns || [])].map((p) => p.id);
-    for (const id of ids) await expect(page.locator(`[data-place="${id}"]`)).toHaveCount(1);
+    for (const id of ids) await expect(page.locator(`[data-place="${id}"]:not(.stick)`)).toHaveCount(1);
     await expect(page.locator('section[data-group]')).toHaveCount(groups.length);
     // Every stamp has its slot now, and is drawn as it comes near (see the next test)
     await expect(page.locator('.stamp-slot[data-stamp]')).toHaveCount(ids.length);
@@ -3702,12 +3702,57 @@ test.describe('places', () => {
     await expect.poll(() => asked.length).toBe(1);
   });
 
-  test('Been there is a suitcase with a sticker for every place with a trip behind it, and keeps them off the compass', async ({ page }) => {
+  // Scrolls to the suitcase, which is only built once you're near it
+  const suitcase = async (page) => {
     await open(page);
+    const luggage = page.locator('.luggage');
+    await luggage.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(page.locator('.peel').first()).toBeAttached();
+    await expect(page.getByRole('button', { name: 'Dartmouth sticker. Peel it off.' })).toBeVisible();
+    return luggage;
+  };
+  // Round to the places. On a slow machine the turn takes a while.
+  const turned = async (page, side = 'places') => {
+    await expect(page.locator(`.luggage[data-side="${side}"]:not([data-turning])`)).toBeVisible({ timeout: 20_000 });
+  };
+  const toPlaces = async (page) => {
+    await page.getByRole('button', { name: 'Fly the plane to the other side, with the places' }).click();
+    await turned(page);
+  };
+  const middle = async (at) => {
+    const b = await at.boundingBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width };
+  };
+  const sticker = (page, name) => page.locator('.case').getByRole('button', { name, exact: true });
+  const still = (page) => expect(page.locator('.stick.moving')).toHaveCount(0);
+
+  test('Been there is a suitcase that opens on its plain side, and is only built once you’re near it', async ({ page }) => {
+    const asked = [];
+    page.on('request', (r) => { if (/\/(assets\/suitcase-.*\.js|img\/suitcase\/|img\/signature)/.test(r.url())) asked.push(r.url()); });
+    await open(page);
+    await expect(page.locator('#sec-been h2')).toHaveText('Been there');
+    const tall = () => page.locator('#sec-been').evaluate((el) => el.offsetHeight);
+    const was = await tall();
+    await page.waitForTimeout(500);
+    expect(asked).toEqual([]);
+    await expect(page.locator('.stick svg')).toHaveCount(0);
+    await page.locator('.luggage').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
+    expect(asked.length).toBeGreaterThan(0);
+    // It held its place, so nothing moved when it came
+    expect(await tall()).toBe(was);
+    await expect(page.locator('.luggage')).toHaveAttribute('data-side', 'plain');
+    await expect(page.locator('.case')).toHaveAttribute('inert');
+    await expect(page.locator('.stick').first()).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+
+  test('the places have a sticker for everywhere with a trip behind it, and keep off the compass', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
     const { places } = await (await page.request.get('/data/places.json')).json();
     const been = places.filter((p) => p.visits.length > 0);
-    await page.locator('#jump a[href="#sec-been"]').click();
-    await expect(page.locator('#sec-been h2')).toHaveText('Been there');
     const names = await page.locator('.case .stick').evaluateAll((all) => all.map((el) => el.ariaLabel));
     expect(names.sort()).toEqual(been.map((p) => p.name).sort());
     await expect(page.locator('.case .vinyl')).toHaveCount(been.length);
@@ -3727,78 +3772,143 @@ test.describe('places', () => {
     }
   });
 
-  test('a sticker drags with a mouse, moves with a click and a click, and stays there when the case is resized', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a mouse');
-    await open(page);
-    await page.locator('.case').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const middle = async (name) => {
-      const b = await page.locator('.case').getByRole('button', { name, exact: true }).boundingBox();
-      return [b.x + b.width / 2, b.y + b.height / 2];
-    };
-    const near = async (name, x, y) => expect.poll(async () => {
-      const [mx, my] = await middle(name);
-      return Math.hypot(mx - x, my - y);
-    }).toBeLessThan(4);
-    const [x, y] = await middle('Portland');
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x - 120, y + 40, { steps: 6 });
-    await page.mouse.up();
-    await near('Portland', x - 120, y + 40);
-    // and the click that ended the drag didn't pick it up again
-    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
-    const [cx, cy] = await middle('Cincinnati');
-    await page.mouse.click(cx + 40, cy);
-    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(1);
-    const held = await page.locator('.stick[aria-pressed="true"]').getAttribute('aria-label');
-    await page.mouse.click(cx + 100, cy - 60);
-    await near(held, cx + 100, cy - 60);
-    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
-    // On a phone's tall case it has a spot of its own, and it's back where it was on the wide one
-    const at = () => page.locator('.case').evaluate((box, name) => {
-      const el = box.querySelector(`[aria-label="${name}"]`);
-      const [b, r] = [box, el].map((n) => n.getBoundingClientRect());
-      return [r.left + r.width / 2 - b.left, r.top + r.height / 2 - b.top].map(Math.round);
-    }, held);
-    const was = await at();
-    const size = page.viewportSize();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => page.locator('.case').evaluate((el) => el.clientHeight > el.clientWidth)).toBe(true);
-    await page.setViewportSize(size);
-    await expect.poll(async () => Math.max(...(await at()).map((v, i) => Math.abs(v - was[i])))).toBeLessThan(3);
+  test('the Dartmouth sticker peels off, falls, and goes back on', async ({ page }) => {
+    await suitcase(page);
+    const status = page.locator('.luggage [role="status"]');
+    const peel = page.locator('.peel').first();
+    const up = await middle(peel);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Dartmouth sticker, on the floor. Put it back.', { timeout: 20_000 });
+    await expect(status).toHaveText('The sticker fell off. Under it, Thayer School of Engineering.');
+    expect((await middle(peel)).y).toBeGreaterThan(up.y + 120);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Dartmouth sticker. Peel it off.', { timeout: 20_000 });
+    await expect(status).toHaveText('Stuck back on.');
+    // where it was, if a little more crooked
+    await expect.poll(async () => Math.abs((await middle(peel)).y - up.y)).toBeLessThan(75);
   });
 
-  test('stickers work from the keyboard, and Escape puts one back', async ({ page, isMobile }) => {
+  test('the plane takes the suitcase round to the places, and the handle turns it back', async ({ page }) => {
+    test.slow();
+    // In 3D even where there's no graphics chip, which is most of the machines these run on
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, options) {
+        return real.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+    });
+    await suitcase(page);
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await toPlaces(page);
+    await expect(page.locator('.case')).not.toHaveAttribute('inert');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await expect(page.locator('.stick').first()).toBeVisible();
+    // With the keyboard, you come round with it
+    await page.getByRole('button', { name: 'See the other side' }).press('Enter');
+    await turned(page, 'plain');
+    const plane = page.getByRole('button', { name: 'Fly the plane to the other side, with the places' });
+    await expect(plane).toBeFocused();
+    await plane.press('Enter');
+    await turned(page);
+    await expect(page.locator('.stick:focus')).toHaveCount(1);
+  });
+
+  test('a sticker opens with a click, and closes with another, a click outside it or Escape', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
+    const portland = sticker(page, 'Portland');
+    const small = await middle(portland);
+    const wide = async () => (await middle(portland)).w;
+    const shut = async () => {
+      await expect(portland).toHaveAttribute('aria-pressed', 'false');
+      expect(Math.abs(await wide() - small.w)).toBeLessThan(4);
+    };
+    await portland.click();
+    await expect(portland).toHaveAttribute('aria-pressed', 'true');
+    expect(await wide()).toBeGreaterThan(small.w * 2);
+    // Everyone else made room, and it's all still on the case
+    const under = await page.locator('.case').evaluate((box) => {
+      const at = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      const [b, o] = [box, box.querySelector('[aria-pressed="true"]')].map((el) => el.getBoundingClientRect());
+      return [...box.querySelectorAll('[aria-pressed="false"]')].filter((el) => {
+        const [x, y] = at(el);
+        return (x > o.left && x < o.right && y > o.top && y < o.bottom) || x < b.left || x > b.right || y < b.top || y > b.bottom;
+      }).map((el) => el.ariaLabel);
+    });
+    expect(under).toEqual([]);
+    await portland.click();
+    await shut();
+    await portland.click();
+    await sticker(page, 'Maine').click();
+    await expect(sticker(page, 'Maine')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(1);
+    await page.locator('#sec-been h2').click();
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    if (isMobile) return;
+    await portland.click();
+    await page.keyboard.press('Escape');
+    await expect(portland).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a sticker drags with a mouse and stays where it’s put, on a case of any size', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await suitcase(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toPlaces(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const portland = sticker(page, 'Portland');
+    const from = await middle(portland);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 120, from.y + 40, { steps: 6 });
+    await page.mouse.up();
+    await still(page);
+    const to = await middle(portland);
+    expect(Math.hypot(to.x - from.x + 120, to.y - from.y - 40)).toBeLessThan(4);
+    // and the click that ended the drag didn't open it
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('.luggage [role="status"]')).toHaveText('Portland moved.');
+    // A little narrower, it's still there, as a share of the case
+    const share = () => page.locator('.case').evaluate((box) => {
+      const [b, r] = [box, box.querySelector('[data-place="portland"]')].map((n) => n.getBoundingClientRect());
+      return [(r.left + r.width / 2 - b.left) / b.width, (r.top + r.height / 2 - b.top) / b.height];
+    });
+    const was = await share();
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect.poll(async () => Math.max(...(await share()).map((v, i) => Math.abs(v - was[i])))).toBeLessThan(0.01);
+  });
+
+  test('stickers work from the keyboard, and Escape closes one', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a keyboard');
-    await open(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await suitcase(page);
+    await toPlaces(page);
     await expect(page.locator('.stick[tabindex="0"]')).toHaveCount(1);
     await page.locator('.stick[tabindex="0"]').focus();
+    const first = await page.locator('.stick:focus').getAttribute('aria-label');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');
     const now = page.locator('.stick:focus');
-    const place = () => now.evaluate((el) => el.style.transform);
-    const name = await now.getAttribute('aria-label');
-    const start = await place();
+    expect(await now.getAttribute('aria-label')).not.toBe(first);
+    await expect(page.locator('.stick[tabindex="0"]')).toHaveCount(1);
     await page.keyboard.press('Space');
     await expect(now).toHaveAttribute('aria-pressed', 'true');
-    await page.keyboard.press('ArrowDown');
+    // Open, the arrows move it, away from whichever edge it's by
+    const from = await middle(now);
+    const box = await middle(page.locator('.case'));
+    await page.keyboard.press(from.y < box.y ? 'ArrowDown' : 'ArrowUp');
+    expect(Math.abs((await middle(now)).y - from.y)).toBeGreaterThan(10);
     await page.keyboard.press('Escape');
     await expect(now).toHaveAttribute('aria-pressed', 'false');
-    await expect.poll(place).toBe(start);
-    await page.keyboard.press('Space');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Space');
-    await expect(page.locator('.luggage [role="status"]').first()).toHaveText(`${name} moved.`);
-    await expect.poll(place).not.toBe(start);
+    await expect(now).toBeFocused();
   });
 
-  test('the suitcase tips when it is pushed, comes to rest where it was, and leaves the stickers alone', async ({ page, isMobile }) => {
-    await open(page);
-    const luggage = page.locator('.luggage');
-    const spots = () => page.locator('.stick').evaluateAll((all) => all.map((el) => el.style.transform).join());
-    const before = await spots();
+  test('the suitcase tips when it is pushed and comes to rest where it was', async ({ page, isMobile }) => {
+    const luggage = await suitcase(page);
+    const sides = page.locator('.sides');
     // The furthest it leans, and how wide the page gets while it does
-    const watch = () => luggage.evaluate((el) => {
+    await sides.evaluate((el) => {
       window.most = { lean: 0, wide: 0 };
       (function look() {
         const lean = Math.abs(parseFloat(el.style.transform.slice(7)) || 0);
@@ -3806,80 +3916,92 @@ test.describe('places', () => {
         requestAnimationFrame(look);
       })();
     });
-    await watch();
-    await luggage.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await page.evaluate(() => scrollBy({ top: -90, behavior: 'instant' }));
-    const b = await page.locator('.case').boundingBox();
-    const at = [b.x + b.width * 0.93, b.y + 12];
+    const b = await sides.boundingBox();
+    const at = [b.x + b.width * 0.96, b.y + b.height * 0.4];
     await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
     await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
-    await expect(luggage).toHaveCSS('transform', 'none');
+    await expect(sides).toHaveCSS('transform', 'none');
+    await expect(luggage).not.toHaveClass(/tipping/);
     // The handle is a button too
     await page.evaluate(() => { window.most.lean = 0; });
-    await page.getByRole('button', { name: 'Push the suitcase' }).focus();
-    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Push the suitcase' }).press('Enter');
     await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
-    await expect(luggage).toHaveCSS('transform', 'none');
+    await expect(sides).toHaveCSS('transform', 'none');
     expect(await page.evaluate(() => window.most.wide)).toBeLessThanOrEqual(page.viewportSize().width);
-    expect(await spots()).toBe(before);
   });
 
-  test('the plane on the tag lands on a sticker, goes where the sticker goes, and flies home from there', async ({ page, isMobile }) => {
-    await open(page);
-    const code = page.locator('.tag b');
+  test('the plane on the tag lands on a sticker, goes where it goes, and is called home by the handle', async ({ page, isMobile }) => {
+    test.slow();
+    await suitcase(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toPlaces(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const parked = page.getByRole('button', { name: 'Fly the plane home' });
-    const middle = async (at) => {
-      const b = await at.boundingBox();
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    };
-    const codes = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.code));
-    await expect(code).toHaveText('SEA');
-    await expect(page.locator('.tag .jet')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
-    await expect(parked).toBeVisible({ timeout: 15000 });
-    expect(codes).toContain(await code.textContent());
-    await expect(page.locator('.tag .jet')).toHaveCount(0);
-    // It's on top of its sticker, with room for a finger, and leaves the name showing
-    const sticker = page.locator('.stick:has(+ .perch)');
+    const status = page.locator('.luggage [role="status"]');
+    const names = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.name));
+    const fly = page.getByRole('button', { name: 'Fly the plane', exact: true });
+    await fly.click();
+    await expect(parked).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.stand .jet')).toHaveCount(0);
+    // It's on top of its sticker, which has opened, with room for a finger
+    const under = page.locator('.stick:has(+ .perch)');
+    await still(page);
+    const name = await under.getAttribute('aria-label');
+    expect(names).toContain(name);
+    await expect(status).toHaveText(`The plane is in ${name}.`);
+    await expect(under).toHaveAttribute('aria-pressed', 'true');
     const press = await parked.boundingBox();
     expect(Math.min(press.width, press.height)).toBeGreaterThanOrEqual(43.9);
-    const [on, plane] = [await sticker.boundingBox(), await middle(page.locator('.perch .jet'))];
+    const [on, plane] = [await under.boundingBox(), await middle(page.locator('.perch .jet'))];
     expect(plane.x).toBeGreaterThan(on.x);
     expect(plane.x).toBeLessThan(on.x + on.width);
     expect(plane.y).toBeGreaterThan(on.y);
     expect(plane.y).toBeLessThan(on.y + on.height);
     // Dragged by the plane, the sticker comes along with it, and that isn't a tap
     if (!isMobile) {
-      const from = await middle(sticker);
+      const from = await middle(under);
+      const box = await middle(page.locator('.case'));
+      const way = from.x < box.x ? 1 : -1;
       await page.mouse.move(plane.x, plane.y);
       await page.mouse.down();
-      await page.mouse.move(plane.x + 30, plane.y + 60, { steps: 5 });
+      await page.mouse.move(plane.x + way * 90, plane.y, { steps: 5 });
       await page.mouse.up();
-      await expect.poll(async () => Math.round((await middle(sticker)).y - from.y)).toBeGreaterThan(40);
-      await expect(sticker).not.toHaveClass(/moving/);
-      const [now, there] = [await middle(sticker), await middle(page.locator('.perch .jet'))];
-      expect(Math.abs((there.y - plane.y) - (now.y - from.y))).toBeLessThan(3);
-      await expect(code).not.toHaveText('SEA');
+      await still(page);
+      const [now, there] = [await middle(under), await middle(page.locator('.perch .jet'))];
+      expect((now.x - from.x) * way).toBeGreaterThan(50);
+      expect(Math.abs((there.x - plane.x) - (now.x - from.x))).toBeLessThan(3);
     }
     await parked.click();
-    await expect(page.locator('.tag .jet')).toHaveCount(1, { timeout: 15000 });
-    await expect(code).toHaveText('SEA');
+    await expect(page.locator('.stand .jet')).toHaveCount(1, { timeout: 20_000 });
+    await expect(status).toHaveText('The plane is home.');
     await expect(parked).toHaveCount(0);
     await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
+    // The case doesn't turn without it
+    await fly.click();
+    await expect(parked).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'See the other side' }).click();
+    await turned(page, 'plain');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
   });
 
-  test('with reduced motion the suitcase stands still and the plane is simply there', async ({ page }) => {
+  test('with reduced motion the suitcase stands still, and everything’s simply there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await open(page);
+    await suitcase(page);
     await page.getByRole('button', { name: 'Push the suitcase' }).click();
-    await expect(page.locator('.luggage')).toHaveCSS('transform', 'none');
+    await expect(page.locator('.sides')).toHaveCSS('transform', 'none');
+    const peel = page.locator('.peel').nth(1);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Been there sticker, on the floor. Put it back.');
+    await toPlaces(page);
+    await expect(page.locator('.aloft')).toHaveCount(0);
     await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
     await expect(page.locator('.perch .jet')).toHaveCount(1);
-    await expect(page.locator('.tag b')).not.toHaveText('SEA');
     await expect(page.locator('.aloft')).toHaveCount(0);
   });
 
-  test('somewhere new gets a sticker by itself, with every name showing, and the one suitcase turns over once its front is full', async ({ page }) => {
+  test('somewhere new gets a sticker by itself, and however many there are, every name shows', async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     let visit = 0;
     await page.route('**/data/places.json*', async (route) => {
       const data = await (await route.fetch()).json();
@@ -3887,45 +4009,71 @@ test.describe('places', () => {
       data.places.push({ id: 'atlantis', name: 'Atlantis <b>', group: 'been', lat: 31, lng: -24, visits: [{}] });
       await route.fulfill({ json: data });
     });
-    // The names with another sticker on top of them, on the side that's showing
-    const covered = () => page.evaluate(() => [...document.querySelectorAll('.case:not([inert])')].flatMap((box) => {
+    // The names with another sticker on top of them, and stickers that aren't on the case
+    const wrong = () => page.locator('.case').evaluate((box) => {
       const all = [...box.querySelectorAll('.stick')];
-      return all.filter((el, i) => [...el.querySelectorAll('text')].some((text) => {
-        const b = text.getBBox();
-        const m = text.getScreenCTM();
-        return [0.1, 0.3, 0.5, 0.7, 0.9].some((across) => {
-          const at = new DOMPoint(b.x + b.width * across, b.y + b.height / 2).matrixTransform(m);
-          return all.slice(i + 1).some((over) => {
-            const cut = over.querySelector('.vinyl > g:last-of-type path');
-            return cut.isPointInFill(at.matrixTransform(cut.getScreenCTM().inverse()));
+      const b = box.getBoundingClientRect();
+      return all.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || [...el.querySelectorAll('text')].some((text) => {
+          const t = text.getBBox();
+          const m = text.getScreenCTM();
+          return [0.1, 0.5, 0.9].some((across) => {
+            const at = new DOMPoint(t.x + t.width * across, t.y + t.height / 2).matrixTransform(m);
+            return all.some((over) => {
+              const cut = over.querySelector('.vinyl > g:last-of-type path');
+              return over !== el && cut.isPointInFill(at.matrixTransform(cut.getScreenCTM().inverse()));
+            });
           });
         });
-      })).map((el) => el.ariaLabel);
-    }));
-    const turn = page.getByRole('button', { name: 'Turn over' });
-    for (const [more, behind] of [[0, 0], [6, 0], [7, 1], [30, 24]]) {
+      }).map((el) => el.ariaLabel);
+    });
+    for (const more of [0, 40]) {
       visit = more;
-      await open(page);
-      await page.locator('.luggage').scrollIntoViewIfNeeded();
-      await expect(page.locator('.luggage')).toHaveCount(1);
-      await expect(page.locator('.case:not([inert]) .vinyl')).toHaveCount(34 + more - behind);
-      expect(await covered(), `${34 + more} places, the front`).toEqual([]);
-      await expect(turn).toHaveCount(behind ? 1 : 0);
-      if (!behind) continue;
-      await turn.click();
-      await expect(page.locator('.case.back')).not.toHaveAttribute('inert');
-      await expect(page.locator('.case:not([inert]) .vinyl')).toHaveCount(behind);
-      expect(await covered(), `${34 + more} places, the back`).toEqual([]);
+      await suitcase(page);
+      await toPlaces(page);
+      await expect(page.locator('.case .vinyl')).toHaveCount(34 + more);
+      expect(await wrong(), `${34 + more} places`).toEqual([]);
     }
-    await expect(page.locator('.case').getByRole('button', { name: 'Atlantis <b>', exact: true })).toHaveCount(1);
+    await expect(sticker(page, 'Atlantis <b>')).toHaveCount(1);
     await expect(page.locator('.case .vinyl b')).toHaveCount(0);
+  });
+
+  test('without 3D the suitcase is drawn flat, and does all it did', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function getContext(kind, ...rest) {
+        return kind.startsWith('webgl') ? null : real.call(this, kind, ...rest);
+      };
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await suitcase(page);
+    // The case is a picture of itself
+    await expect.poll(() => page.locator('canvas.metal:not([hidden])').evaluate((c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3])).toBe(255);
+    const peel = page.locator('.peel').nth(1);
+    await peel.locator('i').click();
+    await expect(peel).toHaveAccessibleName('Been there sticker, on the floor. Put it back.', { timeout: 20_000 });
+    await toPlaces(page);
+    await expect(page.locator('.stick').first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('if the suitcase can’t load, its stickers are on the page in rows', async ({ page }) => {
+    await page.route('**/assets/suitcase-*.js', (r) => r.abort());
+    await open(page);
+    await page.locator('.luggage').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const { places } = await (await page.request.get('/data/places.json')).json();
+    await expect(page.locator('.stickers-plain li')).toHaveCount(places.filter((p) => p.visits.length > 0).length);
+    await expect(page.locator('.stickers-plain .vinyl').first()).toBeVisible();
+    await expect(page.locator('.luggage')).toHaveCount(0);
   });
 
   test('a finger that starts on a sticker still scrolls the page, and a sideways pull picks it up', async ({ page, isMobile, browserName }) => {
     test.skip(!isMobile || browserName !== 'chromium', 'needs real touches');
-    await open(page);
-    await page.locator('.case').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
-    await expect(page.locator('.case .vinyl')).not.toHaveCount(0);
+    await suitcase(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await toPlaces(page);
     const client = await page.context().newCDPSession(page);
     const send = (type, x, y) => client.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     const swipe = async (x, y, dx, dy) => {
@@ -3936,23 +4084,19 @@ test.describe('places', () => {
       }
       await send('touchEnd');
     };
-    const sticker = page.locator('.case').getByRole('button', { name: 'Maine', exact: true });
-    await sticker.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const middle = async () => {
-      const b = await sticker.boundingBox();
-      return [b.x + b.width / 2, b.y + b.height / 2];
-    };
-    const [x, y] = await middle();
+    const maine = sticker(page, 'Maine');
+    await maine.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const from = await middle(maine);
+    const way = from.x < page.viewportSize().width / 2 ? 1 : -1;
     const top = await page.evaluate(() => scrollY);
-    await swipe(x, y, 110, 20);
-    await expect.poll(async () => (await middle())[0]).toBeGreaterThan(x + 90);
+    await swipe(from.x, from.y, 110 * way, 20);
+    await expect.poll(async () => ((await middle(maine)).x - from.x) * way).toBeGreaterThan(90);
     expect(await page.evaluate(() => scrollY)).toBe(top);
-    await expect(page.locator('.stick.moving')).toHaveCount(0); // pressed down
-    const spot = await sticker.evaluate((el) => el.style.transform);
-    const [x2, y2] = await middle();
-    await swipe(x2, y2, 4, -200);
+    const spot = await maine.evaluate((el) => el.style.transform);
+    const now = await middle(maine);
+    await swipe(now.x, now.y, 4, -200);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(top + 100);
-    await expect.poll(() => sticker.evaluate((el) => el.style.transform)).toBe(spot);
+    await expect.poll(() => maine.evaluate((el) => el.style.transform)).toBe(spot);
   });
 
   test('the postcard answers what’s written on it, stamps it, and opens an email', async ({ page }) => {
@@ -4163,23 +4307,17 @@ test.describe('places', () => {
 
   test('a link to a group lands on its heading, and one to a place you’ve been lands on its sticker', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    // The spotlight fades after 3.2 seconds, which a slow phone run can outlast before it looks, so the
-    // page notes each place that lights up
-    await page.addInitScript(() => {
-      window.__lit = [];
-      new MutationObserver((changes) => {
-        for (const { target } of changes) if (target.classList?.contains('is-spotlight')) window.__lit.push(target.dataset.place);
-      }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    });
     await page.goto('/places#sec-europe');
     const europe = page.locator('#sec-europe h2');
     await expect(europe).toBeInViewport();
     await expect.poll(() => europe.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(200);
     await page.goto('about:blank');
     await page.goto('/places#houston');
+    // Its side of the suitcase, with it open
     const houston = page.locator('[data-place="houston"]');
+    await turned(page);
+    await expect(houston).toHaveAttribute('aria-pressed', 'true');
     await expect(houston).toBeInViewport();
-    await expect.poll(() => page.evaluate(() => window.__lit)).toContain('houston');
     await expect(houston).toBeFocused();
   });
 
@@ -4394,7 +4532,8 @@ test.describe('places', () => {
     await expect(chip).not.toContainText('Vancouver');
     const id = await page.locator('.compass-node.is-active').getAttribute('data-node-id');
     await chip.click();
-    await expect(page.locator(`[data-place="${id}"]`)).toBeInViewport();
+    // The first is where it's written up. Somewhere I'd go again is on the suitcase too.
+    await expect(page.locator(`[data-place="${id}"]`).first()).toBeInViewport();
   });
 
   test('Pick one for me at the top goes down to the compass and picks there', async ({ page }) => {
@@ -6220,7 +6359,8 @@ test('stamps: each keeps its own place’s time, and turns over at sunset withou
 test('stickers: each keeps its own place’s time too, and turns over at sunset where it was left', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-01-16T00:40:00Z') }); // 16:40 in Seattle, sunset is 16:47
   await page.goto('/places');
-  await page.locator('.case').scrollIntoViewIfNeeded();
+  await page.locator('.luggage').scrollIntoViewIfNeeded();
+  await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
   const sky = (name) => page.locator(`.stick[aria-label="${name}"] .vinyl`).evaluate((el) => el.style.getPropertyValue('--sky'));
   const [boston, tacoma] = [await sky('Boston'), await sky('Tacoma')];
   expect(tacoma).toBe('#a9e4da'); // the paper it's printed on, by day

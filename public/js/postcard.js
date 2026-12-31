@@ -3,7 +3,7 @@
 // Write a place on it and its stamp goes on, postmarked today, with a line back about whether it's on the
 // list. Return opens an email with it filled in. A click on the card turns it over to the picture.
 
-import { HILLS } from './stickers.js';
+import { HILLS } from './suitcase/stickers.js';
 import { isDark } from './stamp-night.js';
 import { PALETTES, artAt, custom, drawn, tints } from './stamps.js';
 import { esc, q } from './util.js';

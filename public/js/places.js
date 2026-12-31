@@ -19,8 +19,8 @@ import { mountRide } from './ride.js';
 import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
 import { mountPostcard } from './postcard.js';
-import { arrange } from './stickers.js';
-import { mountSuitcases, suitcaseHtml, turnHtml } from './suitcase.js';
+import { mountSuitcase, suitcaseHtml } from './suitcase.js';
+import { arrange } from './suitcase/stickers.js';
 
 landStamps();
 
@@ -554,20 +554,22 @@ function flyTo(node) {
 function scrollToPlace(id) {
   const target = q(`[data-place="${CSS.escape(id)}"]`);
   if (!target) return;
+  const stuck = target.matches('.stick'); // on the suitcase, so that's what to look at
+  const shown = stuck ? target.closest('.luggage') : target;
   const opened = unfold(target);
-  const go = () => target.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
+  const go = () => shown.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'center' });
   // Safari can drop a smooth scroll that starts while a group is still opening, so wait for it
   if (opened && !reducedMotion.matches) requestAnimationFrame(() => requestAnimationFrame(go));
   else go();
+  q('.is-spotlight')?.classList.remove('is-spotlight');
+  clearTimeout(state.spotTimer);
+  if (stuck) return state.suitcase.visit(id);
   // Keyboard and screen reader users land on the place too, not back at the compass
   const heading = target.querySelector('h2, h3, h4');
-  if (target.matches('.stick')) state.suitcase.show(target);
-  else if (heading) {
+  if (heading) {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
-  q('.is-spotlight')?.classList.remove('is-spotlight');
-  clearTimeout(state.spotTimer);
   target.classList.add('is-spotlight');
   state.spotTimer = setTimeout(() => target.classList.remove('is-spotlight'), 3200);
 }
@@ -592,7 +594,7 @@ function turnStamps() {
     const place = state.placeById.get(id);
     if (kit && place) turnStamp(kit, place);
   }
-  state.suitcase.turnOver();
+  state.suitcase.dusk();
 }
 
 function mountStamp(slot) {
@@ -785,15 +787,14 @@ function renderBeenSectionHTML(group) {
         <div class="band-title-wrap">
           <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
-        ${turnHtml(state.cases)}
       </div>
-      ${suitcaseHtml(state.cases)}
+      ${suitcaseHtml(state.stickers)}
     </section>
   `;
 }
 
 function renderAllSections() {
-  state.cases = arrange(beenPlaces());
+  state.stickers = arrange(beenPlaces());
   const html = state.groups.map((g) => {
     if (g.layout === 'been') return renderBeenSectionHTML(g);
     if (g.layout === 'pch') return renderPchSectionHTML(g);
@@ -808,7 +809,7 @@ function renderAllSections() {
     else mountRoadMap(q('.atlas', trip), place);
   }
 
-  state.suitcase = mountSuitcases(q('#places-sections'), state.cases);
+  state.suitcase = mountSuitcase(q('#places-sections'), state.stickers);
 
   // Vancouver's card draws the ride there (js/ride.js)
   const ride = q('#ride');

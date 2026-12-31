@@ -47,10 +47,17 @@ public/                 the site. `npm run build` bundles it into dist/, which i
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/connect.js         the run map, the pitch, the week and the photos on /connect
   js/places.js          the list, the stamps, the compass and the trips
-  js/suitcase.js        the suitcase in Been there: moving its stickers, and turning it over once there's a back
-  js/push.js            pushing the suitcase so it rocks
-  js/plane.js           the plane on its luggage tag, which lands on a sticker and flies home
-  js/stickers.js        its stickers, one for everywhere with a visit. A new place takes the next spot
+  js/suitcase.js        the suitcase in Been there. The rest of it loads once you're near
+  js/suitcase/          the suitcase
+    case.js             the places: opening a sticker, dragging one, the keyboard
+    stickers.js         draws them, one for everywhere with a visit. A new place needs nothing added
+    room.js             where they all go, however many there are
+    reveal.js           the two sides, and the turn from one to the other
+    case3d.js, paper.js the case, the tag and the stickers that peel, in WebGL
+    flat.js             all of that without WebGL
+    sticker.js          peeling one off, dropping it, putting it back
+    plane.js, airframe.js   the plane: where it flies, and drawing it
+    push.js, tag.js     pushing the case so it rocks, and the tag that swings
   js/postcard.js        the postcard a visitor writes a place on
   js/make.js            starts the maker, which is in js/maker/
   js/maker/             the maker
