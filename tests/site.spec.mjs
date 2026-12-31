@@ -3724,7 +3724,11 @@ test.describe('places', () => {
     return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width };
   };
   const sticker = (page, name) => page.locator('.case').getByRole('button', { name, exact: true });
-  const still = (page) => expect(page.locator('.stick.moving')).toHaveCount(0);
+  // They're only marked as moving when the next frame is drawn, which a slow machine can take a while over
+  const still = async (page) => {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    await expect(page.locator('.stick.moving')).toHaveCount(0);
+  };
 
   test('Been there is a suitcase that opens on its plain side, and is only built once you’re near it', async ({ page }) => {
     const asked = [];

@@ -124,7 +124,7 @@ export function mountCase(luggage, stickers) {
   };
   function draw(now) {
     frame = 0;
-    const gone = last ? Math.min(0.034, (now - last) / 1000) : 1 / 60;
+    const gone = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
     const n = Math.max(1, Math.ceil(gone * 120));
     let live = false;
     for (const p of pieces) {
