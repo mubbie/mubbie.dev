@@ -126,7 +126,7 @@ const sunLow = (p) => (p <= 1 ? 1 - p : p <= 2 ? p - 1 : p < 2.3 ? 1 : 0);
 
 // The lights and the drones come with the one night they're for. If they can't be had, it's fireworks alone
 let coming = null;
-const needle = () => { coming ??= import('./needle.js').then((m) => { sky.needle = m; paint(); }, () => { coming = null; }); };
+const needle = () => { coming ??= import('./needle.js').then((m) => { sky.needle = m; paint(); document.dispatchEvent(new CustomEvent('needle:here')); }, () => { coming = null; }); };
 
 // A picture that fails must not take the page with it
 function paint(dt = 0) {

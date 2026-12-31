@@ -1130,7 +1130,7 @@ export function openLayers() {
   };
   reducedMotion.addEventListener?.('change', onMotionChange);
 
-  const SKY_NEWS = [[document, 'weather:now'], [document, 'light:changed'], [document, 'races:loaded']];
+  const SKY_NEWS = [[document, 'weather:now'], [document, 'light:changed'], [document, 'races:loaded'], [document, 'needle:here']];
   for (const [on, name] of SKY_NEWS) on.addEventListener(name, followSky);
   const minute = setInterval(followSky, 30000);
   window.addEventListener('popstate', finishClose);

@@ -7,7 +7,8 @@ const MINUTE = 60000;
 export function newYear(now = new Date()) {
   const [date, time] = now.toLocaleString('sv-SE', { timeZone: 'America/Los_Angeles' }).split(' ');
   const [h, m, s] = time.split(':').map(Number);
-  const into = ((h * 60 + m) * 60 + s) * 1000;
+  // To the millisecond, or a countdown runs late by however far into a second the page was opened
+  const into = ((h * 60 + m) * 60 + s) * 1000 + now.getMilliseconds();
   if (date.endsWith('-12-31') && into >= 1318 * MINUTE) return +now + 1440 * MINUTE - into;
   if (date.endsWith('-01-01') && into < 10 * MINUTE) return +now - into;
   return null;

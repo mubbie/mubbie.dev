@@ -111,6 +111,9 @@ test('waterfront: fireworks around the drones from 23:50 to 00:10 every New Year
     assert.ok(size(`${y}-01-01T08:09:59Z`) > 0);
     assert.equal(size(`${y}-01-01T08:10:00Z`), 0);
   }
+  // To the millisecond, whenever the page was opened
+  assert.equal(newYear(new Date('2027-01-01T07:59:52.900Z')), Date.parse('2027-01-01T08:00:00Z'));
+  assert.equal(newYear(new Date('2027-01-01T08:00:07.250Z')), Date.parse('2027-01-01T08:00:00Z'));
   // Midnight somewhere else, and midnight on any other day
   for (const iso of ['2027-01-01T00:00:00Z', '2027-01-01T05:00:00Z', '2027-01-02T08:00:00Z', '2027-07-05T07:00:00Z']) assert.equal(size(iso), 0, iso);
 });
@@ -127,7 +130,8 @@ test('waterfront: New Year’s Eve runs in the Needle’s own order', async () =
   assert.deepEqual(eve(null), { party: 0, show: null });
   // The lights are only up while something says so, and come up and go down slowly
   for (let m = -125; m < 12; m += 0.01) {
-    if (lightsUp(m) > 0) assert.match(showing(m), /light show|fireworks/, `at ${m}`);
+    // They come up with the last six seconds of the countdown
+    if (lightsUp(m) > 0 && !(m > -0.11 && m < 0)) assert.match(showing(m), /light show|fireworks/, `at ${m}`);
     assert.ok(Math.abs(lightsUp(m + 1 / 900) - lightsUp(m)) < 0.02, `a jump at ${m}`);
   }
   // The drones write the old year, count down a second at a time, and write the new one, whichever year it is
@@ -137,9 +141,47 @@ test('waterfront: New Year’s Eve runs in the Needle’s own order', async () =
   assert.deepEqual([drawing(-421, 2027), drawing(200, 2027)], [null, null]);
   assert.equal(new Set(names(-420, -60, 2027)).size, 10);
   for (let s = -420; s < 600; s += 3) for (const [x, , , c, k] of onWater(s / 60, 2027, 113, 1)) assert.ok(x > 113 && /^#[0-9a-f]{6}$/.test(c) && k > 0, `at ${s}`);
+  // Nothing changes colour or goes out all at once, on the tower or in the drones' glow
+  const seen = (s, wide) => { const q = onWater(s / 60, 2027, 113, 1).find((x) => x[1] === wide); return [1, 3, 5].map((i) => (q ? parseInt(q[3].slice(i, i + 2), 16) * q[4] : 0)); };
+  for (const wide of [10, 20]) {
+    for (let s = -421, was = seen(s, wide); s < 600; s += 0.05) {
+      const is = seen(s, wide);
+      assert.ok(is.every((c, i) => Math.abs(c - was[i]) < 10), `a jump at ${s}`);
+      was = is;
+    }
+  }
   assert.equal(colors(0), null);
   assert.equal(colors(4).length, 2);
   assert.equal(midnight, newYear(new Date('2027-01-01T06:15:00Z')));
+});
+
+test('waterfront: the midnight row clears the drones and still opens without the light show', async () => {
+  const { shellsAt } = await import('../public/js/waterfront.js');
+  const needle = await import('../public/js/needle.js');
+  const row = shellsAt(2.1, needle);
+  assert.deepEqual(shellsAt(2.1), row);
+  assert.equal(row.length, 5);
+  assert.ok(row.every((f) => f.kind === 'peony' && f.y === row[0].y && f.y < 19 && f.light > 0));
+  assert.ok(row[0].x < 299 && row[2].x === 299 && row[4].x > 299);
+  assert.notDeepEqual(row[2].colors, row[0].colors);
+  // On a 360-pixel phone nothing runs into the year or off the edge, and the sky is never empty for long
+  let quiet = 0;
+  for (let s = 0; s < 594; s += 0.5) {
+    const up = shellsAt(s, needle, 140, 380);
+    for (const f of up) assert.ok(f.x - f.r * 1.1 > 218 && f.x + f.r * 1.1 < 380, `${f.kind} at ${s}`);
+    quiet = up.some((f) => f.light > 0.02) ? 0 : quiet + 0.5;
+    assert.ok(quiet <= 5, `nothing up at ${s}`);
+  }
+  const kinds = new Set();
+  for (let s = 0; s < 600; s++) {
+    for (const f of shellsAt(s, needle)) {
+      kinds.add(f.kind);
+      if (s < 105) assert.ok(f.x - f.r * 1.1 > 190 && f.x + f.r * 1.1 < 407);
+      const palette = needle.colors((s - f.a - 1) / 60);
+      if (palette) assert.ok(palette.includes(f.colors));
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ['crackle', 'palm', 'peony', 'ring', 'willow']);
 });
 
 test('waterfront: race days follow the race list, on a bike or on foot', async () => {
