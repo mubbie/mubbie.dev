@@ -10,9 +10,8 @@ import { clamp, h, mix, pens, smooth } from './pixels.js';
 
 const X = 299; // where the Needle stands
 
-// ── The lights: slow beams off the deck. They swing and change colour, and never flash ──
-const BEAMS = 9, REACH = 190;
-const TONES = [['#4f9bff', '#8fd8ff'], ['#ffd98a', '#fff3cf'], ['#a583ff', '#ff9fd0'], ['#4fe3c1', '#8fd8ff'], ['#4f9bff', '#69e070']];
+// ── The lights: slim beams off the deck and lower legs. Four distinct shows, slow swells only ──
+const BEAMS = 10, REACH = 152, LOWER = 6, REACH_LO = 74;
 const SHOWS = [-120, -90, -60, -30];
 
 // How bright they are, 0 to 1, by minutes from midnight
@@ -21,258 +20,465 @@ export function lightsUp(m) {
   return m >= 0 && m < 10 ? 0.75 * smooth(m / 0.15) * smooth((10 - m) / 0.4) : 0;
 }
 
-// Three ways to stand, and a slow walk from one to the next
-const STANDS = [
-  (i, s) => i * (0.27 + 0.07 * Math.sin(s / 7)),
-  (i, s) => Math.sin(s / 8) + i * 0.09,
-  (i, s) => (i % 2 ? 1 : -1) * (0.45 + Math.abs(i) * 0.17) * Math.cos(s / 9) + i * 0.08,
+// Each show has three acts (beginning, middle, end) with its own palette and beam motion
+const TONES = [
+  [['#6eb8ff', '#dff3ff'], ['#4c8eff', '#c4eaff'], ['#d85cd4', '#dceeff']], // 22:00 First Light
+  [['#f24ec0', '#d0ecff'], ['#b066ff', '#ff98dc'], ['#ff4ab8', '#dff4ff']], // 22:30 Magenta Horizon
+  [['#48e0c2', '#cff6ff'], ['#58d890', '#86ccff'], ['#b86cff', '#ff78cb']], // 23:00 Northern Lights
+  [['#ffd478', '#fff3d4'], ['#ef58c4', '#ffe099'], ['#8cc4ff', '#ff80d8']], // 23:30 Countdown Overture
+  [['#ffd98a', '#e0f2ff'], ['#f05cc8', '#cfeaff'], ['#76b8ff', '#ffe8a8']], // 00:00 Midnight
 ];
-function between(list, s, each) {
-  const at = s / each + 1000 * list.length, i = Math.floor(at), k = smooth((at - i - 0.7) / 0.3);
-  return [list[i % list.length], list[(i + 1) % list.length], k];
+
+const wave = (u, p) => 0.5 + 0.5 * Math.sin(u / p);
+const fan = (s, a = 0.05, p = 11) => (i, u) => [i * (s + a * Math.sin(u / p)), 0.85 + 0.15 * Math.cos(u / 9 + i * 0.4)];
+const ripple = (s, p = 6.5) => (i, u) => [i * (s + 0.03 * Math.sin(u / 13)), 0.34 + 0.66 * (0.5 + 0.5 * Math.sin(u / p - i * 0.68))];
+const lean = (a, s, p = 11) => (i, u) => [a * Math.sin(u / p) + i * s, 0.78 + 0.22 * (0.5 + 0.5 * Math.cos(u / p - i * 0.3))];
+const cross = (a, s, p = 10) => (i, u, n) => [(n % 2 ? 1 : -1) * (a + Math.abs(i) * 0.1) * Math.cos(u / p) + i * s, 0.72 + 0.28 * Math.sin(u / 8 + n)];
+const wings = (o, p = 10) => (i, u) => [Math.sign(i) * (o + 0.08 * Math.sin(u / p)) + i * 0.12, 0.75 + 0.25 * Math.cos(u / 9 - Math.abs(i) * 0.5)];
+const curtain = (s, a, p = 8.5) => (i, u) => [i * s + a * Math.sin(u / p + i * 0.55), 0.5 + 0.5 * (0.5 + 0.5 * Math.cos(u / 7 + i * 0.7))];
+const bloom = (u0) => (i, u) => { const k = smooth((u - u0) / 38); return [i * (0.05 + 0.2 * k + 0.03 * Math.sin(u / 10)), 0.55 + 0.45 * k]; };
+
+const STANDS = [
+  [bloom(0), ripple(0.24, 6), fan(0.25, 0.04, 12)],
+  [lean(0.55, 0.11, 11), cross(0.42, 0.09, 10), wings(0.32, 9)],
+  [curtain(0.19, 0.3, 8.5), ripple(0.22, 5.5), fan(0.17, 0.07, 10)],
+  [lean(0.48, 0.13, 10), cross(0.36, 0.11, 9), fan(0.26, 0.03, 12)],
+  [fan(0.25, 0.04, 10), cross(0.34, 0.12, 11), lean(0.42, 0.14, 12)],
+];
+
+function showAt(s) {
+  for (let i = 0; i < SHOWS.length; i++) {
+    const u = s - SHOWS[i] * 60;
+    if (u >= 0 && u < 600) return [i, u];
+  }
+  return [s >= 0 && s < 600 ? 4 : 0, ((s % 600) + 600) % 600];
+}
+function between(list, u) {
+  const a = smooth((u - 171) / 18), b = smooth((u - 411) / 18);
+  return b > 0 ? [list[1], list[2], b] : [list[0], list[1], a];
 }
 function tones(s) {
-  if (blueAndGreen(s / 60)) return TONES[4];
-  const [a, b, k] = between(TONES, s, 75);
+  if (blueAndGreen(s / 60)) return ['#4f9bff', '#69e070'];
+  if (finale(s / 60)) return ['#ffd98a', '#fff3cf'];
+  const [id, u] = showAt(s), [a, b, k] = between(TONES[id], u);
   return [mix(a[0], b[0], k), mix(a[1], b[1], k)];
 }
-function beams(g, s, power) {
-  const { box, glow } = pens(g), [a, b, k] = between(STANDS, s, 24), colors = tones(s);
-  glow(X, 37, 30, colors[0], 0.45 * power);
-  for (let n = 0; n < BEAMS; n++) {
-    const i = n - (BEAMS - 1) / 2, turn = clamp(a(i, s) * (1 - k) + b(i, s) * k, -1.42, 1.42);
-    const dx = Math.sin(turn), dy = -Math.cos(turn), flat = Math.abs(dx) > -dy, stride = 1 / Math.max(Math.abs(dx), -dy);
-    for (let r = 3; r < REACH; r += stride) {
-      const far = r / REACH, wide = 1 + Math.round(far * 9), x = X + i * 0.9 + dx * r, y = 36 + dy * r;
-      if (y < 0) break;
-      g.globalAlpha = power * 0.72 * (1 - far) ** 1.6;
-      if (flat) box(x, y - wide / 2, 1, wide, colors[n % 2]);
-      else box(x - wide / 2, y, wide, 1, colors[n % 2]);
+
+// One slim ray with a crisp blue-white core and soft coloured sheath
+function ray(g, box, x0, y0, turn, reach, col, core, alpha) {
+  if (alpha < 0.03) return;
+  const dx = Math.sin(turn), dy = -Math.cos(turn), flat = Math.abs(dx) > -dy, stride = 1 / Math.max(Math.abs(dx), -dy);
+  for (let r = 2; r < reach; r += stride) {
+    const x = x0 + dx * r, y = y0 + dy * r;
+    if (y < 1) break;
+    const far = r / reach, fade = alpha * (1 - far) ** 1.6;
+    if (fade < 0.025) break;
+    if (r > 10) {
+      g.globalAlpha = fade * 0.3;
+      if (flat) box(x, y - 1, 1, 3, col);
+      else box(x - 1, y, 3, 1, col);
     }
+    g.globalAlpha = fade * 0.88;
+    box(x, y, 1, 1, core);
+  }
+}
+
+function beams(g, s, power) {
+  const { box, glow } = pens(g), [id, u] = showAt(s), [a, b, k] = between(STANDS[id], u), colors = tones(s);
+  const cores = [mix(colors[0], '#eef7ff', 0.62), mix(colors[1], '#f4faff', 0.68)];
+  glow(X, 36, 26, colors[0], 0.38 * power);
+  glow(X, 61, 14, colors[1], 0.26 * power);
+  for (let n = 0; n < BEAMS; n++) {
+    const i = n - (BEAMS - 1) / 2, [ta, da] = a(i, u, n), [tb, db] = b(i, u, n);
+    const turn = clamp(ta * (1 - k) + tb * k, -1.36, 1.36), dim = da * (1 - k) + db * k;
+    const c = n % 2;
+    ray(g, box, X + i * 1.35, 35, turn, REACH, colors[c], cores[c], power * 0.8 * dim);
+  }
+  // Second smaller set low on the legs at skyline level (y ~ 62), framing the tower
+  const sway = (id === 1 ? -0.14 : 0.1) * Math.sin(u / 10);
+  for (let n = 0; n < LOWER; n++) {
+    const side = n < LOWER / 2 ? -1 : 1, slot = n < LOWER / 2 ? LOWER / 2 - 1 - n : n - LOWER / 2;
+    const base = side * (0.42 + slot * 0.24) + sway * (id === 2 ? side : 1);
+    const dim = 0.65 + 0.35 * wave(u - slot * 2.5 - (side > 0 ? 3 : 0), 7.5);
+    const c = (n + 1) % 2;
+    ray(g, box, X + side * (2 + slot * 0.7), 62, clamp(base, -1.02, 1.02), REACH_LO, colors[c], cores[c], power * 0.72 * dim);
   }
   g.globalAlpha = 1;
 }
 
-// ── The drones: one light each. They take off, draw a few things, count down and write the year ──
-const COLORS = { W: '#ffffff', B: '#8dbdff', D: '#4b82ff', G: '#69e070', O: '#ff9a4d', R: '#ff6272', P: '#ffa6c4', Y: '#ffd76a', N: '#b98a5e' };
-const DRONES = 330;
-const ART = {
-  globe: `
-......DDDDDDDDD
-.....DDGGGDDDDDD
-...DDGGGGGGDDDDDDD
-...DGGGGGGDDDDGGDD
-..DGGGGGGDDDDDGGGGD
-.DDDGGGGGDDDDGGGGGGD
-.DDDDGGGGGDDDGGGGGGD
-.DDDDGGGGGDDDDGGGGGG
-.DDDDDGGGDDDDDDGGGGG
-DDDDDDDDDDDDDDDDGGGGD
-.DDDDDDDDDDDDDDDGGGG
-.DDDDDDDGGGGDDDDGGGD
-.DDDDDDDGGGGDDDDDDGD
-.DDDDDDDDGGGGDDDDDDD
-..DDDDDDDGGGGDDDDDD
-...DDDDDDGGGDDDDDD
-...DDDDDDGGGDDDDDD
-.....DDDDDGDDDDD
-......DDDDDDDDD`,
-  plane: `
-OOOO........BBBB
-OOOOO........BBBB
-OOOOOO.......BBBBB
-OOOOOO........BBBBB
-.OOOOOO........BBBBB
-.OOOOOOYWWWWWWWWWWWWWWWWWWWWWWW
-.OOYPPWWWWWWWWWWWWWWWWWWWWWWWWWWW
-.WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-...WWWWWWWWWWWBBBBBBWWWWWWWWWWWWWW
-.....WWWWWWWWBBBBBBWWWWWWWWWWWWW
-............BBBBBB
-...........BBBBBB
-...........BBBBB
-..........BBBBB
-.........BBBBB
-........BBBBB`,
-  ferry: `
-..............GGGGG
-..............GGGGG
-..............GGGGG
-.........WWWWWWWWWWWWWWW
-.........WWWWWWWWWWWWWWW
-...WWWWWWWWWWWWWWWWWWWWWWWWWWWW
-...WWYYWYYWYYWYYWYYWYYWYYWYYWWW
-...WWYYWYYWYYWYYWYYWYYWYYWYYWWW
-...WWWWWWWWWWWWWWWWWWWWWWWWWWWW
-GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
-GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
-WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-.WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
-..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW`,
-  salmon: `
-................OO
-...............OOOO
-..............OOOOOORRRR
-............RRRRRRRRRRRRRRR
-RR........RRRRRRRRRRRRRRRRRRR
-RRR.....RRRRRRRRRRRRRRRRRRRWWR
-.RRRR..RRRRRRRRRRRRRRRRRRRRWWRR
-..RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
-..RRRRPRRRRRRRRRRRRRRRRRRRRRRRR
-.RRRR..PPPPPRRRRRRRRRRRRRRRPPPP
-RRR.....RPPPPPPPPPPPPPPPPPPPP
-RR.........PPPPPPPPPPPPPPPP
-..............PPPPPPPPPP`,
-  orca: `
-..................B
-..................BB
-..................BBB
-..................BBBB
-.................BBBBBB
-B...BB.......BBBBBBBBBBBBBBBB
-BB.BB.....BBBBBBBBBBBBBBBWWWBBB
-.BBB....BBBBBBBBBBBBBBBBBWWWWBBB
-.BBB..BBBBBBBBBBBBBBBBBBBBBBBBBBBB
-..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
-...BBBBBBBBBBWWWBBBBBBBBWWWWWWWWWW
-.....BBBBWWWWWWWWWBBBBWWWWWWWWWW
-.........WWWWWWWWWBBBBBWWWWW
-...................BBBB
-....................BBBB
-......................BB`,
-  bike: `
-...................WWWWW
-.........WWWW.......O
-...........O........O
-...........OOOOOOOOOOO
-...W.W.W..O.O.......OO.W.W
-..W.....WO..O.....OOW.O...W
-.W......OW..O....O.W..O....W
-W......O..W.O...O.W...O.....W
-......O......OOO.......O
-W....OOOOOOOOO....W....O....W
-
-W.........W.......W.........W
-.W.......W.........W.......W
-..W.....W...........W.....W
-...W.W.W.............W.W.W`,
-  tree: `
-........G
-........G
-.......GGG
-......GGGGG
-......GGGGG
-.....GGGGGGG
-....GGGGGGGGG
-......GGGGG
-.....GGGGGGG
-....GGGGGGGGG
-....GGGGGGGGG
-...GGGGGGGGGGG
-..GGGGGGGGGGGGG
-....GGGGGGGGG
-...GGGGGGGGGGG
-..GGGGGGGGGGGGG
-.GGGGGGGGGGGGGGG
-GGGGGGGGGGGGGGGGG
-.......NNN
-.......NNN
-.......NNN`,
-  needle: `
-............W
-............W
-............W
-...........WWW
-.........WWWWWWW
-.....YYYYYYYYYYYYYYY
-...YYYYYYYYYYYYYYYYYYY
-......BBBBBBBBBBBBB
-..........WWWWW
-..........W.W.W
-..........W.W.W
-..........W.W.W
-..........W.W.W
-..........W.W.W
-.........W..W..W
-.........W..W..W
-........W...W...W
-........W...W...W
-.......W....W....W
-......WWWWWWWWWWWWW`,
-  heart: `
-..RRRRRRR...RRRRRRR
-.RRRRRRRRR.RRRRRRRRR
-RRRRRRRRRR.RRRRRRRRRR
-RRRPPPRRRRRRRRRRRRRRR
-RRRPPPRRRRRRRRRRRRRRR
-RRRRRRRRRRRRRRRRRRRRR
-RRRRRRRRRRRRRRRRRRRRR
-RRRRRRRRRRRRRRRRRRRRR
-.RRRRRRRRRRRRRRRRRRR
-..RRRRRRRRRRRRRRRRR
-...RRRRRRRRRRRRRRR
-....RRRRRRRRRRRRR
-.....RRRRRRRRRRR
-......RRRRRRRRR
-.......RRRRRRR
-........RRRRR
-.........RRR
-..........R`,
+// ── The drones: 330 one-pixel lights on a two-pixel grid, choreographed as a swarm ──
+const COLORS = {
+  W: '#f5f9ff', C: '#82e6ff', B: '#5ca4ff', D: '#2c5ad4', K: '#588af2', H: '#7cb2ff', S: '#b2cef0',
+  G: '#5ce076', E: '#249956', T: '#3ad9c4', O: '#ff8a47', L: '#ff5d4d',
+  R: '#ff6272', M: '#ff4fa8', P: '#ffa2c4', Y: '#ffd978', A: '#fff1c2', N: '#c48f5a',
 };
-// Five rows of three, as in the bits of 0 to 7
-const DIGITS = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71122', '75757', '75717'];
+const DRONES = 330;
 
-// A shape as points around its middle, column by column, so neighbours stay neighbours on the way to the next one
-function points(rows) {
+// 24x12 world map for the rotating globe (Americas, Eurasia, Africa, Australia, polar ice)
+const WORLD = [
+  'WWWWWWWWWWWWWWWWWWWWWWWW',
+  '..GG....GGG..GGGGGGG....',
+  '.GGGG....GG..GGGGGGGGG..',
+  '..GGGG......GGGGGGGGGGG.',
+  '...GGG......GGGGG.GGGG..',
+  '....GG.......GGGG..GG...',
+  '.....GGG.....GGGG.......',
+  '.....GGGG.....GGG....GG.',
+  '......GGG.....GG....GGG.',
+  '......GG.......G........',
+  '.......G................',
+  'WWWWWWWWWWWWWWWWWWWWWWWW',
+];
+function globeColor(gx, gy, spin) {
+  const R = 9.3, z = Math.sqrt(Math.max(0.01, R * R - gx * gx - gy * gy));
+  const lon = Math.atan2(gx, z) + spin, lat = Math.asin(clamp(gy / R, -1, 1));
+  const u = ((((lon / (Math.PI * 2)) + 0.5) % 1) + 1) % 1, v = clamp((lat / Math.PI) + 0.5, 0, 0.999);
+  const c = WORLD[Math.floor(v * 12)][Math.floor(u * 24)];
+  if (c === 'W') return COLORS.W;
+  const lit = gx * -0.35 + gy * -0.25 + z * 0.85 > 4.2;
+  return c === 'G' ? (lit ? COLORS.G : COLORS.E) : (lit ? COLORS.B : COLORS.D);
+}
+function globePoints() {
+  const all = [], R = 9.3;
+  for (let gy = -9; gy <= 9; gy++) {
+    for (let gx = -9; gx <= 9; gx++) {
+      if (gx * gx + gy * gy <= R * R) all.push([gx * 2, gy * 2, globeColor(gx, gy, 1.85), gx, gy]);
+    }
+  }
+  return all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+
+// Digits in ART expand to that many empty dots, keeping source compact and readable
+const ART = {
+  plane: `
+1WWW
+2WWWW8BBB
+2WWWWW8BBBB
+3WWWWW8BBBBB
+3WWWWWW8BBBB
+4WWWWWWWWWWWWWWWWWWWWWWWW
+4WWWWWWYWWYWWYWWYWWYWWYWWCCW
+4WWWWWWWWWWWWWWWWWWWWWWWWWWWW
+5SSSSSSSSSSBBBBBBBSSSSSSSSSS
+7SSSSSSSBBBBBBBSSSSSS
+13BBBBBB
+12BBBBBB
+11BBBBB
+10SSSS`,
+  ferry: `
+17W
+16EEE
+6EEEEE5EEE5EEEEE
+6WYYYW5WWW5WYYYW
+5WWWWWWWWWWWWWWWWWWWWWWWWW
+3WWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+3WWYWWYWWYWWYWWYWWYWWYWWYWWYWW
+2WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+1GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG
+1EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
+WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW
+1SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+2CCCBBBBCCCCBBBBCCCCBBBBCCCCBBBB`,
+  salmon: `
+16OOO
+15OOOO
+14OOOOO
+RR8OO3OOOOOOOOO
+RRR6O2OOOLLLLLLLLLLLOO
+1RRR3OOOLLLLLLLLLLLLLLLOOO
+2RRRR2OOLLLLLLLLLLLLLLRLLLOO
+3RRRRROOLLLLLLLLLLLLLLRLL1WOO
+3RRRRROOOOPPPPPPPPPPPPRPPPOOOO
+2RRRR2OOPPPPPPPPPPPPPPPPPRPP1OO
+1RRR3OPPSSSSSSSSSSSSSSSSSSPP
+RRR6SS4SSSS5SSSS
+RR13SS6SS`,
+  orca: `
+19HK
+18HKK
+18HKKK
+17HKKKK
+17HKKKKK
+16HKKKKKK
+H15HKKKKKKK
+KKH10SSHKKKKKKKKKKK
+KKKH7SSSSHKKKKKKKKKKKKKKK
+1KKKK4SSSSKKKKKKKKKKKWWWKKKKK
+2KKKKKKKKKKKKKKKKKKKKWWWWKKKKKK
+1HKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+KKH1KKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
+H4KKKKKKKKKKKKKKKKKKWWWWWWWWWWW
+6KKKKKKWWWWWWKKKKWWWWWWWWWW
+8KKKKWWWWWWWWKKKWWWWWWW
+13WWWWWWW2KKKKK
+22KKKK
+23KK`,
+  bike: `
+20WWWW
+9WWWW8O2W
+11O8O3W
+11OOOOOOOOOO2W
+3SSSSS2O1O6O1SSSSS
+2S2C2SO2O5OOS2C2S
+1S3C2OS2O4O1S3C3S
+S2CCYCC2S1O3O1S2CCYCC2S
+S4C2O2SO2O2S4C4S
+S4C1OOOOOYYO3S4C4S
+1S3C3S2YY5S3C3S
+2S2C2S11S2C2S
+3SSSSS13SSSSS`,
+  tree: `
+9W
+9G
+8GGG
+7GGEGG
+6CGGGGGC
+7GGGGG
+6GGEGEGG
+5CGGGGGGGC
+4GGGGEEEGGGG
+6GGGGGGG
+5GGGEGEGGG
+4CGGGGGGGGGC
+3GGGGEEEEEGGGG
+5GGGGGGGGG
+4GGGGEGEGGGG
+3CGGGGGGGGGGGC
+2GGGGEEEEEEEGGGG
+1GGGGGGGGGGGGGGGGG
+8NNN
+8NNN`,
+  needle: `
+11R
+11W
+11W
+10WWW
+8WWWCWWW
+5AAYYYYYYYYYAA
+3AAYYYYYYYYYYYYYAA
+6CCCCCCCCCCC
+9WWWWW
+9W1S1W
+9W1S1W
+9W1S1W
+9W1S1W
+9WWWWW
+8W2S2W
+8W2S2W
+7W3S3W
+6W4S4W
+5W5S5W
+4WWWWWWWWWWWWWWW`,
+  twelve: `
+4CCC8GGGGGGGG
+3CCBB7GGGGGGGGGG
+2CCBBB6GGGWW3GGGG
+1CCBBBB6GGW6GGG
+4BBB15GGG
+4BBB14GGGG
+4BBB13GGGG
+4BBB12GGGG
+4BBB11GGGG
+4BBB10GGGG
+4BBB9GGGG
+4BBB8GGGG
+4BBB7GGGG
+1BBBBBBBBB3GGGGGGGGGGGG
+1BBBBBBBBB3GGGGGGGGGGGG`,
+  heart: `
+3RRRRR5RRRRR
+2RRPPPRR3RRRRRRR
+1RRPPWWPRR1RRRRRRRRR
+1RPPWRRRRRRRRRRRRRRR
+RRPPRRRRRRRRRRRRRRRRM
+RRRRRRRRRRRRRRRRRRRRM
+RRRRRRRRRRRRRRRRRRRRM
+RRRRRRRRRRRRRRRRRRRRM
+1RRRRRRRRRRRRRRRRRRM
+2RRRRRRRRRRRRRRRRM
+3RRRRRRRRRRRRRRM
+4RRRRRRRRRRRRM
+5RRRRRRRRRRM
+6RRRRRRRRM
+7RRRRRRM
+8RRRRM
+9RRM
+10R`,
+};
+
+// Crisp 7x11 rounded numerals for years and countdown, encoded as 11 7-bit rows
+const DIGITS = [
+  [62, 127, 99, 99, 99, 99, 99, 99, 99, 127, 62],
+  [12, 28, 60, 12, 12, 12, 12, 12, 12, 127, 127],
+  [62, 127, 99, 3, 6, 12, 24, 48, 96, 127, 127],
+  [62, 127, 99, 3, 30, 30, 3, 3, 99, 127, 62],
+  [6, 14, 30, 54, 102, 127, 127, 6, 6, 6, 6],
+  [127, 127, 96, 96, 126, 127, 3, 3, 99, 127, 62],
+  [30, 63, 96, 96, 126, 127, 99, 99, 99, 127, 62],
+  [127, 127, 3, 6, 6, 12, 12, 24, 24, 24, 24],
+  [62, 127, 99, 99, 62, 62, 99, 99, 99, 127, 62],
+  [62, 127, 99, 99, 127, 63, 3, 3, 99, 126, 60],
+];
+
+// A shape as points around its middle, column by column so neighbours fly together
+function points(raw) {
+  const rows = raw.map((r) => r.replace(/\d+/g, (n) => '.'.repeat(Number(n))));
   const wide = Math.max(...rows.map((r) => r.length)), all = [];
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (COLORS[c]) all.push([2 * x - wide + 1, 2 * y - rows.length + 1, COLORS[c]]); }));
   return all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
-// Numbers. A year's four digits are a little smaller than the countdown's
-function numbers(text, colors) {
-  const year = text.length > 2, each = year ? 3 : 4, rows = Array.from({ length: 5 * each }, () => '');
-  [...text].forEach((d, n) => {
-    for (let y = 0; y < 5 * each; y++) {
-      const bits = Number(DIGITS[d][Math.floor(y / each)]);
-      rows[y] += (n ? '..' : '') + [4, 2, 1].map((b) => (bits & b ? colors[n % colors.length] : '.').repeat(year ? 2 : 4)).join('');
+
+// Year numerals use 7x11 directly; countdown numerals scale smoothly up to 10x16 so each second stands bold
+function numbers(text) {
+  const big = text.length <= 2, dw = big ? 10 : 7, dh = big ? 16 : 11, gap = big ? 3 : 2;
+  const total = text.length * dw + (text.length - 1) * gap, all = [];
+  const bit = (d, x, y) => (x >= 0 && x < 7 && y >= 0 && y < 11 && (DIGITS[d][y] & (64 >> x)) ? 1 : 0);
+  [...text].forEach((ch, n) => {
+    const d = Number(ch), ox = n * (dw + gap);
+    for (let y = 0; y < dh; y++) {
+      const col = y < dh * 0.28 ? COLORS.A : y < dh * 0.68 ? COLORS.Y : COLORS.O;
+      for (let x = 0; x < dw; x++) {
+        let on;
+        if (!big) on = bit(d, x, y);
+        else {
+          const u = ((x + 0.5) * 7) / dw - 0.5, v = ((y + 0.5) * 11) / dh - 0.5;
+          const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0;
+          const s = (bit(d, x0, y0) * (1 - fx) + bit(d, x0 + 1, y0) * fx) * (1 - fy)
+            + (bit(d, x0, y0 + 1) * (1 - fx) + bit(d, x0 + 1, y0 + 1) * fx) * fy;
+          on = s >= 0.46;
+        }
+        if (on) all.push([2 * (ox + x) - total + 1, 2 * y - dh + 1, col]);
+      }
     }
   });
-  return rows;
+  return all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
+
 const cache = new Map();
-const made = (key, make) => { if (!cache.has(key)) cache.set(key, points(make())); return cache.get(key); };
+const made = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
 const DRAWN = ['globe', 'plane', 'ferry', 'salmon', 'orca', 'bike', 'tree', 'needle', 'twelve', 'heart'];
 const OPEN = -420, EACH = 36, OLD = OPEN + EACH * DRAWN.length, COUNT = -10, HOME = 95, DOWN = 103;
 
 // What they draw at a second, and since when. '' is on the ground
 export function drawing(s, year) {
   if (s < OPEN || s >= DOWN) return null;
-  if (s < OLD) { const i = Math.floor((s - OPEN) / EACH); return { name: DRAWN[i], since: OPEN + i * EACH, over: 5 }; }
-  if (s < COUNT) return { name: String(year - 1), since: OLD, over: 5 };
-  if (s < 0) { const left = Math.ceil(-s); return { name: String(left), since: -left, over: 0.5 }; }
-  return s < HOME ? { name: String(year), since: 0, over: 1.4 } : { name: '', since: HOME, over: 7 };
+  if (s < OLD) { const i = Math.floor((s - OPEN) / EACH); return { name: DRAWN[i], since: OPEN + i * EACH, over: i === 0 ? 7.5 : 4.8 }; }
+  if (s < COUNT) return { name: String(year - 1), since: OLD, over: 4.8 };
+  if (s < 0) { const left = Math.ceil(-s); return { name: String(left), since: -left, over: 0.24 }; }
+  return s < HOME ? { name: String(year), since: 0, over: 1 } : { name: '', since: HOME, over: 8 };
 }
 function shape(name) {
   if (name === '') return null;
-  if (name === 'twelve') return made(name, () => numbers('12', ['B', 'G']));
-  if (ART[name]) return made(name, () => ART[name].trim().split('\n'));
-  return made(name, () => numbers(name, name.length > 2 ? ['W', 'Y'] : ['Y']));
+  if (name === 'globe') return made(name, globePoints);
+  if (ART[name]) return made(name, () => points(ART[name].trim().split('\n')));
+  return made(name, () => numbers(name));
 }
-const spot = (pts, i) => (pts ? pts[Math.floor((i * pts.length) / DRONES)] : [(i % 47) * 1.5 - 35, 46, '#ffffff']);
+
+// Launch pad: 30 columns by 11 rows ordered column-by-column so take-off lifts as a crisp grid
+const PAD = Array.from({ length: DRONES }, (_, i) => {
+  const col = Math.floor(i / 11), row = i % 11;
+  return [(col - 14.5) * 2.2, 32 + row * 1.8, '#c4e4ff', col, row];
+});
+const spot = (pts, i) => (pts ? pts[Math.floor((i * pts.length) / DRONES)] : PAD[i]);
 export const middle = (L) => Math.max(150, L + 42);
+
+// Small living motions while a shape holds (skipped under reduced motion)
+function alive(name, pt, t) {
+  let [x, y, c] = pt;
+  if (name === 'globe') return [x, y, globeColor(pt[3], pt[4], 1.85 + t * 0.22)];
+  if (name === 'plane') return [x + Math.sin(t * 0.45) * 4.2, y + Math.sin(t * 0.8) * 1.3, c];
+  if (name === 'ferry') {
+    const bob = Math.sin(t * 1.1) * 0.65;
+    if (y >= 11) {
+      const drift = ((t * 5.5 + (x + 36) * 0.15) % 8), wx = x - drift;
+      const foam = 0.5 + 0.5 * Math.sin(t * 2.8 - wx * 0.3);
+      return [wx, y + bob + Math.sin(t * 2 + wx * 0.25) * 0.5, foam > 0.68 ? COLORS.W : foam > 0.32 ? COLORS.C : COLORS.B];
+    }
+    return [x, y + bob, c];
+  }
+  if (name === 'salmon') {
+    const tail = clamp((16 - x) / 48, 0, 1);
+    return [x, y + Math.sin(t * 2.2 - x * 0.13) * tail * 2.3, c];
+  }
+  if (name === 'orca') {
+    const tail = clamp((-4 - x) / 30, 0, 1);
+    return [x, y + Math.sin(t * 1.7) * (tail * tail * 4.2 - 0.55 * (1 - tail)), c];
+  }
+  if (name === 'bike') {
+    if (c === COLORS.C) {
+      const hx = x < 0 ? -15 : 17, hy = 2, dx = x - hx, dy = y - hy;
+      const a = t * 1.65, ca = Math.cos(a), sa = Math.sin(a);
+      return [hx + dx * ca - dy * sa, hy + dx * sa + dy * ca, COLORS.W];
+    }
+    return [x, y, c];
+  }
+  if (name === 'heart') {
+    const u = (t % 3.4) / 3.4, a = (u - 0.16) / 0.055, b = (u - 0.31) / 0.065;
+    const beat = Math.exp(-a * a) * 0.07 + Math.exp(-b * b) * 0.045;
+    return [x * (1 + beat), y * (1 + beat), c];
+  }
+  if (name === 'tree') {
+    const top = clamp((14 - y) / 34, 0, 1);
+    return [x + Math.sin(t * 0.85) * top * top * 1.8, y, c];
+  }
+  return [x, y, c];
+}
+
 function drones(g, s, year, L, haze, still) {
   const now = drawing(s, year);
   if (!now) return;
   const { dot, glow } = pens(g), to = shape(now.name), from = shape(drawing(now.since - 0.01, year)?.name ?? '');
-  const cx = middle(L), cy = 36 + Math.sin(s / 5) * 0.8, slow = now.over > 2;
-  if (to) glow(cx, cy, 44, spot(to, DRONES / 2)[2], 0.1 * haze);
+  const cx = middle(L), cy = 36 + (still ? 0 : Math.sin(s / 5) * 0.7), slow = now.over > 2;
+  const age = Math.max(0, s - now.since), launch = !from && Boolean(to), land = Boolean(from) && !to;
+  if (to) glow(cx, cy, 44, spot(to, DRONES / 2)[2], 0.11 * haze * (still ? 1 : smooth(age / 1.5)));
+  const flip = Math.floor((now.since + 600) / EACH) % 2 ? -1 : 1;
+  let lastTo = null;
   for (let i = 0; i < DRONES; i++) {
-    const late = slow ? h(i + 40) * 0.35 : 0, k = still ? 1 : smooth(((s - now.since) / now.over - late) / (1 - late));
-    const a = spot(from, i), b = spot(to, i), bow = slow ? Math.sin(k * Math.PI) * (h(i + 700) - 0.5) * 12 : 0;
-    const up = from ? (to ? 1 : 1 - k) : k; // off on the ground
+    const a = spot(from, i), b = spot(to, i);
+    // Coherent spatial stagger: a wave peels across neighbours instead of random scatter
+    let late = 0;
+    if (slow) {
+      if (launch || land) {
+        const p = launch ? a : b;
+        late = (p[4] / 10) * 0.14;
+      } else {
+        const sweep = clamp((a[0] * flip + 38) / 76, 0, 1);
+        late = sweep * 0.28 + 0.04 * (0.5 + 0.5 * Math.sin(a[1] * 0.18));
+      }
+    }
+    const k = still ? 1 : smooth((age / now.over - late) / (1 - late));
+    const up = launch ? smooth(k * 3.2) : land ? smooth((1 - k) * 3.2) : 1;
     if (up < 0.05) continue;
-    g.globalAlpha = haze * up * (k < 1 ? 0.8 : 0.9 + 0.1 * Math.sin(s * 1.3 + i));
-    dot(cx + a[0] + (b[0] - a[0]) * k, cy + a[1] + (b[1] - a[1]) * k + bow, k < 0.5 ? a[2] : b[2]);
+    // Skip duplicate settled drones on the exact same grid point so brightness stays even
+    if (k === 1 && to && b === lastTo) continue;
+    lastTo = b;
+    let x, y, c;
+    if (k === 1 && to) {
+      [x, y, c] = still ? (now.name === 'bike' && b[2] === COLORS.C ? [b[0], b[1], COLORS.W] : b) : alive(now.name, b, age - now.over);
+    } else if (launch) {
+      // Lift straight up as an intact rectangular grid first, then curve into the globe
+      const lift = smooth(k / 0.52), form = smooth((k - 0.44) / 0.56);
+      const gx = a[0], gy = a[1] - 28 * lift;
+      x = gx + (b[0] - gx) * form;
+      y = gy + (b[1] - gy) * form;
+      c = form < 0.15 ? a[2] : form > 0.75 ? b[2] : mix(a[2], b[2], (form - 0.15) / 0.6);
+    } else if (land) {
+      const form = smooth(k / 0.5), drop = smooth((k - 0.44) / 0.56);
+      const gx = b[0], gy = b[1] - 28 * (1 - drop);
+      x = a[0] + (gx - a[0]) * form;
+      y = a[1] + (gy - a[1]) * form;
+      c = form < 0.2 ? a[2] : form > 0.8 ? b[2] : mix(a[2], b[2], (form - 0.2) / 0.6);
+    } else {
+      const arc = slow ? Math.sin(k * Math.PI) : 0;
+      const bowX = arc * Math.sin(a[1] * 0.09 + flip) * 4.5;
+      const bowY = -arc * (3.5 + 2.5 * Math.cos(a[0] * 0.07));
+      const [bx, by, bc] = !still && to ? alive(now.name, b, 0) : b;
+      x = a[0] + (bx - a[0]) * k + bowX;
+      y = a[1] + (by - a[1]) * k + bowY;
+      c = !slow ? (k < 0.5 ? a[2] : bc) : k < 0.25 ? a[2] : k > 0.75 ? bc : mix(a[2], bc, (k - 0.25) / 0.5);
+    }
+    g.globalAlpha = haze * up * (k < 1 ? 0.84 : still ? 0.96 : 0.92 + 0.08 * Math.sin(s * 1.4 + (x + y) * 0.15));
+    dot(cx + x, cy + y, c);
   }
   g.globalAlpha = 1;
 }
