@@ -425,6 +425,8 @@
       {"title":"timeanddate.com","by":"clocks, calendars and time zones","url":"https://www.timeanddate.com/","img":"/img/favorites/websites-timeanddate-com.webp"},
       {"title":"ScienceDaily","by":"research news","url":"https://sciencedaily.com/","img":"/img/favorites/websites-sciencedaily.webp"},
       {"title":"alphaXiv","by":"research papers, with discussion","url":"https://www.alphaxiv.org/","img":"/img/favorites/websites-alphaxiv.webp"},
+      {"title":"OpenAlex","by":"an open index of research","url":"https://openalex.org/","img":"/img/favorites/websites-openalex.webp"},
+      {"title":"Papers","by":"computer science research, mapped","url":"https://github.com/bddicken/papers","img":"/img/favorites/websites-papers.webp"},
       {"title":"Observable","by":"data notebooks","url":"https://observablehq.com/"}
     ]},
     { "key": "things", "label": "Things", "kind": "thing", "items": [
@@ -523,7 +525,7 @@
       {"title":"The Lion Women of Tehran","by":"Marjan Kamali","img":"/img/favorites/next-books-the-lion-women-of-tehran.webp","url":"https://www.goodreads.com/book/show/199798217"},
       {"title":"1,000 Books to Read Before You Die","by":"James Mustich","img":"/img/favorites/next-books-1-000-books-to-read-before-you-die.webp","url":"https://www.goodreads.com/book/show/37588678"},
       {"title":"The Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25587","img":"/img/favorites/next-books-the-second-world-war.webp"},
-      {"title":"Memoirs of the Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25589"},
+      {"title":"Memoirs of the Second World War","by":"Winston S. Churchill","url":"https://www.goodreads.com/book/show/25589","img":"/img/favorites/next-books-memoirs-of-the-second-world-war.webp"},
       {"title":"Mindset","by":"Carol S. Dweck","url":"https://www.goodreads.com/book/show/40745","img":"/img/favorites/next-books-mindset.webp"},
       {"title":"Black Box Thinking","by":"Matthew Syed","url":"https://www.goodreads.com/book/show/24611735","img":"/img/favorites/next-books-black-box-thinking.webp"},
       {"title":"Atomic Habits","by":"James Clear","url":"https://www.goodreads.com/book/show/40121378","img":"/img/favorites/next-books-atomic-habits.webp"},
@@ -793,6 +795,8 @@
       {"title":"Heavy Rain","by":"2010","wiki":"Heavy Rain","url":"https://store.steampowered.com/app/960910/","img":"/img/favorites/next-games-heavy-rain.webp"},
       {"title":"Wheel World","by":"2025","wiki":"Wheel World","url":"https://store.steampowered.com/app/1497460/","img":"/img/favorites/next-games-wheel-world.webp"},
       {"title":"Marvel’s Spider-Man Remastered","by":"2020","wiki":"Spider-Man (2018 video game)","url":"https://store.steampowered.com/app/1817070/","img":"/img/favorites/next-games-marvels-spider-man-remastered.webp"},
+      {"title":"Marvel’s Spider-Man: Miles Morales","by":"2020","wiki":"Spider-Man: Miles Morales","url":"https://store.steampowered.com/app/1817190/","img":"/img/favorites/next-games-marvels-spider-man-miles-morales.webp"},
+      {"title":"Marvel’s Spider-Man 2","by":"2023","wiki":"Spider-Man 2 (2023 video game)","url":"https://store.steampowered.com/app/2651280/","img":"/img/favorites/next-games-marvels-spider-man-2.webp"},
       {"title":"Alan Wake","by":"2010","wiki":"Alan Wake","url":"https://store.steampowered.com/app/108710/","img":"/img/favorites/next-games-alan-wake.webp"},
       {"title":"Alan Wake 2","by":"2023","wiki":"Alan Wake 2","url":"https://www.alanwake.com/alan-wake-2","img":"/img/favorites/next-games-alan-wake-2.webp"},
       {"title":"Batman: Arkham Knight","by":"2015","wiki":"Batman: Arkham Knight","url":"https://store.steampowered.com/app/208650/","img":"/img/favorites/next-games-batman-arkham-knight.webp"},
