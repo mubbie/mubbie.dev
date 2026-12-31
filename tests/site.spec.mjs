@@ -3730,7 +3730,9 @@ test.describe('places', () => {
     const asked = [];
     page.on('request', (r) => { if (/\/(assets\/suitcase-.*\.js|img\/suitcase\/|img\/signature)/.test(r.url())) asked.push(r.url()); });
     await open(page);
-    await expect(page.locator('#sec-been h2')).toHaveText('Been there');
+    // Its heading is there to be read out, not seen. The sticker says the same thing
+    await expect(page.getByRole('heading', { name: 'Been there' })).toHaveCount(1);
+    expect(await page.locator('#sec-been .band-head').evaluate((el) => el.offsetHeight)).toBe(1);
     const tall = () => page.locator('#sec-been').evaluate((el) => el.offsetHeight);
     const was = await tall();
     await page.waitForTimeout(500);
@@ -3858,7 +3860,7 @@ test.describe('places', () => {
     await sticker(page, 'Maine').click();
     await expect(sticker(page, 'Maine')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(1);
-    await page.locator('#sec-been h2').click();
+    await page.locator('#sec-been').click({ position: { x: 5, y: 5 } });
     await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
     if (isMobile) return;
     await portland.click();
@@ -4082,6 +4084,7 @@ test.describe('places', () => {
     await expect(page.locator('.stickers-plain li')).toHaveCount(places.filter((p) => p.visits.length > 0).length);
     await expect(page.locator('.stickers-plain .vinyl').first()).toBeVisible();
     await expect(page.locator('.luggage')).toHaveCount(0);
+    expect(await page.locator('#sec-been .band-head').evaluate((el) => el.offsetHeight)).toBeGreaterThan(20); // and the heading shows
   });
 
   test('a finger that starts on a sticker still scrolls the page, and a sideways pull picks it up', async ({ page, isMobile, browserName }) => {

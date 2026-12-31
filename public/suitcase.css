@@ -36,6 +36,16 @@
   }
 }
 
+/* The sticker on the case says Been there, so the heading above it is only read out. It shows if the case can't load */
+.band-head:has(+ .luggage) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* ─── The case, drawn on canvases (js/suitcase/reveal.js) ─── */
 
 .body {
