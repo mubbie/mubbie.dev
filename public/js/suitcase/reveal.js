@@ -85,6 +85,8 @@ function flightPath(t, m, side, from, to) {
   return [...now,heading(t),bank];
 }
 
+const TOO_SLOW = 100; // ms to draw it all once
+
 export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   const find = (s) => luggage.querySelector(s);
   const [body, over, sides, leaf, places, tagBox, stand, fly, grip, metal] = ['.body', '.over', '.sides', '.leaf', '.case', '.tag', '.stand', '.fly', '.grip', '.metal'].map(find);
@@ -130,6 +132,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   let lean = 0, foot = 0.5, swing = 0, flare = 0, rolls = [0, 4], parked = PARKING.wide;
   let frame = 0, last = 0, restless = false;
   let lag = 0, heavy = false; // how far behind the drawing runs, and if 3D is too much for it
+  let tries = 0; // times it's been timed standing still, -1 when that's settled
   let pace = 1, rested = 0; // how finely it can be drawn while it moves. Standing still, it's always all of it.
   const dirty = { case: true, tag: true, vinyl: true };
   const dark = () => document.documentElement.dataset.theme === 'dark';
@@ -175,11 +178,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
       over.classList.toggle('under', peels.some((p) => p.flying()));
       dirty.vinyl = true;
     }
-    const pose = { turn: turn * DEG, lean: lean * DEG, foot: [(foot - 0.5) * m.W, m.Y + 10], dark: dark() };
-    if (dirty.case) shell.now().draw(turn * DEG, dark(), lean * DEG, pose.foot);
-    if (dirty.tag) sheets[0].now().draw({ ...pose, sheets: tag.sheets });
-    if (dirty.vinyl) sheets[1].now().draw({ ...pose, sheets: [...peels.map((p) => p.under), ...pile.map((p) => p.sheet)].filter(Boolean) });
-    dirty.case = dirty.tag = dirty.vinyl = false;
+    paintAll();
     if (shot?.hurry) shot.start -= dt * 2000;
     if (shot && now - shot.start >= MS) finish();
     if (shot || restless) return ask();
@@ -193,7 +192,30 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     } else if (detail.at < 1) {
       clearTimeout(rested);
       rested = setTimeout(() => { finer(1); ask(); }, 160);
-    }
+    } else if (tries >= 0) setTimeout(time, 60);
+  }
+  // Some browsers won't say there's no graphics chip, so time it standing still, before anyone touches it.
+  // Slow twice running and it's drawn flat. Once can be anything.
+  function time() {
+    if (tries < 0) return;
+    if (plainly()) { tries = -1; return; }
+    if (shot || restless || lean || swing || holding() || document.hidden) return; // the next time it's at rest
+    dirty.case = dirty.tag = dirty.vinyl = true;
+    tries += 1;
+    const start = performance.now();
+    paintAll();
+    // Reading a dot back waits for the drawing to be done
+    for (const it of [shell, ...sheets]) { const c = it.canvas.getContext('webgl2'); c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, new Uint8Array(4)); }
+    if (performance.now() - start < TOO_SLOW) tries = -1;
+    else if (tries < 2) setTimeout(time, 60);
+    else { tries = -1; heavy = true; ask(); }
+  }
+  function paintAll() {
+    const pose = { turn: turn * DEG, lean: lean * DEG, foot: [(foot - 0.5) * m.W, m.Y + 10], dark: dark() };
+    if (dirty.case) shell.now().draw(turn * DEG, dark(), lean * DEG, pose.foot);
+    if (dirty.tag) sheets[0].now().draw({ ...pose, sheets: tag.sheets });
+    if (dirty.vinyl) sheets[1].now().draw({ ...pose, sheets: [...peels.map((p) => p.under), ...pile.map((p) => p.sheet)].filter(Boolean) });
+    dirty.case = dirty.tag = dirty.vinyl = false;
   }
   function finer(at) {
     if (detail.at === at) return;

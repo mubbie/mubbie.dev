@@ -3947,13 +3947,13 @@ test.describe('places', () => {
     const at = [b.x + b.width * 0.96, b.y + b.height * 0.4];
     await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at));
     await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
-    await expect(sides).toHaveCSS('transform', 'none');
+    await expect(sides).toHaveCSS('transform', 'none', { timeout: 15_000 }); // two and a half seconds on a fast one
     await expect(luggage).not.toHaveClass(/tipping/);
     // The handle is a button too
     await page.evaluate(() => { window.most.lean = 0; });
     await page.getByRole('button', { name: 'Push the suitcase' }).press('Enter');
     await expect.poll(() => page.evaluate(() => window.most.lean)).toBeGreaterThan(0.3);
-    await expect(sides).toHaveCSS('transform', 'none');
+    await expect(sides).toHaveCSS('transform', 'none', { timeout: 15_000 });
     expect(await page.evaluate(() => window.most.wide)).toBeLessThanOrEqual(page.viewportSize().width);
   });
 
@@ -4086,6 +4086,18 @@ test.describe('places', () => {
     await suitcase(page);
     await expect(page.locator('canvas.metal:not([hidden])')).toHaveCount(1);
     expect(await page.evaluate(() => window.in3D)).toBeUndefined();
+  });
+
+  test('3D that turns out slow is given up before anyone touches the suitcase', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = WebGL2RenderingContext.prototype.readPixels;
+      WebGL2RenderingContext.prototype.readPixels = function readPixels(...how) {
+        for (const start = performance.now(); performance.now() - start < 60;); // three canvases, so 180 ms
+        return real.apply(this, how);
+      };
+    });
+    await suitcase(page);
+    await expect.poll(() => page.locator('canvas.metal:not([hidden])').evaluate((c) => Boolean(c.getContext('2d')))).toBe(true);
   });
 
   test('without 3D the suitcase is drawn flat, and does all it did', async ({ page }) => {
