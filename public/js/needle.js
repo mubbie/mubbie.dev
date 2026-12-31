@@ -11,7 +11,7 @@ import { clamp, h, mix, pens, smooth } from './pixels.js';
 const X = 299; // where the Needle stands
 
 // ── The lights: slim beams off the deck and lower legs. Four distinct shows, slow swells only ──
-const BEAMS = 10, REACH = 152, LOWER = 6, REACH_LO = 74;
+const BEAMS = 10, REACH = 190, LOWER = 6, REACH_LO = 88;
 const SHOWS = [-120, -90, -60, -30];
 
 // How bright they are, 0 to 1, by minutes from midnight
@@ -71,14 +71,14 @@ function ray(g, box, x0, y0, turn, reach, col, core, alpha) {
   for (let r = 2; r < reach; r += stride) {
     const x = x0 + dx * r, y = y0 + dy * r;
     if (y < 1) break;
-    const far = r / reach, fade = alpha * (1 - far) ** 1.6;
+    const far = r / reach, fade = alpha * (1 - far) ** 1.25;
     if (fade < 0.025) break;
     if (r > 10) {
-      g.globalAlpha = fade * 0.3;
+      g.globalAlpha = fade * 0.4;
       if (flat) box(x, y - 1, 1, 3, col);
       else box(x - 1, y, 3, 1, col);
     }
-    g.globalAlpha = fade * 0.88;
+    g.globalAlpha = fade;
     box(x, y, 1, 1, core);
   }
 }
@@ -92,7 +92,7 @@ function beams(g, s, power) {
     const i = n - (BEAMS - 1) / 2, [ta, da] = a(i, u, n), [tb, db] = b(i, u, n);
     const turn = clamp(ta * (1 - k) + tb * k, -1.36, 1.36), dim = da * (1 - k) + db * k;
     const c = n % 2;
-    ray(g, box, X + i * 1.35, 35, turn, REACH, colors[c], cores[c], power * 0.8 * dim);
+    ray(g, box, X + i * 1.35, 35, turn, REACH, colors[c], cores[c], power * 0.95 * dim);
   }
   // Second smaller set low on the legs at skyline level (y ~ 62), framing the tower
   const sway = (id === 1 ? -0.14 : 0.1) * Math.sin(u / 10);
@@ -101,7 +101,7 @@ function beams(g, s, power) {
     const base = side * (0.42 + slot * 0.24) + sway * (id === 2 ? side : 1);
     const dim = 0.65 + 0.35 * wave(u - slot * 2.5 - (side > 0 ? 3 : 0), 7.5);
     const c = (n + 1) % 2;
-    ray(g, box, X + side * (2 + slot * 0.7), 62, clamp(base, -1.02, 1.02), REACH_LO, colors[c], cores[c], power * 0.72 * dim);
+    ray(g, box, X + side * (2 + slot * 0.7), 62, clamp(base, -1.02, 1.02), REACH_LO, colors[c], cores[c], power * 0.8 * dim);
   }
   g.globalAlpha = 1;
 }
@@ -336,7 +336,7 @@ function numbers(text) {
   [...text].forEach((ch, n) => {
     const d = Number(ch), ox = n * (dw + gap);
     for (let y = 0; y < dh; y++) {
-      const col = y < dh * 0.28 ? COLORS.A : y < dh * 0.68 ? COLORS.Y : COLORS.O;
+      const col = y < dh * 0.28 ? COLORS.A : y < dh * 0.68 ? COLORS.Y : '#ffb347';
       for (let x = 0; x < dw; x++) {
         let on;
         if (!big) on = bit(d, x, y);
@@ -477,7 +477,7 @@ function drones(g, s, year, L, haze, still) {
       y = a[1] + (by - a[1]) * k + bowY;
       c = !slow ? (k < 0.5 ? a[2] : bc) : k < 0.25 ? a[2] : k > 0.75 ? bc : mix(a[2], bc, (k - 0.25) / 0.5);
     }
-    g.globalAlpha = haze * up * (k < 1 ? 0.84 : still ? 0.96 : 0.92 + 0.08 * Math.sin(s * 1.4 + (x + y) * 0.15));
+    g.globalAlpha = haze * up * (k < 1 ? 0.84 : still ? 0.96 : 0.96 + 0.04 * Math.sin(s * 1.4 + (x + y) * 0.15));
     dot(cx + x, cy + y, c);
   }
   g.globalAlpha = 1;
