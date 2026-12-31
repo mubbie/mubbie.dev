@@ -37,6 +37,23 @@ test('make: Rosa fills the designs until you type your name, and none of hers is
   await expect(first.locator('h1')).toContainText('Rosa');
 });
 
+test('make: a design that is loading again doesn’t stop the others from changing', async ({ page }) => {
+  // Firefox has an empty page in a frame that was just moved. Here the first design stays like that
+  await page.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', { configurable: true, get() {
+      return window.moved && this.closest('.st-card:first-child') ? new Document() : real.get.call(this);
+    } });
+  });
+  await page.goto('/make');
+  await page.locator('.st-card').first().scrollIntoViewIfNeeded();
+  const second = page.frameLocator('.st-card:nth-child(2) iframe').locator('h1');
+  await expect(second).toContainText('Rosa');
+  await page.evaluate(() => { window.moved = true; });
+  await page.getByLabel('What do people call you?').fill('Kofi');
+  await expect(second).toContainText('Kofi');
+});
+
 test('make: Rosa stands in for an empty page, and leaves at the first word', async ({ page }) => {
   await page.goto('/make');
   await page.locator('.st-card[data-id="window"] button').click();
@@ -656,7 +673,9 @@ test('make: one file comes down even when the skill can’t be fetched, and noth
   let asked = 0;
   await page.route('**/skills/**', (r) => { asked += 1; return r.fulfill({ status: 503 }); });
   await start(page);
-  await page.waitForLoadState('networkidle');
+  await see(page);
+  await expect(pageIn(page).locator('h1')).toContainText('Kofi');
+  await write(page);
   await page.getByRole('tab', { name: 'Take it' }).click();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download my site/ }).click()]);
   expect(file.suggestedFilename()).toBe('index.html');

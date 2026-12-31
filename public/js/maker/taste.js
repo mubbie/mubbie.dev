@@ -22,6 +22,6 @@ export async function mountTaste(root) {
     if (started) { note.hidden = input.value.trim() === (kept.a.name ?? ''); note.textContent = `This only changes the pictures here. Your site in the maker still says ${kept.a.name || 'what you wrote'}.`; } else saveNow({ ...kept, a: { ...kept.a, name: input.value } });
   });
   new ResizeObserver(([e]) => root.style.setProperty('--k', e.contentRect.width / 390)).observe(root.querySelector('.mini'));
-  new MutationObserver(() => frames.forEach((f) => { if (f.contentDocument) f.contentDocument.documentElement.dataset.theme = lightOf(); })).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  new MutationObserver(() => frames.forEach((f) => { if (f.contentDocument?.documentElement) f.contentDocument.documentElement.dataset.theme = lightOf(); })).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   draw();
 }
