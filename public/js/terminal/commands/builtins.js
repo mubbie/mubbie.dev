@@ -1,6 +1,6 @@
 // ─── Shell builtins: help, echo, env, export, which, history, man, theme, … ───
 
-import { HELP_ITEMS, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
+import { HELP_ITEMS, HELP_SHORT, ALIASES, MAN_PAGES, COMMAND_DEFS, FILES } from '../commands.js';
 import { GIT_THERE } from './your-idea.js';
 import { FILTERS, unquote } from '../shell.js';
 import { lookup, rejectFlags } from '../args.js';
@@ -34,9 +34,10 @@ export function builtinCommands({ out, sh, history, getFortunes, has, idea }) {
   };
 
   return {
-    help(trimmed) {
+    help(trimmed, arg) {
       out.addLine('$', trimmed, null);
-      out.addHelpTable(idea ? HELP_ITEMS.map((h) => (h.c === 'git log' ? { c: GIT_THERE.usage, d: GIT_THERE.help } : h)) : HELP_ITEMS);
+      const items = arg.trim() === 'all' ? HELP_ITEMS : HELP_SHORT;
+      out.addHelpTable(idea ? items.map((h) => (h.c === 'git log' ? { c: GIT_THERE.usage, d: GIT_THERE.help } : h)) : items);
     },
 
     about(trimmed) {

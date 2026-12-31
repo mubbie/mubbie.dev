@@ -1,8 +1,7 @@
 // ─── On repeat: the photo of me listening ───
 //
-// The print has weight. When a song starts it lifts off the page and sways. Now and then a cover
-// on the shelves next to it can't help joining in. A new song makes the print hop, and the
-// shelves feel it land. Tap the print and they feel that too.
+// The print has weight. When a song starts it lifts off the page and sways, and a new song makes
+// it hop. The covers on the shelves next to it keep still until someone taps the print. They feel that.
 //
 // The page can't hear the music, so nothing here pretends to keep the beat. A visitor can, though:
 // tap the print in time and it takes the beat from the finger, and the shelves fall in with it.
@@ -96,7 +95,6 @@ export function mount(section, { look, first, press, turned }) {
   let phi = 0; // counts since the music started
   let amp = 0; // 0 lying still, 1 dancing
   let on = 0; // seconds of music since it last started
-  let soloAt = 0;
   let moveAt = 8;
   let lean = 0;
   let leanUntil = 0;
@@ -156,7 +154,7 @@ export function mount(section, { look, first, press, turned }) {
     found.sort((a, b) => a.d - b.d);
     found.length = Math.min(found.length, 16);
     const next = found.map(({ el, d }, i) => {
-      const c = known.get(el) || { el, r: spring(), y: spring(), q: [], solo: null, live: false };
+      const c = known.get(el) || { el, r: spring(), y: spring(), q: [], live: false };
       c.d = d;
       c.gain = clamp(1.05 - d / 1500, 0.45, 1);
       c.turn = i % 2 ? 1 : -1;
@@ -175,7 +173,6 @@ export function mount(section, { look, first, press, turned }) {
   }
   function rest(c) {
     c.live = false;
-    c.solo = null;
     c.q.length = 0;
     c.r.x = c.r.v = c.y.x = c.y.v = 0;
     c.el.classList.remove('pl-go');
@@ -202,14 +199,6 @@ export function mount(section, { look, first, press, turned }) {
       wake(c);
       c.y.v += 84 * c.gain * strength;
     }
-  }
-  function solo() {
-    const free = covers.filter((c) => !c.solo);
-    if (!free.length) return;
-    // Nearer covers hear it first
-    const c = free[Math.floor(rand() ** 1.7 * free.length)];
-    wake(c);
-    c.solo = { from: Math.ceil(phi / 2) * 2, counts: rand() < 0.5 ? 4 : 8, turn: rand() < 0.5 ? 1 : -1, size: 1.3 + rand() * 0.9 };
   }
 
   // ── The back ──
@@ -369,7 +358,6 @@ export function mount(section, { look, first, press, turned }) {
       // so the first thing it does is swing across
       if (amp < 0.05) phi = Math.ceil(phi / 4) * 4 + 1;
       on = 0;
-      soloAt = 2.4;
       moveAt = Math.ceil(phi / 8) * 8 + 8;
     }
     if (!playing && was) {
@@ -378,7 +366,6 @@ export function mount(section, { look, first, press, turned }) {
       lean = 0;
       shimmy = -9;
       for (const c of covers) {
-        c.solo = null;
         c.q.length = 0;
       }
     }
@@ -390,11 +377,10 @@ export function mount(section, { look, first, press, turned }) {
       return settle();
     }
     if (changed && !fresh && playing && was) {
-      // A new song: a small hop, and the shelves feel it land
+      // A new song: a small hop
       Y.v -= 150 * unit;
       R.v += (R.x > MID ? -1 : 1) * 16;
       airborne = true;
-      soloAt = on + 2.5;
     }
     kick();
   }
@@ -447,11 +433,6 @@ export function mount(section, { look, first, press, turned }) {
           }
         }
       } else {
-        if (on >= soloAt) {
-          solo();
-          // Sparse at first. The longer it plays, the more of the shelf is in on it
-          soloAt = on + clamp(4.6 - on / 40, 2.2, 4.6) * (0.7 + 0.6 * rand());
-        }
         if (phi >= moveAt) {
           moveAt += 8;
           const r = rand();
@@ -508,10 +489,10 @@ export function mount(section, { look, first, press, turned }) {
       pull(F, goal, 86, 14, h);
     }
     if (airborne && !hold?.moved && Y.x > -1 && Y.v > 0) {
-      // Landed: the paper gives a little, and the shelves feel it
+      // Landed: the paper gives a little, and the shelves feel it if a tap sent it up
       airborne = false;
       S.v += 0.55;
-      knock(0.55, t);
+      if (beat || !playing) knock(0.55, t);
     }
 
     let busy = playing || !!hold?.moved || !still(TX, 0, 0.03) || !still(TY, 0, 0.03) || !still(F, goal, 0.1) || !still(R, REST, 0.02) || !still(X, 0, 0.02) || !still(Y, 0, 0.02) || !still(L, 0, 0.004) || !still(S, 0, 0.001);
@@ -524,21 +505,11 @@ export function mount(section, { look, first, press, turned }) {
       }
       let toR2 = held * side * c.turn * 1.6 * c.gain;
       let toY2 = 0;
-      if (c.solo) {
-        const k = (phi - c.solo.from) / c.solo.counts;
-        if (k >= 1 || beat || !playing) c.solo = null;
-        else if (k > 0) {
-          const w = clamp(Math.min(k, 1 - k) * c.solo.counts / 2, 0, 1);
-          const win = w * w * (3 - 2 * w);
-          toR2 += c.solo.turn * c.solo.size * win * sway * free;
-          toY2 -= 2 * win * free;
-        }
-      }
       for (let i = 0; i < steps; i++) {
         pull(c.r, toR2, 150 + held * 110, 15 + held * 4, h);
         pull(c.y, toY2, 230, 16, h);
       }
-      if (!c.solo && !c.q.length && held < 0.01 && still(c.r, 0, 0.015) && still(c.y, 0, 0.02)) rest(c);
+      if (!c.q.length && held < 0.01 && still(c.r, 0, 0.015) && still(c.y, 0, 0.02)) rest(c);
       else {
         busy = true;
         c.el.style.rotate = `${c.r.x.toFixed(2)}deg`;

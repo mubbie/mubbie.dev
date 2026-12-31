@@ -113,6 +113,11 @@ function layout() {
   }
 }
 
+// A row's later covers load as soon as someone touches it, scrolls it or tabs into it
+function swiped(e) {
+  e.target.closest?.('.shelf')?.classList.add('swiped');
+}
+
 function toggle(section, fromKeyboard) {
   const opening = !section.classList.contains('open');
   section.querySelector('.oops')?.remove();
@@ -181,6 +186,7 @@ function render(data) {
   externalLinks(q('#shelves'));
   layout();
   phone.addEventListener('change', layout);
+  for (const type of ['touchstart', 'pointerdown', 'scroll', 'focusin']) q('#shelves').addEventListener(type, swiped, { passive: true, capture: true });
   addEventListener('resize', layout);
   q('#shelves').addEventListener('click', (e) => {
     const button = e.target.closest('.all, .rest, .fewer');

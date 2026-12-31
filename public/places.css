@@ -284,25 +284,12 @@ html:has(.places) {
   stroke: var(--muted);
   opacity: 0.22;
   transition: opacity 0.22s, stroke-width 0.22s;
-  stroke-dasharray: var(--arc-len, 220);
-  stroke-dashoffset: var(--arc-len, 220);
-  animation: drawArc 1s cubic-bezier(0.22, 1, 0.36, 1) forwards paused;
-  animation-delay: var(--arc-delay, 0.1s);
-}
-.compass-stage.in-view .compass-arc {
-  animation-play-state: running;
 }
 
 .compass-arc.is-active {
   stroke: var(--accent);
   opacity: 1;
   stroke-width: 2;
-}
-
-@keyframes drawArc {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .compass-needle {
@@ -1708,10 +1695,6 @@ html:has(.places) {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-  .compass-arc {
-    animation: none;
-    stroke-dashoffset: 0;
   }
   .compass-needle,
   .compass-node .node-dot,

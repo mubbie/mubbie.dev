@@ -92,11 +92,7 @@ export const COMMAND_DEFS = [
   { name: 'weather',                                    usage: 'weather',            help: 'seattle weather right now' },
   { name: 'sudo',                                       usage: 'sudo hire-me',       help: 'my résumé, the short version' },
   { name: 'matrix',   aliases: ['hack'],                usage: 'matrix',             help: 'take the red pill' },
-  { name: 'coffee',   aliases: ['brew'],                usage: 'coffee',             help: 'brew a virtual cup' },
   { name: 'cocktail', aliases: ['drink', 'sorcery'],   usage: 'cocktail',           help: 'conjure your next drink' },
-  { name: 'flip',     aliases: ['coin'],                usage: 'flip',               help: 'flip a coin' },
-  { name: '8ball',                                      usage: '8ball <question>',   help: 'ask the magic 8-ball' },
-  { name: 'random',   aliases: ['fortune'],             usage: 'random',             help: 'fortune cookie' },
   { name: 'echo',                                       usage: 'echo <text>',        help: 'repeat after me' },
   { name: 'date',                                       usage: 'date',               help: 'current date and time' },
   { name: 'pwd',                                        usage: 'pwd',                help: 'print working directory' },
@@ -233,13 +229,21 @@ export const MAN_PAGES = {
 const HELP_GROUPS = [
   ['getting around', ['help', 'ls', 'cd', 'cat', 'open', 'tree', 'grep', 'pwd', 'history', 'man', 'which', 'env', 'echo', 'date', 'uptime', 'theme', 'shortcuts', 'clear']],
   ['about me', ['about', 'whoami', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'guestbook', 'sudo', 'repo', 'steal', 'git', 'make', 'credits', 'disclaimer', 'claude']],
-  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'matrix', 'coffee', 'cocktail', 'flip', '8ball', 'random', 'cowsay', 'curl', 'popcorn', 'confetti', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
+  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'matrix', 'cocktail', 'cowsay', 'curl', 'popcorn', 'confetti', 'receipt', 'neofetch', 'ping', 'ssh', 'emacs']],
+];
+// What `help` says first. The rest are in `help all`, and Tab knows every one
+const SHORT = [
+  ['about me', ['about', 'project', 'read', 'race', 'favorite', 'places', 'lena', 'sudo', 'guestbook']],
+  ['for fun', ['weather', 'sky', 'layers', 'hangout', 'cocktail', 'popcorn', 'emacs', 'receipt']],
+  ['getting around', ['ls', 'cd', 'cat', 'open', 'theme', 'clear']],
 ];
 const byName = Object.fromEntries(COMMAND_DEFS.map((c) => [c.name, c]));
-export const HELP_ITEMS = HELP_GROUPS.flatMap(([heading, names]) => [
+const table = (groups) => groups.flatMap(([heading, names]) => [
   { h: heading },
   ...names.map((n) => ({ c: byName[n].usage || n, d: byName[n].help })),
 ]);
+export const HELP_ITEMS = table(HELP_GROUPS);
+export const HELP_SHORT = [...table(SHORT), { c: 'help all', d: `all ${HELP_ITEMS.filter((it) => it.c).length} commands` }];
 
 export const ALL_COMMANDS = COMMAND_DEFS.flatMap((c) => [c.name, ...(c.aliases || [])]);
 

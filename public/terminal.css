@@ -641,8 +641,7 @@ body.editor-open {
 
 /* High contrast drops backgrounds, and the caret is only a background */
 @media (forced-colors: active) {
-  .cursor,
-  .term .caret {
+  .cursor {
     forced-color-adjust: none;
     background: CanvasText;
   }

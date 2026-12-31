@@ -339,8 +339,7 @@ function renderCompass() {
   const arcs = state.compassNodes.map((node, i) => {
     const bend = i % 2 === 0 ? 0.16 : -0.16;
     const d = curvedArc(190, 190, node.x, node.y, bend);
-    const delay = (0.04 + i * 0.012).toFixed(3);
-    return `<path class="compass-arc" data-arc-id="${esc(node.id)}" id="arc-${esc(node.id)}" d="${d}" style="--arc-len:260;--arc-delay:${delay}s"/>`;
+    return `<path class="compass-arc" data-arc-id="${esc(node.id)}" id="arc-${esc(node.id)}" d="${d}"/>`;
   }).join('');
 
   // One Tab stop for the whole dial. Arrow keys move between places

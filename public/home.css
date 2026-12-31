@@ -3694,6 +3694,19 @@ h2:hover .hlink,
   width: 3.875rem;
   height: 4rem;
 }
+/* In the clear, not over the words: these two after the line above, and the resume after its own */
+.peek > .word-pic:has(.art-write) {
+  left: calc(100% + 8.1em);
+}
+.peek > .word-pic:has(.art-train) {
+  left: calc(100% + 5.3em);
+}
+.peek > .word-pic:has(.art-resume) {
+  top: -0.55em;
+  bottom: auto;
+  left: calc(100% + 2.4em);
+  transform-origin: 0 30%;
+}
 :is(.w-strike, .w-name) {
   stroke-dasharray: 1.01 2;
 }

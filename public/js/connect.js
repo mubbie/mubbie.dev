@@ -605,78 +605,8 @@ if (animate) {
   }
 }
 
-// ─── The terminal types its commands, and each output appears whole ───
+// ─── The terminal has its commands in it already, and its line is there to type on ───
 const term = document.querySelector('.term');
-const pre = $('term-lines');
-if (term && document.documentElement.classList.contains('animate')) {
-  const lines = pre.textContent.split('\n').map((text) => ({ cmd: text.startsWith('$ '), text: text.replace(/^\$ /, '') }));
-  const written = pre.innerHTML;
-  // A screen reader gets all of it at once, not letter by letter
-  const whole = Object.assign(document.createElement('div'), { className: 'sr-only', textContent: pre.textContent });
-  term.prepend(whole);
-  pre.ariaHidden = 'true';
-  // The line to type on takes over where the typing ends
-  term.classList.add('typing');
-  // Hold the finished height so nothing below moves while it types
-  pre.style.minHeight = `${pre.offsetHeight}px`;
-  pre.innerHTML = '<span class="ps">$</span> <span class="caret"></span>';
-  // A step that comes due while the terminal is off screen waits for it to come back
-  let timer = 0;
-  let due = null;
-  const away = () => term.classList.contains('away');
-  const later = (fn, ms) => { timer = setTimeout(() => { if (away()) due = fn; else fn(); }, ms); };
-  const back = new MutationObserver(() => {
-    if (!due || away()) return;
-    const fn = due;
-    due = null;
-    fn();
-  });
-  back.observe(term, { attributes: true, attributeFilter: ['class'] });
-  const start = () => {
-    let html = '';
-    let li = 0;
-    const next = () => {
-      if (li >= lines.length) { finish(); return; }
-      const { cmd, text } = lines[li++];
-      if (!cmd) {
-        html += `<span class="out">${esc(text)}</span>\n`;
-        pre.innerHTML = li < lines.length ? `${html}<span class="ps">$</span> <span class="caret"></span>` : written;
-        return li < lines.length ? later(next, 350) : finish();
-      }
-      let n = 0;
-      const type = () => {
-        n += 1;
-        pre.innerHTML = `${html}<span class="ps">$</span> ${esc(text.slice(0, n))}<span class="caret"></span>`;
-        if (n < text.length) return later(type, 38);
-        html += `<span class="ps">$</span> ${esc(text)}\n`;
-        later(next, 450);
-      };
-      later(type, 300);
-    };
-    next();
-  };
-  const first = new MutationObserver(() => {
-    if (!term.classList.contains('played')) return;
-    first.disconnect();
-    start();
-  });
-  first.observe(term, { attributes: true, attributeFilter: ['class'] });
-  // Also what a tap in the middle of it does, so there's never a wait to type
-  const finish = () => {
-    if (!term.classList.contains('typing')) return;
-    clearTimeout(timer);
-    first.disconnect();
-    back.disconnect();
-    pre.innerHTML = written;
-    pre.style.minHeight = '';
-    pre.removeAttribute('aria-hidden');
-    whole.remove();
-    term.classList.remove('typing');
-  };
-  term.addEventListener('pointerdown', finish);
-  term.addEventListener('focusin', finish);
-  settled.push(finish);
-}
 inlineTerminal(term, { options: { idea: true }, onClose: (input) => input.blur() });
 
 // ─── The photos fan out, and a tap, a swipe or an arrow key brings another one to the middle ───
