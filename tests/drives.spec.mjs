@@ -60,9 +60,10 @@ test('drives: the wagon waits while bison cross in Yellowstone, and they answer 
   await mount(page, '2027-07-10');
   const seen = await page.evaluate(() => {
     const at = car.stops[8];
-    // Up to the crossing, a tenth of a second at a time
+    // Quickly to just before the crossing, then a tenth of a second at a time. Every step paints the picture
     let s = 0;
-    for (car.seek(0); s <= car.END; s += 0.1) { car.seek(s); if (car.scene.hold > 0.45) break; }
+    for (car.seek(0); s <= car.END && car.scene.t < at - 1; s += 1) car.seek(s);
+    for (s = Math.max(0, s - 3); s <= car.END; s += 0.1) { car.seek(s); if (car.scene.hold > 0.45) break; }
     const first = car.scene, t = first.t, half = first.hold;
     // Whichever animal stands somewhere over the road in front of the wagon
     let hit = null;
