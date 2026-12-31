@@ -239,13 +239,14 @@ export function mountCase(luggage, stickers) {
     touch(p, e.clientX, e.clientY).id = e.pointerId;
     (riderAt(e) ? e.target : p.el).setPointerCapture(e.pointerId);
   });
-  box.addEventListener('pointermove', (e) => {
-    if (held?.id !== e.pointerId) return;
+  const follow = (e) => {
     if (held.dragging || Math.hypot(e.clientX - held.x, e.clientY - held.y) > 3) drag(e.clientX, e.clientY);
-  });
+  };
+  box.addEventListener('pointermove', (e) => { if (held?.id === e.pointerId) follow(e); });
   for (const type of ['pointerup', 'pointercancel']) {
     box.addEventListener(type, (e) => {
       if (!held || held.id !== e.pointerId) return;
+      if (type === 'pointerup') follow(e); // a busy browser can leave out the moves in between
       clicked = Boolean(held.dragging);
       drop(type === 'pointerup');
     });

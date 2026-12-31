@@ -3704,11 +3704,13 @@ test.describe('places', () => {
 
   // Scrolls to the suitcase, which is only built once you're near it
   const suitcase = async (page) => {
+    test.slow();
     await open(page);
     const luggage = page.locator('.luggage');
     await luggage.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await expect(page.locator('.peel').first()).toBeAttached();
-    await expect(page.getByRole('button', { name: 'Dartmouth sticker. Peel it off.' })).toBeVisible();
+    // The first drawing takes seconds with no graphics chip
+    await expect(page.locator('.peel').first()).toBeAttached({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Dartmouth sticker. Peel it off.' })).toBeVisible({ timeout: 20_000 });
     return luggage;
   };
   // Round to the places. On a slow machine the turn takes a while.
@@ -3881,9 +3883,7 @@ test.describe('places', () => {
   test('a sticker drags with a mouse and stays where it’s put, on a case of any size', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a mouse');
     await suitcase(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await toPlaces(page);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const portland = sticker(page, 'Portland');
     const from = await middle(portland);
     await page.mouse.move(from.x, from.y);
@@ -3904,6 +3904,23 @@ test.describe('places', () => {
     const was = await share();
     await page.setViewportSize({ width: 900, height: 800 });
     await expect.poll(async () => Math.max(...(await share()).map((v, i) => Math.abs(v - was[i])))).toBeLessThan(0.01);
+  });
+
+  test('a drag too quick for the browser to say it moved is still a drag', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a mouse');
+    await suitcase(page);
+    await toPlaces(page);
+    await page.evaluate(() => addEventListener('pointermove', (e) => e.stopImmediatePropagation(), true));
+    const portland = sticker(page, 'Portland');
+    const from = await middle(portland);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 120, from.y + 40);
+    await page.mouse.up();
+    await still(page);
+    const to = await middle(portland);
+    expect(Math.hypot(to.x - from.x + 120, to.y - from.y - 40)).toBeLessThan(4);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
   });
 
   test('stickers work from the keyboard, and Escape closes one', async ({ page, isMobile }) => {
@@ -3960,9 +3977,7 @@ test.describe('places', () => {
   test('the plane on the tag lands on a sticker, goes where it goes, and is called home by the handle', async ({ page, isMobile }) => {
     test.slow();
     await suitcase(page);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await toPlaces(page);
-    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const parked = page.getByRole('button', { name: 'Fly the plane home' });
     const status = page.locator('.luggage [role="status"]');
     const names = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.name));
