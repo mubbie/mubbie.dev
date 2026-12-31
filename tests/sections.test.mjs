@@ -97,7 +97,7 @@ test('waterfront: any weather report makes a picture, whole or with parts missin
   assert.deepEqual([between(dry, wet, 0), between(dry, wet, 1)], [dry, wet]);
 });
 
-test('waterfront: fireworks from 23:50 to 00:10 every New Year’s Eve in Seattle, biggest at midnight', async () => {
+test('waterfront: fireworks around the drones from 23:50 to 00:10 every New Year’s Eve in Seattle, biggest at midnight', async () => {
   const { newYear, showSize } = await import('../public/js/moments.js');
   const size = (iso) => { const at = new Date(iso); const m = newYear(at); return m === null ? 0 : showSize((at - m) / 60000); };
   // Midnight in Seattle is 08:00 UTC
@@ -106,12 +106,40 @@ test('waterfront: fireworks from 23:50 to 00:10 every New Year’s Eve in Seattl
     assert.equal(newYear(new Date(`${y}-01-01T08:05:00Z`)), Date.parse(`${y}-01-01T08:00:00Z`));
     assert.equal(size(`${y}-01-01T07:49:59Z`), 0);
     assert.ok(size(`${y}-01-01T07:50:00Z`) > 0);
+    assert.equal(size(`${y}-01-01T07:56:00Z`), 0, 'a clear sky for the drones');
     assert.equal(size(`${y}-01-01T08:00:00Z`), 1);
     assert.ok(size(`${y}-01-01T08:09:59Z`) > 0);
     assert.equal(size(`${y}-01-01T08:10:00Z`), 0);
   }
   // Midnight somewhere else, and midnight on any other day
   for (const iso of ['2027-01-01T00:00:00Z', '2027-01-01T05:00:00Z', '2027-01-02T08:00:00Z', '2027-07-05T07:00:00Z']) assert.equal(size(iso), 0, iso);
+});
+
+test('waterfront: New Year’s Eve runs in the Needle’s own order', async () => {
+  const { eve, newYear, showing } = await import('../public/js/moments.js');
+  const { colors, drawing, lightsUp, onWater } = await import('../public/js/needle.js');
+  const midnight = Date.parse('2027-01-01T08:00:00Z');
+  const on = (time) => { const at = new Date(time); return showing(eve(newYear(at), +at).show); };
+  // Seattle's 22:00 is 06:00 UTC
+  for (const [time, what] of [['05:59:59', ''], ['06:00:00', 'light show'], ['06:09:59', 'light show'], ['06:10:00', ''], ['06:30:00', 'light show'], ['07:05:00', 'light show'], ['07:30:00', 'light show'],
+    ['07:40:00', ''], ['07:50:00', 'fireworks'], ['07:53:00', 'drones'], ['07:59:59', 'drones'], ['08:00:00', 'fireworks'], ['08:09:59', 'fireworks'], ['08:10:00', '']]) assert.equal(on(`2027-01-01T${time}Z`), what, time);
+  assert.equal(showing(null), '');
+  assert.deepEqual(eve(null), { party: 0, show: null });
+  // The lights are only up while something says so, and come up and go down slowly
+  for (let m = -125; m < 12; m += 0.01) {
+    if (lightsUp(m) > 0) assert.match(showing(m), /light show|fireworks/, `at ${m}`);
+    assert.ok(Math.abs(lightsUp(m + 1 / 900) - lightsUp(m)) < 0.02, `a jump at ${m}`);
+  }
+  // The drones write the old year, count down a second at a time, and write the new one, whichever year it is
+  const names = (from, to, year) => { const all = []; for (let s = from; s < to; s += 0.25) { const n = drawing(s, year)?.name; if (n !== all.at(-1)) all.push(n); } return all; };
+  assert.deepEqual(names(-30, 30, 2027), ['2026', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '2027']);
+  assert.deepEqual([drawing(-20, 2040).name, drawing(5, 2040).name], ['2039', '2040']);
+  assert.deepEqual([drawing(-421, 2027), drawing(200, 2027)], [null, null]);
+  assert.equal(new Set(names(-420, -60, 2027)).size, 10);
+  for (let s = -420; s < 600; s += 3) for (const [x, , , c, k] of onWater(s / 60, 2027, 113, 1)) assert.ok(x > 113 && /^#[0-9a-f]{6}$/.test(c) && k > 0, `at ${s}`);
+  assert.equal(colors(0), null);
+  assert.equal(colors(4).length, 2);
+  assert.equal(midnight, newYear(new Date('2027-01-01T06:15:00Z')));
 });
 
 test('waterfront: race days follow the race list, on a bike or on foot', async () => {

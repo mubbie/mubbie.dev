@@ -5,6 +5,7 @@
 // stack, with vertical alignment lines, thin leader lines and Plex Mono notes.
 
 import { createBay } from './waterfront.js';
+import { eve, showing } from './moments.js';
 import { RESUME_MS, SKY_LABELS, coverSky, dayRun, following, lightAt, runOn, showNight, skySnapshot, standing } from './sky.js';
 import { fetchWeather, setWeatherNow, weatherNow } from './weather.js';
 import { between, live } from './climate.js';
@@ -127,7 +128,7 @@ export function openLayers() {
   let asked = null, run = null, back = 0;
   const phaseNow = () => asked ?? snap.phase;
 
-  const moodOf = () => `${phaseNow() === 'day' ? 'daytime' : SKY_LABELS[phaseNow()] ?? 'daytime'}, ${WEATHER_WORD[/^(clear|partly|cloudy)$/.test(snap.weather) && s.rain > 0.05 ? 'light' : snap.weather] ?? 'clear'}${s.party ? ', fireworks' : ''}`;
+  const moodOf = () => `${phaseNow() === 'day' ? 'daytime' : SKY_LABELS[phaseNow()] ?? 'daytime'}, ${WEATHER_WORD[/^(clear|partly|cloudy)$/.test(snap.weather) && s.rain > 0.05 ? 'light' : snap.weather] ?? 'clear'}${showing(s.show) && `, ${showing(s.show)}`}`;
 
   // ── Build modal sheet ──
   const dialog = document.createElement('dialog');
@@ -455,6 +456,8 @@ export function openLayers() {
   const climateNow = () => (roll && tick - roll.since < ROLL ? between(roll.from, snap.climate, (tick - roll.since) / ROLL) : snap.climate);
   function updateSlices(dt) {
     s.still = still();
+    // Only over tonight's own sky
+    Object.assign(s, eve(phaseNow() === 'night' && !asked ? s.midnight : null));
     Object.assign(s, live(climateNow(), tick, sunLow(s.p)));
     if (explode > 0 || anim) bay.draw(s, tick, dt, split);
     whole = explode < NEAR;
@@ -466,7 +469,7 @@ export function openLayers() {
   function runDay(phase) {
     asked = phase === snap.phase ? null : phase;
     const to = asked ? standing(asked, lightAt().phase === 'night', snap.sky.moonUp) : snap.sky;
-    s.party = asked ? 0 : snap.sky.party;
+    Object.assign(s, eve(asked ? null : s.midnight));
     run = still() ? null : dayRun(s, to);
     if (!run) Object.assign(s, { p: to.p, moonUp: to.moonUp });
     writeWords();
@@ -503,9 +506,9 @@ export function openLayers() {
     const was = climateNow(), to = skySnapshot();
     if (Object.keys(to.climate).some((k) => to.climate[k] !== snap.climate[k])) roll = still() ? null : { from: was, since: tick };
     snap = to;
-    const { p, moon, moonUp, party, outing, day } = snap.sky;
+    const { p, moon, moonUp, midnight, needle, outing, day } = snap.sky;
     if (asked === snap.phase) asked = null;
-    Object.assign(s, { moon, outing, day, party: asked ? 0 : party }, !asked && !run && { p, moonUp });
+    Object.assign(s, { moon, outing, day, midnight, needle }, !asked && !run && { p, moonUp });
     writeWords();
     measureStage();
     renderFrame(0, true);
@@ -827,7 +830,7 @@ export function openLayers() {
       untilStar -= dtSim;
       if (untilStar < 0) { untilStar = 1800 + 1800 * Math.random(); if (showNight(s.p)) bay.star(); }
       untilOrca -= dtSim;
-      if (untilOrca < 0 && !s.party) { untilOrca = Infinity; bay.orca(); }
+      if (untilOrca < 0 && s.show === null) { untilOrca = Infinity; bay.orca(); }
     }
 
     // On a computer that's falling behind, it's drawn softer while it moves and sharp once it's at rest

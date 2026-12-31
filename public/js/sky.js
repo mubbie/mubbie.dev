@@ -10,7 +10,7 @@ import { q, motion, reducedMotion } from './util.js';
 import { weatherNow } from './weather.js';
 import { between, live, read } from './climate.js';
 import { createBay } from './waterfront.js';
-import { newYear, showSize } from './moments.js';
+import { eve, newYear, showing } from './moments.js';
 import { outingToday } from './races.js';
 
 const PACIFIC = 'America/Los_Angeles';
@@ -73,7 +73,7 @@ const momentOf = (phase) => lightAt().t[{ sunrise: 'sunrise', day: 'solarNoon', 
 
 // ─── What the picture shows ───
 
-const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, outing: { sport: 'ride', friends: 0, race: false }, still: false, day: 1 };
+const sky = { p: 1, moon: 0, moonUp: -2, dark: false, party: 0, show: null, midnight: null, needle: null, outing: { sport: 'ride', friends: 0, race: false }, still: false, day: 1 };
 let bay = null;
 let fitted = false;
 let skyMode = 'auto';
@@ -85,7 +85,7 @@ let climate = read({}); // the weather it follows,
 let before = null; // and what that took over from while it rolls in,
 let since = 0; // starting at this tick
 let untilStar = 1400;
-let midnight = null; // New Year's, while there are fireworks
+let midnight = null; // New Year's, while there's a show on
 // About 1 visit in 25 sees an orca, after 8 to 28 seconds of looking
 let untilOrca = Math.random() < 0.04 ? 120 + 300 * Math.random() : Infinity;
 let onScreen = false;
@@ -124,13 +124,17 @@ const climateNow = () => (before && tick - since < ROLL ? between(before, climat
 // 1 with the sun on the horizon, 0 at midday and after dark
 const sunLow = (p) => (p <= 1 ? 1 - p : p <= 2 ? p - 1 : p < 2.3 ? 1 : 0);
 
+// The lights and the drones come with the one night they're for. If they can't be had, it's fireworks alone
+let coming = null;
+const needle = () => { coming ??= import('./needle.js').then((m) => { sky.needle = m; paint(); }, () => { coming = null; }); };
+
 // A picture that fails must not take the page with it
 function paint(dt = 0) {
   if (!bay || !fitted) return;
   sky.still = quiet();
   Object.assign(sky, live(climateNow(), tick, sunLow(sky.p)));
   // Only over the night sky, so not while someone looks at another time of day
-  sky.party = midnight && (skyMode === 'auto' ? light : skyMode) === 'night' ? showSize((Date.now() - midnight) / MINUTE) : 0;
+  Object.assign(sky, eve((skyMode === 'auto' ? light : skyMode) === 'night' ? midnight : null));
   try {
     bay.draw(sky, tick, dt);
   } catch (err) {
@@ -183,7 +187,7 @@ function step(now) {
     if (showNight(sky.p)) bay?.star();
   }
   untilOrca -= dt;
-  if (untilOrca < 0 && !sky.party) {
+  if (untilOrca < 0 && sky.show === null) {
     untilOrca = Infinity;
     bay?.orca();
   }
@@ -249,7 +253,8 @@ export function updateSky() {
     clock.textContent = seattleTime(now);
     clock.dateTime = now.toISOString();
   }
-  midnight = newYear(now);
+  sky.midnight = midnight = newYear(now);
+  if (midnight) needle();
   sky.outing = outingToday();
   sky.day = dayOfYear(now);
   // The year is Seattle's, like the clock beside it, and turns while the page is open
@@ -277,7 +282,7 @@ export function updateSky() {
   Object.assign(canvas.dataset, { phase, weather, mode: String(sky.dark) });
 
   const label = SKY_LABELS[phase];
-  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${sky.party ? ', fireworks' : ''}${sky.outing.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
+  q('.viewSky')?.setAttribute('aria-label', `Seattle waterfront, ${label}${WEATHER_LABELS[weather]}${showing(sky.show) && `, ${showing(sky.show)}`}${sky.outing.race ? ', race day' : ''}. Show ${SKY_LABELS[following(phase)]} next`);
   const live = q('.panorama .live');
   if (live) {
     live.hidden = skyMode === 'auto';
@@ -348,8 +353,9 @@ export function skySnapshot() {
   const now = new Date(), real = lightAt(now), w = weatherNow();
   const c = read(w?.reading ?? {}, w?.sky);
   const s = { ...sky, p: real.p, moonUp: realMoon(now), dark: isDark(), day: dayOfYear(now), outing: outingToday(), still: quiet() };
-  const show = newYear(now);
-  s.party = show && real.phase === 'night' ? showSize((Date.now() - show) / MINUTE) : 0;
+  s.midnight = newYear(now);
+  if (s.midnight) needle();
+  Object.assign(s, eve(real.phase === 'night' ? s.midnight : null));
   Object.assign(s, live(c, tick, sunLow(s.p)));
   return { sky: s, tick, phase: real.phase, weather: w?.sky ?? 'clear', climate: c };
 }
