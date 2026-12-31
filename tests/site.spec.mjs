@@ -3824,34 +3824,62 @@ test.describe('places', () => {
     expect(await spots()).toBe(before);
   });
 
-  test('the plane on the tag flies to a place and home again', async ({ page }) => {
+  test('the plane on the tag lands on a sticker, goes where the sticker goes, and flies home from there', async ({ page, isMobile }) => {
     await open(page);
     const code = page.locator('.tag b');
-    const print = page.locator('.tag .print');
+    const parked = page.getByRole('button', { name: 'Fly the plane home' });
+    const middle = async (at) => {
+      const b = await at.boundingBox();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    };
     const codes = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.code));
     await expect(code).toHaveText('SEA');
+    await expect(page.locator('.tag .jet')).toHaveCount(1);
     await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
-    await expect(code).not.toHaveText('SEA');
+    await expect(parked).toBeVisible({ timeout: 15000 });
     expect(codes).toContain(await code.textContent());
-    await expect(page.locator('.jet')).toHaveCount(0);
-    await expect(print).toHaveCSS('opacity', '0');
-    await page.getByRole('button', { name: 'Fly the plane home' }).click();
+    await expect(page.locator('.tag .jet')).toHaveCount(0);
+    // It's on top of its sticker, with room for a finger, and leaves the name showing
+    const sticker = page.locator('.stick:has(+ .perch)');
+    const press = await parked.boundingBox();
+    expect(Math.min(press.width, press.height)).toBeGreaterThanOrEqual(43.9);
+    const [on, plane] = [await sticker.boundingBox(), await middle(page.locator('.perch .jet'))];
+    expect(plane.x).toBeGreaterThan(on.x);
+    expect(plane.x).toBeLessThan(on.x + on.width);
+    expect(plane.y).toBeGreaterThan(on.y);
+    expect(plane.y).toBeLessThan(on.y + on.height);
+    // Dragged by the plane, the sticker comes along with it, and that isn't a tap
+    if (!isMobile) {
+      const from = await middle(sticker);
+      await page.mouse.move(plane.x, plane.y);
+      await page.mouse.down();
+      await page.mouse.move(plane.x + 30, plane.y + 60, { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(async () => Math.round((await middle(sticker)).y - from.y)).toBeGreaterThan(40);
+      await expect(sticker).not.toHaveClass(/moving/);
+      const [now, there] = [await middle(sticker), await middle(page.locator('.perch .jet'))];
+      expect(Math.abs((there.y - plane.y) - (now.y - from.y))).toBeLessThan(3);
+      await expect(code).not.toHaveText('SEA');
+    }
+    await parked.click();
+    await expect(page.locator('.tag .jet')).toHaveCount(1, { timeout: 15000 });
     await expect(code).toHaveText('SEA');
-    await expect(print).toHaveCSS('opacity', '1');
-    await expect(page.locator('.jet')).toHaveCount(0);
+    await expect(parked).toHaveCount(0);
+    await expect(page.locator('.stick[aria-pressed="true"]')).toHaveCount(0);
   });
 
-  test('with reduced motion the suitcase stands still and the tag only changes its code', async ({ page }) => {
+  test('with reduced motion the suitcase stands still and the plane is simply there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page);
     await page.getByRole('button', { name: 'Push the suitcase' }).click();
     await expect(page.locator('.luggage')).toHaveCSS('transform', 'none');
     await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
+    await expect(page.locator('.perch .jet')).toHaveCount(1);
     await expect(page.locator('.tag b')).not.toHaveText('SEA');
-    await expect(page.locator('.jet')).toHaveCount(0);
+    await expect(page.locator('.aloft')).toHaveCount(0);
   });
 
-  test('somewhere new gets a sticker by itself, with every name showing, and a second case once one is full', async ({ page }) => {
+  test('somewhere new gets a sticker by itself, with every name showing, and the one suitcase turns over once its front is full', async ({ page }) => {
     let visit = 0;
     await page.route('**/data/places.json*', async (route) => {
       const data = await (await route.fetch()).json();
@@ -3859,8 +3887,8 @@ test.describe('places', () => {
       data.places.push({ id: 'atlantis', name: 'Atlantis <b>', group: 'been', lat: 31, lng: -24, visits: [{}] });
       await route.fulfill({ json: data });
     });
-    // The names with another sticker on top of them, on any case
-    const covered = () => page.evaluate(() => [...document.querySelectorAll('.case')].flatMap((box) => {
+    // The names with another sticker on top of them, on the side that's showing
+    const covered = () => page.evaluate(() => [...document.querySelectorAll('.case:not([inert])')].flatMap((box) => {
       const all = [...box.querySelectorAll('.stick')];
       return all.filter((el, i) => [...el.querySelectorAll('text')].some((text) => {
         const b = text.getBBox();
@@ -3874,14 +3902,20 @@ test.describe('places', () => {
         });
       })).map((el) => el.ariaLabel);
     }));
-    for (const [more, cases] of [[0, 1], [6, 1], [7, 2], [30, 2]]) {
+    const turn = page.getByRole('button', { name: 'Turn over' });
+    for (const [more, behind] of [[0, 0], [6, 0], [7, 1], [30, 24]]) {
       visit = more;
       await open(page);
-      await page.locator('.luggage').first().scrollIntoViewIfNeeded();
-      await page.locator('.luggage').last().scrollIntoViewIfNeeded();
-      await expect(page.locator('.luggage')).toHaveCount(cases);
-      await expect(page.locator('.case .vinyl')).toHaveCount(34 + more);
-      expect(await covered(), `${34 + more} places`).toEqual([]);
+      await page.locator('.luggage').scrollIntoViewIfNeeded();
+      await expect(page.locator('.luggage')).toHaveCount(1);
+      await expect(page.locator('.case:not([inert]) .vinyl')).toHaveCount(34 + more - behind);
+      expect(await covered(), `${34 + more} places, the front`).toEqual([]);
+      await expect(turn).toHaveCount(behind ? 1 : 0);
+      if (!behind) continue;
+      await turn.click();
+      await expect(page.locator('.case.back')).not.toHaveAttribute('inert');
+      await expect(page.locator('.case:not([inert]) .vinyl')).toHaveCount(behind);
+      expect(await covered(), `${34 + more} places, the back`).toEqual([]);
     }
     await expect(page.locator('.case').getByRole('button', { name: 'Atlantis <b>', exact: true })).toHaveCount(1);
     await expect(page.locator('.case .vinyl b')).toHaveCount(0);

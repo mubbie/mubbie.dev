@@ -47,10 +47,10 @@ public/                 the site. `npm run build` bundles it into dist/, which i
   js/plan.js            the plan: month trail, full plan, links to a month (/plan#2027-02)
   js/connect.js         the run map, the pitch, the week and the photos on /connect
   js/places.js          the list, the stamps, the compass and the trips
-  js/suitcase.js        the suitcase in Been there: picking a sticker up, moving it and putting it down
+  js/suitcase.js        the suitcase in Been there: moving its stickers, and turning it over once there's a back
   js/push.js            pushing the suitcase so it rocks
-  js/plane.js           the plane on its luggage tag
-  js/stickers.js        its stickers, one for everywhere with a visit. A new place finds its own spot
+  js/plane.js           the plane on its luggage tag, which lands on a sticker and flies home
+  js/stickers.js        its stickers, one for everywhere with a visit. A new place takes the next spot
   js/postcard.js        the postcard a visitor writes a place on
   js/make.js            starts the maker, which is in js/maker/
   js/maker/             the maker

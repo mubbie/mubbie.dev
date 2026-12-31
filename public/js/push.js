@@ -14,7 +14,7 @@ const SHOVE = 35;
 export function mountPush(luggage, box, busy) {
   const tag = luggage.querySelector('.tag');
   const grip = luggage.querySelector('.grip');
-  const sheen = luggage.querySelector('.sheen');
+  const sheens = luggage.querySelectorAll('.sheen');
   let lean = 0;
   let speed = 0;
   let most = 0; // how far it can tip here
@@ -53,8 +53,10 @@ export function mountPush(luggage, box, busy) {
     luggage.style.transformOrigin = live ? `${lean < 0 ? 19 : 81}% calc(100% + 10px)` : '';
     luggage.style.transform = lean ? `rotate(${lean}deg)` : '';
     tag.style.transform = live ? `rotate(${4 + clamp(swing, -13, 13)}deg)` : '';
-    sheen.style.transform = live ? `translateX(${lean * 30}%)` : '';
-    sheen.style.opacity = live ? Math.min(1, Math.abs(lean)) : '';
+    for (const sheen of sheens) {
+      sheen.style.transform = live ? `translateX(${lean * 30}%)` : '';
+      sheen.style.opacity = live ? Math.min(1, Math.abs(lean)) : '';
+    }
     if (live) wake();
     else last = swing = swingSpeed = 0;
   }
@@ -67,7 +69,7 @@ export function mountPush(luggage, box, busy) {
     return Math.sqrt(most * (0.35 + 0.65 * out) * clamp(1 - 0.7 * height, 0.3, 1) / 23.3);
   }
   luggage.addEventListener('pointerdown', (e) => {
-    if (e.button || !e.isPrimary || hand || busy() || reducedMotion.matches || e.target.closest('.stick, .fly')) return;
+    if (e.button || !e.isPrimary || hand || busy() || reducedMotion.matches || e.target.closest('.stick, .fly, .perch')) return;
     const b = box.getBoundingClientRect();
     const off = clamp((e.clientX - b.left) / b.width * 2 - 1, -1, 1);
     hand = { id: e.pointerId, x: e.clientX, shove: (off > 0 ? -1 : 1) * strength(Math.abs(off), (e.clientY - b.top) / b.height) };
@@ -97,4 +99,6 @@ export function mountPush(luggage, box, busy) {
     shove = way * strength(0.8, 0);
     wake();
   });
+  // How far the tag is turned just now, for whoever is landing on it
+  return { swing: () => 4 + clamp(swing, -13, 13) };
 }

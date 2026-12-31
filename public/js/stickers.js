@@ -19,12 +19,9 @@ const INKS = {
 export const SHAPES = { wide: [960, 667], tall: [360, 940] };
 // The luggage tag hangs over the top of the case: its middle, and how far down it reaches
 const TAG = { wide: [576, 50], tall: [226, 46] };
-// The most one case holds before the rest go on another
-const FULL = 40;
-
 // Where each sticker goes: the place, its shape, its own ink if the stamp's won't do, then its middle and
 // its width on the wide case and on the tall one, and how far it's turned. The last is on top.
-// A new place doesn't need a line here. It finds a spot by itself (see `pack`).
+// A new place doesn't need a line here. It finds a spot by itself (see `arrange`).
 const SPOTS = [
   ['san-francisco', 'print', null, 110, 99, 142, 70, 76, 101, -9],
   ['chicago', 'ticket', null, 270, 98, 121, 178, 80, 89, 7],
@@ -87,11 +84,11 @@ export const HILLS = '<circle cx="150" cy="36" r="19" fill="var(--moon)"/><path 
 
 // ── Finding room ──
 // Each sticker nudges its neighbors until no two sit on each other, starting from where it's put. If there
-// isn't room for that, they all get a little smaller.
-function settle(set, side, H) {
+// isn't room for that, they all get a little smaller. `tag` is where the luggage tag hangs on this side.
+function settle(set, side, H, tag) {
   const [W] = SHAPES[side];
   const edge = W / 45;
-  const [tag, reach] = TAG[side];
+  const reach = TAG[side][1];
   for (let round = 1; round < 600; round++) {
     for (const { [side]: at } of set) {
       const half = at[2] / 2;
@@ -122,79 +119,105 @@ function settle(set, side, H) {
   }
 }
 
-// The middle of the emptiest part of a case
-function emptiest(set, side, H) {
-  const [W] = SHAPES[side];
-  let best = [-Infinity];
-  for (let x = 70; x <= W - 70; x += 10) {
-    for (let y = 70; y <= H - 70; y += 10) {
-      const room = Math.min(...set.map(({ [side]: [sx, sy, sw] }) => Math.hypot(sx - x, sy - y) - sw * 0.4));
-      if (room > best[0]) best = [room, x, y];
-    }
+// ── One suitcase, two sides ──
+// The front is the 33 I placed by hand, then one more row under them. The back is laid out the same way,
+// seen from behind: every row runs the other way, so the gap for the luggage tag is where the tag hangs once
+// the case is turned over. The front fills up first, then the back, then both get deeper together. A new
+// place takes the next spot, so the ones before it never move.
+const FRONT = 40;
+function rows(side) {
+  const at = side === 'wide' ? 3 : 6;
+  const found = [];
+  SPOTS.forEach((spot, i) => {
+    if (!i || spot[at] < SPOTS[i - 1][at]) found.push([]);
+    found.at(-1).push(spot);
+  });
+  return found;
+}
+const behind = (side) => rows(side).flatMap((row) => row.reverse()).map((spot) => {
+  const at = side === 'wide' ? 3 : 6;
+  return { spot: [SHAPES[side][0] - spot[at], spot[at + 1], spot[at + 2]], cut: spot[1], turn: Math.max(-7, Math.min(7, -spot[9])) };
+});
+const BEHIND = { wide: behind('wide'), tall: behind('tall') };
+
+// Past 33 a side goes on in rows under the ones placed by hand, in their rhythm: this many across, row and
+// row about, this far apart, starting this far down. The case gets deeper to hold them, up to a point.
+// After that everything gets a little closer and a little smaller instead.
+const MORE = { wide: { across: [7, 7], usual: 122 }, tall: { across: [4, 3], usual: 86 } };
+for (const side of ['wide', 'tall']) {
+  const ys = rows(side).map((row) => row.reduce((sum, spot) => sum + spot[side === 'wide' ? 4 : 7], 0) / row.length);
+  Object.assign(MORE[side], { from: ys.at(-1), apart: (ys.at(-1) - ys[0]) / (ys.length - 1) });
+}
+const DEEPEST = { wide: 1.3, tall: 1.4 };
+// Which row and which place in it the nth extra sticker takes
+function rowOf(n, [even, odd]) {
+  for (let row = 0; ; row++) {
+    const across = row % 2 ? odd : even;
+    if (n < across) return [row, n, across];
+    n -= across;
   }
-  return best.slice(1);
 }
 
-// One case and its stickers. The spots above are kept as they are. When more come, the case gets a little
-// deeper, every sticker a little smaller, and they all shuffle up.
-function pack(stickers) {
-  const known = stickers.filter((s) => s.wide);
-  const extra = stickers.filter((s) => !s.wide);
+// One side and its stickers. `most` is how many the fuller side holds: both sides are one case, so one size.
+function pack(stickers, most, back) {
   const size = {};
   for (const side of ['wide', 'tall']) {
     const [W, H] = SHAPES[side];
-    size[side] = [W, H];
-    if (!extra.length) continue;
-    const usual = side === 'wide' ? 122 : 86;
-    let tall;
-    if (known.length) {
-      const n = stickers.length / SPOTS.length;
-      tall = Math.round(H * Math.max(1, Math.min(side === 'wide' ? 1.22 : 1.4, n)));
-      const scale = Math.min(1, Math.sqrt(tall / H / n));
-      for (const s of known) s[side] = [s[side][0], s[side][1] * tall / H, s[side][2] * scale];
-      const set = [...known];
-      for (const s of extra) {
-        s[side] = [...emptiest(set, side, tall), usual * scale];
-        set.push(s);
+    const { across, usual, from, apart } = MORE[side];
+    const extra = most - SPOTS.length;
+    const need = H + (extra > 0 ? (rowOf(extra - 1, across)[0] + 1) * apart : 0);
+    const tall = Math.round(Math.min(need, H * DEEPEST[side]));
+    const squeeze = tall / need;
+    const edge = W / 45;
+    stickers.forEach((s, i) => {
+      if (!s[side]) {
+        const [row, n, wide] = rowOf(i - SPOTS.length, across);
+        const x = edge + (W - 2 * edge) * (n + 0.5) / wide;
+        const w = Math.min(usual, (W - 2 * edge) / wide * 0.93) * [1, 1.07, 0.94, 1.04, 0.97][(row * 3 + n) % 5];
+        s[side] = [back ? W - x : x, from + apart * (row + 1) + [3, -4, 1, -2][n % 4], w];
       }
-    } else {
-      // A case of new ones only: rows, each starting half a step along from the last
-      const across = side === 'wide' ? 7 : 3.5;
-      const step = (W * 0.97) / across;
-      const rows = [];
-      for (let i = 0; i < extra.length;) {
-        const n = Math.max(1, rows.length % 2 ? Math.floor(across - 0.5) : Math.ceil(across - 0.5));
-        rows.push(extra.slice(i, i += n));
-      }
-      const deep = side === 'wide' ? 121 : 90;
-      tall = Math.round(rows.length * deep + W * 0.07 + 14);
-      rows.forEach((row, r) => row.forEach((s, i) => {
-        const wide = usual * [1, 1.09, 0.94, 1.05, 0.97][(r * 3 + i) % 5];
-        s[side] = [W / 2 + (i - (row.length - 1) / 2) * step, W * 0.035 + deep * (r + 0.5) + [3, -4, 1, -2][i % 4], wide];
-      }));
-    }
-    settle(stickers, side, tall);
+      const [x, y, w] = s[side];
+      s[side] = [x, y * squeeze, w * squeeze];
+    });
+    if (back || extra > 0) settle(stickers, side, tall, back ? W - TAG[side][0] : TAG[side][0]);
     size[side] = [W, tall];
   }
   return { size, stickers };
 }
 
-// Every place on its case, the first ones I've given a spot, then the rest in the order they're listed
+// Every place on the case: its sides, front first
 export function arrange(places) {
   const byId = new Map(places.map((p) => [p.id, p]));
-  const known = SPOTS.filter(([id]) => byId.has(id)).map(([id, cut, ink, x, y, w, tx, ty, tw, turn]) => (
+  const front = SPOTS.filter(([id]) => byId.has(id)).map(([id, cut, ink, x, y, w, tx, ty, tw, turn]) => (
     { place: byId.get(id), cut, ink, turn, wide: [x, y, w], tall: [tx, ty, tw] }
   ));
-  const placed = new Set(known.map((s) => s.place.id));
-  const extra = places.filter((p) => !placed.has(p.id)).map((place, i) => {
-    // A name on two lines needs one of the shapes with room for it
-    const cuts = namedOn(place.name).length > 1 ? ['print', 'arch', 'oval'] : ['arch', 'shield', 'print', 'disk', 'ticket', 'oval'];
-    return { place, cut: cuts[i % cuts.length], ink: null, turn: [6, -7, 4, -5, 8, -9, 5][i % 7] };
+  const placed = new Set(front.map((s) => s.place.id));
+  const back = [];
+  places.filter((p) => !placed.has(p.id)).forEach((place, i) => {
+    const here = front.length < FRONT || front.length < back.length ? front : back;
+    const n = here.length;
+    const spot = here === back ? BEHIND.wide[n] : SPOTS[n] && { cut: SPOTS[n][1], turn: SPOTS[n][9], spot: SPOTS[n].slice(3, 6) };
+    // A name on two lines needs one of the shapes with room for it, and a long one the shape with the most
+    const lines = namedOn(place.name);
+    const two = lines.length > 1;
+    const cuts = two && lines.some((line) => line.length > 10) ? ['print'] : two ? ['print', 'arch', 'oval'] : ['arch', 'shield', 'print', 'disk', 'ticket', 'oval'];
+    const sticker = { place, cut: spot && cuts.includes(spot.cut) ? spot.cut : cuts[i % cuts.length], ink: null, turn: spot?.turn ?? [6, -7, 4, -5, 8, -9, 5][i % 7] };
+    if (spot) {
+      sticker.wide = [...spot.spot];
+      sticker.tall = here === back ? [...BEHIND.tall[n].spot] : SPOTS[n].slice(6, 9);
+    }
+    here.push(sticker);
   });
-  if (known.length + extra.length <= FULL) return [pack([...known, ...extra])];
-  const cases = known.length ? [pack(known)] : [];
-  for (let i = 0; i < extra.length; i += FULL) cases.push(pack(extra.slice(i, i + FULL)));
-  return cases;
+  const most = Math.max(front.length, back.length);
+  return [pack(front, most, false), ...(back.length ? [pack(back, most, true)] : [])];
+}
+
+// Where on a sticker there's room to stand without covering its name: the middle of its picture, as a share
+// of the sticker's width and height
+export function standOn({ place, cut }) {
+  const top = cut === 'ticket' || cut === 'shield';
+  const band = cut === 'disk' ? 112 : namedOn(place.name).length > 1 ? 110 : cut === 'oval' ? 120 : 126;
+  return [0.5, ((top ? (cut === 'shield' ? 96 : 104) : (band + 10) / 2) + 8) / 188];
 }
 
 // The colors a sticker is printed in and its picture, at that hour

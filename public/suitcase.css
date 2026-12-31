@@ -8,6 +8,10 @@
   --shade: #25314349;
   --trim: #41464c;
   --radius: clamp(26px,6cqi,52px);
+  /* The plane on its tag, which is cut to fit it */
+  --plane: clamp(2.1rem, 4.5cqi, 2.9rem);
+  --tag-out: clamp(2.1rem, 8.6cqi, 5rem);
+  --tag-wide: calc(var(--plane) + 0.4rem);
   position: relative;
   container-type: inline-size;
   margin: 1.5rem auto 0;
@@ -139,17 +143,17 @@
 .case::after {
   left: 77%;
 }
-/* The last trip's tag, still on the handle */
+/* The last trip's tag, still on the handle. Read from its free end it's a runway: the bars are where
+   the plane touches down, it stops on its mark, and it takes off over the word. */
 .tag {
   position: absolute;
   z-index: 2;
   top: 0.1rem;
-  left: calc(50% + clamp(2.1rem, 8.6cqi, 5rem));
-  width: 1.6rem;
-  height: 5.2rem;
-  padding: 2.15rem 0 0.35rem;
-  align-content: space-between;
+  left: calc(50% + var(--tag-out));
+  width: var(--tag-wide);
+  padding: 0.74rem 0 0.36rem;
   display: grid;
+  gap: 0.16rem;
   justify-items: center;
   background:
     linear-gradient(
@@ -157,10 +161,13 @@
       #fff,
       #f3f1ea);
   color: #14171c;
-  border-radius: 2px;
+  border-radius: 2px 2px 3px 3px;
   transform: rotate(4deg);
   transform-origin: 50% 0;
   box-shadow: 0 0 0 0.5px #0002, 1px 2px 3px #0f152040;
+}
+.luggage.turned .tag {
+  translate: calc(-2 * var(--tag-out) - var(--tag-wide)) 0;
 }
 .tag::before {
   content: "";
@@ -172,8 +179,8 @@
 }
 .tag::after {
   content: "";
-  width: 1rem;
-  height: 0.72rem;
+  width: calc(100% - 0.7rem);
+  height: 0.56rem;
   background:
     repeating-linear-gradient(
       90deg,
@@ -183,53 +190,211 @@
       transparent 4px 5px);
 }
 .tag b {
-  font: 600 0.72rem/1 var(--sans);
-  letter-spacing: 0.04em;
-  writing-mode: vertical-rl;
-  rotate: 180deg;
+  font: 600 clamp(0.72rem, 1.5cqi, 0.9rem)/1.1 var(--sans);
+  letter-spacing: 0.05em;
+  margin-right: -0.05em;
+}
+.stand {
+  position: relative;
+  width: var(--plane);
+  height: var(--plane);
+}
+.stand .mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: #137a38;
+  opacity: 0.16;
 }
 .fly {
   position: absolute;
-  inset: 0 -0.65rem;
+  inset: 0 calc((var(--tag-wide) - 2.75rem) / 2);
   border-radius: 3px;
   touch-action: pan-y pinch-zoom;
   -webkit-tap-highlight-color: transparent;
 }
-.print {
-  position: absolute;
-  top: 0.72rem;
-  left: 50%;
-  width: 1.2rem;
-  height: 1.2rem;
-  margin-left: -0.6rem;
-  transform: rotate(-90deg);
-  fill: #137a38;
+/* The front and the back of the one case. Only one faces you. */
+.sides {
+  position: relative;
 }
-.jet {
+.case.back {
   position: absolute;
-  z-index: 3;
-  top: -56px;
-  left: -56px;
-  width: 112px;
-  height: 112px;
+  inset: 0;
+}
+.case[inert] {
+  visibility: hidden;
+}
+.turning .sides {
+  perspective: 3000px;
+}
+.turning .case {
+  visibility: visible;
+  will-change: transform;
+}
+/* Its side, which comes past as it turns: the same fluted metal, in the shade */
+.spine {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 12%;
+  visibility: hidden;
+  border-radius: clamp(8px, 1.8cqi, 16px);
+  background:
+    linear-gradient(
+      var(--light),
+      transparent 6% 92%,
+      var(--shade)),
+    linear-gradient(
+      90deg,
+      transparent 47%,
+      var(--edge) 47% 49%,
+      var(--light) 49% 51%,
+      var(--edge) 51% 53%,
+      transparent 53%),
+    repeating-linear-gradient(
+      90deg,
+      var(--shade),
+      transparent 5% 9%,
+      var(--light) 13%,
+      transparent 18% 24%,
+      var(--shade) 29%),
+    linear-gradient(#0e141d2e, #0e141d2e),
+    var(--metal);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    inset 0 0 0 4px var(--metal),
+    inset 0 0 0 5px var(--edge);
+}
+.turning .spine {
+  visibility: visible;
+  will-change: transform;
+}
+.band-title-wrap:has(+ .turn) {
+  flex-basis: 0;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  align-self: center;
+  margin-left: auto;
+  padding: 0 1.1rem 0 0.9rem;
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 2rem;
+  font: 500 0.9rem/1 var(--sans);
+  -webkit-tap-highlight-color: transparent;
+}
+.turn svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+@media (hover: hover) {
+  .turn:hover {
+    border-color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+}
+/* ─── The plane (js/plane.js) ─── */
+
+/* White paint, grey wings, the site's green on the tail, the engines and the wingtips */
+.jet,
+.cast,
+.haze {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--plane);
+  height: var(--plane);
+  margin: calc(var(--plane) / -2);
   overflow: visible;
   pointer-events: none;
+}
+.pl-skin { fill: #f4f6f8; stroke: #5f6d7f; stroke-width: 0.55; stroke-opacity: 0.55; }
+.pl-wing { fill: #8a96a6; stroke: #5f6d7f; stroke-width: 0.7; stroke-opacity: 0.6; stroke-linejoin: round; }
+.pl-lit { fill: #eceff3; }
+.pl-under { fill: #8590a0; }
+.pl-green { fill: #137a38; }
+.pl-lip { fill: #e9edf1; }
+.pl-edge { fill: #fff; opacity: 0.6; }
+.pl-line { fill: none; stroke: #4c5a6c; stroke-width: 0.35; opacity: 0.55; }
+.pl-pin { fill: none; stroke: #137a38; stroke-width: 0.9; }
+.pl-pane { fill: none; stroke: #3b4c61; stroke-width: 0.42; stroke-dasharray: 0.8 1.4; opacity: 0.5; }
+.pl-gloss { fill: #fff; opacity: 0.22; }
+.pl-dim { opacity: 0.6; }
+.pl-glass { fill: #16202c; }
+.pl-fin { fill: #0f6a30; }
+.pl-ridge { fill: #2a9a52; }
+.pl-port { transform: scaleY(-1); }
+
+/* After dark: cabin lights, red on the left wing, green on the right, white on the tail. They don't blink. */
+.pl-dusk,
+.pl-lamp {
+  opacity: 0;
+}
+.pl-dusk { fill: #0a1836; }
+.pl-lamp .pl-pane { stroke: #ffd98a; stroke-width: 0.8; opacity: 1; }
+.pl-lamp path:last-child { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; }
+.pl-port .pl-lamp circle { fill: url(#pl-red); }
+.pl-star .pl-lamp circle { fill: url(#pl-go); }
+.jet.night .pl-dusk,
+[data-theme="dark"] .jet .pl-dusk { opacity: 0.1; }
+.jet.night .pl-lamp,
+[data-theme="dark"] .jet .pl-lamp { opacity: 1; }
+
+.cast { fill: #0a1322; stroke: #0a1322; stroke-width: 2.4; stroke-opacity: 0.25; stroke-linejoin: round; opacity: 0.6; }
+.haze { opacity: 0; }
+
+/* In the air it's drawn at its largest and made smaller, so no browser has to stretch a small picture */
+.aloft {
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: var(--aloft);
+  height: var(--aloft);
+  margin: calc(var(--aloft) / -2);
+  will-change: transform, opacity;
+}
+/* Whatever stands on a sticker: the same box, laid over it, moved and tilted as it is */
+.perch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.perch > span {
+  position: absolute;
+  inset: 0;
+}
+.perch .jet,
+.perch .cast {
+  top: var(--y);
+  left: var(--x);
+}
+.parked {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  --press: max(2.75rem, var(--plane));
+  width: var(--press);
+  height: var(--press);
+  margin: calc(var(--press) / -2);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+.stick[aria-pressed="true"] + .perch {
+  z-index: 2147483647 !important;
+}
+.stick:focus-visible + .perch {
+  z-index: 2147483646 !important;
+}
+.stick.moving + .perch > span {
   will-change: transform;
-  fill: #fffbed;
-  stroke: #18374a;
-  stroke-width: 2;
-  stroke-linejoin: round;
 }
-.jet.shadow {
-  fill: #071322;
-  stroke: none;
-  filter: blur(3px);
-}
-.jet .wing-shade { fill: #a6bec9; stroke: none; }
-.jet .livery { fill: #116747; }
-.jet .engine { fill: #efa940; }
-.jet .windows { stroke-width: 3; stroke-dasharray: 2 3; }
-.jet .cockpit { fill: #18374a; }
 .flutes {
   position: absolute;
   inset: clamp(13px, 2.6cqi, 24px);
@@ -387,6 +552,9 @@
 .grip {
   touch-action: pan-y pinch-zoom;
 }
+.grip {
+  transform-origin: 50% 100%;
+}
 .luggage {
   user-select: none;
   -webkit-user-select: none;
@@ -399,7 +567,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 .grip:focus-visible,
-.fly:focus-visible {
+.fly:focus-visible,
+.turn:focus-visible,
+.parked:focus-visible {
   outline: 3px solid #075e37;
   box-shadow: 0 0 0 7px #fff;
 }

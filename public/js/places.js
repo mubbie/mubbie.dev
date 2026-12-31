@@ -20,7 +20,7 @@ import { mountRoadMap } from './road-map.js';
 import { mountRoadSigns } from './road-signs.js';
 import { mountPostcard } from './postcard.js';
 import { arrange } from './stickers.js';
-import { mountSuitcases, suitcaseHtml } from './suitcase.js';
+import { mountSuitcases, suitcaseHtml, turnHtml } from './suitcase.js';
 
 landStamps();
 
@@ -785,6 +785,7 @@ function renderBeenSectionHTML(group) {
         <div class="band-title-wrap">
           <h2 id="head-${esc(group.id)}">${esc(group.title || group.label)}</h2>
         </div>
+        ${turnHtml(state.cases)}
       </div>
       ${suitcaseHtml(state.cases)}
     </section>
