@@ -66,7 +66,6 @@
   box-shadow: 0 1px 2px #0007;
 }
 .grip i,
-.latch,
 .guard {
   position: absolute;
   background:
@@ -351,70 +350,6 @@
 .grip i::after {
   inset: 5px auto auto 40%;
 }
-.latch {
-  top: -4px;
-  left: 20%;
-  translate: -50%;
-  width: clamp(32px, 7cqi, 64px);
-  aspect-ratio: 1.86;
-  border-radius: 16% / 24%;
-  border: 1px solid var(--edge);
-  box-shadow:
-    inset 0 3px var(--light),
-    inset -1px -2px 2px var(--shade),
-    0 1px 0 var(--trim),
-    1px 3px 4px #0005;
-}
-.latch.right {
-  left: 80%;
-}
-/* Under the clasp, the catch it holds */
-.latch::before {
-  content: "";
-  position: absolute;
-  inset: 13% 15% 17%;
-  border-radius: 2px;
-  background:
-    linear-gradient(var(--light), var(--metal) 55%, var(--edge)) 50% 58% / 50% 24% no-repeat,
-    linear-gradient(#090c11, #232933 60%, #11151b);
-  box-shadow: inset 0 2px 3px #000d, 0 1px 0 var(--light);
-}
-/* A thumb needs more room than the latch does */
-.latch::after {
-  content: "";
-  position: absolute;
-  inset: -14px -8px;
-}
-.latch i {
-  position: absolute;
-  inset: 9% 13% 15%;
-  border-radius: 3px;
-  transform-origin: 50% 4%;
-  transition: transform 0.26s cubic-bezier(0.3, 1.5, 0.5, 1);
-  background:
-    linear-gradient(
-      var(--light),
-      transparent 19%,
-      var(--shade) 38%,
-      var(--light) 50%,
-      transparent 68%),
-    var(--metal);
-  box-shadow: 0 1px 0 1px var(--trim), inset -2px 0 1px var(--shade);
-}
-.latch[aria-pressed="true"] i {
-  transform: perspective(150px) rotateX(118deg);
-}
-.latch[aria-pressed="false"] i {
-  transition: transform 0.14s ease-in;
-}
-.latch i::after {
-  content: "";
-  position: absolute;
-  inset: 66% 32% 16%;
-  background: var(--trim);
-  border-radius: 8px;
-  box-shadow: 0 1px var(--light);
-}
 .scuff {
   position: absolute;
   inset: 0;
@@ -435,12 +370,6 @@
   .flutes i:nth-child(even) {
     display: none;
   }
-  .latch {
-    left: 16%;
-  }
-  .latch.right {
-    left: 84%;
-  }
 }
 @media (max-width: 42.49rem) {
   .luggage {
@@ -455,8 +384,7 @@
 }
 .luggage,
 .case,
-.grip,
-.latch {
+.grip {
   touch-action: pan-y pinch-zoom;
 }
 .luggage {
@@ -466,13 +394,11 @@
 .luggage.tipping {
   will-change: transform;
 }
-.grip,
-.latch {
+.grip {
   cursor: default;
   -webkit-tap-highlight-color: transparent;
 }
 .grip:focus-visible,
-.latch:focus-visible,
 .fly:focus-visible {
   outline: 3px solid #075e37;
   box-shadow: 0 0 0 7px #fff;

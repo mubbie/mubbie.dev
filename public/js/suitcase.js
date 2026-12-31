@@ -6,7 +6,8 @@
 // One case holds 40. After that there's a second. `arrange` in stickers.js says which stickers go where.
 
 import { stickerLook, stickerSvg } from './stickers.js';
-import { PLANE_PRINT, mountPlay } from './case-play.js';
+import { PLANE_PRINT, mountPlane } from './plane.js';
+import { mountPush } from './push.js';
 import { esc, reducedMotion } from './util.js';
 
 const RIBS = 19;
@@ -22,8 +23,6 @@ function caseHtml({ size, stickers }, n) {
       <div class="flutes" aria-hidden="true">${'<i></i>'.repeat(RIBS)}<b class="sheen"></b></div>
       <svg class="scuff" viewBox="0 0 960 667" preserveAspectRatio="none" aria-hidden="true"><path d="M7 395l9-19m-7 31 4-8M670 651l48-5m-15 4 10-1M942 124l6-17"/></svg>
       <i class="guard"></i><i class="guard b"></i><i class="guard c"></i><i class="guard d"></i>
-      <button type="button" class="latch" aria-label="Left latch" aria-pressed="false"><i></i></button>
-      <button type="button" class="latch right" aria-label="Right latch" aria-pressed="false"><i></i></button>
       ${buttons}
     </div>
     <p class="sr-only" role="status"></p>
@@ -378,7 +377,8 @@ function mountCase(luggage, { size, stickers }) {
   document.addEventListener('pointerdown', (e) => { if (held && !box.contains(e.target)) drop(); });
   addEventListener('blur', () => { if (held) drop(); });
 
-  mountPlay(luggage, { pieces, busy: () => held !== null, tell: (text) => { say.textContent = text; } });
+  mountPush(luggage, box, () => held !== null);
+  mountPlane(luggage, pieces, (text) => { say.textContent = text; });
 
   return {
     turnOver,

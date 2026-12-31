@@ -3824,13 +3824,8 @@ test.describe('places', () => {
     expect(await spots()).toBe(before);
   });
 
-  test('the latches flip, and the plane on the tag flies to a place and home again', async ({ page }) => {
+  test('the plane on the tag flies to a place and home again', async ({ page }) => {
     await open(page);
-    const latch = page.getByRole('button', { name: 'Left latch' });
-    await latch.click();
-    await expect(latch).toHaveAttribute('aria-pressed', 'true');
-    await latch.click();
-    await expect(latch).toHaveAttribute('aria-pressed', 'false');
     const code = page.locator('.tag b');
     const print = page.locator('.tag .print');
     const codes = await page.evaluate(async () => (await (await fetch('/data/places.json')).json()).places.filter((p) => p.visits.length && p.code).map((p) => p.code));
