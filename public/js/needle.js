@@ -17,7 +17,8 @@ const SHOWS = [-120, -90, -60, -30];
 // How bright they are, 0 to 1, by minutes from midnight
 export function lightsUp(m) {
   for (const from of SHOWS) if (m >= from && m < from + 10) return smooth((m - from) / 0.25) * smooth((from + 10 - m) / 0.25);
-  return m >= 0 && m < 10 ? 0.75 * smooth(m / 0.07) * smooth((10 - m) / 0.4) : 0;
+  // At midnight they come up with the last six seconds, to be there for the first row
+  return m >= -0.1 && m < 10 ? 0.75 * smooth((m + 0.1) / 0.15) * smooth((10 - m) / 0.4) : 0;
 }
 
 // Each show has three acts (beginning, middle, end) with its own palette and beam motion
@@ -51,17 +52,18 @@ function showAt(s) {
     const u = s - SHOWS[i] * 60;
     if (u >= 0 && u < 600) return [i, u];
   }
-  return [s >= 0 && s < 600 ? 4 : 0, ((s % 600) + 600) % 600];
+  return s >= -12 && s < 600 ? [4, s] : [0, ((s % 600) + 600) % 600];
 }
 function between(list, u) {
   const a = smooth((u - 171) / 18), b = smooth((u - 411) / 18);
   return b > 0 ? [list[1], list[2], b] : [list[0], list[1], a];
 }
 function tones(s) {
-  if (blueAndGreen(s / 60)) return ['#4f9bff', '#69e070'];
-  if (finale(s / 60)) return ['#ffd98a', '#fff3cf'];
   const [id, u] = showAt(s), [a, b, k] = between(TONES[id], u);
-  return [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+  const to = ([x, y], [p, q], by) => (by > 0 ? [mix(x, p, by), mix(y, q, by)] : [x, y]);
+  // Seattle's colours and the last gold ease in and out, on the beams and the steel together
+  const seattle = to(to(a, b, k), ['#4f9bff', '#69e070'], smooth((s - 202) / 8) * smooth((308 - s) / 8));
+  return to(seattle, ['#ffd98a', '#fff3cf'], smooth((s - 513) / 12));
 }
 
 // One slim ray with a crisp blue-white core and soft coloured sheath
@@ -270,21 +272,21 @@ S4C1OOOOOYYO3S4C4S
 5W5S5W
 4WWWWWWWWWWWWWWW`,
   twelve: `
-4CCC8GGGGGGGG
-3CCBB7GGGGGGGGGG
-2CCBBB6GGGWW3GGGG
-1CCBBBB6GGW6GGG
-4BBB15GGG
-4BBB14GGGG
-4BBB13GGGG
-4BBB12GGGG
-4BBB11GGGG
-4BBB10GGGG
-4BBB9GGGG
-4BBB8GGGG
-4BBB7GGGG
-1BBBBBBBBB3GGGGGGGGGGGG
-1BBBBBBBBB3GGGGGGGGGGGG`,
+4WWW8GGGGGGGG
+3WWHH7GGGGGGGGGG
+2WWHHH6GGGWW3GGGG
+1WWHHHH6GGW6GGG
+4HHH15GGG
+4HHH14GGGG
+4HHH13GGGG
+4HHH12GGGG
+4HHH11GGGG
+4HHH10GGGG
+4HHH9GGGG
+4HHH8GGGG
+4HHH7GGGG
+1HHHHHHHHH3GGGGGGGGGGGG
+1HHHHHHHHH3GGGGGGGGGGGG`,
   heart: `
 3RRRRR5RRRRR
 2RRPPPRR3RRRRRRR
@@ -424,16 +426,27 @@ function alive(name, pt, t) {
   return [x, y, c];
 }
 
-function drones(g, s, year, L, haze, still, halo) {
-  // A still picture changes twice a minute, so it keeps the old year up instead of stopping on a number
-  if (still && s >= COUNT && s < 0) s = COUNT - 1;
+// A still picture changes twice a minute, so it keeps the old year up instead of stopping on a number
+const held = (s, still) => (still && s >= COUNT && s < 0 ? COUNT - 1 : s);
+// The light they give off between them, [colour, how strong]. It comes up as they lift and goes as they land
+function shine(s, year, still) {
+  s = held(s, still);
+  const now = drawing(s, year);
+  if (!now) return null;
+  const tint = (d) => (d?.name ? spot(shape(d.name), DRONES / 2)[2] : ''), age = s - now.since;
+  const c = tint(now), was = tint(drawing(now.since - 0.01, year));
+  if (still) return c ? [c, 1] : null;
+  if (!c || !was) return [c || was, smooth(c ? age / 3 : 1 - age / 3)];
+  return [mix(was, c, smooth(age / now.over)), 1];
+}
+
+function drones(g, s, year, L, haze, still) {
+  s = held(s, still);
   const now = drawing(s, year);
   if (!now) return;
-  const { dot, glow } = pens(g), to = shape(now.name), prev = drawing(now.since - 0.01, year), from = shape(prev?.name ?? '');
+  const { dot } = pens(g), to = shape(now.name), prev = drawing(now.since - 0.01, year), from = shape(prev?.name ?? '');
   const cx = middle(L), cy = 36 + (still ? 0 : Math.sin(s / 5) * 0.7), slow = now.over > 2;
   const age = Math.max(0, s - now.since), launch = !from && Boolean(to), land = Boolean(from) && !to;
-  if (halo && to) glow(cx, cy, 44, spot(to, DRONES / 2)[2], 0.11 * haze * (still ? 1 : smooth(age / 1.5)));
-  if (halo) return;
   const flip = Math.floor((now.since + 600) / EACH) % 2 ? -1 : 1;
   const moved = !still && from && to && now.over > 2 ? (p) => alive(prev.name, p, now.since - prev.since - prev.over) : null;
   let lastTo = null;
@@ -482,7 +495,7 @@ function drones(g, s, year, L, haze, still, halo) {
       y = a[1] + (by - a[1]) * k + bowY;
       c = !slow ? (k < 0.5 ? a[2] : bc) : k < 0.25 ? a[2] : k > 0.75 ? bc : mix(a[2], bc, (k - 0.25) / 0.5);
     }
-    g.globalAlpha = haze * up * (k < 1 ? 0.84 : still ? 0.96 : 0.96 + 0.04 * Math.sin(s * 1.4 + (x + y) * 0.15));
+    g.globalAlpha = (0.5 + 0.5 * haze) * up * (k < 1 ? 0.84 : still ? 0.96 : 0.96 + 0.04 * Math.sin(s * 1.4 + (x + y) * 0.15));
     dot(cx + x, cy + y, c);
   }
   g.globalAlpha = 1;
@@ -549,11 +562,6 @@ function steel(s) {
     const gold = smooth((s - 513) / 12);
     return [mix(a, GOLD[0], gold), mix(b, GOLD[1], gold)];
   }
-  // Ease into and out of Seattle's colours without a cut.
-  if ((s >= 202 && s < 210) || (s >= 300 && s < 308)) {
-    const [blue, green] = tones(210), k = smooth(s < 210 ? (s - 202) / 8 : (308 - s) / 8);
-    return [mix(a, blue, k), mix(b, green, k)];
-  }
   return [a, b];
 }
 const strength = (m) => m < -0.2 ? lightsUp(m) : smooth((m + 0.2) / 0.2) * smooth((10 - m) * 15);
@@ -598,18 +606,19 @@ function washed(g, s, power) {
 export function front(g, { show, year, size, L, haze, still }) {
   const power = strength(show) * haze;
   if (power > 0.01) washed(g, show * 60, power);
-  drones(g, show * 60, year, L, haze, still, true);
+  const drone = shine(show * 60, year, still);
+  if (drone) pens(g).glow(middle(L), 36, 44, drone[0], 0.11 * haze * drone[1]);
   if (show >= 0 && size) fans(g, still ? Math.floor(show / 0.25) * 15 + 1.5 : show * 60, size, haze);
 }
 // The drones' own lights go over the fog, which would hide them
-export const lights = (g, { show, year, L, haze, still }) => drones(g, show * 60, year, L, haze, still, false);
+export const lights = (g, { show, year, L, haze, still }) => drones(g, show * 60, year, L, haze, still);
 // What the water gives back: [x, how wide, how long, colour, how strong]
-export function onWater(show, year, L, haze) {
-  const all = [], power = strength(show) * haze, now = drawing(show * 60, year);
+export function onWater(show, year, L, haze, still) {
+  const all = [], power = strength(show) * haze, drone = shine(show * 60, year, still);
   if (power > 0.01) {
     const [a, b] = steel(show * 60);
     all.push([X, 10, 27, a, 0.91 * power], [X, 3, 22, b, 0.7 * power]);
   }
-  if (now?.name) all.push([middle(L), 20, 14, spot(shape(now.name), DRONES / 2)[2], 0.22 * haze]);
+  if (drone && drone[1] > 0) all.push([middle(L), 20, 14, drone[0], 0.22 * haze * drone[1]]);
   return all;
 }

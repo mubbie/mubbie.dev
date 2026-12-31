@@ -130,7 +130,8 @@ test('waterfront: New Year’s Eve runs in the Needle’s own order', async () =
   assert.deepEqual(eve(null), { party: 0, show: null });
   // The lights are only up while something says so, and come up and go down slowly
   for (let m = -125; m < 12; m += 0.01) {
-    if (lightsUp(m) > 0) assert.match(showing(m), /light show|fireworks/, `at ${m}`);
+    // They come up with the last six seconds of the countdown
+    if (lightsUp(m) > 0 && !(m > -0.11 && m < 0)) assert.match(showing(m), /light show|fireworks/, `at ${m}`);
     assert.ok(Math.abs(lightsUp(m + 1 / 900) - lightsUp(m)) < 0.02, `a jump at ${m}`);
   }
   // The drones write the old year, count down a second at a time, and write the new one, whichever year it is
@@ -140,6 +141,15 @@ test('waterfront: New Year’s Eve runs in the Needle’s own order', async () =
   assert.deepEqual([drawing(-421, 2027), drawing(200, 2027)], [null, null]);
   assert.equal(new Set(names(-420, -60, 2027)).size, 10);
   for (let s = -420; s < 600; s += 3) for (const [x, , , c, k] of onWater(s / 60, 2027, 113, 1)) assert.ok(x > 113 && /^#[0-9a-f]{6}$/.test(c) && k > 0, `at ${s}`);
+  // Nothing changes colour or goes out all at once, on the tower or in the drones' glow
+  const seen = (s, wide) => { const q = onWater(s / 60, 2027, 113, 1).find((x) => x[1] === wide); return [1, 3, 5].map((i) => (q ? parseInt(q[3].slice(i, i + 2), 16) * q[4] : 0)); };
+  for (const wide of [10, 20]) {
+    for (let s = -421, was = seen(s, wide); s < 600; s += 0.05) {
+      const is = seen(s, wide);
+      assert.ok(is.every((c, i) => Math.abs(c - was[i]) < 10), `a jump at ${s}`);
+      was = is;
+    }
+  }
   assert.equal(colors(0), null);
   assert.equal(colors(4).length, 2);
   assert.equal(midnight, newYear(new Date('2027-01-01T06:15:00Z')));

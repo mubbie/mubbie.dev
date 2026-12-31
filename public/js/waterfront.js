@@ -753,7 +753,7 @@ export function shellsAt(s, needle, L = 113, R = 407) {
       const r = row ? (small ? 10 : i === 2 ? 13 : 15 + h(id) * 2) : 17 + h(id) * 10;
       const out = side * [1, -1, 0.3][i], far = room - r * 1.1 - (kind === 'crackle' ? 5 : 1);
       const x = 299 + (row ? (i - 2) * Math.min(spacing, (room - 19) / 2) : clamp(out * (30 + h(id + 2) * 42), -far, far));
-      const color = row ? ROWS[m < 1 ? 0 : (at / 30 | 0) % ROWS.length][i === 2 ? 1 : 0] : kind === 'willow' ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)];
+      const color = row ? ROWS[m < 1 ? 0 : (at < 90 ? at / 15 - 3 : Math.floor(at / 30)) % ROWS.length][i === 2 ? 1 : 0] : kind === 'willow' ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)];
       const colors = only ? only[(k + i) % only.length] : color;
       const life = kind === 'willow' ? 4.6 : 3.2, a = age - 1;
       const light = smooth(a / 1.1) * smooth((life - a) / (life * 0.8));
@@ -1190,7 +1190,7 @@ export function createBay(canvas) {
           g.globalAlpha = 1;
         };
         for (const f of shells) shimmer(f.x, f.r, 26, f.colors[0], 0.85 * veil * f.light, f.id, true);
-        needle?.onWater(s.show, year, L, beam).forEach((q, i) => shimmer(...q, 60 + i));
+        needle?.onWater(s.show, year, L, beam, s.still).forEach((q, i) => shimmer(...q, 60 + i));
         if (gold) shimmer(299, 5, 17, LAMP, 0.36 * gold, 39);
       }
 
