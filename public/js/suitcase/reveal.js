@@ -232,7 +232,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     luggage.dataset.side = side ? 'places' : 'plain';
     delete luggage.dataset.turning;
     places.inert = !side;
-    places.style.visibility = '';
+    places.style.visibility = places.style.opacity = '';
     flatten();
     // The button and the plane in it, on the tag or on the metal
     if (!side) luggage.style.setProperty('--plane', `${sizes[0]}px`); else luggage.style.removeProperty('--plane');
@@ -258,11 +258,13 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     // All but flat it's drawn flat, so it's sharp before it stops
     const flat = Math.abs(s) < 0.0035 && c < 0;
     sides.style.perspective = flat ? '' : `${m.far}px`;
-    if (flat) { places.style.visibility = 'visible'; return flatten(); }
+    places.style.visibility = 'visible';
+    places.style.opacity = '';
+    if (flat) return flatten();
     // The side with the places looks the other way
     const shows = -c * (m.far + m.Z + far) - m.Z > 0;
-    places.style.visibility = shows ? 'visible' : 'hidden';
-    if (!shows) return;
+    // Too faint to see till then, but there: a browser only paints what isn't hidden, and would be a frame late
+    if (!shows) places.style.opacity = 0.002;
     leaf.style.transform = `translateZ(${-m.Z - far}px) rotateY(${a / DEG + 180}deg) translateZ(${m.Z}px) scale(${1 / FINE})`;
     places.style.transform = `scale(${FINE})`;
     leaf.style.filter = `brightness(${(1 - 0.2 * Math.abs(s) + 0.08 * s).toFixed(3)})`;
