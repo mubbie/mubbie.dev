@@ -673,7 +673,9 @@ test('make: one file comes down even when the skill can’t be fetched, and noth
   let asked = 0;
   await page.route('**/skills/**', (r) => { asked += 1; return r.fulfill({ status: 503 }); });
   await start(page);
-  await page.waitForLoadState('networkidle');
+  await see(page);
+  await expect(pageIn(page).locator('h1')).toContainText('Kofi');
+  await write(page);
   await page.getByRole('tab', { name: 'Take it' }).click();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download my site/ }).click()]);
   expect(file.suggestedFilename()).toBe('index.html');
