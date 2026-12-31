@@ -16,6 +16,7 @@
 import { createAir } from './air.js';
 import { createSea, TOWERS, EXTRA_BLDG } from './sea.js';
 import { createLife } from './life.js';
+import { showSize } from './moments.js';
 import { ME, FRIENDS, INK, LAMP, PEARL, alpha, clamp, drawMoon, h, light, mix, MOODS, palette, pens, rgb, rider, seeded, smooth, wrap } from './pixels.js';
 
 const make = (w, height = 128) => Object.assign(document.createElement('canvas'), { width: Math.max(1, w), height });
@@ -722,61 +723,100 @@ function runner(g, x, beat, s, P, kit, number) {
 }
 
 // ── New Year's Eve: fireworks off the Space Needle ──
-const SHOW = [['#ffd98a', '#fff3cf'], ['#7ff0bd', '#f4fff6'], ['#ff9fb4', '#ffe3e2'], ['#8fd8ff', '#eefaff'], ['#c9a6ff', '#f3eaff'], [
-  '#ffb06a',
-  '#fff0d0',
-]];
-function shellAt(id, only) {
-  const willow = h(id + 3) > 0.7;
-  return {
-    id,
-    age: 0,
-    willow,
-    x: 299 + (h(id) - 0.5) * 104,
-    y: 27 + h(id + 1) * 17,
-    size: (willow ? 23 : 17) + h(id + 2) * 9,
-    life: willow ? 70 : 52,
-    colors: only ? only[Math.floor(h(id + 4) * only.length)] : willow ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)],
-  };
+const PEONY = ['#ff4896', '#fffaff'], RUBY = ['#ff174e', '#ff668e'];
+const SHOW = [['#ffb957', '#fff3cf'], ['#39dfc4', '#edfff8'], PEONY, ['#60baff', '#eefaff'], ['#b88aff', '#fff1ff'], RUBY];
+// The row's outer four and the one in the middle. Pink for the first minute, then each in turn
+const ROWS = [[PEONY, RUBY], [['#8f6bff', '#fbf6ff'], PEONY], [['#22c7b8', '#f2fffb'], SHOW[0]], [['#ff8a3d', '#fff6e6'], RUBY]];
+const KINDS = ['peony', 'willow', 'ring', 'crackle', 'palm'];
+
+// A cue every two and a half seconds. A late arrival sees the same shells, even the smoke.
+const CUE = 2.5;
+export function shellsAt(s, needle) {
+  const shells = [], last = Math.floor(s / CUE);
+  for (let k = last - 3; k <= last; k++) {
+    const at = k * CUE, m = at / 60, size = showSize(m), seed = k * 31;
+    // Give the last row five seconds to fall away.
+    if (!size || at > 595) continue;
+    const big = size > 0.8, row = at >= 0 && (at % (big ? 15 : 30) === 0 || at === 595);
+    if (at < 0 ? (at + 600) % 10 : !row && h(seed) > 0.4 + size * 0.6) continue;
+    const only = needle?.colors(m), falling = at === 592.5, pair = falling || (at >= 0 && h(seed + 1) < size);
+    const count = row ? 5 : at >= 0 && big ? 3 : pair ? 2 : 1;
+    const spacing = 33 + h(seed + 2) * 5, side = h(seed + 3) < 0.5 ? -1 : 1;
+    for (let i = 0; i < count; i++) {
+      const id = seed + i * 5 + 4, small = row && i === 2 + 2 * side;
+      const age = s - at - (small ? 0.66 : row ? 0.08 * Math.abs(i - 2) : i * 0.48 + h(id) * 0.5);
+      if (age < 0 || age >= 8) continue;
+      const kind = row ? 'peony' : falling ? 'willow' : KINDS[Math.floor(h(id + 1) * KINDS.length)];
+      const x = 299 + (row ? (i - 2) * spacing : side * [1, -1, 0.3][i] * (30 + h(id + 2) * 42));
+      const y = row ? 17 + 1.9 * h(seed + 29) : 21 + h(id + 3) * 16;
+      const r = row ? (small ? 10 : i === 2 ? 13 : 15 + h(id) * 2) : 17 + h(id) * 10;
+      const color = row ? ROWS[m < 1 ? 0 : (at / 30 | 0) % ROWS.length][i === 2 ? 1 : 0] : kind === 'willow' ? SHOW[0] : SHOW[Math.floor(h(id + 4) * SHOW.length)];
+      const colors = only ? only[(k + i) % only.length] : color;
+      const life = kind === 'willow' ? 4.6 : 3.2, a = age - 1;
+      const light = smooth(a / 1.1) * smooth((life - a) / (life * 0.8));
+      shells.push({ id, x, y, r, a, colors, kind, life, light });
+    }
+  }
+  return shells;
 }
 // Each one lights the sky behind it. The light swells and dies away, never a flash
-function skyLight(g, f, haze) {
-  const a = f.age - 9;
-  if (a > 0) pens(g).glow(f.x, f.y, Math.round(f.size * 1.9), f.colors[0], 0.42 * haze * smooth(a / 8) * smooth((f.life - a) / (f.life * 0.6)));
+function skyLight(g, f, haze, wind) {
+  const { glow, box } = pens(g), { x, y, r, a, colors, light, id } = f;
+  if (a <= 0) return;
+  glow(x, y, Math.min(Math.round(r * 1.8), Math.floor(x - 191)), colors[0], 0.55 * haze * light);
+  // Broken banks of smoke rise and spread as the embers go out.
+  const smoke = haze * smooth(a / 1.6) * smooth((7 - a) / 5);
+  if (smoke < 0.04) return;
+  for (let i = 0; i < 4; i++) {
+    const n = id * 11 + i * 3, w = 6 + h(n) * 8 + a * 1.6;
+    const px = x + (i - 1.5) * 7 + wind * a * (4 + h(n) * 4), py = y + 11 + h(n + 1) * 9 - a * 1.7;
+    g.globalAlpha = smoke * (0.055 + 0.1 * light) * smooth((px - w - 191) / 12);
+    box(px - w, py, 2 * w, 2 + h(n + 2) * 2, i % 2 ? colors[0] : '#c9c1e7');
+    box(px - w * 0.6, py - 2, w, 2, colors[1]);
+    box(px - w * 0.25, py - 3, w * 0.45, 1, colors[1]);
+  }
+  g.globalAlpha = 1;
 }
 function firework(g, f, haze) {
-  const { dot } = pens(g), up = f.age / 9;
+  const { a, kind, colors, life, id } = f;
+  if (a >= life) return;
+  let ink;
   const put = (x, y, c, a) => {
-    a *= haze * smooth(y / 15);
+    a *= haze * smooth(y / 8);
     if (a < 0.04 || y > 84) return;
-    g.globalAlpha = clamp(a);
-    dot(x, y, c);
+    if (c !== ink) g.fillStyle = ink = c;
+    g.globalAlpha = a;
+    g.fillRect(Math.round(x), Math.round(y), 1, 1);
   };
-  if (up < 1) {
-    for (let i = 0; i < 6; i++) {
-      const k = clamp(up - i * 0.07), e = 1 - (1 - k) ** 2;
-      put(299 + (f.x - 299) * e, 36 + (f.y - 36) * e, '#ffe7b0', 0.75 * (1 - i / 6));
+  if (a < 0.5) {
+    const start = 299 + 10 * Math.sign(f.x - 299), deck = start === 299 ? 19 : 36;
+    for (let i = 0; i < 12; i++) {
+      const k = a + 1 - i * 0.04;
+      if (k < 0 || k > 1) continue;
+      put(start + (f.x - start) * k, deck + (f.y - deck) * k - 24 * k * (1 - k), i ? colors[0] : PEARL, 0.9 * (1 - i / 12));
     }
-    g.globalAlpha = 1;
-    return;
+    if (a <= 0) { g.globalAlpha = 1; return; }
   }
-  const a = f.age - 9, left = smooth((f.life - a) / (f.life * 0.6));
-  const rays = f.willow ? 24 : 26;
-  const at = (turn, far, b) => {
-    const r = far * (1 - Math.exp(-b / 6.5));
-    return [f.x + Math.sin(turn) * r, f.y - Math.cos(turn) * r * 0.94 + (f.willow ? 0.0068 : 0.004) * b * b];
-  };
-  for (const inner of f.willow ? [0] : [0, 1]) {
-    for (let i = 0; i < rays / (inner + 1); i++) {
-      const turn = (i / rays) * (inner + 1) * Math.PI * 2 + h(f.id + i) * 0.12, far = f.size * (inner ? 0.5 : 0.92 + 0.14 * h(f.id * 3 + i));
-      // Each ray is a line from where it was to where it is, brightest at the tip
-      const [x, y] = at(turn, far, a),
-        [px, py] = at(turn, far, Math.max(0, a - (f.willow ? 20 : 11))),
-        n = Math.max(1, Math.round(Math.max(Math.abs(x - px), Math.abs(y - py))));
-      const wink = a > f.life * 0.5 ? 0.45 + 0.55 * h(i * 7 + Math.floor(a / 2.5) * 31) : 1;
-      for (let j = n; j >= 0; j--) {
-        const k = j / n;
-        put(x + (px - x) * k, y + (py - y) * k, k < 0.2 ? f.colors[1] : inner ? f.colors[1] : f.colors[0], (1 - k) ** 1.2 * left * wink);
+  const willow = kind === 'willow', palm = kind === 'palm', ring = kind === 'ring';
+  const rays = palm ? 8 : ring ? 36 : willow ? 21 : 28;
+  const fall = willow ? 2.6 : palm ? 2 : 1.2, speed = willow ? 1.35 : 1.9;
+  const lit = smooth(a / 0.62) * smooth((life - a) / (life * 0.62));
+  for (let i = 0; i < rays + (kind === 'peony' ? 13 : 0); i++) {
+    const inner = i >= rays, seed = id * 41 + i;
+    const turn = h(id) + (i * (inner ? 2 : 1) + (ring ? 0 : h(seed) * 0.48)) * Math.PI * 2 / rays;
+    const r = f.r * (ring ? 1 : inner ? 0.22 + h(seed + 89) * 0.33 : 0.83 + h(seed + 89) * 0.24);
+    const dx = r * Math.sin(turn), dy = -r * Math.cos(turn) - (palm ? 7 : 0);
+    const tails = ring ? 3 : willow || palm ? 11 : inner ? 3 : 9;
+    for (let j = tails - 1; j >= 0; j--) {
+      const t = a - j * (willow || palm ? 0.08 + 0.04 * a : a * (ring ? 0.3 : 0.8) / tails);
+      if (t <= 0) continue;
+      const reach = 1 - Math.exp(-t * speed), x = f.x + dx * reach, y = f.y + dy * reach + fall * t * t;
+      const c = inner || (j && (willow || palm)) || j > 5 ? colors[0] : colors[1];
+      put(x, y, c, lit * (1 - j / tails));
+      if (palm && j < 6) put(x + 1, y, colors[0], lit * (1 - j / 6));
+      if (!j && kind === 'crackle') {
+        const split = smooth((a - 0.6 - h(seed) * 0.7) / 0.8);
+        for (let n = 0; n < 3; n++) put(x + split * (h(seed + n) - 0.5) * 9, y + split * (h(seed - n) - 0.5) * 9, colors[0], lit * split);
       }
     }
   }
@@ -785,11 +825,11 @@ function firework(g, f, haze) {
 // Gold falling from the deck
 function needleSparks(g, t, haze) {
   const { dot, glow } = pens(g);
-  glow(299, 40, 24, '#ffcf7a', 0.4 * haze);
+  glow(299, 35, 17, '#fff2d7', 0.36 * haze);
   for (let i = 0; i < 46; i++) {
     const life = 16 + h(i) * 12, k = ((t + h(i + 90) * 40) % life) / life, side = i % 2 ? 1 : -1;
-    g.globalAlpha = haze * (1 - k) * (0.5 + 0.5 * h(i + Math.floor(t / 2)));
-    dot(299 + side * (2 + h(i + 200) * 7 + k * (3 + 5 * h(i + 300))), 37 + 26 * k * k + 3 * k, k < 0.3 ? '#fff6da' : '#ffc766');
+    g.globalAlpha = haze * (1 - k) * (0.65 + 0.35 * h(i + 50));
+    dot(299 + side * (8 + h(i + 200) * 4 + k * (3 + 5 * h(i + 300))), 37 + 26 * k * k + 3 * k, k < 0.3 ? '#fff6da' : '#ffc766');
   }
   g.globalAlpha = 1;
 }
@@ -873,8 +913,6 @@ export function createBay(canvas) {
     rest = 0,
     shooting = null,
     unlit = null, // the leaves as they are with the lamps out, drawn the first time one is tapped
-    shells = [],
-    untilShell = 0,
     whale = null,
     before = null;
   // How far things have been carried so far. Added up tick by tick, so a change of wind changes how fast they
@@ -1068,26 +1106,20 @@ export function createBay(canvas) {
           }}
         g.globalAlpha = 1;
       }
-      // New Year's Eve: the next firework goes up, and those already up light the sky
-      if (s.party) {
-        if (s.still && !shells.length) shells = [[0, 16], [2, 24], [4, 11]].map(([i, age]) => ({ ...shellAt(i), age: age + 9 }));
-        untilShell -= dt;
-        if (untilShell <= 0 && dt) {
-          shells.push(shellAt(Math.floor(Math.random() * 900), s.needle?.colors(s.show)));
-          untilShell = (6 + 6 * Math.random()) / s.party;
-        }
-      }
-      // Once the show is over the last ones burn out, but never against a brighter sky
-      if (!s.party && (s.still || w.night < 0.4)) shells = [];
-      shells = shells.filter((f) => (f.age += dt) < 9 + f.life);
-      const haze = 1 - 0.45 * s.rain - 0.6 * s.fog;
+      const haze = clamp(1 - 0.45 * s.rain - 0.6 * s.fog);
       // needle.js has the lights and the drones. Neither shows against a brighter sky
       const needle = s.show !== null && w.night > 0.6 ? s.needle : null, year = needle && new Date(s.midnight).getUTCFullYear();
+      const seconds = (s.show ?? 0) * 60;
+      // Hold a full bloom, not the empty sky between cues.
+      const still = seconds < 0 ? -600 : seconds >= 525 ? 525 : Math.floor(seconds / 30) * 30;
+      const cue = s.still ? still + 2.1 : seconds;
+      const shells = s.party && w.night > 0.6 ? shellsAt(cue, needle) : [];
+      const veil = haze * smooth(((cue < 0 ? -420 : 600) - cue) / 4);
       needle?.behind(g, s.show, haze);
-      for (const f of shells) skyLight(g, f, haze);
       if (split) fadeTop(g);
       to('clouds', true);
       call('sky', g, scene);
+      for (const f of shells) skyLight(g, f, veil, wind * s.dir);
       // Only the sky melts into the page. On a white page it goes by way of its own blue, not grey
       fadeTop(g);
       to('land', false);
@@ -1118,9 +1150,20 @@ export function createBay(canvas) {
       }
 
       // Fireworks off the Space Needle
-      const gold = s.still && s.party ? 1 : smooth((s.party - 0.45) / 0.4); // the Needle itself pours gold at midnight
-      if (gold) needleSparks(g, t, haze * gold);
-      for (const f of shells) firework(g, f, haze);
+      const gold = s.party && w.night > 0.6 ? veil * smooth(cue / 2) * (smooth((86 - cue) / 28) + smooth((cue - 525) / 9)) : 0;
+      const lit = shells.reduce((sum, f) => sum + f.light, 0);
+      if (lit > 0.01) {
+        const amber = veil * (1 - Math.exp(-lit * 0.42));
+        glow(343, 72, 60, '#ff9546', amber * 0.26);
+        g.globalAlpha = amber * 0.36;
+        for (const [x, y, width] of TOWERS) {
+          box(x, y, 1, 81 - y, '#ffa65e');
+          box(x + 1, y - 2, width - 4, 1, LAMP);
+        }
+        g.globalAlpha = 1;
+      }
+      if (gold) needleSparks(g, cue * 15, gold);
+      for (const f of shells) firework(g, f, veil);
       needle?.front(g, { show: s.show, year, size: s.party, L, haze, still: s.still });
 
       call('behind', g, scene);
@@ -1128,22 +1171,22 @@ export function createBay(canvas) {
       to('water', true);
       call('water', g, scene);
       if (shells.length || gold || needle) {
-        const shimmer = (x, wide, len, c, power, id) => {
+        const shimmer = (x, wide, len, c, power, id, broken = false) => {
           if (power <= 0.03) return;
+          g.fillStyle = c;
           for (let i = 0; i < len; i++) {
-            const beat = Math.floor(t / 7 + h(id * 41 + i) * 9), a = id * 97 + i * 13 + beat * 131, j = wide * (0.35 + i / len) * (1 + wind * 0.5);
+            const ripple = h(id * 41 + i);
+            if (broken && ripple < 0.28) continue;
+            const beat = Math.floor(t / 7 + ripple * 9), a = id * 97 + i * 13 + beat * 131, j = wide * (0.35 + i / len) * (1 + wind * 0.5);
             g.globalAlpha = clamp(power * (0.95 - h(a) * 0.4) * (1 - (0.5 * i) / len));
-            box(x - j * h(a + 1), 88 + i, 1 + j * h(a + 2), 1, c);
-            if (h(a + 3) > 0.34) box(x + j * h(a + 4), 88 + i, 1 + h(a + 5) * j * 0.5, 1, c);
+            g.fillRect(Math.round(x - j * h(a + 1)), 88 + i, 1 + Math.round(j * h(a + 2)), 1);
+            if (h(a + 3) > 0.34) g.fillRect(Math.round(x + j * h(a + 4)), 88 + i, 1 + Math.round(h(a + 5) * j * 0.5), 1);
           }
           g.globalAlpha = 1;
         };
-        shells.forEach((f) => {
-          const k = f.age - 9;
-          if (k > 0) shimmer(f.x, 26, 28, f.colors[0], 0.8 * haze * smooth(k / 7) * smooth((f.life - k) / 22), 40 + (f.id % 20));
-        });
+        for (const f of shells) shimmer(f.x, f.r, 26, f.colors[0], 0.85 * veil * f.light, f.id, true);
         needle?.onWater(s.show, year, L, haze).forEach((q, i) => shimmer(...q, 60 + i));
-        if (gold) shimmer(299, 7, 24, LAMP, 0.7 * haze * gold, 39);
+        if (gold) shimmer(299, 5, 17, LAMP, 0.36 * gold, 39);
       }
 
       // ── Ferry (swell, wake, and hull reflection drawn in sea.js) ──

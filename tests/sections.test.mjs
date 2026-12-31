@@ -142,6 +142,27 @@ test('waterfront: New Year’s Eve runs in the Needle’s own order', async () =
   assert.equal(midnight, newYear(new Date('2027-01-01T06:15:00Z')));
 });
 
+test('waterfront: the midnight row clears the drones and still opens without the light show', async () => {
+  const { shellsAt } = await import('../public/js/waterfront.js');
+  const needle = await import('../public/js/needle.js');
+  const row = shellsAt(2.1, needle);
+  assert.deepEqual(shellsAt(2.1), row);
+  assert.equal(row.length, 5);
+  assert.ok(row.every((f) => f.kind === 'peony' && f.y === row[0].y && f.y < 19 && f.light > 0));
+  assert.ok(row[0].x < 299 && row[2].x === 299 && row[4].x > 299);
+  assert.notDeepEqual(row[2].colors, row[0].colors);
+  const kinds = new Set();
+  for (let s = 0; s < 600; s++) {
+    for (const f of shellsAt(s, needle)) {
+      kinds.add(f.kind);
+      if (s < 105) assert.ok(f.x - f.r * 1.1 > 190 && f.x + f.r * 1.1 < 407);
+      const palette = needle.colors((s - f.a - 1) / 60);
+      if (palette) assert.ok(palette.includes(f.colors));
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ['crackle', 'palm', 'peony', 'ring', 'willow']);
+});
+
 test('waterfront: race days follow the race list, on a bike or on foot', async () => {
   const { readFile } = await import('node:fs/promises');
   const { raceOn } = await import('../public/js/moments.js');

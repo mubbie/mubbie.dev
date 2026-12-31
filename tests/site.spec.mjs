@@ -5457,6 +5457,28 @@ test('footer: the year is Seattle’s, wherever you are', async ({ browser }) =>
   }
 });
 
+test('skyline: the midnight still lights the steel and its reflection on separate layers', async ({ page }) => {
+  await page.goto('/');
+  const [leg, deck, glints] = await page.evaluate(async () => {
+    const [{ createBay }, { live, read }, needle] = await Promise.all([import('/js/waterfront.js'), import('/js/climate.js'), import('/js/needle.js')]);
+    const canvas = () => Object.assign(document.createElement('canvas'), { width: 520, height: 128 });
+    const bay = createBay(canvas()), split = Object.fromEntries(['sky', 'clouds', 'land', 'water', 'trees', 'path'].map((key) => [key, canvas()]));
+    bay.size(520);
+    bay.draw({ p: 3, moon: 0, moonUp: -2, dark: true, day: 1, outing: { sport: 'ride', friends: 0 }, still: true,
+      midnight: Date.parse('2027-01-01T08:00:00Z'), show: 0, party: 1, needle, ...live(read({}), 40) }, 40, 0, split);
+    const pink = (layer, x, y, w, h) => {
+      const { data } = layer.getContext('2d').getImageData(x, y, w, h);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] + 70 && data[i + 2] > data[i + 1] + 30) n++;
+      return n;
+    };
+    return [pink(split.land, 291, 63, 17, 24), pink(split.land, 290, 34, 19, 7), pink(split.water, 292, 88, 15, 21)];
+  });
+  expect(leg).toBeGreaterThan(50);
+  expect(deck).toBeGreaterThan(50);
+  expect(glints).toBeGreaterThan(10);
+});
+
 test('waterfront: no fireworks by day, even for ones still in the air when the tab was left', async ({ page }) => {
   await page.goto('/');
   const same = await page.evaluate(async () => {

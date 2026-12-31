@@ -278,36 +278,42 @@ function drones(g, s, year, L, haze, still) {
 }
 
 // ── Off the tower: comets fanning out from the top, the deck and the legs ──
-const LEVELS = [[19, 1.2, 0], [37, 1.75, 0], [37, 1.75, 0], [56, 1.35, 3], [70, 1.1, 5]]; // how high, how wide it opens, how far from the middle
-const EVERY = 1.6, BURN = 3.6;
-const GOLD = ['#ffd98a', '#fff3cf'];
+// Height, distance from the shaft, first angle, spread and reach on either side
+const LEVELS = [[19, 0, 1.2, 0.7, 22], [36, 11, 0.65, 1.14, 31], [54, 2, 0.74, 0.86, 23], [73, 3, 0.48, 0.88, 18]];
+const GOLD = ['#ffbe51', '#fff6c9'], ROSE = ['#ff398b', '#ffb1cc'];
+const SEA = [['#529fff', '#dbf5ff'], ['#55ed99', '#eaffe9']];
 // Seattle's own colours for a while, for the champions
 const blueAndGreen = (m) => m >= 3.5 && m < 5;
 const finale = (m) => m >= 8.75 && m < 10;
 // The colours a firework may have just now, or null for any
-export const colors = (m) => (blueAndGreen(m) ? [['#5b95ff', '#d5e5ff'], ['#69e070', '#eaffe9']] : finale(m) ? [GOLD] : null);
-const FANS = [GOLD, ['#7ff0bd', '#f4fff6'], ['#ff9fb4', '#ffe3e2'], ['#8fd8ff', '#eefaff'], ['#c9a6ff', '#f3eaff']];
+export const colors = (m) => (blueAndGreen(m) ? SEA : finale(m) ? [GOLD] : null);
+const FANS = [GOLD, ROSE, ['#80eeff', '#ffffff'], ['#c694ff', '#ffeaff']];
 
 function fans(g, s, size, haze) {
-  const { dot } = pens(g), last = Math.floor(s / EVERY);
-  for (let k = Math.max(0, last - Math.ceil(BURN / EVERY)); k <= last; k++) {
-    const m = (k * EVERY) / 60, big = finale(m) || m < 1.5;
-    if (h(k * 7 + 5) > (big ? 1 : size)) continue;
-    // At midnight and at the end every level goes at once
-    const levels = big && k % 3 === 0 ? [0, 1, 3, 4] : [Math.floor(h(k * 7 + 6) * LEVELS.length)];
-    const choice = colors(m) ?? FANS, [c, tip] = choice[Math.floor(h(k * 7 + 8) * choice.length)];
-    for (const at of levels) {
-      const [y0, open, off] = LEVELS[at], rays = 11, age = s - k * EVERY;
-      for (let i = 0; i < rays; i++) {
-        const turn = ((i / (rays - 1)) * 2 - 1) * open, far = (at > 2 ? 19 : 25) + 7 * h(k * 13 + i), side = Math.sign(turn) * off;
-        for (let j = 9; j >= 0; j--) {
-          const a = age - j * 0.045 * (1 + age);
+  const last = Math.floor(s / 1.5);
+  for (let k = Math.max(0, last - 2); k <= last; k++) {
+    const m = k / 40, big = finale(m) || m < 1.5, cascade = big && (k % 5 === 0 || k * 1.5 === 594);
+    if (!big && h(k * 7 + 5) > size) continue;
+    const choice = colors(m) ?? FANS, [c, tip] = m < 0.6 ? (k % 2 ? ROSE : ['#ffcdda', '#ffffff']) : choice[k % choice.length];
+    for (const level of cascade ? [0, 1, 2, 3] : [Math.floor(h(k * 7 + 6) * LEVELS.length)]) {
+      const [y0, off, angle, spread, reach] = LEVELS[level];
+      // The volley climbs the legs before the saucer opens out.
+      const age = s - k * 1.5 - (cascade ? (3 - level) * 0.36 : 0);
+      const lit = haze * smooth(age / 0.6) * smooth((3 - age) / 1.8) * smooth((600 - s) / 4);
+      if (lit < 0.03) continue;
+      for (let i = 0; i < 5; i++) {
+        const turn = angle + spread * i / 4, far = reach * (0.85 + 0.3 * h(k * 13 + i));
+        const dx = Math.sin(turn) * far, dy = Math.cos(turn) * far;
+        g.fillStyle = c;
+        for (let j = 4; j >= 0; j--) {
+          const a = age - j * (0.05 + 0.11 * age);
           if (a <= 0) continue;
-          const r = far * (1 - Math.exp(-a / 0.6)), x = X + side + Math.sin(turn) * r, y = y0 - Math.cos(turn) * r + 2.6 * a * a;
-          const lit = haze * smooth(y / 15) * (1 - j / 10) * smooth(a / 0.25) * smooth((BURN - age) / 2);
-          if (lit < 0.04 || y > 84) continue;
-          g.globalAlpha = clamp(lit);
-          dot(x, y, j < 2 ? tip : c);
+          const r = 1 - Math.exp(-a * 1.4), x = off + dx * r, y = y0 - dy * r + 2.8 * a * a;
+          if (y > 84) continue;
+          g.globalAlpha = lit * (1 - j / 5) * smooth(y / 15);
+          if (!j) g.fillStyle = tip;
+          g.fillRect(X - Math.round(x), Math.round(y), 1, 1);
+          g.fillRect(X + Math.round(x), Math.round(y), 1, 1);
         }
       }
     }
@@ -321,23 +327,76 @@ export function behind(g, show, haze) {
   const power = lightsUp(show) * haze;
   if (power > 0.01) beams(g, show * 60, power);
 }
-// The tower takes the colour of its own lights
+// Bring the steel up through the countdown, before the first shell leaves the deck.
+function steel(s) {
+  const [a, b] = tones(s);
+  if (s >= -12 && s < 48) {
+    const pink = smooth((48 - s) / 14);
+    return [mix(a, '#ff168e', pink), mix(b, '#ff8ecb', pink)];
+  }
+  if (s > 513) {
+    const gold = smooth((s - 513) / 12);
+    return [mix(a, GOLD[0], gold), mix(b, GOLD[1], gold)];
+  }
+  // Ease into and out of Seattle's colours without a cut.
+  if ((s >= 202 && s < 210) || (s >= 300 && s < 308)) {
+    const [blue, green] = tones(210), k = smooth(s < 210 ? (s - 202) / 8 : (308 - s) / 8);
+    return [mix(a, blue, k), mix(b, green, k)];
+  }
+  return [a, b];
+}
+const strength = (m) => m < -0.2 ? lightsUp(m) : smooth((m + 0.2) / 0.2) * smooth((10 - m) * 15);
+
 function washed(g, s, power) {
-  const { glow } = pens(g), [a, b] = tones(s);
-  glow(X, 38, 13, a, 0.5 * power);
-  glow(X, 58, 15, b, 0.3 * power);
+  const { box, dot, glow } = pens(g), [a, b] = steel(s);
+  const shade = mix(a, '#260e46', 0.57), rim = mix(b, '#ffffff', 0.48);
+  glow(X, 37, 21, a, 0.54 * power);
+  glow(X, 66, 23, a, 0.3 * power);
+  glow(X, 30, 11, rim, 0.76 * power);
+  g.globalAlpha = power;
+  // Three faces to each leg. Leave the sky between the struts.
+  const leg = (y) => Math.round(y < 62 ? (62 - y) * 5 / 21 : (y - 62) * 7 / 25);
+  for (let y = 41; y <= 87;) {
+    const x = leg(y);
+    let end = y + 1;
+    while (end <= 87 && leg(end) === x) end++;
+    for (const side of [-1, 1]) {
+      box(X + x * side - 1, y, 1, end - y, side < 0 ? b : shade);
+      box(X + x * side, y, 1, end - y, a);
+      box(X + x * side + 1, y, 1, end - y, side > 0 ? b : shade);
+    }
+    y = end;
+  }
+  box(X, 42, 1, 45, a);
+  box(X + 1, 42, 1, 42, shade);
+  box(X - 2, 58, 6, 3, a);
+  box(X - 3, 60, 8, 1, b);
+  box(X, 19, 1, 10, rim);
+  box(X - 1, 28, 3, 4, '#ffffff');
+  box(X - 3, 31, 7, 2, '#ffffff');
+  box(X - 6, 33, 13, 9, a);
+  box(X - 9, 34, 19, 5, a);
+  box(X - 8, 35, 17, 1, b);
+  box(X - 12, 36, 25, 1, rim);
+  box(X - 6, 38, 13, 2, shade);
+  for (let i = -5; i <= 5; i += 2) dot(X + i, 38, rim);
+  box(X - 4, 41, 9, 1, b);
+  g.globalAlpha = 1;
 }
 // In front of it. size is how big the fireworks are just now
 export function front(g, { show, year, size, L, haze, still }) {
-  const power = lightsUp(show) * haze;
+  const power = strength(show) * haze;
   if (power > 0.01) washed(g, show * 60, power);
   drones(g, show * 60, year, L, haze, still);
-  if (show >= 0 && size) fans(g, show * 60 + (still ? 4 : 0), size, haze);
+  if (show >= 0 && size) fans(g, still ? Math.floor(show / 0.25) * 15 + 1.5 : show * 60, size, haze);
 }
 // What the water gives back: [x, how wide, how long, colour, how strong]
 export function onWater(show, year, L, haze) {
-  const all = [], power = lightsUp(show) * haze, now = drawing(show * 60, year);
-  if (power > 0.05) all.push([X, 12, 24, tones(show * 60)[0], 0.5 * power]);
+  const all = [], power = strength(show) * haze, now = drawing(show * 60, year);
+  if (power > 0.01) {
+    const [a, b] = steel(show * 60);
+    all.push([X, 10, 27, a, 0.91 * power], [X, 3, 22, b, 0.7 * power]);
+  }
   if (now?.name) all.push([middle(L), 20, 14, spot(shape(now.name), DRONES / 2)[2], 0.22 * haze]);
   return all;
 }
