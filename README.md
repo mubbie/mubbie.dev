@@ -32,6 +32,7 @@ public/                 the site. `npm run build` bundles it into dist/, which i
   lena.html/.css        /lena, three demos of what I build at Lena
   steal.html/.css       /steal, the guide to making your own site, with parts to copy
   steal.md              the same guide in plain text, for AI agents
+  play/pointers/        /play/pointers/, small demos that go with my essay on pointers. Stands alone: its own styles, script and font
   pages.css             the 404 and guestbook admin pages
   _headers              security headers (Content-Security-Policy) and font/image caching
   fonts/                self-hosted latin subsets (SIL OFL, see fonts/OFL.txt)

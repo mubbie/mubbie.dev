@@ -7,7 +7,7 @@
 import { test, expect, chromium } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 
-const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/steal', '/make', '/not-a-page'];
+const PAGES = ['/', '/favorites', '/places', '/plan', '/lena', '/connect', '/steal', '/make', '/play/pointers/', '/not-a-page'];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
 test.beforeEach(({}, testInfo) => {
@@ -201,7 +201,8 @@ test.describe('more contrast', () => {
   for (const theme of ['light', 'dark']) {
     test(`words reach 7:1, ${theme}`, async ({ page, baseURL }) => {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce', contrast: 'more' });
-      for (const path of PAGES) {
+      // /play/pointers/ stands alone, without the site's colors
+      for (const path of PAGES.filter((p) => !p.startsWith('/play/'))) {
         await visit(page, path, baseURL);
         const vars = await page.evaluate(() => {
           const css = getComputedStyle(document.documentElement);

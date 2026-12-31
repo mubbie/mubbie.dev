@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pointers You Can Play With · Mubbie Idoko</title>
+<meta name="description" content="A pointer is a note that says where something is. Move the arrow, walk one hook too far, and see what breaks. No code needed.">
+<meta name="theme-color" content="#fff">
+<meta property="og:title" content="Pointers You Can Play With">
+<meta property="og:description" content="A pointer is a note that says where something is. Move the arrow, walk one hook too far, and see what breaks. No code needed.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mubbie.dev/play/pointers/">
+<meta property="og:image" content="https://mubbie.dev/play/pointers/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pointers You Can Play With. A blue ticket that says 1008 has an arrow to the box at 1008, which holds 30.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@imubbiee">
+<meta name="twitter:image" content="https://mubbie.dev/play/pointers/og.png">
+<meta name="twitter:image:alt" content="Pointers You Can Play With. A blue ticket that says 1008 has an arrow to the box at 1008, which holds 30.">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="canonical" href="https://mubbie.dev/play/pointers/">
+<link rel="preload" href="shantell.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+    let saved = null;
+    try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }
+    const t = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#fff' : '#000';
+  </script>
+<style>
+/* Pointer demos for Mubbie's Notebook. Everything is scoped to .pd so it can't change the rest of the blog. */
+/* Lettering: Shantell Sans, SIL Open Font License 1.1, github.com/arrowtype/shantell-sans (subset, built in) */
+@font-face{font-family:Shantell;font-weight:300 800;font-display:swap;src:url(shantell.woff2) format("woff2")}
+.pd{--ink:light-dark(#1f1a0a,#fbf3d3);--stage:light-dark(#ffcc33,#5a4508);--box:light-dark(#ffffff,#241e07);--ptr:light-dark(#1864ab,#a5d8ff);--tix:light-dark(#d0ebff,#12314a);--to:light-dark(#a83604,#ffb066);--tob:light-dark(#ffe8cc,#4a2a0c);--on:light-dark(#ffffff,#10203a);--bad:light-dark(#a80f28,#ffadad);--hov:light-dark(#e7f5ff,#1d3a54);--code:light-dark(#fff4cf,#2a240d);
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;
+background:var(--stage);color:var(--ink);font:500 1rem/1.4 Shantell,"Comic Sans MS","Segoe Print",sans-serif;padding:16px;border-radius:18px 7px 16px 8px/8px 16px 7px 18px;margin:22px 0;overflow:clip}
+.pd,.pd *{box-sizing:border-box;min-width:0}
+.pd .ask{margin:0 0 12px;font-size:1.188rem;font-weight:700;line-height:1.25}
+.pd .st{position:relative}
+.pd .wires{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.pd .w{fill:none;stroke:var(--ptr);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.pd .w.lost{stroke:var(--bad);stroke-dasharray:3 9}
+.pd .wh{fill:var(--ptr)}.pd .wh.lost{fill:var(--bad)}
+/* boxes: the one shape every demo shares */
+.pd .rw{display:flex;justify-content:center}
+.pd .bx{display:block;flex:1 1 0;max-width:min(6.875rem,34.38vw);margin:0 -2.5px 0 0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center}
+.pd button.bx{cursor:pointer;touch-action:manipulation}
+.pd .bx .b{display:flex;align-items:center;justify-content:center;height:min(3.5rem,17.5vw);border:2.5px solid var(--ink);background:var(--box);border-radius:14px 5px 12px 6px/6px 13px 5px 14px;font-size:min(1.5rem,7.5vw);font-weight:700;line-height:1.1}
+.pd .bx .nm,.pd .bx .ad{display:block;font-size:min(0.8125rem,4.062vw);line-height:1.35;white-space:nowrap}
+.pd .bx .nm{font-weight:700}
+.pd .bx .ad{font-family:var(--mono)}
+.pd .bx.ptr{flex:none;width:min(9.375rem,46.88vw);max-width:none}
+.pd .bx.ptr .b{background:var(--tix);border-color:var(--ptr);color:var(--ptr);font-family:var(--mono);font-size:min(1.25rem,6.25vw)}
+.pd .bx.gh .b{border-style:dashed;background:transparent;font-size:min(0.875rem,4.375vw);font-weight:500}
+.pd .bx.at .b{background:var(--tob);color:var(--to);box-shadow:inset 0 0 0 3px var(--to)}
+.pd .bx.gh.at .b,.pd .bx.no .b{background:var(--box);color:var(--bad);box-shadow:inset 0 0 0 4px var(--bad)}
+.pd .bx.off{visibility:hidden}
+.pd button.bx:hover .b{background:var(--hov)}
+.pd .hit{background:var(--ptr);color:var(--on);border-radius:6px 3px 6px 3px;padding:0 4px}
+.pd .bx .b.hit{background:var(--ptr);color:var(--on)}
+.pd .bx.at .b.hit{background:var(--to);color:var(--on)}
+.pd .k.c2.go,.pd .k.c2.go:hover{background:var(--to);color:var(--on)}
+.pd .pop{animation:pd-pop .35s}@keyframes pd-pop{40%{transform:scale(1.09)}}
+/* what just happened */
+.pd .say{min-height:78px;margin-top:14px}
+.pd .say b{display:block;font:700 1.062rem/1.4 var(--mono);overflow-wrap:anywhere}
+.pd .say span{display:block;font-size:1rem;line-height:1.42;max-width:64ch}
+.pd .say.bad{color:light-dark(#8a0a20,#ffc2c2)}
+/* controls */
+.pd .ct{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.pd .k{min-height:46px;padding:6px 14px;border:2.5px solid var(--ink);border-radius:12px 6px 13px 5px/6px 12px 5px 13px;background:var(--box);color:var(--ink);font:700 1rem/1.2 Shantell,"Comic Sans MS",sans-serif;cursor:pointer;touch-action:manipulation}
+.pd .k.c{font-family:var(--mono)}
+.pd .k:hover{background:var(--hov)}
+.pd .k.go,.pd .k.go:hover{background:var(--ptr);color:var(--on)}
+.pd .k:active{transform:translateY(1px)}
+.pd .k:disabled{opacity:.45;cursor:default}
+.pd .k.run{margin-left:auto;border-style:dashed;background:transparent}
+.pd .sw{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 8px 0 0;border:0;background:none;color:inherit;font:700 1rem/1.2 Shantell,"Comic Sans MS",sans-serif;text-align:left;cursor:pointer}
+.pd .sw i{flex:none;display:block;width:50px;height:28px;border:2.5px solid var(--ink);border-radius:15px;background:var(--box);position:relative}
+.pd .sw i::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:var(--ink)}
+.pd .sw[aria-checked=true] i{background:var(--ptr)}
+.pd .sw[aria-checked=true] i::after{left:25px;background:var(--on)}
+.pd :focus-visible{outline:3px solid var(--ptr);outline-offset:3px}
+/* hero */
+.pd.hero .say{min-height:46px}
+.pd.hero .st{touch-action:pan-y}
+.pd .gap{height:66px}
+.pd .gap.s{height:44px}
+/* bytes */
+.pd .mem{display:grid;grid-template-columns:min(3.25rem,16.25vw) repeat(8,minmax(0,1fr));row-gap:8px;max-width:640px;margin:auto}
+.pd .mem .ad{font:min(0.8125rem,4.062vw)/min(2.75rem,13.75vw) var(--mono)}
+.pd .mem .by{height:min(2.75rem,13.75vw);border:1.5px dashed var(--ink);margin-right:-1.5px;opacity:.75}
+.pd .mem .by.skip{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--ink) 5px 6.5px);opacity:.6}
+.pd .mem .it{height:min(2.75rem,13.75vw);display:flex;align-items:center;justify-content:center;border:2.5px solid var(--ink);background:var(--box);border-radius:9px 4px 8px 5px;font-weight:700;font-size:min(1rem,5vw);overflow:hidden}
+.pd .mem .it.pointer{background:var(--tix);border-color:var(--ptr);color:var(--ptr)}
+.pd .mem .it.number{background:var(--tob);border-color:var(--to);color:var(--to)}
+/* rulers */
+.pd .rl{display:grid;gap:12px;max-width:700px;margin:auto}
+.pd .rl .hd{display:flex;justify-content:space-between;gap:8px;font:700 min(0.875rem,4.375vw)/1.4 var(--mono)}
+.pd .rl .tr{display:flex;height:34px;border:2.5px solid var(--ink);border-radius:9px 4px 8px 5px;background:var(--box);overflow:hidden}
+.pd .rl .tr i{display:block;border-right:1px solid light-dark(#b9ae8c,#6d6340)}
+.pd .rl .tr i:last-child{border-right:0}
+.pd .rl .tr i.at{background:var(--to)}
+/* two lanes */
+.pd .ln{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px;margin:auto}
+.pd .ln .t{margin:0 0 8px;font:700 min(0.9375rem,4.688vw)/1.3 var(--mono);text-align:center}
+.pd .ln .bx{margin:0 auto;width:min(6.25rem,31.25vw);max-width:none}
+.pd .ln .bx .b{font-size:min(1.375rem,6.875vw)}
+.pd .ln .bx.ptr{width:min(6.25rem,31.25vw)}.pd .ln .bx.ptr .b{font-size:min(1.125rem,5.625vw)}
+/* terminal */
+.pd .tm{margin:14px auto 0;max-width:640px;background:var(--box);border:2.5px solid var(--ink);border-radius:9px 4px 8px 5px;padding:9px 12px;font:700 0.9375rem/1.5 var(--mono);min-height:44px}
+.pd .tm em{font-style:normal;color:var(--bad)}
+.pd .ls{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:0 12px;border:2.5px solid var(--ink);background:var(--box);border-radius:14px 5px 12px 6px/6px 13px 5px 14px;font:700 min(1.062rem,5.312vw)/1.2 var(--mono)}
+.pd .lss{display:flex;justify-content:space-evenly;gap:10px}
+.pd .nms{display:flex;justify-content:space-evenly}
+.pd .nms .bx{flex:none;width:min(4.375rem,21.88vw)}.pd .nms .bx .b{font-family:var(--mono);height:min(2.875rem,14.38vw);font-size:min(1.25rem,6.25vw)}
+@media(max-width:480px){.pd{padding:14px 12px}.pd .bx .b{height:min(3.25rem,16.25vw);font-size:min(1.312rem,6.562vw)}.pd .bx .nm{letter-spacing:-.02em}.pd .bx .ad{letter-spacing:-.04em}.pd .say{min-height:118px}.pd[data-demo=past] .say,.pd[data-demo=free] .say{min-height:142px}.pd.hero .say{min-height:46px}.pd .mem{grid-template-columns:min(2.75rem,13.75vw) repeat(8,minmax(0,1fr))}.pd .mem .it{font-size:min(0.875rem,4.375vw)}.pd .ln .t{font-size:min(0.8125rem,4.062vw)}}
+@media(prefers-reduced-motion:reduce){.pd *{animation:none!important;transition:none!important}}
+/* the small marks inside a sentence */
+.pd-key{display:inline-block;vertical-align:-.12em;width:1.5em;height:1.05em;border:2px solid currentColor;border-radius:5px 2px 5px 2px;margin:0 .15em}
+.pd-key.a{background:light-dark(#d0ebff,#12314a);border-color:light-dark(#1864ab,#a5d8ff)}
+.pd-key.t{background:light-dark(#ffe8cc,#4a2a0c);border-color:light-dark(#a83604,#ffb066)}
+.pd-key.x{border-style:dashed;border-color:light-dark(#a80f28,#ffadad)}
+
+/* the big playground */
+.pd.play #stage{background:var(--stage);border-radius:18px 7px 16px 8px/8px 16px 7px 18px;padding-block:18px 20px}
+.pd.play #mem{position:relative;max-width:min(47.5rem,237.5vw);margin:auto}
+.pd.play #wire{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.pd.play .row{display:flex;align-items:flex-start}
+.pd.play #top{justify-content:space-between;margin-bottom:clamp(74px,13vw,104px)}
+.pd.play .box,.pd.play .cell .b{border:2.5px solid var(--ink);background:var(--box);border-radius:14px 5px 12px 6px/6px 13px 5px 14px}
+.pd.play #p{width:min(40%,210px);text-align:center}
+.pd.play #p .b{background:var(--tix);border-color:var(--ptr);height:min(4rem,20vw);display:grid;place-content:center;color:var(--ptr);font-size:min(1.375rem,4.6vw);font-weight:700}
+.pd.play .nm{display:block;font-weight:700;font-size:min(0.9375rem,4.688vw);line-height:1.3;white-space:nowrap}
+.pd.play .ad{display:block;font-size:min(0.8125rem,4.062vw);line-height:1.35;color:var(--ink)}
+.pd.play .xs{display:flex;width:min(44%,250px)}
+.pd.play .cells{display:flex}
+.pd.play .cell{appearance:none;background:none;border:0;padding:0;margin:0 -2.5px 0 0;color:inherit;font:inherit;text-align:center;flex:1 1 0;cursor:pointer;touch-action:manipulation;border-radius:8px}
+.pd.play .cell .b{display:grid;place-content:center;height:min(4rem,20vw);font-size:min(1.75rem,6vw);font-weight:700;transition:background .15s}
+.pd.play .cell:hover .b,.pd.play .cell.near .b{background:var(--hov)}
+.pd.play .cell.at .b{background:var(--tob);color:var(--to);box-shadow:inset 0 0 0 3px var(--to)}
+.pd.play .gh .b{border-style:dashed;background:transparent;font-size:min(0.875rem,4.375vw);font-weight:500;line-height:1.15;padding:0 8px}
+.pd.play .cell.gh.at .b{background:var(--box);color:var(--bad);box-shadow:inset 0 0 0 4px var(--bad)}
+.pd.play .gh .nm{font-weight:500}
+.pd.play #p .nm .mono{font-weight:400;font-size:min(0.8125rem,4.062vw)}
+.pd.play #null{position:absolute;text-align:center;font-weight:700;font-size:min(0.9375rem,4.688vw);line-height:1.2;width:min(4.375rem,21.88vw);visibility:hidden}
+.pd.play #null.on{visibility:visible;color:var(--bad)}
+.pd.play #null svg{display:block;margin:0 auto 2px}
+.pd.play #wire .a{fill:none;stroke:var(--ptr);stroke-width:4;stroke-linecap:round}
+.pd.play #wire .a2{stroke-width:1.6;opacity:.75}
+.pd.play #wire .lost{stroke:var(--bad);stroke-dasharray:3 9}
+.pd.play #grip{pointer-events:all;cursor:grab;touch-action:none}
+.pd.play #grip .hit{fill:transparent}
+.pd.play #grip .dot{fill:var(--ptr);stroke:var(--box);stroke-width:3}
+.pd.play #grip.lostg .dot{fill:var(--bad)}
+.pd.play #grip.drag{cursor:grabbing}
+.pd.play #fly{font:700 1.25rem Shantell,sans-serif;text-anchor:middle;dominant-baseline:central;fill:var(--on)}
+.pd.play #say{margin-top:16px;min-height:104px;max-width:760px;margin-inline:auto}
+.pd.play #say b{display:block;font-size:1.188rem;font-weight:700;overflow-wrap:anywhere}
+.pd.play #say p{margin:3px 0 0;font-size:1.062rem;line-height:1.42;max-width:62ch}
+.pd.play #say.bad{color:light-dark(#8a0a20,#ffc2c2)}
+.pd.play #ctl{display:flex;flex-wrap:wrap;gap:12px 26px;max-width:760px;margin:12px auto 0}
+.pd.play fieldset{border:0;margin:0;padding:0;flex:0 1 auto}
+.pd.play legend{padding:0;font-weight:700;margin-bottom:5px}
+.pd.play .bs{display:flex;flex-wrap:wrap;gap:8px}
+.pd.play button.k{min-height:46px;padding:6px 14px;border:2.5px solid var(--ink);border-radius:12px 6px 13px 5px/6px 12px 5px 13px;background:var(--box);color:var(--ink);font:700 1rem/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer;touch-action:manipulation}
+.pd.play button.k:hover{background:var(--hov)}
+.pd.play button.k.go{background:var(--ptr);color:var(--on)}
+.pd.play button.k.t{font-family:Shantell,sans-serif}
+.pd.play button.k:active{transform:translateY(1px)}
+.pd.play button.k:disabled{opacity:.45;cursor:default}
+.pd.play .set{display:flex}
+.pd.play .set input{width:3.9rem;min-height:46px;border:2.5px solid var(--ink);border-left:0;border-radius:0 12px 6px 0;background:var(--box);color:var(--ink);font:700 1.062rem ui-monospace,Menlo,Consolas,monospace;text-align:center}
+.pd.play .set .k{border-radius:12px 0 0 6px}
+.pd.play #more{display:grid;grid-template-columns:minmax(0,1fr);gap:28px 40px;padding-block:28px 40px}
+.pd.play ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.pd.play ol li{display:grid;grid-template-columns:30px 1fr;gap:10px}
+.pd.play .tk{width:28px;height:28px;border:2.5px solid var(--ink);border-radius:9px 4px 8px 5px;display:grid;place-content:center;font-weight:800;font-size:1.188rem;line-height:1}
+.pd.play .done .tk{background:var(--ptr);color:var(--on)}
+.pd.play .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pd.play .hd h2{margin:0}
+.pd.play .hd .k{min-height:44px;font-size:0.9375rem;padding:4px 12px}
+.pd.play pre{margin:0;color:var(--ink);background:var(--code);padding:14px 16px;border-radius:12px 5px 12px 6px;font-size:0.875rem;line-height:1.55;overflow:auto;max-height:330px}
+.pd.play pre .me{color:var(--ptr);font-weight:700}
+.pd.play pre .no{color:var(--bad)}
+.pd.play .fine{font-size:0.875rem;color:inherit;margin:12px 0 0}
+@media(max-width:480px){.pd.play .nm{font-size:min(0.8125rem,4.062vw);letter-spacing:-.02em}.pd.play .gh .b{padding:0 4px}.pd.play #mem .ad{font-size:min(0.8125rem,4.062vw);letter-spacing:-.03em}.pd.play #p{width:42%}.pd.play .xs{width:46%}.pd.play #p .b,.pd.play .cell .b{height:min(3.5rem,17.5vw)}.pd.play #top{margin-bottom:62px}.pd.play #say{min-height:128px;margin-top:12px}.pd.play #say p{font-size:1rem}.pd.play #ctl{margin-top:8px;gap:10px 22px}}
+.pd.play .pop .b{animation:pop .35s}
+@keyframes pop{40%{transform:scale(1.09)}}
+.pd.play .shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
+
+.pd.play{background:none;padding:0;border-radius:0;color:inherit;overflow:visible}
+.pd.play .wrap{padding-inline:16px}
+.pd.play #more{padding-inline:0}
+.pd.play h2{margin:0 0 10px;font:700 1.312rem/1.2 Shantell,"Comic Sans MS",sans-serif;color:inherit}
+.pd.play .hd{color:inherit}
+.pd.play code{padding:0;border:0;background:none;font:600 .92em var(--mono)}
+.pd.play #stage{color:var(--ink)}
+.pd.play pre{border:0}
+.pd.play .fine{font-size:0.875rem;opacity:.8;margin:12px 0 0;color:inherit}
+.pd.play ol li{margin:0;align-items:start}
+.pd.play .mono,.pd.play #pv{font-family:var(--mono)}
+.pd.play #pv{font-size:min(1.25rem,6.25vw)}
+.pd.play .set input,.pd.play .bs>*{flex:none}
+
+/* the page itself */
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;background:light-dark(#fdfdfd,#1b1808);color:light-dark(#111111,#f3ecd2);font:400 1.062rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+main{max-width:740px;margin:auto;padding:28px 16px 56px}
+h1{font:700 2.5rem/1.1 Shantell,"Comic Sans MS",sans-serif;margin:0 0 10px;text-wrap:balance}
+section>h2{font:700 1.688rem/1.2 Shantell,"Comic Sans MS",sans-serif;margin:48px 0 4px;text-wrap:balance}
+p{margin:0 0 14px;max-width:66ch}
+section>p code{font:600 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+section>.pd{margin:14px 0 18px}
+a{color:light-dark(#1864ab,#a5d8ff)}
+.credit{font-size:0.9375rem;margin-top:40px}
+@media(max-width:480px){h1{font-size:2.062rem}section>h2{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pointers You Can Play With</h1>
+<p>This page goes with my essay, <a href="https://notebook.mubbie.dev">Pointers (Keep Your Ticket)</a>. A pointer is like a coat check ticket. The ticket is not your coat. It just tells you which hook your coat is on.</p>
+<section>
+<p>Move your mouse or finger along the boxes, and watch the number on the ticket.</p>
+<div data-demo="hero"></div><p class="key">In every demo, <span class="pd-key a"></span> is a pointer (your ticket), <span class="pd-key t"></span> is the box it leads to, and <span class="pd-key x"></span> is memory that isn't yours. The demos move by themselves until you touch them.</p></section>
+<section><h2>Memory Is a Very Long Coat Rack</h2>
+<p>Memory is a long row of numbered slots, and different things take up different amounts of room. Put a few things in and see.</p>
+<div data-demo="bytes"></div></section>
+<section><h2>So... What Is a Pointer?</h2>
+<p>It's a box that holds the address of another box. Try turning the arrow off. Can you still tell where <code>p</code> leads?</p>
+<div data-demo="number"></div></section>
+<section><h2>One Ticket, Two Questions</h2>
+<p>You can read the number on the ticket, or you can go there. Try both.</p>
+<div data-demo="two"></div></section>
+<section><h2>Hand Over a Copy, or Hand Over the Ticket?</h2>
+<p>Guess both ages before you press Finish.</p>
+<div data-demo="copy"></div></section>
+<section><h2>How Far Is "Next"?</h2>
+<p>A scarf takes one hook, but a wedding dress might take eight. Press the button and see how far each pointer moves.</p>
+<div data-demo="step"></div></section>
+<section><h2>One Hook Too Far</h2>
+<p>Keep pressing Next step until something breaks, then fix the loop.</p>
+<div data-demo="past"></div></section>
+<section><h2>The Old Ticket</h2>
+<p>See if you can spot the moment it goes wrong, then tear up the ticket and try again.</p>
+<div data-demo="free"></div></section>
+<section><h2>But I Don't Write C</h2>
+<p>This one is Python. Add to <code>b</code> and keep an eye on <code>a</code>, then ask for a real copy.</p>
+<div data-demo="alias"></div></section>
+<section><h2>Play With It</h2>
+<p>Here's everything at once. Drag the arrow around, go there, change a box, and the page writes the C for you.</p>
+<div data-demo="playground"></div></section>
+<p>If you came here first, <a href="https://notebook.mubbie.dev">the essay</a> tells the whole story, including how one bad ticket crashed about 8.5 million computers.</p>
+<p class="credit">The idea of a small demo at each step comes from <a href="https://smudge.ai/blog/ratelimit-algorithms">Visualizing algorithms for rate limiting</a> and <a href="https://samwho.dev/load-balancing/">Load Balancing</a>. You can find more of my things at <a href="/">mubbie.dev</a>.</p>
+</main>
+<script src="pointers.js"></script>
+</body>
+</html>
