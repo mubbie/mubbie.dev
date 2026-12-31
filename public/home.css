@@ -2758,15 +2758,36 @@ body:has(dialog[open]) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 0.5rem;
+  align-items: baseline;
+  gap: 0 var(--gap);
+  --gap: 0.5rem;
 }
 #credit .status time {
   color: var(--ink);
 }
 #credit .status > :not(:first-child)::before {
   content: "·";
-  margin-right: 0.5rem;
+  margin-right: var(--gap);
   color: var(--muted);
+}
+/* One line on a phone, down to the narrowest, where the weather gets its own */
+@media (max-width: 30rem) {
+  #credit .status {
+    --gap: 0.35rem;
+  }
+}
+@media (max-width: 24.3rem) {
+  #credit .date > :first-child {
+    display: none;
+  }
+}
+@media (max-width: 21.9rem) {
+  #credit .status .weather {
+    flex-basis: 100%;
+  }
+  #credit .status .weather::before {
+    display: none;
+  }
 }
 #credit .copy {
   margin-top: 0.25rem;

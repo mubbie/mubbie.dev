@@ -252,6 +252,11 @@ export function updateSky() {
   if (clock) {
     clock.textContent = seattleTime(now);
     clock.dateTime = now.toISOString();
+    // Thu, Dec 31. The narrowest phones leave out the weekday
+    const say = (o) => now.toLocaleDateString('en-US', { timeZone: PACIFIC, ...o });
+    const [weekday, day] = q('#credit .date').children;
+    weekday.textContent = `${say({ weekday: 'short' })}, `;
+    day.textContent = say({ month: 'short', day: 'numeric' });
   }
   sky.midnight = midnight = newYear(now);
   if (midnight) needle();
