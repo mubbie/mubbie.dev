@@ -1266,16 +1266,32 @@ test('skyline: without the lights and the drones there are still fireworks', asy
   await expect.poll(() => frameOf(page)).not.toBe(dark);
 });
 
-test('skyline: the clock and the year turn over right at midnight', async ({ page }) => {
+test('skyline: the clock, the date and the year turn over right at midnight', async ({ page }) => {
   await page.route('**/api/weather', (route) => route.fulfill(conditions(113)));
   // Opened at an odd second, so nothing lines up by luck
   await page.clock.install({ time: new Date('2027-01-01T07:58:47Z') });
   await load(page);
   await page.clock.pauseAt(new Date('2027-01-01T07:59:58Z'));
   await expect(page.locator('#credit time')).toHaveText('23:59');
+  await expect(page.locator('#credit .date')).toHaveText('Thu, Dec 31');
   await page.clock.runFor(2500);
+  await expect(page.locator('#credit .date')).toHaveText('Fri, Jan 1');
   await expect(page.locator('#credit time')).toHaveText('00:00');
   await expect(page.locator('#credit .year')).toHaveText('2027');
+});
+
+test('skyline: Seattle’s date, time and weather stay on one line on a phone', async ({ page }) => {
+  await page.route('**/api/weather', (route) => route.fulfill({ json: { code: 122, desc: 'Overcast', f: 88, c: 31, windDir: 'S', windMph: 5, humidity: 70 } }));
+  await page.clock.install({ time: new Date('2026-12-30T20:00:00Z') });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await load(page);
+  await expect(page.locator('#credit .weather')).toBeVisible();
+  const line = page.locator('#credit .status');
+  for (const [width, words, lines] of [[390, 'Wed, Dec 30', 1], [360, 'Dec 30', 1], [320, 'Dec 30', 2]]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.locator('#credit .date').evaluate((e) => e.innerText)).toBe(words);
+    expect(await line.evaluate((e) => 1 + [...e.children].filter((x, i, all) => i && x.getBoundingClientRect().top > all[i - 1].getBoundingClientRect().bottom - 6).length), `at ${width}`).toBe(lines);
+  }
 });
 
 test('skyline: friends come along on race days and Sundays, on bikes or on foot', async ({ page }) => {
