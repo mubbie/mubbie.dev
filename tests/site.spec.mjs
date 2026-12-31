@@ -3747,6 +3747,21 @@ test.describe('places', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   });
 
+  test('the suitcase arriving and turning leaves the page where you scrolled it', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => document.fonts.ready); // which move things too
+    const compass = page.locator('.compass-stage');
+    await compass.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const at = () => compass.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const was = await at();
+    await expect(page.locator('.stick .vinyl')).not.toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(Math.abs(await at() - was)).toBeLessThan(3);
+    await page.locator('.fly').dispatchEvent('click');
+    await turned(page);
+    expect(Math.abs(await at() - was)).toBeLessThan(3);
+  });
+
   test('the places have a sticker for everywhere with a trip behind it, and keep off the compass', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await suitcase(page);

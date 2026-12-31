@@ -8,6 +8,7 @@
   container-type: inline-size;
   margin: 1.5rem auto 0;
   padding: 2.6rem 0 5.5rem;
+  overflow-anchor: none; /* its parts move about, which a browser can take for the page moving, and scroll */
   user-select: none;
   -webkit-user-select: none;
 }
