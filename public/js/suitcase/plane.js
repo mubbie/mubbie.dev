@@ -177,14 +177,23 @@ export function mountPlane(luggage, { trips, tell, swing, busy, corner, print })
     return pick((seen.length > 1 ? seen : pool).filter((p) => p !== before || pool.length === 1));
   }
 
+  // Off the sticker, with the button that was there
+  function leave(there) {
+    if (perch.contains(document.activeElement)) fly.focus({ preventScroll: true });
+    there.rider = null;
+    perch.remove();
+  }
+
   function arrive() {
     const { there, back } = flight;
     cancelAnimationFrame(flight.frame);
     flight = null;
     word_ = back ? 'SEA' : there.sticker.place.code;
     print(word_, 1);
-    if (back) park(stand, -90, swing());
-    else {
+    if (back) {
+      leave(there);
+      park(stand, -90, swing());
+    } else {
       there.el.after(perch);
       there.rider = perch;
       perch.style.setProperty('--x', `${there.stand[0] * 100}%`);
@@ -238,16 +247,12 @@ export function mountPlane(luggage, { trips, tell, swing, busy, corner, print })
     const ms = clamp(1500 + length, 2000, 2550);
     const word = back ? from.roll : base.wordAt;
 
-    if (back) {
-      if (perch.contains(document.activeElement)) fly.focus({ preventScroll: true });
-      there.rider = null;
-    }
     luggage.style.setProperty('--aloft', `${big}px`);
     for (const el of all) {
       el.classList.add('aloft');
       luggage.append(el);
     }
-    perch.remove();
+    if (back) leave(there);
 
     let start;
     let seen;

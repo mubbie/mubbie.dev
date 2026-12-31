@@ -4014,6 +4014,11 @@ test.describe('places', () => {
     await page.getByRole('button', { name: 'Fly the plane', exact: true }).click();
     await expect(page.locator('.perch .jet')).toHaveCount(1);
     await expect(page.locator('.aloft')).toHaveCount(0);
+    // Home again, nothing's left on the sticker, and the keyboard is on the tag
+    await page.getByRole('button', { name: 'Fly the plane home' }).press('Enter');
+    await expect(page.locator('.stand .jet')).toHaveCount(1);
+    await expect(page.locator('.perch')).toHaveCount(0);
+    await expect(page.locator('.fly')).toBeFocused();
   });
 
   test('somewhere new gets a sticker by itself, and however many there are, every name shows', async ({ page }) => {
