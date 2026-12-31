@@ -17,6 +17,8 @@ const INKS = {
 
 // The case is drawn wide, and tall on a phone. These are its two shapes, in the units the spots below use.
 export const SHAPES = { wide: [960, 667], tall: [360, 940] };
+// The luggage tag hangs over the top of the case: its middle, and how far down it reaches
+const TAG = { wide: [576, 50], tall: [226, 46] };
 // The most one case holds before the rest go on another
 const FULL = 40;
 
@@ -89,17 +91,24 @@ export const HILLS = '<circle cx="150" cy="36" r="19" fill="var(--moon)"/><path 
 function settle(set, side, H) {
   const [W] = SHAPES[side];
   const edge = W / 45;
+  const [tag, reach] = TAG[side];
   for (let round = 1; round < 600; round++) {
+    for (const { [side]: at } of set) {
+      const half = at[2] / 2;
+      at[0] = Math.max(half + edge, Math.min(W - half - edge, at[0]));
+      const top = Math.abs(at[0] - tag) < half + 20 ? reach : edge;
+      at[1] = Math.max(half * 0.88 + top, Math.min(H - half * 0.88 - edge, at[1]));
+    }
     let most = 0;
     for (let i = 0; i < set.length; i++) {
       const a = set[i][side];
       for (let j = i + 1; j < set.length; j++) {
         const b = set[j][side];
-        const reach = (a[2] + b[2]) / 2;
+        const apart = (a[2] + b[2]) / 2;
         const dx = b[0] - a[0];
         const dy = b[1] - a[1];
-        const overX = reach - Math.abs(dx);
-        const overY = reach * 0.92 - Math.abs(dy);
+        const overX = apart - Math.abs(dx);
+        const overY = apart * 0.92 - Math.abs(dy);
         if (overX <= 0 || overY <= 0) continue;
         most = Math.max(most, Math.min(overX, overY));
         const along = overX < overY ? 0 : 1;
@@ -107,11 +116,6 @@ function settle(set, side, H) {
         a[along] -= push;
         b[along] += push;
       }
-    }
-    for (const { [side]: at } of set) {
-      const half = at[2] / 2;
-      at[0] = Math.max(half + edge, Math.min(W - half - edge, at[0]));
-      at[1] = Math.max(half * 0.88 + edge, Math.min(H - half * 0.88 - edge, at[1]));
     }
     if (most < W / 200) break;
     if (round % 50 === 0) for (const { [side]: at } of set) at[2] *= 0.98;
@@ -163,7 +167,7 @@ function pack(stickers) {
         rows.push(extra.slice(i, i += n));
       }
       const deep = side === 'wide' ? 121 : 90;
-      tall = Math.round(rows.length * deep + W * 0.07);
+      tall = Math.round(rows.length * deep + W * 0.07 + 14);
       rows.forEach((row, r) => row.forEach((s, i) => {
         const wide = usual * [1, 1.09, 0.94, 1.05, 0.97][(r * 3 + i) % 5];
         s[side] = [W / 2 + (i - (row.length - 1) / 2) * step, W * 0.035 + deep * (r + 0.5) + [3, -4, 1, -2][i % 4], wide];
