@@ -11,6 +11,7 @@
   height: calc(100% + 2 * var(--beach-y, 0px));
   border-radius: 12px;
   opacity: 0;
+  box-shadow: 0 0 0 1px #ffffff14;
   transition: opacity 0.45s;
   pointer-events: none;
 }

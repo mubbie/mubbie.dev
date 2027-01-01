@@ -154,6 +154,7 @@ function scene(kind, row, sky) {
       const w = 2 + Math.sin(i * 17 + T * 2) * 1.5 + i * 0.17;
       box(c, nt ? '#e5ffffcc' : '#ffffcecf', at.orb + Math.sin(i * 4 + T * 0.7) * (3 + i * 0.44) - w / 2, 50.55 + i * 1.21, w, 0.55);
     }
+    if (nt && !won && !still) fallingStar((s - 7.7) / 0.9);
     const gap = 415;
     const past = still ? 82 : road * 0.65 % gap;
     for (let i = -Math.ceil((me + 340) / gap); i < W / gap + 2; i += 1) {
@@ -194,6 +195,27 @@ function scene(kind, row, sky) {
     if (!won) stars(dt, still);
   }
 
+  // All five stars gone, and one real one crosses
+  function fallingStar(t) {
+    if (t <= 0 || t >= 1) return;
+    const x = at.me - 8 - 78 * t;
+    const y = 7 + 17 * t;
+    const long = 24 * Math.sin(Math.PI * t);
+    const g = c.createLinearGradient(x, y, x + long, y - long * 0.22);
+    g.addColorStop(0, '#fff');
+    g.addColorStop(1, '#bfe3ff00');
+    c.globalAlpha = Math.sin(Math.PI * t) ** 0.6;
+    c.strokeStyle = g;
+    c.lineWidth = 1.1;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + long, y - long * 0.22);
+    c.stroke();
+    c.lineCap = 'butt';
+    c.globalAlpha = 1;
+  }
+
   // The truck plays its tune, a note at a time
   function jingle(x, a) {
     c.strokeStyle = c.fillStyle = '#fff';
@@ -215,17 +237,21 @@ function scene(kind, row, sky) {
   }
 
   function stars(dt, still) {
+    // At night the empty ones leave too
+    const row = nt && !still ? clamp(1 - (s - 7.1) / 0.6) : 1;
+    if (!row) return;
     const step = at.stars === at.W - 12 ? clamp((at.W - at.me + 41 * at.size - 30) / 4.6, 7, 14) : 14;
     for (let i = 0; i < 5; i += 1) {
       const on = i < (nt ? Math.ceil(level - 0.001) : Math.floor(level + 0.001));
       lit[i] = !still ? clamp(lit[i] + (on ? dt * 4.2 : -dt * 2.6)) : Number(on);
       const x = at.stars - i * step;
       const glow = lit[i];
+      c.globalAlpha = row;
       wash(c, x, 13, step * 0.82, glow > 0.5 ? '#270e389c' : '#270e3859', '#270e3800');
       // At sunset each one lands with a small bounce. At night the next to go breathes first
       star(c, x, 13, step * 0.39 * (nt ? 1 : 1 + 0.38 * Math.sin(Math.PI * glow) * (on ? 1 : 0)));
       if (glow < 1) {
-        c.globalAlpha = 1 - glow;
+        c.globalAlpha = (1 - glow) * row;
         c.strokeStyle = '#ffffffa0';
         c.lineWidth = 1;
         c.stroke();
@@ -354,7 +380,7 @@ function onVisibility() {
 
 // ─── Phones ───
 // Nothing rests on a link there, so each plays once a visit, when its row has settled on screen
-const PLAYS = { before: 8600, after: 9000 };
+const PLAYS = { before: 8600, after: 9800 };
 const played = (kind) => { try { return sessionStorage.getItem(`beach-${kind}`); } catch { return null; } };
 function watchPhone(api, kind) {
   let wait = 0;
