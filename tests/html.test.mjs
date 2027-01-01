@@ -41,7 +41,7 @@ test('no typed ↗ arrows in the pages or the Lately data', () => {
 test('the home page project rows all share one arrow', () => {
   const html = readFileSync(new URL('index.html', PUBLIC), 'utf8');
   const rows = html.split('\n').filter((line) => line.includes('class="project project-card'));
-  assert.equal(rows.length, 5);
+  assert.equal(rows.length, 6);
   const arrows = rows.map((row) => [...row.matchAll(/<path d="([^"]+)"/g)].at(-1)?.[1]);
   assert.deepEqual([...new Set(arrows)], ['M6 18 18 6M6 6h12v12']);
 });

@@ -25,6 +25,7 @@ const POSTS = [
   { title: 'Getting Lean Before GTA 6', slug: 'c', canonical_url: 'https://notebook.mubbie.dev/p/gta', post_date: '2026-02-21T18:19:33.159Z', wordcount: 6759 },
   { title: 'Garbage Collection (More Like Recycling)', slug: 'd', canonical_url: 'https://notebook.mubbie.dev/p/gc', post_date: '2026-02-17T08:10:28.668Z', wordcount: 3035 },
   { title: 'A Fifth Post', slug: 'e', canonical_url: 'https://notebook.mubbie.dev/p/fifth', post_date: '2026-01-10T18:00:00.000Z', wordcount: 2000 },
+  { title: 'A Sixth Post', slug: 'f', canonical_url: 'https://notebook.mubbie.dev/p/sixth', post_date: '2026-01-05T18:00:00.000Z', wordcount: 1500 },
 ];
 
 async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
@@ -33,7 +34,7 @@ async function load(page, path = '/', { posts = true, hello = 0 } = {}) {
   await stubWindowOpen(page);
   // The greeting is random on each visit; pin it ("What’s poppin’" is first) unless a test wants chance
   if (hello !== null) await page.addInitScript((i) => { window.__hello = i; }, hello);
-  if (posts) await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: POSTS }));
+  if (posts) await page.route('**/api/posts?limit=6', (r) => r.fulfill({ json: POSTS }));
   await page.goto(path);
   await expect(page.locator('.race-item')).toHaveCount(16);
   await expect(page.locator('.writing-item').first()).toBeVisible();
@@ -85,8 +86,8 @@ const seattleToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 
 test('homepage renders every section with no script errors', async ({ page }) => {
   const errors = await load(page);
-  await expect(page.locator('.project-card')).toHaveCount(5);
-  await expect(page.locator('.writing-item')).toHaveCount(5);
+  await expect(page.locator('.project-card')).toHaveCount(6);
+  await expect(page.locator('.writing-item')).toHaveCount(6);
   const currently = await (await page.request.get('/data/currently.json')).json();
   await expect(page.locator('.currently-item')).toHaveCount(currently.length);
   await expect(page.locator('.dock-item')).toHaveCount(7);
@@ -351,7 +352,7 @@ test('lately, bucket list and dock come built from data, and a failed posts refr
   // The built sections are in the page before any script runs, and need no data requests
   const asked = [];
   page.on('request', (r) => { if (/\/data\/(currently|bucketlist|uses)\.json/.test(r.url())) asked.push(r.url()); });
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ status: 503, body: 'down' }));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill({ status: 503, body: 'down' }));
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.reload();
@@ -368,7 +369,7 @@ test('lately, bucket list and dock come built from data, and a failed posts refr
 // The built sections' escaping is checked in tests/sections.test.mjs. Posts also refresh in
 // the page, so a new post from Substack goes through the same code there.
 test('data is text, never markup', async ({ page }) => {
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill({ json: [{ title: '<img src=x onerror=window.__pwned=3>', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: 'garbage', wordcount: 'lots' }] }));
   await page.goto('/');
   await expect(page.locator('.writing-item h3')).toHaveText('<img src=x onerror=window.__pwned=3>');
   await expect(page.locator('.writing-item .meta')).toHaveText('');
@@ -1311,7 +1312,7 @@ test('skyline: friends come along on race days and Sundays, on bikes or on foot'
 });
 
 test('pixels: a sheet puts down exactly the pixels the canvas would', async ({ page }, testInfo) => {
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: POSTS }));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill({ json: POSTS }));
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const { pens, sheet, sheets } = await import('/js/pixels.js');
@@ -1412,7 +1413,7 @@ test('pixels: a sheet puts down exactly the pixels the canvas would', async ({ p
 });
 
 test('waterfront: snow lands on a tree as it would if each row were painted in turn', async ({ page }) => {
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [] }));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill({ json: [] }));
   await page.goto('/');
   const result = await page.evaluate(async () => {
     const [{ formTree, snowOn, treeList }, { pens, seeded }] = await Promise.all([import('/js/waterfront.js'), import('/js/pixels.js')]);
@@ -1753,7 +1754,7 @@ test('the page shows its content even if JavaScript fails', async ({ browser }) 
   await expect(page.locator('h1')).toHaveText('I’m Mubbie');
   await expect(page.locator('.punch')).toBeVisible();
   await expect(page.locator('.hero .me picture img')).toBeVisible();
-  await expect(page.locator('.project-card')).toHaveCount(5);
+  await expect(page.locator('.project-card')).toHaveCount(6);
   await expect(page.locator('.chat li').last()).toBeVisible();
   await expect(page.locator('.connect-link')).toHaveCount(7);
   for (const id of SECTIONS) await expect(page.locator(`#${id} h2`).first()).toBeVisible();
@@ -2456,7 +2457,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, sorcery'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
@@ -2952,7 +2953,7 @@ test('long unbroken words wrap instead of widening the page', async ({ page }, t
   const races = await (await page.request.get('/data/races-2027.json')).json();
   await page.route('**/data/races-2027.json*', (r) => r.fulfill({ json: races.map((x) => ({ ...x, name: word, location: word })) }));
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill({ json: [{ ...POSTS[0], title: word }] }));
   await page.goto('/');
   await expect(page.locator('.race-item')).toHaveCount(16);
   await page.locator('#y2027').click();
@@ -5738,7 +5739,7 @@ test('favorites: a shelf whose covers failed to load says so, and opens on the n
 test('writing: an old list never takes away a newer post, and a newer one still shows', async ({ page }) => {
   const posts = (day, title) => [{ title, slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: `${day}T20:00:00Z`, wordcount: 500 }];
   let answer = { json: posts('2020-02-21', 'An old one'), headers: { 'X-Cache': 'STALE-REFRESH' } };
-  await page.route('**/api/posts?limit=5', (r) => r.fulfill(answer));
+  await page.route('**/api/posts?limit=6', (r) => r.fulfill(answer));
   await page.goto('/');
   const built = await page.evaluate(async () => new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelectorAll('.writing-item').length);
   test.skip(!built, 'built without a network');
@@ -5837,7 +5838,7 @@ test('home: a slow list never pulls you back once you’ve scrolled away from a 
   let release;
   const gate = new Promise((done) => { release = done; });
   const post = [{ title: 'A new one', slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: '2030-02-21T20:00:00Z', wordcount: 500 }];
-  await page.route('**/api/posts?limit=5', async (r) => { await gate; await r.fulfill({ json: post }); });
+  await page.route('**/api/posts?limit=6', async (r) => { await gate; await r.fulfill({ json: post }); });
   await page.goto('/#bucketlist');
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
   await scrollSettled(page);
@@ -5875,7 +5876,7 @@ test('home: a slow list that moves things still leaves a #link on its section', 
   let release;
   const gate = new Promise((done) => { release = done; });
   const post = [{ title: 'A new one', slug: 'x', canonical_url: 'https://notebook.mubbie.dev/p/x', post_date: '2030-02-21T20:00:00Z', wordcount: 500 }];
-  await page.route('**/api/posts?limit=5', async (r) => { await gate; await r.fulfill({ json: post }); });
+  await page.route('**/api/posts?limit=6', async (r) => { await gate; await r.fulfill({ json: post }); });
   await page.goto('/#lately');
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
   await scrollSettled(page);
