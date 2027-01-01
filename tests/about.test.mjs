@@ -4,6 +4,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { aboutText, notebookRows } from '../scripts/about.mjs';
+import { withLena } from '../workers/lena-posts.js';
 import worker from '../workers/index.js';
 
 const page = (name) => readFile(new URL(`../public/${name}.html`, import.meta.url), 'utf8');
@@ -70,7 +71,7 @@ test('/mubbie.md is plain text with the newest essays, and nothing else changes'
   const res = await get();
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'text/plain; charset=utf-8');
-  assert.equal(await res.text(), text.replace(notebookRows([post(1), post(2)]), notebookRows([post(3), post(2), post(1)])));
+  assert.equal(await res.text(), text.replace(notebookRows([post(1), post(2)]), notebookRows(withLena([post(3), post(2), post(1)]))));
 });
 
 test('/mubbie.md keeps the built list when the essays can’t be read', async (t) => {

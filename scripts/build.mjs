@@ -16,6 +16,7 @@ import { promisify } from 'node:util';
 import { join, basename, extname, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { aboutText } from './about.mjs';
+import { withLena } from '../workers/lena-posts.js';
 import { zip } from '../public/js/maker/zip.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -53,7 +54,7 @@ async function latestPosts() {
     if (!res.ok) throw new Error(`${res.status}`);
     const body = await res.json();
     const posts = Array.isArray(body) ? body : body?.posts;
-    return posts.map(({ title, canonical_url, post_date, wordcount }) => ({ title, canonical_url, post_date, wordcount }));
+    return withLena(posts).map(({ title, canonical_url, post_date, wordcount }) => ({ title, canonical_url, post_date, wordcount }));
   } catch (err) {
     console.warn(`build: posts not built in (${err.message})`);
     return null;

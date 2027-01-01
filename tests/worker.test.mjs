@@ -22,7 +22,7 @@ const { resetAccessCache } = await import('../workers/access.js');
 const { GuestbookStore } = await import('../workers/guestbook-store.js');
 
 const POST = {
-  title: 'T', slug: 's', canonical_url: 'https://x/p/s', post_date: '2026-01-01',
+  title: 'T', slug: 's', canonical_url: 'https://x/p/s', post_date: '2099-01-01', // newer than anything real
   wordcount: 500, body_html: 'x'.repeat(10_000), audience: 'everyone',
 };
 const ASSETS = { fetch: async () => new Response('asset') };
@@ -144,7 +144,11 @@ async function call(path, env, headers = {}, init = {}) {
   const text = await res.text();
   let body = null;
   try { body = JSON.parse(text); } catch { body = text; }
-  return { res, body };
+  // My posts on Lena's blog are added to every list (workers/lena-posts.js). These tests are
+  // about the ones from Substack; `all` has the answer as it was sent
+  const all = body;
+  if (path.startsWith('/api/posts') && Array.isArray(body)) body = body.filter((p) => !p.canonical_url.startsWith('https://lena.africa/'));
+  return { res, body, all };
 }
 
 const tooManyRequests = async () => new Response('', { status: 429, statusText: 'Too Many Requests' });
@@ -159,7 +163,7 @@ test('posts: cache miss fetches 20 from Substack, trims fields, writes KV', asyn
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('X-Cache'), 'MISS');
   assert.equal(res.headers.get('Cache-Control'), 'public, max-age=600');
-  assert.deepEqual(body, [{ title: 'T', slug: 's', canonical_url: 'https://x/p/s', post_date: '2026-01-01', wordcount: 500 }]);
+  assert.deepEqual(body, [{ title: 'T', slug: 's', canonical_url: 'https://x/p/s', post_date: '2099-01-01', wordcount: 500 }]);
   assert.equal(new URL(upstreamCalls[0].url).searchParams.get('limit'), '20');
   assert.ok(upstreamCalls[0].init.signal instanceof AbortSignal, 'upstream fetch has a timeout signal');
 
@@ -184,6 +188,21 @@ test('posts: fresh KV hit skips Substack; every limit is a slice of one entry', 
   assert.equal(b.body.length, 1);
   assert.equal(b.body[0].title, 'P0');
   assert.equal(c.body.length, 20);
+});
+
+test('posts: mine on Lena’s blog sit among the Substack ones by date, in the latest list and the whole one', async () => {
+  const on = (title, post_date) => ({ ...POST, title, slug: title, canonical_url: `https://x/p/${title}`, post_date });
+  const both = [on('after', '2027-01-01T08:00:00.000Z'), on('before', '2026-12-31T23:34:38.636Z')];
+  upstream = async () => Response.json({ posts: both });
+  const env = { POSTS_CACHE: makeKV(), ASSETS };
+  for (const query of ['?limit=5', '?all=1']) {
+    const { all } = await call(`/api/posts${query}`, env);
+    const from = all.findIndex((p) => p.title === 'Hand it in anyway');
+    assert.deepEqual(all.slice(from - 1, from + 2).map((p) => p.title), ['after', 'Hand it in anyway', 'before'], query);
+    assert.equal(all[from].canonical_url, 'https://lena.africa/now/post/hand-it-in-anyway');
+  }
+  assert.equal((await call('/api/posts?limit=1', env)).all.length, 1, 'the limit counts them too');
+  assert.ok(!env.POSTS_CACHE.store.get('posts-v3').value.includes('lena.africa'), 'only Substack’s are saved');
 });
 
 test('posts: limit is clamped and defaults to 4', async () => {
