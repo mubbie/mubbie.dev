@@ -143,7 +143,7 @@ function drawTrail(months) {
     const line = (d, dash) => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8"${dash ? ' stroke-dasharray="4 5"' : ''}
         vector-effect="non-scaling-stroke"/>`;
     const stops = row.map(m => `<button type="button" class="stop${published(m.essay) ? ' out' : ''}" style="--y:${m.y}%" data-month="${m.month}"
-      aria-label="${m.name}${published(m.essay) ? ', essay published' : ''}">${m.name.slice(0, 3)}</button>`).join('');
+      aria-label="${m.name.slice(0, 3)}${published(m.essay) ? ', essay published' : ''}">${m.name.slice(0, 3)}</button>`).join('');
     rows.push(`<div class="leg"><svg aria-hidden="true" viewBox="0 0 ${width} 100" preserveAspectRatio="none">
       ${split > 0 ? line(curve(0, split)) : ''}${split < last ? line(curve(split, last), true) : ''}</svg>${stops}</div>`);
   }
