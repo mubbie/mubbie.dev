@@ -1903,6 +1903,25 @@ test('posts: a list that never gets to its end is an outage, not the whole list'
   }
 });
 
+test('posts: the whole list has a new essay before Substack\'s archive does, and nothing taken down', async () => {
+  const on = (slug, day) => ({ ...POST, title: slug, slug, post_date: `${day}T12:00:00.000Z` });
+  const archive = [on('b', '2026-04-28'), on('a', '2026-02-01')];
+  const env = { ASSETS, POSTS_CACHE: makeKV() };
+  const slugs = (r) => r.body.map((p) => p.slug);
+  upstream = async (url) => Response.json({ posts: url.includes('/archive') ? archive : [on('new', '2026-12-31'), ...archive, on('gone', '2026-03-01')] });
+
+  assert.deepEqual(slugs(await call('/api/posts?all=1', env)), ['b', 'a'], 'with no latest list saved it stands alone');
+  await call('/api/posts', env);
+  const asked = upstreamCalls.length;
+  assert.deepEqual(slugs(await call('/api/posts?all=1', env)), ['new', 'b', 'a']);
+  assert.equal(upstreamCalls.length, asked, 'Substack isn\'t asked again');
+
+  // Once the archive has it too, it's there once
+  archive.unshift(on('new', '2026-12-31'));
+  env.POSTS_CACHE.store.delete('posts-all-v1');
+  assert.deepEqual(slugs(await call('/api/posts?all=1', env)), ['new', 'b', 'a']);
+});
+
 test('slots: read only', async () => {
   upstream = async () => { throw new Error('should not be asked'); };
   for (const method of ['POST', 'PUT', 'DELETE']) {
