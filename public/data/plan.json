@@ -11,7 +11,6 @@
       "papers": [],
       "essay": {"day":31,"title":"Pointers (Keep Your Ticket)"},
       "posts": [
-        {"day":30,"title":"Staying lean after GTA 6"},
         {"day":31,"title":"How the file system works, and where file descriptors fit in"}
       ],
       "spares": []
@@ -26,6 +25,7 @@
       "papers": [],
       "essay": {"day":31,"title":"How LSM trees turn random writes into sequential ones"},
       "posts": [
+        {"day":1,"title":"Staying lean after GTA 6"},
         {"day":10,"title":"How write-ahead logs keep a database from losing data"},
         {"day":24,"title":"Symbolic links vs. hard links"}
       ],

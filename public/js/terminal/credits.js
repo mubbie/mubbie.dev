@@ -19,6 +19,7 @@ const INSPIRED = [
   [['Bao To', 'https://www.baothiento.com/'], 'for the ducks'],
   [['Dan Hollick', 'https://www.makingsoftware.com/'], 'for pulling a picture into its layers'],
   [['Josh Cornfield', 'https://weather.com/2026/11/18/news/weather/gta-6-weather-forecast'], 'at weather.com, for a story about the weather in GTA VI'],
+  [['Grand Theft Auto VI', 'https://www.rockstargames.com/VI'], 'for the chase behind two of my essays'],
   [['The Space Needle', 'https://www.spaceneedle.com/newyears'], 'for New Year’s Eve on the waterfront'],
   [['Modern Font Stacks', 'https://modernfontstacks.com/'], 'for the letters in the site-making skill'],
 ];
