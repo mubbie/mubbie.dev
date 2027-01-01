@@ -21,12 +21,11 @@ export const PROJECTS = [
   { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
   { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },
   { name: 'chaos-pong', line: 'Pong with friends and very few rules.', href: 'https://github.com/mubbie/chaos-pong' },
-  { name: 'make', line: 'Pick a design and walk away with a full website.', href: '/make' },
+  { name: 'sorcery', line: 'Conjure a stiff drink for the mood you\'re in.', href: 'https://sorcery.lol' },
 ];
 
 export const OPENABLES = [
   ...PROJECTS.map(({ name, href }) => ({ name, href })),
-  { name: 'sorcery', href: 'https://sorcery.lol' },
   { name: 'github', href: 'https://github.com/mubbie' },
   { name: 'substack', href: 'https://notebook.mubbie.dev' },
   { name: 'notebook', href: 'https://notebook.mubbie.dev' },

@@ -18,7 +18,7 @@ const SHELF_NAMES = {
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 // "https://github.com/mubbie/gx-cli" reads as "github.com/mubbie/gx-cli"
-const bare = (url) => url.replace(/^\/(?=.)/, 'mubbie.dev/').replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const bare = (url) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
 function milesFrom(home, place) {
   const rad = (d) => (d * Math.PI) / 180;

@@ -130,7 +130,7 @@ test('home: no section menu, and gx docs sit beside the gx name', async ({ page 
   const gx = page.locator('#projects .gx');
   await expect(gx.locator('h3 a').first()).toHaveAttribute('href', 'https://github.com/mubbie/gx-cli');
   await expect(gx.locator('.docs')).toHaveAttribute('href', 'https://gx.mubbie.dev');
-  await expect(page.locator('#projects .outlinks a')).toHaveText(['More projects on GitHub']);
+  await expect(page.locator('#projects .outlinks a')).toHaveText(['More projects on GitHub', 'Make your own site']);
   await gx.scrollIntoViewIfNeeded();
   // a tap on the description still opens the repo, and docs stays its own link
   const box = await gx.locator('p').boundingBox();
@@ -2457,7 +2457,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, make'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, sorcery'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
