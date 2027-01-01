@@ -215,7 +215,7 @@ function scene(kind, row, sky) {
   }
 
   function stars(dt, still) {
-    const step = Math.min(14, at.stars === at.W - 12 ? (at.W - at.me + 41 * at.size - 30) / 4.6 : 14);
+    const step = at.stars === at.W - 12 ? clamp((at.W - at.me + 41 * at.size - 30) / 4.6, 7, 14) : 14;
     for (let i = 0; i < 5; i += 1) {
       const on = i < (nt ? Math.ceil(level - 0.001) : Math.floor(level + 0.001));
       lit[i] = !still ? clamp(lit[i] + (on ? dt * 4.2 : -dt * 2.6)) : Number(on);
