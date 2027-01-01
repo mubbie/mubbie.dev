@@ -17,6 +17,10 @@
 .beach.on .beach-sky {
   opacity: 1;
 }
+/* The first row is stretched a little to match the heading. The beach keeps to the words */
+.post.beach {
+  align-self: start;
+}
 /* Everything in the row turns white once the sky behind it is dark enough to read on. The
    pages color these in their own ways, and none of them may win here */
 .beach,
