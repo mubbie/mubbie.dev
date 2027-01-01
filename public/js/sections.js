@@ -111,7 +111,7 @@ export function initSections() {
   };
   if (built('notebook')) externalLinks(document.getElementById('notebook'));
   return [
-    load('/api/posts?limit=5', renderWriting, 'notebook', 'Could not load posts right now.'),
+    load('/api/posts?limit=6', renderWriting, 'notebook', 'Could not load posts right now.'),
     load('/data/currently.json', renderLately, 'lately', 'Could not load Lately right now.'),
     load('/data/bucketlist.json', renderBucket, 'bucketlist', 'Could not load the bucket list right now.'),
     load('/data/uses.json', renderDock, 'tools', 'Could not load my tools right now.'),

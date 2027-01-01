@@ -44,7 +44,7 @@ const ENTRIES = {
 
 const hash = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
 
-const SUBSTACK = 'https://notebook.mubbie.dev/api/v1/posts?limit=5';
+const SUBSTACK = 'https://notebook.mubbie.dev/api/v1/posts?limit=6';
 
 // The latest posts for the page as built. The page asks again after it loads, so a post
 // published between deploys still shows. Without a network the page loads them as before.

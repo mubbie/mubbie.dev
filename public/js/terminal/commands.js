@@ -21,6 +21,7 @@ export const PROJECTS = [
   { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
   { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },
   { name: 'chaos-pong', line: 'Pong with friends and very few rules.', href: 'https://github.com/mubbie/chaos-pong' },
+  { name: 'make', line: 'Pick a design and walk away with a full website.', href: '/make' },
 ];
 
 export const OPENABLES = [

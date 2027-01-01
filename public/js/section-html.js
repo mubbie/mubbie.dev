@@ -11,7 +11,7 @@ const list = (data) => (Array.isArray(data) ? data.filter((x) => x && typeof x =
 export function writingRows(posts) {
   const rows = list(posts)
     .filter((p) => isText(p.title) && safeUrl(p.canonical_url))
-    .slice(0, 5)
+    .slice(0, 6) // as many as there are projects beside them
     .map((p) => {
       const date = postDate(p.post_date);
       // Substack gives a word count; read at 250 words a minute, as the terminal does
