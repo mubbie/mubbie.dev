@@ -2457,7 +2457,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, sorcery'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, read, sorcery'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
