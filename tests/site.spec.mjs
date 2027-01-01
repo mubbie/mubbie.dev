@@ -2580,7 +2580,7 @@ test('terminal: open, open latest, repo and the popup-blocked fallback', async (
     expect(await page.evaluate(() => window.__opened.pop())).toContain(url);
   }
   await run(page, 'open latest');
-  await expect.poll(() => page.evaluate(() => window.__opened.at(-1) || '')).toContain('notebook.mubbie.dev/p/');
+  await expect.poll(() => page.evaluate(() => window.__opened.at(-1) || '')).toMatch(/^https:\/\/(notebook\.mubbie\.dev\/p|lena\.africa\/now\/post)\//);
 
   await page.evaluate(() => { window.__blockPopups = true; });
   expect(await run(page, 'open gx')).toContain('popup blocked');
@@ -3256,6 +3256,13 @@ other.onclick = () => tell('ready', false);</script>` }));
 // ─── What I build at Lena (/lena) ───
 
 test.describe('lena', () => {
+  test('the part about no signal links to what I wrote about it', async ({ page }) => {
+    await page.goto('/lena');
+    const link = page.locator('.feature').first().getByRole('link', { name: 'how it works' });
+    await expect(link).toHaveAttribute('href', 'https://lena.africa/now/post/hand-it-in-anyway');
+    await expect(link).toHaveAttribute('target', '_blank');
+  });
+
   const open = async (page) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -5737,6 +5744,14 @@ test('writing: an old list never takes away a newer post, and a newer one still 
   answer = { json: posts('2030-02-21', 'A new one'), headers: { 'X-Cache': 'STALE-REFRESH' } };
   await page.reload();
   await expect(page.locator('.writing-item h3')).toHaveText('A new one');
+
+  // The newest one can be on the old list too (Lena's are always there), with the next one missing
+  const rows = await page.evaluate(async () => [...new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html').querySelectorAll('.writing-item')]
+    .map((a) => ({ title: a.querySelector('h3').textContent, slug: 'x', canonical_url: a.href, post_date: `${a.querySelector('time').dateTime}T20:00:00Z`, wordcount: 500 })));
+  answer = { json: rows.filter((_, i) => i !== 1), headers: { 'X-Cache': 'STALE-REFRESH' } };
+  await page.reload();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.writing-item h3')).toHaveText(rows.map((r) => r.title));
 });
 
 test('very large text on a phone: the plan and the poster pickers still fit', async ({ page, browserName }, testInfo) => {

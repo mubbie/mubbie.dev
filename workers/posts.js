@@ -1,6 +1,6 @@
 // ─── Same-origin proxies for APIs that send no CORS headers ───
 //
-//   GET /api/posts?limit=N   latest Substack posts (KV-cached, stale on upstream error)
+//   GET /api/posts?limit=N   latest posts, Lena's blog included (KV-cached, stale on upstream error)
 //   GET /api/posts?all=1     every post, so /plan can tick off what's out, however old
 //   GET /api/xkcd[?num=N]    an xkcd comic, for the terminal's `curl xkcd`
 //
@@ -8,6 +8,7 @@
 // Without a valid token the param is ignored, so the public can't bypass the cache.
 
 import { json, bearerMatches } from './http.js';
+import { withLena } from './lena-posts.js';
 
 const SUBSTACK_BASE = 'https://notebook.mubbie.dev/api/v1/posts';
 const ARCHIVE = 'https://notebook.mubbie.dev/api/v1/archive?sort=new&limit=25'; // lighter: no post bodies
@@ -138,7 +139,7 @@ export async function handlePosts(request, env, ctx) {
   const from = url.searchParams.get('all') === '1' ? ALL : LATEST;
   const limit = Number.isFinite(rawLimit) ? Math.min(POSTS_MAX_LIMIT, Math.max(1, rawLimit)) : POSTS_DEFAULT_LIMIT;
   const kv = env.POSTS_CACHE;
-  const answer = async (posts) => (from === ALL ? withNewer(posts, kv) : posts.slice(0, limit));
+  const answer = async (posts) => (from === ALL ? withLena(await withNewer(posts, kv)) : withLena(posts).slice(0, limit));
 
   // Always read KV, so a forced refresh still has a stale fallback if Substack fails
   let stale = null;

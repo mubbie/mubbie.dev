@@ -41,8 +41,9 @@ export function renderWriting(posts, stale = false) {
     const rows = [...fresh.querySelectorAll('.writing-item')];
     if (key(rows) === key(built)) return;
     // An old list never takes away a newer post the build put in
-    const newest = (list) => list.map((a) => a.querySelector('time')?.dateTime ?? '').sort().at(-1);
-    if (stale && newest(rows) < newest(built)) return;
+    const day = (a) => a.querySelector('time')?.dateTime ?? '';
+    const oldest = rows.map(day).sort()[0];
+    if (stale && built.some((a) => day(a) > oldest && !rows.some((b) => b.getAttribute('href') === a.getAttribute('href')))) return;
     built.forEach((a) => a.remove());
   }
   fill('notebook', html);
