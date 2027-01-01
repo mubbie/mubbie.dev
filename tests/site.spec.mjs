@@ -3581,7 +3581,9 @@ test.describe('plan', () => {
       const papers = page.locator('#content .papers a');
       await expect(papers).toHaveText(m.papers.map((p) => p.title));
       for (const [i, p] of m.papers.entries()) await expect(papers.nth(i)).toHaveAttribute('href', p.url);
-      await expect(page.locator('.note > span')).toHaveText(m.posts.map((p) => p.title));
+      // A post that's out already has a tick after its title
+      const notes = page.locator('.note > span');
+      await expect.poll(async () => (await notes.allTextContents()).map((t) => t.replace(/\s*✓$/, ''))).toEqual(m.posts.map((p) => p.title));
       await expect.poll(() => page.locator('#content img').evaluateAll((a) => a.every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
     }
     expect(errors).toEqual([]);

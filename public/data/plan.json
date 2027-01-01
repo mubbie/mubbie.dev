@@ -25,6 +25,7 @@
       "papers": [],
       "essay": {"day":31,"title":"How LSM trees turn random writes into sequential ones"},
       "posts": [
+        {"day":1,"title":"Hand it in anyway"},
         {"day":1,"title":"Staying lean after GTA 6"},
         {"day":10,"title":"How write-ahead logs keep a database from losing data"},
         {"day":24,"title":"Symbolic links vs. hard links"}
@@ -261,7 +262,6 @@
       "essay": {"day":28,"title":"The case for low-tech in African countries"},
       "posts": [
         {"day":7,"title":"How I write design docs"},
-        {"day":14,"title":"How Lena syncs without the internet"},
         {"day":21,"title":"Does going faster save time?"}
       ],
       "spares": [
