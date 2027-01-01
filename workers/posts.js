@@ -97,6 +97,15 @@ async function fetchAll() {
 const LATEST = { key: POSTS_CACHE_KEY, fetch: fetchLatest, grace: STALE_GRACE_SECONDS };
 const ALL = { key: 'posts-all-v1', fetch: fetchAll, grace: 30 * STALE_GRACE_SECONDS };
 
+// Substack's archive can list a new post long after its latest posts do, so whatever is newer
+// in the saved latest list goes on top. It asks Substack for nothing more.
+async function withNewer(posts, kv) {
+  const saved = (await kv?.getWithMetadata(LATEST.key, 'json').catch(() => null))?.value;
+  if (!validPosts(saved)) return posts;
+  const newest = Math.max(...posts.map((p) => Date.parse(p.post_date)));
+  return [...saved.filter((p) => Date.parse(p.post_date) > newest), ...posts];
+}
+
 // Two refreshes can overlap, and the one that asked first can hear back last. A list is dated
 // by when it was asked for, and an older one never replaces a newer one.
 async function savePosts(kv, { key, grace }, posts, askedAt) {
@@ -127,8 +136,9 @@ export async function handlePosts(request, env, ctx) {
   const force = url.searchParams.get('refresh') === '1' && bearerMatches(request, env.REFRESH_TOKEN);
   const rawLimit = parseInt(url.searchParams.get('limit'), 10);
   const from = url.searchParams.get('all') === '1' ? ALL : LATEST;
-  const limit = from === ALL ? Infinity : Number.isFinite(rawLimit) ? Math.min(POSTS_MAX_LIMIT, Math.max(1, rawLimit)) : POSTS_DEFAULT_LIMIT;
+  const limit = Number.isFinite(rawLimit) ? Math.min(POSTS_MAX_LIMIT, Math.max(1, rawLimit)) : POSTS_DEFAULT_LIMIT;
   const kv = env.POSTS_CACHE;
+  const answer = async (posts) => (from === ALL ? withNewer(posts, kv) : posts.slice(0, limit));
 
   // Always read KV, so a forced refresh still has a stale fallback if Substack fails
   let stale = null;
@@ -138,13 +148,13 @@ export async function handlePosts(request, env, ctx) {
       if (validPosts(value)) {
         const fresh = metadata && Date.now() - metadata.fetchedAt < POSTS_CACHE_TTL_SECONDS * 1000;
         if (!force && fresh) {
-          return json(value.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'HIT-KV' });
+          return json(await answer(value), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': 'HIT-KV' });
         }
         // An older copy answers at once while Substack is asked in the background, so a
         // visitor never waits on Substack when a saved list exists
         if (!force) {
           ctx.waitUntil(refreshPosts(kv, from).catch((err) => console.error('posts refresh failed:', err)));
-          return json(value.slice(0, limit), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE-REFRESH' });
+          return json(await answer(value), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE-REFRESH' });
         }
         stale = value;
       }
@@ -155,11 +165,11 @@ export async function handlePosts(request, env, ctx) {
 
   try {
     const posts = await refreshPosts(kv, from, ctx);
-    return json(posts.slice(0, limit), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': force ? 'BYPASS' : 'MISS' });
+    return json(await answer(posts), 200, { 'Cache-Control': PUBLIC_CACHE, 'X-Cache': force ? 'BYPASS' : 'MISS' });
   } catch (err) {
     console.error('posts upstream failed:', err);
     if (stale) {
-      return json(stale.slice(0, limit), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE', 'X-Upstream-Error': errorCode(err) });
+      return json(await answer(stale), 200, { 'Cache-Control': STALE_CACHE, 'X-Cache': 'STALE', 'X-Upstream-Error': errorCode(err) });
     }
     // The client falls back to its "could not load posts" message
     return json({ error: 'upstream-unavailable' }, 502, { 'X-Cache': 'MISS' });
