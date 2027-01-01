@@ -3261,6 +3261,9 @@ test.describe('lena', () => {
     const link = page.locator('.feature').first().getByRole('link', { name: 'how it works' });
     await expect(link).toHaveAttribute('href', 'https://lena.africa/now/post/hand-it-in-anyway');
     await expect(link).toHaveAttribute('target', '_blank');
+    // The receipt prints the post's own name, not the words of this link
+    await link.evaluate((a) => { a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+    expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).toContain('Hand it in anyway');
   });
 
   const open = async (page) => {

@@ -58,13 +58,16 @@ export function openedEssay(title, minutes) {
   save(visit);
 }
 
+// Where my posts are
+const POST = ['https://notebook.mubbie.dev/p/', 'https://lena.africa/now/post/'].map((at) => `a[href^="${at}"]`).join();
+
 function onOpen(e) {
   if (e.type === 'auxclick' && e.button !== 1) return;
-  const link = e.target.closest?.('a[href^="https://notebook.mubbie.dev/p/"]');
+  const link = e.target.closest?.(POST);
   if (!link) return;
-  const title = (link.querySelector('h3, .entry-title, .writing-title') ?? link).textContent.replace(/[✓↗]/g, '');
+  const title = link.dataset.title ?? (link.querySelector('h3, .entry-title, .writing-title') ?? link).textContent.replace(/[✓↗]/g, '');
   // A link that only shows its address (the terminal's) says what it is when it's clicked
-  if (title.trim().startsWith('notebook.mubbie.dev/')) return;
+  if (/^(notebook\.mubbie\.dev|lena\.africa)\//.test(title.trim())) return;
   openedEssay(title, parseInt((link.querySelector('.read, .writing-read') ?? link.closest('.essay')?.querySelector('.read'))?.textContent, 10));
 }
 
