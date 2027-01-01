@@ -318,6 +318,9 @@ function initPlan(data) {
 }
 
 initHeader();
+(window.requestIdleCallback ?? setTimeout)(() => {
+  import('./beach.js').then(({ initBeach }) => initBeach(q('#content'))).catch((err) => console.error('beach failed:', err));
+}, { timeout: 2500 });
 fetchJSON('/data/plan.json').then(initPlan).catch(() => {
   q('.plan-bar').hidden = q('#monthly').hidden = q('#yearview').hidden = true;
   q('#plan-status').textContent = 'Could not load my plan right now. Try again in a bit.';

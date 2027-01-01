@@ -130,6 +130,10 @@ safely('landing', () => landOnHash(loads));
 safely('photo season', () => new Promise((quiet) => { (window.requestIdleCallback ?? setTimeout)(quiet, { timeout: 2000 }); })
   .then(() => import('./photo-season.js'))
   .then(({ initPhotoSeason }) => initPhotoSeason(q('.hero .me'))));
+// The beach behind the GTA 6 essays. Its code comes once the page is quiet
+safely('beach', () => new Promise((quiet) => { (window.requestIdleCallback ?? setTimeout)(quiet, { timeout: 2500 }); })
+  .then(() => import('./beach.js'))
+  .then(({ initBeach }) => initBeach(q('#notebook'))));
 // The handwriting is the biggest font here and nothing at the top is set in it, so it comes with the first scroll
 safely('handwriting', () => {
   const bring = () => { near.disconnect(); removeEventListener('scroll', bring); document.body.classList.add('hand'); };

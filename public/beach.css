@@ -1,0 +1,113 @@
+/* ─── The beach behind the GTA 6 essays (js/beach.js) ─── */
+.beach {
+  position: relative;
+  isolation: isolate;
+}
+.beach-sky {
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--beach-y, 0px)) -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 2 * var(--beach-y, 0px));
+  border-radius: 12px;
+  opacity: 0;
+  box-shadow: 0 0 0 1px #ffffff14;
+  transition: opacity 0.45s;
+  pointer-events: none;
+}
+.beach.on .beach-sky {
+  opacity: 1;
+}
+/* The first row on wide screens is taller than its words. The beach keeps to the words */
+@media (min-width: 44.4375em) {
+  #notebook h2 + .post .beach-sky {
+    height: 5rem;
+  }
+}
+/* Everything in the row turns white once the sky behind it is dark enough to read on. The
+   pages color these in their own ways, and none of them may win here */
+.beach,
+.beach * {
+  transition: color 0s 0.1s, opacity 0.3s;
+}
+.beach.on,
+.beach.on :not(.beach-won, .beach-won *) {
+  color: #fff !important;
+  transition-delay: 0.15s, 0s;
+}
+.beach.beach.on h3,
+.beach.beach.on time,
+.beach.beach.on .meta,
+.beach.beach.on .read {
+  text-shadow: 0 1px 7px #14062a99;
+}
+/* The arrow makes way for the chase */
+#page #notebook .beach.on::after,
+.beach.beach.on .arrow,
+.beach.beach.on svg {
+  opacity: 0;
+}
+.beach.on:focus-visible,
+.beach.on :focus-visible {
+  outline: none;
+}
+.beach.on:focus-visible .beach-sky,
+.beach.on:has(:focus-visible) .beach-sky {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+/* Back from reading it. Both lines sit where the title and the date were */
+.beach-won {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.beach-won b {
+  font: italic 500 25px/1 var(--news, "Source Serif 4", Georgia, serif);
+  color: #ffdb8c;
+  text-shadow: 0 1px 9px #14062acc;
+  animation: beach-won 0.65s 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.beach-won span {
+  font: 400 13px/1.35 var(--mono);
+  color: #fff;
+  animation: beach-won 0.55s 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.beach.beach.beach.won > :not(.beach-sky, .beach-won) {
+  opacity: 0;
+}
+@keyframes beach-won {
+  from { opacity: 0; transform: translateY(5px); }
+}
+/* One line on /plan: a little more room, so the truck fits under the stars */
+.note.beach {
+  --beach-y: 6px;
+  padding-block: 1rem;
+}
+.note.beach:first-child {
+  margin-top: 0.5rem;
+}
+.note .beach-won b {
+  font-size: 21px;
+}
+.note .beach-won {
+  gap: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .beach-sky,
+  .beach,
+  .beach * {
+    transition: none;
+  }
+  .beach-won * {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .beach-sky {
+    display: none;
+  }
+}
