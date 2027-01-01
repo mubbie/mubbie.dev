@@ -5211,6 +5211,8 @@ test('connect: if the race list won’t load, the next race still has its hills'
 });
 
 test('connect: the photos fan out, and a tap, a swipe or an arrow key turns them', async ({ page }, testInfo) => {
+  // A Tuesday: on Fridays the coffee cup is in front, and it has its own test
+  await page.clock.setFixedTime(new Date('2027-01-05T20:00:00Z'));
   await page.goto('/connect');
   const deck = page.locator('#deck');
   const cards = deck.locator('button');
