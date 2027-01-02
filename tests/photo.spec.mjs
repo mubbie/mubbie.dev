@@ -142,7 +142,11 @@ for (const pause of ['Reduce Motion', 'the page pause']) {
     const floor = await print.boundingBox(), scrap = await tape.boundingBox();
     expect(scrap.y + scrap.height / 2).toBeGreaterThan(floor.y);
     expect(scrap.y + scrap.height / 2).toBeLessThan(floor.y + floor.height);
-    await page.mouse.click(floor.x + floor.width / 2, floor.y + floor.height / 2);
+    // Held for over a second, so the page looks at the wind while it's pressed
+    await page.mouse.move(floor.x + floor.width / 2, floor.y + floor.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1100);
+    await page.mouse.up();
     await expect(print).not.toHaveClass(/loose|untaped/);
     await expect(page.locator('.scrap, .sheet')).toHaveCount(0);
     expect((await print.boundingBox()).height).toBeGreaterThan(original.height * 0.9);

@@ -392,7 +392,9 @@ export function untape(fig, { still, running, jolt, back, taken, wind }) {
   // Pausing is different from hiding the tab. Complete the current action
   // now so neither piece hangs in the air until motion is enabled again.
   function finish() {
-    peelHand = pull = null;
+    peelHand = null;
+    // Pressed where it lies, it's still waiting to be let go: that's a tap
+    if (mode !== 'floor') pull = null;
     if (!b || mode === 'return') {
       clearStrip();
       clearPaper();
