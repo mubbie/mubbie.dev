@@ -12,7 +12,8 @@ LETTERS = {*range(0x20, 0x7F), *map(ord, '\u00a0©°·×àáèéíóöñü–‘
 
 
 def cut(font, letters, to):
-    options = subset.Options(flavor='woff2', layout_features=['*'], notdef_outline=True, name_IDs=['*'])
+    # Without its letters' names, a browser draws the typewriter font a hair differently
+    options = subset.Options(flavor='woff2', layout_features=['*'], notdef_outline=True, name_IDs=['*'], glyph_names=True)
     whole = subset.load_font(font, options)
     part = subset.Subsetter(options)
     part.populate(unicodes=letters)
