@@ -19,10 +19,7 @@
 }
 /* While it's being made (js/suitcase/steps.js) */
 .luggage.arriving {
-  opacity: 0;
-}
-.luggage.arriving * {
-  pointer-events: none !important;
+  visibility: hidden;
 }
 .luggage :is(button, .peel i) {
   -webkit-tap-highlight-color: transparent;
