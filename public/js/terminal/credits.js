@@ -22,6 +22,7 @@ const INSPIRED = [
   [['Grand Theft Auto VI', 'https://www.rockstargames.com/VI'], 'for the chase behind two of my essays'],
   [['The Space Needle', 'https://www.spaceneedle.com/newyears'], 'for New Year’s Eve on the waterfront'],
   [['Modern Font Stacks', 'https://modernfontstacks.com/'], 'for the letters in the site-making skill'],
+  [['Sam Rose', 'https://read.samwho.dev/'], 'for the reading app that inspired Read'],
 ];
 const STUDIED = [
   ['Felix Rieseberg', 'https://felixrieseberg.com/'],

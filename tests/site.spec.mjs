@@ -2457,7 +2457,7 @@ const COMMANDS = [
   ['grep marathon', 'races/'],
   ['grep secrets', '/dev/'],
   ['grep heynote', 'Heynote: scratch pad'],
-  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, sorcery'],
+  ['project', 'usage: project <name>. try one of lena, gx, officecat, portctl, chaos-pong, read, sorcery'],
   ['project gx', 'Undo a Git mistake. Then undo the undo.'],
   ['project gx', 'github.com/mubbie/gx-cli · docs at gx.mubbie.dev'],
   ['project portctl', "Find out who's hogging port 3000."],
@@ -5211,6 +5211,8 @@ test('connect: if the race list won’t load, the next race still has its hills'
 });
 
 test('connect: the photos fan out, and a tap, a swipe or an arrow key turns them', async ({ page }, testInfo) => {
+  // A Tuesday: on Fridays the coffee cup is in front, and it has its own test
+  await page.clock.setFixedTime(new Date('2027-01-05T20:00:00Z'));
   await page.goto('/connect');
   const deck = page.locator('#deck');
   const cards = deck.locator('button');

@@ -14,13 +14,14 @@ export const FILES = {
   'about.txt': 'mubbie idoko. software engineer at microsoft security in seattle. I build software to catch cyberattacks. after hours, I write, train and help build lena, which keeps schools running on weak internet and gives teachers an AI agent. ran my first marathon in november. in august I’m biking from seattle to vancouver.',
 };
 
-// The projects on the home page, with the same one-liners
+// The projects on the home page, with the same one-liners, and sorcery, which used to be there
 export const PROJECTS = [
   { name: 'lena', line: 'Keeps schools learning on a weak connection. AI grades, teachers decide.', href: 'https://lena.africa' },
   { name: 'gx', line: 'Undo a Git mistake. Then undo the undo.', href: 'https://github.com/mubbie/gx-cli', docs: 'https://gx.mubbie.dev' },
   { name: 'officecat', line: 'Read a Word doc without leaving the terminal.', href: 'https://github.com/mubbie/officecat' },
   { name: 'portctl', line: 'Find out who\'s hogging port 3000.', href: 'https://github.com/mubbie/portctl' },
   { name: 'chaos-pong', line: 'Pong with friends and very few rules.', href: 'https://github.com/mubbie/chaos-pong' },
+  { name: 'read', line: 'Drop in a book and have it read to you.', href: 'https://read.mubbie.dev' },
   { name: 'sorcery', line: 'Conjure a stiff drink for the mood you\'re in.', href: 'https://sorcery.lol' },
 ];
 
@@ -133,7 +134,7 @@ export const MAN_PAGES = {
   ls:       'List directory contents. With no path, lists the current directory.\n\n  Paths:\n    ~, .        home directory (site sections)\n    ..          one level up\n    <section>   what\'s in a section (try ls lately or ls cycling)\n    /dev        hidden developer files\n\n  Options:\n    -l          long format\n    -a          include . and ..\n    -1          one entry per line\n\n  Aliases: ll, la',
   cd:       'Change directory. The prompt shows where you are, and the page scrolls there.\n\n  cd <section>   projects, writing, lately, races, bucketlist, connect\n  cd ..          up one level\n  cd -           back to the previous directory\n  cd ~ (or cd)   home\n  cd /dev        the hidden developer directory\n\n  Shortcuts work from anywhere: now, tools/uses, running, cycling, bucket.\n  cd running / cd cycling also open that year\'s race tab.',
   cat:      'Print a file. Paths are relative to where you are.\n\n  Try cat about.txt, cat bucketlist.md, cat /dev/secrets.txt\n  In ~/lately: cat reading, cat watching, …\n  Run ls or ls /dev to see what\'s there. Works in pipes: cat bucketlist.md | grep x',
-  open:     'Open a project, social link, or post in a new tab.\n\n  Projects: lena, gx, officecat, portctl, chaos-pong, sorcery\n  Social: github, linkedin, x, twitter, instagram, threads, strava\n  Community: hangouters\n  Links: substack, notebook, lena-blog, resume\n  Special: open latest opens my newest notebook post\n\n  An exact name wins. If a name matches more than one link, open lists them.',
+  open:     'Open a project, social link, or post in a new tab.\n\n  Projects: lena, gx, officecat, portctl, chaos-pong, read, sorcery\n  Social: github, linkedin, x, twitter, instagram, threads, strava\n  Community: hangouters\n  Links: substack, notebook, lena-blog, resume\n  Special: open latest opens my newest notebook post\n\n  An exact name wins. If a name matches more than one link, open lists them.',
   about:    'Who I am, in a few lines. The same as cat about.txt.',
   whoami:   'Print the current user identity.',
   theme:    'Toggle or set the color theme.\n\n  theme          toggle between dark and light\n  theme dark     switch to dark mode\n  theme light    switch to light mode\n  theme default  follow your device again (aliases: system, auto)\n\n  The site remembers an explicit choice. Without one, or after theme default, it follows your device.',
@@ -185,7 +186,7 @@ export const MAN_PAGES = {
   guestbook: 'Read notes visitors left, or leave your own.\n\n  guestbook          read approved notes\n  guestbook sign     write one (opens the editor; C-c C-c or the send button)\n  emacs guestbook    the same, the Emacs way\n\n  I review every note before it appears. No links, emails, or phone numbers.',
   false:    'Do nothing, unsuccessfully. Try false || echo recovered',
   ssh:      'Attempt to connect to a remote host.\n\n  Spoiler: you\'re already here.',
-  project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: lena, gx, officecat, portctl, chaos-pong\n  To go straight there: open <name>',
+  project:  'What one of my projects does, with its links.\n\n  Usage: project <name>\n  Projects: lena, gx, officecat, portctl, chaos-pong, read, sorcery\n  To go straight there: open <name>',
   read:     'The title, date and length of my newest post, with a link.\n\n  Usage: read latest\n  To open it right away: open latest',
   race:     'The next race on my calendar: when, where and how far.\n\n  Usage: race next\n  The whole season: cd races',
   favorite: 'One of my favorite things, picked at random.\n\n  favorite          from any shelf\n  favorite <shelf>  books, movies, tv, documentaries, games, albums, podcasts, videos, articles, apps, websites, things\n\n  Alias: fav',
