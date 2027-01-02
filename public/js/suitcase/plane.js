@@ -5,7 +5,7 @@
 // soft its shadow is. The light is the case's own, above and to the left.
 
 import { renderer } from './airframe.js';
-import { pick, q, qa, reducedMotion } from '../util.js';
+import { breath, pick, q, qa, reducedMotion } from '../util.js';
 
 const RAD = Math.PI / 180;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -99,7 +99,7 @@ export const PARKED = 0.45;
 
 // The plane lives on the tag (`.stand`). `trips` are the stickers it can fly to, as case.js keeps them:
 // where each is (`cx`, `cy`, `w`, `turn`, in its `box`), which `side` of the case, where on it to `stand`.
-export function mountPlane(luggage, { trips, tell, swing, busy, corner, print }) {
+export async function mountPlane(luggage, { trips, tell, swing, busy, corner, print }) {
   const tag = q('.tag', luggage);
   const stand = q('.stand', tag);
   const fly = q('.fly', tag);
@@ -139,6 +139,7 @@ export function mountPlane(luggage, { trips, tell, swing, busy, corner, print })
     jet.classList.toggle('night', Boolean(flight ? flight.there.night : away?.night));
     shine(jet, ...jet.pose);
   };
+  await breath();
   park(stand, -90, swing());
   new MutationObserver(() => {
     if (jet.pose) shine(jet, ...jet.pose);

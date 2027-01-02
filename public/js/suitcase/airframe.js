@@ -231,6 +231,9 @@ for (const s of [-1, 1]) {
     }
 }
 
+// How far outside its edges a triangle still paints, so there are no seams between two
+const EDGE = 0.00001;
+
 // Orthographic projection, a small depth buffer and interpolated vertex lighting.
 // Only the aircraft is rasterized. No context sharing with the case or screen reads.
 export function renderer(canvas) {
@@ -260,19 +263,41 @@ export function renderer(canvas) {
       r = Math.min(n - 1, Math.floor(x + Math.max(0, u, h))),
       t = Math.max(0, Math.ceil(y + Math.min(0, v, k))),
       d = Math.min(n - 1, Math.floor(y + Math.max(0, v, k)));
+    // Along a row all of it changes by a steady step, so where the row enters and leaves the triangle is
+    // worked out once, and only the points inside are visited
     const du = k / area,
-      dv = -v / area;
+      dv = -v / area,
+      dw = -du - dv,
+      iu = 1 / du,
+      iv = 1 / dv,
+      iw = 1 / dw;
+    const [za, ra, ga, ba] = [points[a + 2], points[a + 3], points[a + 4], points[a + 5]],
+      [zb, rb, gb, bb] = [points[b + 2] - za, points[b + 3] - ra, points[b + 4] - ga, points[b + 5] - ba],
+      [zc, rc, gc, bc] = [points[c + 2] - za, points[c + 3] - ra, points[c + 4] - ga, points[c + 5] - ba];
     for (let j = t; j <= d; j++) {
-      let p = ((l - x) * k - (j - y) * h) / area,
-        q = ((j - y) * u - (l - x) * v) / area;
-      for (let i = l; i <= r; i++, p += du, q += dv) {
-        const w = 1 - p - q;
-        if (p < -0.00001 || q < -0.00001 || w < -0.00001) continue;
-        const z = w * points[a + 2] + p * points[b + 2] + q * points[c + 2],
-          o = i + n * j;
+      const p = ((l - x) * k - (j - y) * h) / area,
+        q = ((j - y) * u - (l - x) * v) / area,
+        w = 1 - p - q;
+      let from = 0,
+        to = r - l;
+      if (du > 0) from = Math.max(from, (-EDGE - p) * iu);
+      else if (du < 0) to = Math.min(to, (-EDGE - p) * iu);
+      else if (p < -EDGE) continue;
+      if (dv > 0) from = Math.max(from, (-EDGE - q) * iv);
+      else if (dv < 0) to = Math.min(to, (-EDGE - q) * iv);
+      else if (q < -EDGE) continue;
+      if (dw > 0) from = Math.max(from, (-EDGE - w) * iw);
+      else if (dw < 0) to = Math.min(to, (-EDGE - w) * iw);
+      else if (w < -EDGE) continue;
+      for (let i = Math.ceil(from), o = n * j + l + i; i <= to; i++, o++) {
+        const e = p + i * du,
+          f = q + i * dv,
+          z = za + e * zb + f * zc;
         if (z < depth[o]) continue;
         depth[o] = z;
-        for (let m = 0; m < 3; m++) rgba[4 * o + m] = w * points[a + m + 3] + p * points[b + m + 3] + q * points[c + m + 3];
+        rgba[4 * o] = ra + e * rb + f * rc;
+        rgba[4 * o + 1] = ga + e * gb + f * gc;
+        rgba[4 * o + 2] = ba + e * bb + f * bc;
         rgba[4 * o + 3] = 255;
       }
     }

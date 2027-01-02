@@ -34,10 +34,12 @@ function plain(id, place) {
   return `<g text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-weight="600"><text x="100" y="91" font-size="${code.length > 3 ? 58 : 72}">${esc(code)}</text><rect x="8" y="103" width="184" height="39"/><text x="100" y="131" font-size="25" fill="var(--paper)"${fit}>${esc(name)}</text></g>`;
 }
 
+// Drawn, not typed: no font here has a star, and looking through the whole system for one holds up the page
+const STAR = 'M158 113.1L159.1 116.4L162.6 116.4L159.7 118.5L160.8 121.8L158 119.7L155.2 121.8L156.3 118.5L153.4 116.4L156.9 116.4Z';
 function mark(visit) {
   const date = /^\d{4}-(0[1-9]|1[0-2])$/.test(visit?.when) ? `${MONTHS[visit.when.slice(5) - 1]} ${visit.when.slice(0, 4)}` : 'VISITED';
   const waves = [67, 81, 95, 109].map((y) => `<path transform="translate(0 ${y})" d="M-5 0q14-10 29 0t29 0t29 0t29 0"/>`).join('');
-  return `<svg class="ps-mark" viewBox="0 0 220 170" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5">${waves}<circle cx="158" cy="88" r="55"/><circle cx="158" cy="88" r="47" stroke-width="2"/><path d="M118 71H198M118 103H198"/></g><g fill="currentColor" text-anchor="middle" font-family="monospace" font-weight="bold"><text x="158" y="94" font-size="${date.length > 7 ? 17 : 18}">${date}</text><text x="158" y="64" font-size="15">POST</text><text x="158" y="122" font-size="17">★</text></g></svg>`;
+  return `<svg class="ps-mark" viewBox="0 0 220 170" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5">${waves}<circle cx="158" cy="88" r="55"/><circle cx="158" cy="88" r="47" stroke-width="2"/><path d="M118 71H198M118 103H198"/></g><g fill="currentColor" text-anchor="middle" font-family="monospace" font-weight="bold"><text x="158" y="94" font-size="${date.length > 7 ? 17 : 18}">${date}</text><text x="158" y="64" font-size="15">POST</text><path d="${STAR}"/></g></svg>`;
 }
 
 // A place's drawing at that hour, or nothing for one I haven't drawn

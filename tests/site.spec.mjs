@@ -3830,6 +3830,20 @@ test.describe('places', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   });
 
+  test('the suitcase is out of sight until all of it is there', async ({ page }) => {
+    await open(page);
+    await page.locator('.luggage').evaluate((el) => {
+      window.seen = [];
+      new MutationObserver(() => window.seen.push([getComputedStyle(el).visibility, el.querySelectorAll('.vinyl').length]))
+        .observe(el, { attributeFilter: ['class'] });
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    await expect(page.getByRole('button', { name: 'Dartmouth sticker. Peel it off.' })).toBeVisible({ timeout: 20_000 });
+    const all = await page.locator('.stick').count();
+    expect(await page.evaluate(() => window.seen.at(-1))).toEqual(['visible', all]);
+    expect(await page.evaluate(() => window.seen.slice(0, -1).every(([shown]) => shown === 'hidden'))).toBe(true);
+  });
+
   test('the suitcase arriving and turning leaves the page where you scrolled it', async ({ page }) => {
     await open(page);
     await page.evaluate(() => document.fonts.ready); // which move things too
@@ -6572,6 +6586,27 @@ test('races: the line is solid as far as the last race that’s been and gone, m
   await load(page);
   const lines = page.locator('#trail-2027 svg path');
   expect(await lines.evaluateAll((all) => all.map((l) => [l.hasAttribute('stroke-dasharray'), l.getAttribute('d').split('C').length - 1]))).toEqual([[false, 1], [true, 2]]);
+});
+
+test('favorites: the covers a phone shows first come before every other picture', async ({ page }) => {
+  await page.goto('/favorites');
+  const first = await page.locator('.shelf').first().locator('.cover img').evaluateAll((all) => all.slice(0, 5).map((i) => i.fetchPriority));
+  expect(first).toEqual(['high', 'high', 'high', 'auto', 'auto']);
+  await expect(page.locator('img[fetchpriority="high"]')).toHaveCount(3);
+});
+
+test('no page loads the rarer letters, or the same font twice', async ({ page }) => {
+  for (const path of ['/', '/connect', '/favorites', '/plan', '/places', '/lena', '/make', '/steal']) {
+    const fonts = [];
+    const note = (r) => { if (r.url().includes('/fonts/')) fonts.push(r.url().split('/').pop()); };
+    page.on('request', note);
+    await page.goto(path);
+    await page.waitForLoadState('load');
+    await page.evaluate(() => document.fonts.ready);
+    page.off('request', note);
+    expect(fonts.filter((f) => !/-core\.woff2$/.test(f) && f !== 'newsreader-500-dots.woff2'), path).toEqual([]);
+    expect(fonts.length, path).toBeGreaterThan(0);
+  }
 });
 
 test('favorites: a cover shows its own color until its picture is in, and see-through ones stay plain', async ({ page }) => {

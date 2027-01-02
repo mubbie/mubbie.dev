@@ -7,6 +7,7 @@
 // Pixels throughout, from the middle of the case: x right, y down, z toward you.
 
 import { detail, draws } from './detail.js';
+import { check, made, program } from './steps.js';
 
 const SHADE = `#version 300 es
 precision highp float;
@@ -266,33 +267,14 @@ export const thin = ({ X }) => (X < 260 ? [7, 11] : [8, 14]);
 // How far it steps back as it turns, so its near edge doesn't swing up at you
 export const back = (m, turn) => m.X * Math.abs(Math.sin(turn)) * 0.92 - m.Z * (1 - Math.abs(Math.cos(turn)));
 
-export function case3d(canvas) {
+export async function case3d(canvas) {
   if (!draws()) return null;
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const program = (vs, fs) => {
-    const p = gl.createProgram();
-    for (const [type, src] of [
-      [gl.VERTEX_SHADER, vs],
-      [gl.FRAGMENT_SHADER, fs],
-    ]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    gl.bindAttribLocation(p, 0, 'aP');
-    gl.bindAttribLocation(p, 1, 'aN');
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const at = {};
-    return { p, at: (name) => (at[name] ??= gl.getUniformLocation(p, name)) };
-  };
   let metal, ground, name, pen;
-  const setUp = () => {
-    metal = program(PLACE, SHADE);
-    ground = program(PLACE, GROUND);
+  const start = () => { [metal, ground] = [SHADE, GROUND].map((fs) => program(gl, PLACE, fs, ['aP', 'aN'])); };
+  const finish = () => {
+    for (const it of [metal, ground]) check(gl, it);
     if (pen) write(pen);
   };
   function write(from) {
@@ -317,7 +299,9 @@ export function case3d(canvas) {
     c.getContext('2d').drawImage(img, 0, 0, 1024, 532);
     write(c);
   }
-  setUp();
+  start();
+  await made(gl, [metal, ground]);
+  finish();
   let parts = [],
     m,
     view;
@@ -438,7 +422,8 @@ export function case3d(canvas) {
     },
     revive() {
       parts = [];
-      setUp();
+      start();
+      finish();
       if (m) build(m);
     },
   };

@@ -10,7 +10,10 @@ export const smooth = (x) => {
 };
 export const seeded = (n) => () => (n = (n * 16807) % 2147483647) / 2147483647;
 const HASH = Array.from({ length: 3000 }, seeded(4242));
-export const h = (i) => HASH[((Math.floor(i) % 3000) + 3000) % 3000];
+export const h = (i) => {
+  const k = Math.floor(i) % 3000;
+  return HASH[k < 0 ? k + 3000 : k];
+};
 const parsed = new Map();
 export const rgb = (c) => {
   let v = parsed.get(c);
@@ -85,6 +88,7 @@ export function sheet(g, x0, y0, w, h, clip = false) {
   if (!s) return null;
   const px = s.px, img = new ImageData(new Uint8ClampedArray(px.buffer), w, h);
   let l = w, t = h, r = 0, b = 0, last = null, open = true;
+  let held = null, ink = 0; // the last colour looked up. Most squares are the same as the one before
   function flush() {
     if (r <= l) return;
     s.g.putImageData(img, 0, 0, l, t, r - l, b - t);
@@ -102,7 +106,8 @@ export function sheet(g, x0, y0, w, h, clip = false) {
     last = null;
   }
   function box(x, y, ww, hh, c) {
-    const v = open && solid(c);
+    if (c !== held) { held = c; ink = solid(c); }
+    const v = open && ink;
     let X = Math.round(x) - x0, Y = Math.round(y) - y0, W = Math.round(ww), H = Math.round(hh);
     if (!v || !Number.isFinite(X + Y + W + H)) return direct(x, y, ww, hh, c);
     if (W < 0) { X += W; W = -W; }
@@ -115,7 +120,9 @@ export function sheet(g, x0, y0, w, h, clip = false) {
       X = Math.max(0, X); Y = Math.max(0, Y); e = Math.min(w, e); f = Math.min(h, f);
       if (e <= X || f <= Y) return;
     }
-    for (let j = Y; j < f; j++) px.fill(v, j * w + X, j * w + e);
+    // Filling a short run by hand is quicker than asking for it
+    if (e - X < 24) for (let j = Y, o = Y * w; j < f; j++, o += w) for (let i = o + X; i < o + e; i++) px[i] = v;
+    else for (let j = Y; j < f; j++) px.fill(v, j * w + X, j * w + e);
     if (X < l) l = X;
     if (Y < t) t = Y;
     if (e > r) r = e;

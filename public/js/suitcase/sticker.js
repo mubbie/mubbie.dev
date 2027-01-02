@@ -6,7 +6,7 @@
 
 import { COLS, ROWS } from './paper.js';
 import { project, unproject } from './shape.js';
-import { reducedMotion } from '../util.js';
+import { breath, reducedMotion } from '../util.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (v) => clamp(v, 0, 1) ** 2 * (3 - 2 * clamp(v, 0, 1));
@@ -35,10 +35,12 @@ async function printed(look, scale) {
     font(`600 12px ${sans}`, look.sans),
   ]);
   const g = canvas.getContext('2d', { willReadFrequently: true });
+  await breath();
   g.drawImage(img, 0, 0, canvas.width, canvas.height);
   g.scale(scale, scale);
   g.translate(w / 2, h / 2);
   look.words?.(g, news, sans);
+  await breath();
   return canvas;
 }
 
@@ -119,18 +121,22 @@ export function mountSticker(scene, look, { button, place, wake, tell, nudge, tu
 
   // Which points of the sheet have sticker on them, not the clear film round it
   const inked = new Uint8Array((COLS + 1) * (ROWS + 1));
-  for (let j = 0, k = 0; j <= ROWS; j++)
+  for (let j = 0, k = 0; j <= ROWS; j++) {
+    // Where the edge crosses this row, once for the whole row
+    const y = (j / ROWS - 0.5) * (HIGH + ROOM * 2),
+      cuts = [];
+    for (let a = 0, b = EDGE.length - 1; a < EDGE.length; b = a++) {
+      const [x0, y0] = EDGE[a],
+        [x1, y1] = EDGE[b];
+      if (y0 > y !== y1 > y) cuts.push(((x1 - x0) * (y - y0)) / (y1 - y0) + x0);
+    }
     for (let i = 0; i <= COLS; i++, k++) {
-      const x = (i / COLS - 0.5) * (WIDE + ROOM * 2),
-        y = (j / ROWS - 0.5) * (HIGH + ROOM * 2);
+      const x = (i / COLS - 0.5) * (WIDE + ROOM * 2);
       let on = false;
-      for (let a = 0, b = EDGE.length - 1; a < EDGE.length; b = a++) {
-        const [x0, y0] = EDGE[a],
-          [x1, y1] = EDGE[b];
-        if (y0 > y !== y1 > y && x < ((x1 - x0) * (y - y0)) / (y1 - y0) + x0) on = !on;
-      }
+      for (const cut of cuts) if (x < cut) on = !on;
       inked[k] = on;
     }
+  }
   const reach = (d) => {
     let a = Infinity,
       b = -Infinity;

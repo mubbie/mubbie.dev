@@ -195,7 +195,8 @@ export function flatPaper(canvas) {
     timer,
     before = 0,
     late = 0,
-    pace = 1;
+    pace = 1,
+    spent = 0;
   function mesh(cols, rows) {
     const data = new Float32Array((cols + 1) * (rows + 1) * 8);
     for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) data.set([i / cols, j / rows], (j * (cols + 1) + i) * 8 + 6);
@@ -265,7 +266,15 @@ export function flatPaper(canvas) {
     return { at, room };
   }
   // A sheet on a canvas of its own, with its shadow, kept until it moves
-  function sheetOf(s, page, fine, { turn, lean, foot }) {
+  function sheetOf(...what) {
+    const steps = making(...what);
+    for (;;) {
+      const { done, value } = steps.next();
+      if (done) return value;
+    }
+  }
+  // The same in parts, for when there's time
+  function* making(s, page, fine, { turn, lean, foot }) {
     const strip = s.mesh.cols === 6,
       side = Math.cos(turn) > 0 ? 0 : 1;
     const { cols, rows, data } = s.mesh,
@@ -275,6 +284,7 @@ export function flatPaper(canvas) {
     const pose = [page, side, s.over, s.loose, s.half, turn, lean, ...foot, view.x, view.y].join();
     if (before && before.from === from && before.pose === pose && (before.fine || !fine) && before.shape.every((v, i) => v === data[i]))
       return before;
+    const shape = data.slice(); // as it was when this began
     const { at, room } = points(s, turn, lean, foot, strip);
     let [l, t, r, b] = [Infinity, Infinity, -Infinity, -Infinity];
     for (let k = 0; k < at.length; k += 5) {
@@ -308,6 +318,7 @@ export function flatPaper(canvas) {
       pictures.unshift(near);
       pictures.length = Math.min(pictures.length, 2);
     }
+    yield;
     const put = at.slice();
     for (let k = 0; k < put.length; k += 5) {
       put[k] = (put[k] - l) * size;
@@ -318,11 +329,13 @@ export function flatPaper(canvas) {
     for (let j = strip && side ? 13 : 0; j < (strip && !side ? 25 : rows); j++) for (let i = 0; i < cols; i++) cells.push(j * w + i);
     cells.sort((p, q) => room[p * 3 + 2] - room[q * 3 + 2]);
     const out = new Float32Array(W * H * 4);
-    for (const k of cells) {
+    for (const [n, k] of cells.entries()) {
+      if (n && n % 500 === 0) yield;
       const [p, q, u, v] = [k * 5, (k + 1) * 5, (k + w) * 5, (k + w + 1) * 5];
       fill(out, W, H, near, p, q, u, put);
       fill(out, W, H, near, q, v, u, put);
     }
+    yield;
     const sheet = blank(W, H),
       g = sheet.getContext('2d', PLAIN),
       image = g.createImageData(W, H),
@@ -337,6 +350,7 @@ export function flatPaper(canvas) {
       rgba[i + 3] = a;
     }
     g.putImageData(image, 0, 0);
+    yield;
     // Its shadow, drawn small and stretched: it's a blur either way, and this is a fraction of the work
     const up = s.loose && s.over ? 9 : 1.5,
       dot = up > 2 ? 3 : 1 / page,
@@ -357,7 +371,7 @@ export function flatPaper(canvas) {
       pose,
       fine,
       pictures,
-      shape: data.slice(),
+      shape,
       layers: [shadow, strip ? [sheet, l * page, t * page, W / FINER, H / FINER] : [sheet, Math.round(l * page), Math.round(t * page)]],
     };
     if (fine) {
@@ -381,6 +395,18 @@ export function flatPaper(canvas) {
     page.clearRect(0, 0, canvas.width, canvas.height);
     for (const s of showing(what)) for (const layer of sheetOf(s, scale, fine, what)?.layers ?? []) page.drawImage(...layer);
   }
+  // What the first drawing needs, made one at a time
+  function* ahead(what) {
+    for (const s of showing(what)) {
+      const steps = making(s, dots() * pace, false, what);
+      for (let done = false; !done;) {
+        const start = performance.now();
+        ({ done } = steps.next());
+        spent += performance.now() - start;
+        yield;
+      }
+    }
+  }
   function draw(what) {
     const start = performance.now(),
       first = !last;
@@ -390,18 +416,20 @@ export function flatPaper(canvas) {
     before = start;
     if (late > 2) pace = SLOW;
     lay(what, dots() * pace, false);
-    if (first && performance.now() - start > LONG) pace = SLOW;
+    if (first && performance.now() - start + spent > LONG) pace = SLOW;
+    spent = 0;
     clearTimeout(timer);
     timer = setTimeout(refine, 160, 0);
   }
-  // One at a time, with room between them for anything you do. The page only changes once they're all ready.
-  function refine(n) {
+  // One at a time and in parts, with room between for anything you do. The page only changes once they're all ready.
+  function refine(n, steps) {
     const s = showing(last)[n];
     if (!s) return lay(last, dots(), true);
-    sheetOf(s, dots(), true, last);
-    timer = setTimeout(refine, 16, n + 1);
+    steps ??= making(s, dots(), true, last);
+    const { done } = steps.next();
+    timer = done ? setTimeout(refine, 16, n + 1) : setTimeout(refine, 16, n, steps);
   }
-  return { mesh, art, build, draw };
+  return { mesh, art, build, ahead, draw };
 }
 
 function tint(from, color) {

@@ -166,3 +166,10 @@ export function scrollLinks(box) {
     heading.focus({ preventScroll: true });
   });
 }
+
+// Until the browser has a moment to spare, for work that can be done in pieces while someone scrolls.
+// Safari can't say when that is, so there it's a little after the next thing it does
+export const breath = () => new Promise((done) => {
+  if (window.requestIdleCallback) requestIdleCallback(() => done(), { timeout: 60 });
+  else setTimeout(done, 12);
+});

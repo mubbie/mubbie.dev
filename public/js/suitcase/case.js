@@ -10,14 +10,17 @@ import { ACROSS, DOWN, around, aside, homes } from './room.js';
 import { PARKED, PLANE_MARK, mountPlane } from './plane.js';
 import { mountReveal } from './reveal.js';
 import { shapeOf } from './shape.js';
-import { reducedMotion } from '../util.js';
+import { breath, reducedMotion } from '../util.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const STILLS = Object.fromEntries(['wide-light', 'wide-dark', 'tall-light', 'tall-dark'].map((n) => [n, `/img/suitcase/${n}.webp`]));
 const SIGNATURE = '/img/signature.svg';
 
-export function mountCase(luggage, stickers) {
+export async function mountCase(luggage, stickers) {
+  // Out of sight until it's whole
+  luggage.classList.add('arriving');
+  await breath();
   luggage.querySelector('.stand').innerHTML = PLANE_MARK;
   const box = luggage.querySelector('.case');
   const tag = luggage.querySelector('.tag');
@@ -168,7 +171,6 @@ export function mountCase(luggage, stickers) {
     p.el.tabIndex = 0;
   }
   function open(p) {
-    drawAll();
     if (opened === p) return;
     opened?.el.setAttribute('aria-pressed', 'false');
     opened = p;
@@ -187,7 +189,6 @@ export function mountCase(luggage, stickers) {
 
   // ── The hand ──
   function touch(p, x, y) {
-    drawAll();
     held = { p, x, y, from: { x: p.goal.x, y: p.goal.y }, at: { x: p.goal.x, y: p.goal.y }, before: spots };
     return held;
   }
@@ -316,11 +317,9 @@ export function mountCase(luggage, stickers) {
   });
 
   // ── The drawings ──
-  let drawnYet = false;
-  function drawAll() {
-    if (drawnYet) return;
-    drawnYet = true;
+  async function drawAll() {
     for (const p of pieces) {
+      if (p.i % 4 === 0) await breath();
       p.night = stickerLook(p.sticker).night;
       p.el.innerHTML = stickerSvg(p.sticker);
       p.face = p.el.querySelector('.vinyl');
@@ -336,8 +335,9 @@ export function mountCase(luggage, stickers) {
   }
 
   const say_ = (text) => { say.textContent = text; };
-  const reveal = mountReveal(luggage, { tell: say_, busy: () => held !== null || opened !== null, shut, stills: STILLS, signature: SIGNATURE });
-  plane = mountPlane(luggage, {
+  const reveal = await mountReveal(luggage, { tell: say_, busy: () => held !== null || opened !== null, shut, stills: STILLS, signature: SIGNATURE });
+  await breath();
+  plane = await mountPlane(luggage, {
     trips: pieces.filter((p) => p.sticker.place.code),
     tell: say_,
     corner: reveal.corner,
@@ -345,10 +345,22 @@ export function mountCase(luggage, stickers) {
     swing: reveal.swing,
     busy: () => held !== null,
   });
-  reveal.fit(plane);
+  await breath();
+  await reveal.build(plane);
+  await breath();
   layout();
-  drawAll();
-  new ResizeObserver(() => { plane.settle(); reveal.fit(); layout(); }).observe(box);
+  await drawAll();
+  // It reports in once straight away, when nothing has changed
+  let first = true;
+  new ResizeObserver(() => {
+    const same = first && reveal.fits();
+    first = false;
+    if (same) return;
+    plane.settle();
+    reveal.fit();
+    layout();
+  }).observe(box);
+  luggage.classList.remove('arriving');
   // A link to one place opens it
   const visit = (id) => { const p = pieces.find((o) => o.sticker.place.id === id); if (p) { reveal.show(1); open(p); p.el.focus({ preventScroll: true }); } };
 

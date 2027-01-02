@@ -2,7 +2,7 @@
 // RSVP ride goes. The riders stay put and the road moves past them; ride-land.js draws what goes by.
 // It plays once when scrolled to, and the picture is a button that pauses, plays and starts it again.
 // With reduced motion it is a still picture of the finish.
-import { reducedMotion as reduced, textScale } from './util.js';
+import { breath, reducedMotion as reduced, textScale } from './util.js';
 import { BACK, BELL, bike, BORDER, FAR, LIGHTS, MID, mileAt, PLACES, pos, tinter, TOTAL, view, wetAt, world } from './ride-land.js';
 import { createRideLife } from './ride-life.js';
 import { aim, clamp, drawMoon, FRIENDS, h, INK, LAMP, ME, mix, palette, PEARL, pens, rider, smooth } from './pixels.js';
@@ -457,12 +457,18 @@ export function mountRide(host) {
     put(el.day, `Day ${ms < T1 + TN * 0.6 ? 1 : 2}`); put(el.place, PLACES.findLast(([m]) => now.m + 0.01 >= m)[1]); put(el.miles, `${Math.floor(now.m + 0.01)} mi`);
     el.line.style.setProperty('--at', (now.m / TOTAL).toFixed(4));
   }
-  // One coming tile at a time, so nothing stutters
-  function ahead() {
-    for (const t of [900, 2200, 3600]) {
+  // One coming tile at a time, so nothing stutters. True when there are none left to paint
+  function ahead(times = [900, 2200, 3600]) {
+    for (const t of times) {
       const now = at(Math.min(T_END, ms + t)), [key] = keyAt(now.p);
-      for (const s of strips(W, phone, now, life + t).list) for (const k of [key, key + 1]) if (!land.ready(W, s.name, s.day, k, s.x)) return;
+      for (const s of strips(W, phone, now, life + t).list) for (const k of [key, key + 1]) if (!land.ready(W, s.name, s.day, k, s.x)) return false;
     }
+    return true;
+  }
+  // The first picture takes a dozen of them, so they're painted on the way here. Arriving early draws what's left
+  async function prepare() {
+    while (!near && !ahead([0])) await breath();
+    if (!near) { near = true; draw(); }
   }
   const label = () => { if (!still) btn.setAttribute('aria-label', playing && ms < T_END ? 'Pause the ride' : ms >= T_END ? 'Ride again' : 'Play the ride'); };
   function tick(t) {
@@ -509,11 +515,13 @@ export function mountRide(host) {
   reduced.addEventListener('change', mount);
   document.addEventListener('visibilitychange', go);
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); near = true; draw(); } }, { rootMargin: '800px 0px' }).observe(host);
+    new IntersectionObserver(([e], me) => { if (e.isIntersecting) { me.disconnect(); prepare(); } }, { rootMargin: '800px 0px' }).observe(host);
     // It starts by itself with a third of it showing. After that it runs while any of it shows
     new IntersectionObserver((entries) => {
       const e = entries.at(-1);
-      visible = e.isIntersecting; ample = e.intersectionRatio >= 0.35;
+      visible = e.isIntersecting;
+      if (visible && !near) { near = true; draw(); }
+      ample = e.intersectionRatio >= 0.35;
       if (ample && !started && !still) { started = playing = true; label(); }
       go();
     }, { threshold: [0, 0.35] }).observe(host);
