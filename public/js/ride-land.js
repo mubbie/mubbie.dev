@@ -24,14 +24,15 @@ const LIT = {
 const hex = (v) => '#' + v.map((x) => Math.round(clamp(x, 0, 255)).toString(16).padStart(2, '0')).join('');
 const num = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 export function tinter(p, P) {
-  const w = weights(p), memo = new Map(), haze = mix(P.land[0], P.sky[4], 0.35);
+  const w = weights(p), depths = new Map(), haze = mix(P.land[0], P.sky[4], 0.35);
+  let memo, at = null; // the colors at one distance. Asked for once a pixel, so nothing is made to look one up
   return (c, far = 0) => {
-    const id = c + far;
-    let v = memo.get(id);
+    if (far !== at) { at = far; memo = depths.get(far); if (!memo) depths.set(far, memo = new Map()); }
+    let v = memo.get(c);
     if (!v) {
       const a = num(c), out = [0, 0, 0];
       for (const m in w) if (w[m]) { const L = LIT[m], t = num(L.to); for (let i = 0; i < 3; i++) out[i] += w[m] * (a[i] * L.m[i] * (1 - L.k) + t[i] * L.k); }
-      memo.set(id, v = mix(hex(out), haze, far));
+      memo.set(c, v = mix(hex(out), haze, far));
     }
     return v;
   };

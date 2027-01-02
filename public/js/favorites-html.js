@@ -22,7 +22,7 @@ const tone = (color) => (/^#[0-9a-f]{6}$/.test(color ?? '') ? ` style="--tone:${
 // width (12 and the card on phones, at most 8 across on wide screens). The rest come after.
 export const BUILT_COVERS = 14;
 
-// The first covers load at once, and the first two before anything else on the page
+// The first covers load at once, and the three a phone shows before the other pictures on the page
 function cover(item, eager, first) {
   const url = safeUrl(item.url);
   const img = localImg(item.img);
@@ -58,7 +58,7 @@ export function shelf(s, group, first, limit = Infinity) {
   const h = group === 'list' ? 'h3' : 'h2';
   return `<section class="shelf ${shape}${group === 'list' ? ' later' : ''} s-${esc(s.key)}" data-n="${items.length}"${shown.length < items.length ? ` data-shown="${shown.length}"` : ''} id="${esc(id)}" aria-labelledby="${esc(id)}-h">
 <div class="head"><${h} id="${esc(id)}-h">${esc(s.label)}</${h}><button class="all" type="button" aria-expanded="false" aria-controls="${esc(id)}-row" hidden>All ${items.length}</button></div>
-<div class="row" id="${esc(id)}-row">${shown.map((it, i) => cover(it, first && i < 4, first && i < 2)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
+<div class="row" id="${esc(id)}-row">${shown.map((it, i) => cover(it, first && i < 4, first && i < 3)).join('')}<button class="rest" type="button" tabindex="-1" aria-hidden="true" hidden>All ${items.length}</button></div>
 <button class="fewer" type="button" hidden>Fewer</button>
 </section>`;
 }

@@ -17,6 +17,13 @@
 :where(.luggage) .grip {
   touch-action: pan-y pinch-zoom;
 }
+/* While it's being made (js/suitcase/steps.js) */
+.luggage.arriving {
+  opacity: 0;
+}
+.luggage.arriving * {
+  pointer-events: none !important;
+}
 .luggage :is(button, .peel i) {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;

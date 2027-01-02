@@ -12,10 +12,12 @@ import { flatCase, flatPaper } from './flat.js';
 import { mountPaper3d } from './paper.js';
 import { SHAPES, shine, steer } from './plane.js';
 import { mountPush } from './push.js';
+import { draws } from './detail.js';
 import { back, detail, project, shapeOf, turned } from './shape.js';
+import { drawn } from './steps.js';
 import { mountSticker } from './sticker.js';
 import { mountTag } from './tag.js';
-import { reducedMotion } from '../util.js';
+import { breath, reducedMotion } from '../util.js';
 
 const DEG = Math.PI / 180;
 // Turned in perspective, Chrome and Firefox draw an element at one dot to a pixel, however fine the screen is.
@@ -87,16 +89,16 @@ function flightPath(t, m, side, from, to) {
 
 const TOO_SLOW = 100; // ms to draw it all once
 
-export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
+export async function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   const find = (s) => luggage.querySelector(s);
   const [body, over, sides, leaf, places, tagBox, stand, fly, grip, metal] = ['.body', '.over', '.sides', '.leaf', '.case', '.tag', '.stand', '.fly', '.grip', '.metal'].map(find);
   const buttons = [...luggage.querySelectorAll('.peel')];
   const [tagCanvas, vinylCanvas] = luggage.querySelectorAll('.papers');
   // Each canvas is drawn in three dimensions where that works. Where it doesn't, or stops working, a flat
   // drawing takes over on a canvas of its own, from the same shapes.
-  const layer = (canvas, deep, flat, sketch) => {
+  const layer = async (canvas, deep, flat, sketch) => {
     let gl = null;
-    try { gl = deep(canvas); } catch { /* no graphics, or not enough of them */ }
+    try { gl = await deep(canvas); } catch { /* no graphics, or not enough of them */ }
     const it = { gl, canvas, lost: !gl, spare: null };
     const own = () => {
       if (!it.spare) {
@@ -116,37 +118,47 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     });
     return it;
   };
-  const written = (it) => it.sign(signature).then(() => { dirty.case = true; if (m) ask(); }, () => {});
-  const shell = layer(metal, case3d, (c) => flatCase(c, stills), written);
-  const sheets = [tagCanvas, vinylCanvas].map((c) => layer(c, mountPaper3d, flatPaper));
+  const written = (it) => it.sign(signature).then(() => { dirty.case = true; ask(); }, () => {});
+  let m, plane, side = 0, turn = 0, shot = null, waiting = false, skip = 0;
+  let ready = false, again = false; // all there, and if something changed on the way
+  const dirty = { case: true, tag: true, vinyl: true };
+  // They're all on their way before the first is waited for
+  const coming = [];
+  draws();
+  for (const [canvas, ...how] of [[metal, case3d, (c) => flatCase(c, stills), written], [tagCanvas, mountPaper3d, flatPaper], [vinylCanvas, mountPaper3d, flatPaper]]) {
+    await breath();
+    coming.push(layer(canvas, ...how));
+  }
+  const [shell, ...sheets] = await Promise.all(coming);
   if (shell.gl) written(shell.gl);
+  await breath();
   // The shapes are made by whichever was there first, and either can draw them
   const papers = sheets.map((it) => it.gl ?? it.now());
   const plainly = () => shell.lost || sheets.some((it) => it.lost);
-  const redraw = () => { if (m) { dirty.case = dirty.tag = dirty.vinyl = true; ask(); } };
+  const redraw = () => { if (ready) { dirty.case = dirty.tag = dirty.vinyl = true; ask(); } };
   // Drawn another way from here on, so it's measured again too
-  function afresh() { if (m) { if (shot) finish(); fit(); } }
+  function afresh() { if (!ready) again = true; else { if (shot) finish(); fit(); } }
   const tag = mountTag(papers[0]);
   let sizes = [0, 0];
-  let m, plane, side = 0, turn = 0, shot = null, waiting = false, skip = 0;
   let lean = 0, foot = 0.5, swing = 0, flare = 0, rolls = [0, 4], parked = PARKING.wide;
   let frame = 0, last = 0, restless = false;
   let lag = 0, heavy = false; // how far behind the drawing runs, and if 3D is too much for it
   let tries = 0; // times it's been timed standing still, -1 when that's settled
   let pace = 1, rested = 0; // how finely it can be drawn while it moves. Standing still, it's always all of it.
-  const dirty = { case: true, tag: true, vinyl: true };
   const dark = () => document.documentElement.dataset.theme === 'dark';
 
   // The last one touched is on top
-  const peels = [DARTMOUTH, BEEN].map((look, i) => {
+  const peels = [];
+  for (const [i, look] of [DARTMOUTH, BEEN].entries()) {
+    await breath();
     const it = mountSticker(papers[1], look, {
       button: buttons[i], place: sides, tell, side: () => side, turning: () => Boolean(shot || waiting),
       nudge: (by) => push.nudge(by),
       wake(only) { dirty.vinyl = true; if (!only) restless = true; ask(); },
       lift() { pile.push(...pile.splice(pile.indexOf(it), 1)); pile.forEach((p, k) => { p.button.style.zIndex = 6 + k; p.sheet.level = k; }); },
     });
-    return Object.assign(it, { button: buttons[i] });
-  });
+    peels.push(Object.assign(it, { button: buttons[i] }));
+  }
   const pile = [...peels];
   const holding = () => peels.some((p) => p.held());
   const push = mountPush(luggage, sides, () => busy() || Boolean(shot) || holding(), (l, f, s) => {
@@ -163,7 +175,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   });
 
   // ── Drawing, only when something moved ──
-  function ask() { frame ||= requestAnimationFrame(draw); }
+  function ask() { if (ready) frame ||= requestAnimationFrame(draw); }
   function draw(now) {
     frame = 0;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
@@ -196,8 +208,15 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   }
   // Some browsers won't say there's no graphics chip, so time it standing still, before anyone touches it.
   // Slow twice running and it's drawn flat. Once can be anything.
-  function time() {
-    if (tries < 0) return;
+  let timing = false;
+  async function time() {
+    if (tries < 0 || timing) return;
+    if (!plainly()) {
+      // What it's still busy with would count against it, and the page would stop for it
+      timing = true;
+      await drawn([shell, ...sheets].map((it) => it.canvas.getContext('webgl2')));
+      timing = false;
+    }
     if (plainly()) { tries = -1; return; }
     if (shot || restless || lean || swing || holding() || document.hidden) return; // the next time it's at rest
     dirty.case = dirty.tag = dirty.vinyl = true;
@@ -210,11 +229,15 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     else if (tries < 2) setTimeout(time, 60);
     else { tries = -1; heavy = true; ask(); }
   }
+  const footing = () => [(foot - 0.5) * m.W, m.Y + 10];
+  const posed = (i) => ({
+    turn: turn * DEG, lean: lean * DEG, foot: footing(), dark: dark(),
+    sheets: i ? [...peels.map((p) => p.under), ...pile.map((p) => p.sheet)].filter(Boolean) : tag.sheets,
+  });
   function paintAll() {
-    const pose = { turn: turn * DEG, lean: lean * DEG, foot: [(foot - 0.5) * m.W, m.Y + 10], dark: dark() };
-    if (dirty.case) shell.now().draw(turn * DEG, dark(), lean * DEG, pose.foot);
-    if (dirty.tag) sheets[0].now().draw({ ...pose, sheets: tag.sheets });
-    if (dirty.vinyl) sheets[1].now().draw({ ...pose, sheets: [...peels.map((p) => p.under), ...pile.map((p) => p.sheet)].filter(Boolean) });
+    if (dirty.case) shell.now().draw(turn * DEG, dark(), lean * DEG, footing());
+    if (dirty.tag) sheets[0].now().draw(posed(0));
+    if (dirty.vinyl) sheets[1].now().draw(posed(1));
     dirty.case = dirty.tag = dirty.vinyl = false;
   }
   function finer(at) {
@@ -292,7 +315,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     leaf.style.filter = `brightness(${(1 - 0.2 * Math.abs(s) + 0.08 * s).toFixed(3)})`;
   }
   function start(keyboard) {
-    if (shot || holding() || push === undefined) return;
+    if (!ready || shot || holding()) return;
     shut();
     if (reducedMotion.matches || plainly()) return swap(keyboard);
     shot = { from: side, to: 1 - side, start: performance.now(), keyboard, roll: rolls[side], was: turn, speed: 0 };
@@ -403,8 +426,10 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   luggage.addEventListener('pointerdown', (e) => { if (shot || waiting || (side && grip.contains(e.target))) e.stopImmediatePropagation(); }, true);
 
   function corner() { return [body.offsetLeft, body.offsetTop]; }
-  function fit(jet) {
-    if (jet) plane = jet;
+  const through = (steps) => { while (!steps.next().done); };
+  const fit = () => through(fitting());
+  // In steps, so the first time there's room between them
+  function* fitting() {
     const W = sides.clientWidth, H = sides.clientHeight;
     if (!W) return;
     if (shot) { shot = null; plane.park(); for (const el of plane.parts) el.classList.remove('behind'); side = 1 - side; }
@@ -416,6 +441,7 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     const spec = tag.size(m, size, SHAPES.flatMap((d, i) => (i ? [new Path2D(d), flip(d)] : [new Path2D(d)])));
     tag.at = { stand: spec.stand[1], hinge: spec.hinge, leaf: spec.leaf, out: spec.out, half: spec.wide / 2 };
     find('.tag b').style.top = `${spec.pad}px`;
+    yield;
     // As much room round it as the page has
     const [left, top] = corner();
     const box = sides.getBoundingClientRect();
@@ -431,17 +457,36 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
     for (const b of buttons) b.style.margin = `${top}px 0 0 ${left}px`;
     over.style.top = `${top}px`;
     over.style.height = `${H}px`;
-    see();
-    for (const p of peels) p.size(m, { left: -m.X - gap, right: m.X + gap, top: -m.Y - 150, bottom: m.Y + 108 });
+    yield* seeing();
+    for (const p of peels) {
+      yield;
+      p.size(m, { left: -m.X - gap, right: m.X + gap, top: -m.Y - 150, bottom: m.Y + 108 });
+    }
+    yield;
     rest(side);
+    yield;
+    if (!ready) for (const [i, it] of sheets.entries()) yield* it.now().ahead?.(posed(i)) ?? [];
+    ready = true;
     draw(performance.now());
   }
   let views;
-  function see() {
-    const [mine, ...rest_] = [shell, ...sheets].map((it) => it.now());
+  const see = () => through(seeing());
+  function* seeing() {
+    const mine = shell.now();
     mine.see(views[0]);
     mine.build(m);
-    rest_.forEach((it, i) => it.build(m, views[i + 1]));
+    for (const [i, it] of sheets.entries()) {
+      yield;
+      it.now().build(m, views[i + 1]);
+    }
+  }
+  const fits = () => Boolean(m) && m.W === sides.clientWidth && m.H === sides.clientHeight;
+  // The first time. If the page changed shape meanwhile, or the 3D went, it's all measured again.
+  async function build(jet) {
+    plane = jet;
+    const steps = fitting();
+    while (!steps.next().done) await breath();
+    if (ready && (again || !fits())) fit();
   }
   const flip = (d) => { const p = new Path2D(); p.addPath(new Path2D(d), new DOMMatrix([1, 0, 0, -1, 0, 0])); return p; };
 
@@ -454,12 +499,12 @@ export function mountReveal(luggage, { tell, busy, shut, stills, signature }) {
   // Moved to a screen with finer or coarser dots
   let dots;
   const screen_ = () => { dots?.removeEventListener('change', moved); dots = matchMedia(`(resolution: ${devicePixelRatio}dppx)`); dots.addEventListener('change', moved); };
-  const moved = () => { screen_(); if (m && !shot) fit(); };
+  const moved = () => { screen_(); if (!ready) again = true; else if (!shot) fit(); };
   screen_();
-  document.fonts.ready.then(() => { if (m) { tag.print(); dirty.tag = true; ask(); } });
+  document.fonts.ready.then(() => { if (ready) { tag.print(); dirty.tag = true; ask(); } else if (m) again = true; });
 
   return {
-    fit, corner, swing: () => (side ? push.swing() : parked.roll),
+    build, fit, fits, corner, swing: () => (side ? push.swing() : parked.roll),
     // Where the tag hangs, so nothing's under it
     tag: () => ({ x: m.X + tag.at.out, half: tag.at.half, reach: tag.at.hinge + tag.at.leaf + 4 }),
     print: (text, show) => { tag.say(text, show); dirty.tag = true; ask(); },

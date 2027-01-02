@@ -20,16 +20,17 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="canonical" href="https://mubbie.dev/connect">
-  <link rel="preload" href="/fonts/plex-sans-400-600.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/source-serif-4-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/source-serif-4-500-italic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/caveat-500.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/data/races-2027.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/terminal.css">
   <link rel="stylesheet" href="/connect.css">
   <link rel="stylesheet" href="/records.css">
+  <link rel="preload" href="/fonts/plex-sans-400-600-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-600-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/source-serif-4-500-italic-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/plex-mono-500-core.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/caveat-500-core.woff2" as="font" type="font/woff2" fetchpriority="low" crossorigin>
+  <link rel="preload" href="/data/races-2027.json" as="fetch" crossorigin>
   <script>
     let saved = null;
     try { saved = localStorage.getItem('mubbie-theme-explicit'); } catch (e) { /* storage blocked */ }

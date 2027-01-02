@@ -32,7 +32,7 @@ export function mountSuitcase(root, stickers) {
   const luggage = root.querySelector('.luggage');
   let kit = null;
   let coming = null;
-  const load = () => (coming ??= import('./suitcase/case.js').then(({ mountCase }) => { kit = mountCase(luggage, stickers); }).catch((error) => {
+  const load = () => (coming ??= import('./suitcase/case.js').then(async ({ mountCase }) => { kit = await mountCase(luggage, stickers); }).catch((error) => {
     console.error(error);
     luggage.outerHTML = `<ul class="stickers-plain">${stickers.map((s) => `<li data-place="${esc(s.place.id)}">${stickerSvg(s)}<span class="sr-only">${esc(s.place.name)}</span></li>`).join('')}</ul>`;
   }));

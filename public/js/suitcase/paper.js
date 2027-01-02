@@ -6,6 +6,7 @@
 import { back, block, gripPath, thin, tube } from './case3d.js';
 
 import { detail, draws } from './detail.js';
+import { check, made as ready, program } from './steps.js';
 
 const VS = `#version 300 es
 in vec3 aP, aN; in vec2 aT; out vec3 vN, vQ, vP; out vec2 vT;
@@ -59,33 +60,22 @@ void main(){
 export const COLS = 52,
   ROWS = 40;
 
-export function mountPaper3d(canvas) {
+export async function mountPaper3d(canvas) {
   if (!draws()) return null;
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, stencil: true });
   if (!gl) return null;
-  let p, spots;
-  function setUp() {
-    p = gl.createProgram();
-    spots = {};
-    for (const [type, src] of [
-      [gl.VERTEX_SHADER, VS],
-      [gl.FRAGMENT_SHADER, FS],
-    ]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p, s);
-    }
-    ['aP', 'aN', 'aT'].forEach((n, i) => gl.bindAttribLocation(p, i, n));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    gl.useProgram(p);
-  }
-  setUp();
+  let inks;
+  const start = () => { inks = program(gl, VS, FS, ['aP', 'aN', 'aT']); };
+  const finish = () => {
+    check(gl, inks);
+    gl.useProgram(inks.p);
+  };
+  start();
+  await ready(gl, [inks]);
+  finish();
   // What's on the graphics card, to make again if the browser takes it away
   const made = [];
-  const at = (n) => (spots[n] ??= gl.getUniformLocation(p, n));
+  const at = (n) => inks.at(n);
   let m,
     view,
     solid = [];
@@ -236,7 +226,7 @@ export function mountPaper3d(canvas) {
     gl.disable(gl.STENCIL_TEST);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.useProgram(p);
+    gl.useProgram(inks.p);
     const f = (n, v) => gl.uniform1f(at(n), v);
     gl.uniform3f(at('uEye'), 0, m.eye, m.far + m.Z);
     f('uZ', m.far);
@@ -334,7 +324,8 @@ export function mountPaper3d(canvas) {
     draw,
     revive() {
       solid = [];
-      setUp();
+      start();
+      finish();
       for (const it of made) it.make();
       if (m) build(m, view);
     },

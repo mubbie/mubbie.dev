@@ -3,7 +3,7 @@
 // lends the trees, hills and tiles. It waits for a tap, and the list of stops jumps straight to one.
 // With reduced motion it is a still picture of the chosen stop.
 // The last day it rains over the Cascades, and clears into the sunset on a wet road.
-import { reducedMotion, textScale, ICONS } from './util.js';
+import { breath, reducedMotion, textScale, ICONS } from './util.js';
 import { aim, ME, clamp, smooth, pens, palette, drawMoon, h, mix, INK, LAMP, PEARL, alpha } from './pixels.js';
 import { createDriveLife } from './drive-life.js';
 import { world, tinter, massif, block, barn, house } from './ride-land.js';
@@ -914,6 +914,22 @@ export function mountRoadSigns(trip,place,{date}={}){
     g=canvas.getContext('2d',{alpha:false});
     update();
   }
+  // Paints one missing strip of the picture this many seconds on. True when there are none
+  function ahead(secs){
+    const future=moment(Math.min(END,s+secs));
+    const key=clamp(keys.findLastIndex(k=>future.p>=k),0,keys.length-2);
+    for(const [layer,rate] of layers)for(const k of [key,key+1]){
+      const x=Math.round(W/2)+Math.round(future.t*rate+(layer==='cloud'?(s+secs)*.54-72:0));
+      if(!land.ready(W,layer,0,k,x))return false;
+    }
+    return true;
+  }
+  // The first picture takes a dozen strips, so they're painted on the way here. Arriving early draws what's left
+  let coming=false;
+  async function prepare(){
+    while(coming&&!near&&!ahead(0))await breath();
+    if(coming&&!near){near=true;update();}
+  }
   function tick(now){
     frame=0;
     if(!visible||document.hidden||!(playing||life.busy()))return;
@@ -931,12 +947,7 @@ export function mountRoadSigns(trip,place,{date}={}){
     }
     if(playing){
       // Prepare at most one missing strip before the next light change or tile edge.
-      const future=moment(Math.min(END,s+1.1));
-      const key=clamp(keys.findLastIndex(k=>future.p>=k),0,keys.length-2);
-      outer: for(const [layer,rate] of layers)for(const k of [key,key+1]){
-        const x=Math.round(W/2)+Math.round(future.t*rate+(layer==='cloud'?(s+1.1)*.54-72:0));
-        if(!land.ready(W,layer,0,k,x))break outer;
-      }
+      ahead(1.1);
     }
     if(playing||life.busy())frame=requestAnimationFrame(tick);
   }
@@ -992,8 +1003,8 @@ export function mountRoadSigns(trip,place,{date}={}){
     resize=requestAnimationFrame(layout);
   }).observe(el);
   if('IntersectionObserver' in window){
-    new IntersectionObserver(([e])=>{near=e.isIntersecting;if(near)update();},{rootMargin:'400px 0px'}).observe(canvas);
-    new IntersectionObserver(([e])=>{visible=e.isIntersecting;go();}).observe(canvas);
+    new IntersectionObserver(([e])=>{coming=e.isIntersecting;if(coming)prepare();else near=false;},{rootMargin:'800px 0px'}).observe(canvas);
+    new IntersectionObserver(([e])=>{visible=e.isIntersecting;near||=visible;go();}).observe(canvas);
   }else visible=near=true;
   layout();mode();
   return {
