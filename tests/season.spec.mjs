@@ -103,6 +103,7 @@ test('photo: it lies around the edges, and the face and the signature stay clear
 
 test('photo: a cursor brushes the leaves off, and more come down', async ({ page }, testInfo) => {
   test.skip(phone(testInfo), 'a cursor');
+  test.setTimeout(90_000); // every picture is drawn, and a machine with no graphics chip takes its time
   await open(page, '2027-10-25');
   await expect(page.locator(PHOTO)).toHaveCount(1);
   const before = await settled(page);
@@ -114,8 +115,23 @@ test('photo: a cursor brushes the leaves off, and more come down', async ({ page
     for (let i = 0; i <= 5; i++) await page.mouse.move(box.x - 30 + ((box.width + 60) * (back ? 5 - i : i)) / 5, box.y + y + (i % 2) * 10);
   }
   await page.mouse.move(box.x + box.width / 2, box.y + box.height + 200);
-  await expect.poll(() => settled(page), { intervals: [100] }).toBeLessThan(before * 0.6);
-  await expect.poll(() => settled(page), { timeout: 25_000, intervals: [500] }).toBeGreaterThan(before * 0.7);
+  // The rest is played on the page's clock, 20 pictures a second. A slow machine draws fewer than that, and there
+  // the leaves fall in slow motion: by a real clock they'd be late
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), 50);
+    window.cancelAnimationFrame = (id) => clearTimeout(id);
+  });
+  const play = async (secs, done) => {
+    let now = await settled(page);
+    for (let i = 0; i < secs * 2 && !done(now); i++) {
+      await page.clock.runFor(500);
+      now = await settled(page);
+    }
+    return now;
+  };
+  expect(await play(5, (now) => now < before * 0.6)).toBeLessThan(before * 0.6);
+  // They take about 12 seconds to come back
+  expect(await play(25, (now) => now > before * 0.7)).toBeGreaterThan(before * 0.7);
 });
 
 test('photo: with reduced motion it lies still, and still brushes off', async ({ page }, testInfo) => {
