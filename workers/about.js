@@ -10,11 +10,13 @@ import { NOTEBOOK, notebookRows } from '../scripts/about.mjs';
 
 const WAIT_MS = 1500;
 
+/** @param {Request} request @param {Env} env @param {Ctx} ctx @returns {Promise<Post[] | null>} */
 async function newestPosts(request, env, ctx) {
   const res = await handlePosts(new Request(new URL('/api/posts?all=1', request.url)), env, ctx);
   return res.ok ? res.json() : null;
 }
 
+/** @param {Request} request @param {Env} env @param {Ctx} ctx */
 export async function handleAbout(request, env, ctx) {
   const headers = { ...API_HEADERS, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' };
   if (request.method === 'HEAD') return new Response(null, { headers });

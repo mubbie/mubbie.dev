@@ -4,6 +4,9 @@
 // files as the site, so there is nothing to keep in step by hand. The build saves it as
 // /data/mubbie.txt, and the Worker answers /mubbie.md with it and the newest essays (workers/about.js).
 // A page that changes shape fails the build here instead of dropping a section quietly.
+//
+// npm run check reads the server's own files. This one is the build's, so the checker skips it.
+// @ts-nocheck
 
 const SITE = 'https://mubbie.dev';
 
@@ -42,6 +45,7 @@ const listed = (parts) => parts.filter(Boolean).join(', ');
 // ─── The notebook ───
 // Shared with the Worker, which swaps in the newest list
 export const NOTEBOOK = '## My writing';
+/** @param {Post[]} posts @returns {string} */
 export function notebookRows(posts) {
   return bullets(posts.map((p) => {
     const minutes = Math.round(Number(p.wordcount) / 250);

@@ -13,12 +13,14 @@
 
 import { API_HEADERS, json, methodNotAllowed } from './http.js';
 
-const hostOf = (env) => env.GITHUB_HOST || 'https://github.com';
-const apiOf = (env) => env.GITHUB_API || 'https://api.github.com';
+const hostOf = (/** @type {Env} */ env) => env.GITHUB_HOST || 'https://github.com';
+const apiOf = (/** @type {Env} */ env) => env.GITHUB_API || 'https://api.github.com';
+/** @param {Env} env @returns {env is GithubEnv} */
 const isOpen = (env) => !!(env.GITHUB_APP && env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.GITHUB_PRIVATE_KEY);
 // GitHub turns away callers with no name, so this gives a plain one
 const HEADERS = { Accept: 'application/vnd.github+json', 'User-Agent': 'site-maker', 'X-GitHub-Api-Version': '2022-11-28' };
 
+/** @param {Request} request @param {Env} env */
 export async function handleGithub(request, env) {
   const url = new URL(request.url), what = url.pathname.slice('/api/github'.length);
   const allowed = { '': 'GET', '/start': 'GET', '/callback': 'GET', '/done': 'POST' }[what];
@@ -34,8 +36,10 @@ export async function handleGithub(request, env) {
 // ── Asking ──
 // The cookie ties the answer to the browser that asked, so nobody can be handed someone else's account.
 // Each open maker has a name of its own and a cookie of its own, so two of them never take each other's answer
+/** @param {URL} url @param {string} tab @param {string} value @param {number} age */
 const cookieOf = (url, tab, value, age) => `gh_state_${tab}=${value}; Path=/api/github; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
 
+/** @param {URL} url @param {GithubEnv} env */
 function start(url, env) {
   const asked = url.searchParams.get('tab') ?? '', tab = TAB.test(asked) ? asked : crypto.randomUUID().slice(0, 8);
   const state = `${crypto.randomUUID()}.${tab}${url.searchParams.has('here') ? HERE : ''}`;
@@ -47,8 +51,9 @@ function start(url, env) {
 }
 
 const HERE = '-here', TAB = /^[0-9a-f]{8}$/;
-const tabOf = (url) => url.searchParams.get('state')?.match(/\.([0-9a-f]{8})(?:-here)?$/)?.[1] ?? '';
+const tabOf = (/** @type {URL} */ url) => url.searchParams.get('state')?.match(/\.([0-9a-f]{8})(?:-here)?$/)?.[1] ?? '';
 
+/** @param {Request} request @param {URL} url @param {GithubEnv} env */
 async function callback(request, url, env) {
   const tab = tabOf(url), kept = tab && request.headers.get('Cookie')?.match(new RegExp(`(?:^|;\\s*)gh_state_${tab}=([\\w.-]+)`))?.[1], code = url.searchParams.get('code');
   if (!kept || kept !== url.searchParams.get('state')) return back(url, { error: 'state' });
@@ -69,6 +74,7 @@ async function callback(request, url, env) {
 
 // A small page that hands the answer to the page that asked, on this site only, and closes itself. In the same
 // tab it leaves the answer in that tab's own storage, which /make empties as it reads it
+/** @param {URL} url @param {{ token: string } | { error: string }} answer */
 function back(url, answer) {
   const here = url.searchParams.get('state')?.endsWith(HERE), nonce = crypto.randomUUID(), tab = tabOf(url), note = JSON.stringify({ ...answer, tab }).replaceAll('<', '\\u003c');
   return new Response(`<!DOCTYPE html>
@@ -107,6 +113,7 @@ setTimeout(() => { document.querySelector('p').textContent = 'Go back to your si
 
 // ── Giving it back ──
 // Whoever holds the key can only undo with it, so it's all this needs to be told
+/** @param {Request} request @param {GithubEnv} env */
 async function done(request, env) {
   let token;
   try { ({ token } = JSON.parse((await request.text()).slice(0, 2000))); } catch { /* said below */ }
@@ -120,7 +127,7 @@ async function done(request, env) {
       return res.json();
     }));
     // The list also has accounts they only share a repository with, and those aren't theirs to touch
-    const mine = me.id ? all.installations.filter((i) => i.app_slug === env.GITHUB_APP && i.target_type === 'User' && i.account?.id === me.id) : [];
+    const mine = me.id ? all.installations.filter((/** @type {any} */ i) => i.app_slug === env.GITHUB_APP && i.target_type === 'User' && i.account?.id === me.id) : [];
     const pass = mine.length && await passFor(env);
     for (const { id } of mine) {
       const gone = await fetch(`${apiOf(env)}/app/installations/${Number(id)}`, { method: 'DELETE', headers: { ...HEADERS, Authorization: `Bearer ${pass}` } });
@@ -137,19 +144,21 @@ async function done(request, env) {
 }
 
 // ── The app's own pass, good for a few minutes, signed with its private key ──
-const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+const b64 = (/** @type {Uint8Array} */ bytes) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+/** @param {GithubEnv} env @param {number} now */
 export async function passFor(env, now = Math.floor(Date.now() / 1000)) {
-  const enc = new TextEncoder(), part = (o) => b64(enc.encode(JSON.stringify(o)));
+  const enc = new TextEncoder(), part = (/** @type {object} */ o) => b64(enc.encode(JSON.stringify(o)));
   const words = `${part({ alg: 'RS256', typ: 'JWT' })}.${part({ iat: now - 60, exp: now + 300, iss: env.GITHUB_CLIENT_ID })}`;
   const key = await crypto.subtle.importKey('pkcs8', keyBytes(env.GITHUB_PRIVATE_KEY), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   return `${words}.${b64(new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(words))))}`;
 }
 // GitHub hands out the older "RSA PRIVATE KEY" wrapping, and Workers only read the newer one.
 // The key inside is the same, so this puts the newer wrapping around it
+/** @param {string} pem */
 function keyBytes(pem) {
   const raw = Uint8Array.from(atob(pem.replace(/\\n/g, '\n').replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
   if (!pem.includes('BEGIN RSA PRIVATE KEY')) return raw;
-  const sized = (tag, body) => {
+  const sized = (/** @type {number} */ tag, /** @type {ArrayLike<number> & Iterable<number>} */ body) => {
     const n = body.length, size = n < 128 ? [n] : n < 256 ? [0x81, n] : [0x82, n >> 8, n & 255];
     return Uint8Array.from([tag, ...size, ...body]);
   };

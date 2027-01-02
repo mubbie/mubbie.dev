@@ -7,6 +7,7 @@
     "skill": "node scripts/skill/build.mjs",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
+    "check": "tsc -p workers",
     "test": "node --test --no-warnings tests/worker.test.mjs tests/html.test.mjs tests/favorites.test.mjs tests/places.test.mjs tests/shell.test.mjs tests/sections.test.mjs tests/week.test.mjs tests/visit.test.mjs tests/photo.test.mjs tests/about.test.mjs tests/maker.test.mjs tests/steal.test.mjs tests/github.test.mjs tests/fonts.test.mjs",
     "test:integration": "node --test --no-warnings tests/integration.test.mjs",
     "test:browser": "playwright test",
@@ -16,9 +17,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@cloudflare/workers-types": "5.20261229.1",
     "@playwright/test": "1.66.0",
     "esbuild": "0.28.2",
     "sharp": "^0.35.5",
+    "typescript": "7.1.2",
     "wrangler": "^4.173.1"
   }
 }

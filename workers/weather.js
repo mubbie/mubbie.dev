@@ -10,11 +10,12 @@ import { fetchUpstream, UpstreamError } from './posts.js';
 const WTTR = 'https://wttr.in/Seattle?format=j1';
 const CACHE_SECONDS = 900;
 
-const whole = (v) => (/^-?\d{1,3}$/.test(String(v ?? '')) ? Number(v) : null);
-const amount = (v) => (/^\d{1,3}(\.\d{1,2})?$/.test(String(v ?? '')) ? Number(v) : null);
-const word = (v, max) => (typeof v === 'string' && v.length <= max ? v.trim() : null);
+const whole = (/** @type {unknown} */ v) => (/^-?\d{1,3}$/.test(String(v ?? '')) ? Number(v) : null);
+const amount = (/** @type {unknown} */ v) => (/^\d{1,3}(\.\d{1,2})?$/.test(String(v ?? '')) ? Number(v) : null);
+const word = (/** @type {unknown} */ v, /** @type {number} */ max) => (typeof v === 'string' && v.length <= max ? v.trim() : null);
 
 // The fields the site shows, or null when wttr.in sends something else
+/** @param {any} data */
 export function weatherFields(data) {
   const w = data?.current_condition?.[0];
   const fields = {
@@ -31,11 +32,12 @@ export function weatherFields(data) {
 
 // How much cloud, rain and wind, how far you can see, and what fell earlier today. The picture manages
 // without any of them, so one that's missing or odd is left out.
+/** @param {any} data @param {any} w */
 function finerPoints(data, w) {
   const part = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric' })
     .formatToParts(new Date()).map(({ type, value }) => [type, value]));
   const now = Number(part.hour) + Number(part.minute) / 60;
-  const today = Array.isArray(data.weather) ? data.weather.find((d) => d?.date === `${part.year}-${part.month}-${part.day}`)?.hourly : null;
+  const today = Array.isArray(data.weather) ? data.weather.find((/** @type {any} */ d) => d?.date === `${part.year}-${part.month}-${part.day}`)?.hourly : null;
   // Every three hours, as "0", "300" up to "2100"
   const spells = (Array.isArray(today) ? today : []).map((h) => ({ at: Number(h?.time) / 100, mm: amount(h?.precipMM), code: whole(h?.weatherCode), gust: whole(h?.WindGustMiles) }));
   const points = {
@@ -43,9 +45,9 @@ function finerPoints(data, w) {
     mm: amount(w.precipMM),
     miles: whole(w.visibilityMiles),
     gustMph: spells.findLast((s) => s.at <= now)?.gust ?? null,
-    earlier: spells.filter((s) => s.at + 3 <= now && s.mm > 0 && s.code !== null).map(({ at, mm, code }) => ({ hours: Math.round((now - at - 3) * 10) / 10, mm, code })),
+    earlier: spells.filter((s) => s.at + 3 <= now && (s.mm ?? 0) > 0 && s.code !== null).map(({ at, mm, code }) => ({ hours: Math.round((now - at - 3) * 10) / 10, mm, code })),
   };
-  return Object.fromEntries(Object.entries(points).filter(([, v]) => v !== null && v.length !== 0));
+  return Object.fromEntries(Object.entries(points).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)));
 }
 
 export async function handleWeather() {
