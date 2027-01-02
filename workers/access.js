@@ -9,27 +9,31 @@ const CERTS_TTL_MS = 60 * 60 * 1000;
 const CERTS_MIN_REFETCH_MS = 60 * 1000; // an unknown key id triggers at most one refetch a minute
 const CLOCK_SKEW_SECONDS = 60;
 
+/** @type {{ keys: (JsonWebKey & { kid?: string })[], fetchedAt: number }} */
 let certs = { keys: [], fetchedAt: 0 };
 
+/** @param {string} s */
 function b64urlToBytes(s) {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
   const bin = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-const decodePart = (part) => JSON.parse(new TextDecoder().decode(b64urlToBytes(part)));
+const decodePart = (/** @type {string} */ part) => JSON.parse(new TextDecoder().decode(b64urlToBytes(part)));
 
 // Only a good response with keys replaces the cache, so an outage never caches "no keys"
+/** @param {string} teamDomain */
 async function refreshCerts(teamDomain) {
   try {
     const res = await fetch(`https://${teamDomain}/cdn-cgi/access/certs`, { signal: AbortSignal.timeout(5000) });
-    const keys = res.ok ? (await res.json()).keys : null;
+    const keys = res.ok ? /** @type {any} */ (await res.json()).keys : null;
     if (Array.isArray(keys) && keys.length) certs = { keys, fetchedAt: Date.now() };
   } catch (err) {
     console.error('access certs fetch failed:', err);
   }
 }
 
+/** @param {unknown} kid @param {string} teamDomain */
 async function keyFor(kid, teamDomain) {
   const age = Date.now() - certs.fetchedAt;
   let jwk = certs.keys.find((k) => k.kid === kid);
@@ -41,6 +45,7 @@ async function keyFor(kid, teamDomain) {
   return jwk;
 }
 
+/** @param {string} token @param {Env} env */
 export async function verifyAccessJwt(token, env) {
   if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return false;
   try {

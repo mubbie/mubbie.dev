@@ -58,20 +58,30 @@ const RULE_MESSAGES = {
   'phone-numbers-not-allowed': 'No phone numbers, please. Anyone can read these.',
 };
 
+/** @param {Env} env @returns {env is GuestbookEnv} */
 const isOpen = (env) => Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET && env.GUESTBOOK_SALT && env.GUESTBOOK);
+
+/** @param {Env} env @returns {env is With<'GUESTBOOK'>} */
+const hasStore = (env) => Boolean(env.GUESTBOOK);
 
 // The one Durable Object that holds the guestbook. It's made near Seattle (western North
 // America), where the reviewer and most visitors are; the hint only counts when it's created.
-const storeOf = (env) => env.GUESTBOOK.get(env.GUESTBOOK.idFromName('guestbook'), { locationHint: 'wnam' });
+const storeOf = (/** @type {With<'GUESTBOOK'>} */ env) => env.GUESTBOOK.get(env.GUESTBOOK.idFromName('guestbook'), { locationHint: 'wnam' });
 
 // Reads are tried once more when the object was reset mid-call (a deploy, a restart).
 // Writes aren't: a retried add() could keep the same note twice.
+/**
+ * @template {'check' | 'published' | 'review'} Method
+ * @param {With<'GUESTBOOK'>} env @param {Method} method @param {Parameters<Store[Method]>} args
+ * @returns {Promise<Awaited<ReturnType<Store[Method]>>>}
+ */
 async function read(env, method, ...args) {
+  const ask = () => /** @type {any} */ (storeOf(env))[method](...args);
   try {
-    return await storeOf(env)[method](...args);
+    return await ask();
   } catch (err) {
-    if (!err?.retryable) throw err;
-    return storeOf(env)[method](...args);
+    if (!(/** @type {any} */ (err)?.retryable)) throw err;
+    return ask();
   }
 }
 const RATE_LIMITED = { error: 'rate-limited', message: 'That\'s a lot of notes. Try again in an hour.' };
@@ -79,6 +89,7 @@ const QUEUE_FULL = { error: 'queue-full', message: 'I have a pile of notes to re
 
 // ─── Text checks ───
 
+/** @param {string} input */
 async function sha256(input) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -87,6 +98,7 @@ async function sha256(input) {
 // An IPv6 address as its eight 16-bit groups, or null if it isn't one. Takes every
 // spelling: "::" shorthand, leading zeros, upper case, a zone (%eth0), a dotted quad at
 // the end (two groups).
+/** @param {string} ip */
 function ipv6Groups(ip) {
   let s = ip.toLowerCase().replace(/%.*$/, '');
   const quad = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
@@ -112,6 +124,7 @@ function ipv6Groups(ip) {
 // /64 and can pick any address in it, so IPv6 counts by /64; IPv4, and IPv4-mapped IPv6
 // (::ffff:a.b.c.d in any spelling), by the full IPv4 address. Anything that doesn't parse
 // counts as itself, so it can't land in someone else's bucket.
+/** @param {string} ip */
 export function visitorAddress(ip) {
   if (!ip.includes(':')) return ip;
   const g = ipv6Groups(ip);
@@ -122,6 +135,7 @@ export function visitorAddress(ip) {
 
 // [current hash, hash under the old full-address scheme]. Blocks made before IPv6 was
 // counted by /64 used the full address, so both are checked.
+/** @param {Request} request @param {GuestbookEnv} env */
 async function visitorHashes(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const current = await sha256(`${env.GUESTBOOK_SALT}:${visitorAddress(ip)}`);
@@ -130,6 +144,7 @@ async function visitorHashes(request, env) {
 }
 
 // Newest first, since storage lists keys in lexicographic order
+/** @param {number} now */
 function newId(now) {
   return `${String(9_999_999_999_999 - now).padStart(13, '0')}-${crypto.randomUUID().slice(0, 8)}`;
 }
@@ -145,7 +160,7 @@ function newId(now) {
 //     cancel tag (England, Scotland, Wales). Every other tag character goes, so 🏴 can't
 //     carry hidden text, even dressed up as a flag ("🏴" + tags "ignore" + cancel).
 // The first group is what to keep; everything else matched is removed.
-const tagLetters = (s) => [...s].map((c) => `\\u{${(0xE0000 + c.codePointAt(0)).toString(16)}}`).join('');
+const tagLetters = (/** @type {string} */ s) => [...s].map((c) => `\\u{${(0xE0000 + (c.codePointAt(0) ?? 0)).toString(16)}}`).join('');
 const SUBDIVISION_FLAG = `\\u{1F3F4}(?:${['gbeng', 'gbsct', 'gbwls'].map(tagLetters).join('|')})\\u{E007F}`;
 // a picture, maybe a skin tone or VS16, then the joiner, then another picture
 const EMOJI_JOINER = '(?<=\\p{Extended_Pictographic}[\\uFE0F\\p{Emoji_Modifier}]?)\\u200D(?=\\p{Extended_Pictographic})';
@@ -167,6 +182,7 @@ const STACKED_MARKS = /(\p{M}{4})\p{M}+/gu;
 // Runs on up to 16 KB of anyone's text, so every step is linear: trailing spaces are
 // trimmed line by line, not with a /[^\S\n]+\n/ pattern, which rescans a long run of
 // spaces once per space (16 KB of them took 115 ms in Node). Exported for tests.
+/** @param {unknown} input */
 export function clean(input) {
   return String(input)
     .replace(/\p{Cs}/gu, '')
@@ -188,10 +204,10 @@ const BLANK_SYMBOLS = '\u2800\uFFFC\u{1D159}';
 // Blank-looking: nothing but whitespace, blank symbols and combining marks (which, with no
 // letter under them, draw nothing or float over the note above)
 const VISIBLE = new RegExp(`[^\\p{White_Space}\\p{M}${BLANK_SYMBOLS}]`, 'u');
-const isBlank = (s) => !VISIBLE.test(s);
+const isBlank = (/** @type {string} */ s) => !VISIBLE.test(s);
 
 // Characters, as people count them: an emoji is one, not two
-const charCount = (s) => [...s].length;
+const charCount = (/** @type {string} */ s) => [...s].length;
 
 // Characters that draw like Latin letters, as those letters: Unicode's confusables list
 // (lookalikes.js, made by scripts/lookalikes.mjs), plus lowercase Cherokee (the list has
@@ -222,8 +238,9 @@ const LOOKALIKE = new RegExp(`[${[...LATIN.keys()].map((c) => `\\u{${c.codePoint
 // Lookalikes are swapped before NFKD and again after it, for the ones NFKD makes. The text
 // is normalized in one call, not one character at a time, which took 6 times as long on
 // 64 KB of Chinese.
+/** @param {string} s @param {boolean} lAsI @param {boolean} lower */
 function latin(s, lAsI = false, lower = true) {
-  const swap = (c) => {
+  const swap = (/** @type {string} */ c) => {
     const letters = LATIN.get(c);
     const read = letters === 'l' && lAsI ? 'i' : letters;
     return lower || c === c.toLowerCase() ? read : read.toUpperCase();
@@ -235,12 +252,13 @@ function latin(s, lAsI = false, lower = true) {
 
 // The letters in text, read as Latin, with everything else a space: a symbol that passes for
 // a letter (¡ for i, € for e) is a break here, not a letter
-const latinLetters = (s) => latin(s.replace(MARKS_AND_BLANKS, '').replace(/\P{L}/gu, ' '));
+const latinLetters = (/** @type {string} */ s) => latin(s.replace(MARKS_AND_BLANKS, '').replace(/\P{L}/gu, ' '));
 
 // For names only: digits and symbols that stand in for letters, letter pairs that draw like
 // one letter ("rn" for m, "cl" for d), and l, which draws like I in many fonts
+/** @type {Record<string, string>} */
 const STAND_INS = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 6: 'b', 8: 'b', '!': 'i', '|': 'i', '@': 'a', $: 's', l: 'i' };
-const standIns = (s) => s.replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/[013468!|@$l]/g, (c) => STAND_INS[c]);
+const standIns = (/** @type {string} */ s) => s.replace(/rn/g, 'm').replace(/cl/g, 'd').replace(/[013468!|@$l]/g, (c) => STAND_INS[c]);
 const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map((s) => standIns(latin(s)));
 
 // "Mubbie", "Мubbіe" (Cyrillic М and і), "mubb1e", "M u b b i e", "TheRealMubbie": names a
@@ -252,6 +270,7 @@ const OWNER_NAMES = ['mubbie', 'mubarak', 'idoko'].map((s) => standIns(latin(s))
 // a symbol (! | @ $) is a break anywhere, a digit only on the edge of a word: "M.u.b.b.i.e1"
 // and "@M.u.b.b.1.e!" (where the lone 1 is still i) both count. And once more with only the
 // letters, for symbols that pass for a letter at the edge of a name ("¡M u b b i e!").
+/** @param {string} name */
 export function looksLikeOwner(name) {
   const letters = latin(name);
   const asBreaks = letters.replace(/[!|@$]/g, ' ').replace(/(?<=[a-z])\d+(?![a-z\d])|(?<![a-z\d])\d+(?=[a-z])/g, ' ');
@@ -259,6 +278,7 @@ export function looksLikeOwner(name) {
     || hasOwnerName(standIns(latinLetters(name)));
 }
 
+/** @param {string} letters */
 function hasOwnerName(letters) {
   const words = letters.match(/[a-z]+/g) ?? [];
   const joined = words.join('');
@@ -295,7 +315,8 @@ function hasOwnerName(letters) {
 const ORDINARY_LETTER = /[А-яЁёІіЇїЄєҐґЎў\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03CE]/u;
 const LOOKALIKE_SCRIPT = /[\p{sc=Cyrillic}\p{sc=Greek}\p{sc=Common}\p{sc=Lisu}\p{sc=Coptic}\p{sc=Old_Italic}\p{sc=Carian}\p{sc=Lycian}\p{sc=Lydian}\p{sc=Deseret}\p{sc=Warang_Citi}\p{sc=Elbasan}\p{sc=Miao}\p{sc=Old_Hungarian}\p{sc=Old_Turkic}\p{sc=Runic}\p{sc=Osage}]/u;
 const ALPHABETS = ['Cyrillic', 'Greek', 'Armenian', 'Georgian', 'Hebrew', 'Arabic', 'Cherokee'].map((sc) => new RegExp(`\\p{sc=${sc}}`, 'u'));
-const unusualLookalike = (c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/[\p{P}\p{Sc}\p{Sm}]/u.test(c);
+const unusualLookalike = (/** @type {string} */ c) => LATIN.has(c) && LOOKALIKE_SCRIPT.test(c) && !ORDINARY_LETTER.test(c) && !/[\p{P}\p{Sc}\p{Sm}]/u.test(c);
+/** @param {string} word */
 function madeUp(word) {
   if (/\p{Script=Latin}|@|:\/\//u.test(word.normalize('NFKD'))) return true;
   for (const c of word) {
@@ -308,6 +329,7 @@ function madeUp(word) {
 // The hard rules. Returns a reason code, or null when the note may proceed. The patterns
 // only start a match where a word starts (the lookbehinds), so a long word with no @ or
 // dot in it is read once, not once per letter. Exported for tests.
+/** @param {string} name @param {string} message */
 export function ruleViolation(name, message) {
   if (isBlank(name)) return 'name-required';
   if (isBlank(message)) return 'message-required';
@@ -318,6 +340,7 @@ export function ruleViolation(name, message) {
 
 // The rules on what a note says: no links, emails or phone numbers. Exported so the tests
 // can time it on input longer than ruleViolation lets through.
+/** @param {string} name @param {string} message */
 export function contentViolation(name, message) {
   // Fold compatibility forms first, so "ｗｗｗ．spam．com" (full-width) reads as
   // www.spam.com, and drop accents and blank symbols, so "206-555⠀0100" (a Braille blank
@@ -327,12 +350,12 @@ export function contentViolation(name, message) {
   const both = text.normalize('NFKC').replace(MARKS_AND_BLANKS, '');
   // folded from the text as written, since NFKC turns some lookalikes into other letters,
   // and in the case it was written in, for SENTENCE_JOIN
-  const fold = (lAsI) => text.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI, false) : word.normalize('NFKC')));
+  const fold = (/** @type {boolean} */ lAsI) => text.replace(/\S+/g, (word) => (madeUp(word) ? latin(word, lAsI, false) : word.normalize('NFKC')));
   const folded = fold(false);
-  const found = (pattern) => pattern.test(both) || pattern.test(folded);
+  const found = (/** @type {RegExp} */ pattern) => pattern.test(both) || pattern.test(folded);
   // emails first: "a@b.co" also looks like a link, but the email message is the useful one
   if (found(/(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+/)) return 'emails-not-allowed';
-  const link = (s) => LINK.test(s.replace(SENTENCE_JOIN, '. '));
+  const link = (/** @type {string} */ s) => LINK.test(s.replace(SENTENCE_JOIN, '. '));
   // and once more with l lookalikes as i, for "spam.ӀO" (palochka)
   if (link(both) || link(folded) || (folded !== both && link(fold(true)))) return 'links-not-allowed';
   if (hasPhoneNumber(both) || hasPhoneNumber(folded)) return 'phone-numbers-not-allowed';
@@ -367,6 +390,7 @@ const NOT_A_PHONE = new RegExp([
   `(?<!\\d[ \\t().-]{0,3})${YEAR}(?:(?: ?- ?| )${YEAR})+(?![ \\t().-]{0,3}\\d)`,
   `(?<![\\d.])${OCTET}(?:\\.${OCTET}){3}(?!\\d|\\.\\d)`,
 ].join('|'), 'g');
+/** @param {string} s */
 function hasPhoneNumber(s) {
   for (const [run] of s.matchAll(PHONE)) if (PHONE_IN_PART.test(run.replace(NOT_A_PHONE, '\n'))) return true;
   return false;
@@ -386,7 +410,8 @@ function hasPhoneNumber(s) {
 // phrases count across any run of spaces or none ("telegram@x", "seo\nservice"), but not
 // across punctuation ("No SEO, service workers"). The name and the note are read apart, so
 // "Ji-woo Seo" writing "Service was great" isn't spam. Exported for tests.
-const iForL = (s) => s.replaceAll('l', 'i');
+const iForL = (/** @type {string} */ s) => s.replaceAll('l', 'i');
+/** @type {Record<string, string>} */
 const SPAM_WORDS = {
   crypto: 'crypto(?:s|currenc(?:y|ies)|coins?)?(?![\\p{L}\\p{N}])',
   escort: 'escorts?(?![\\p{L}\\p{N}])',
@@ -397,6 +422,7 @@ const SPAM_WORDS = {
 const AT_WORD_START = ['crypto', 'escort', 'cialis', 'seo service'];
 const SPAM_PATTERNS = SPAM_PHRASES.map((p) => new RegExp(
   `${AT_WORD_START.includes(p) ? '(?<!\\p{L})' : ''}${SPAM_WORDS[p] ?? iForL(p).replace(/[+]/g, '\\$&').replace(/ /g, '\\s*')}`, 'u'));
+/** @param {string} name @param {string} message */
 export function spamPhrase(name, message) {
   for (const field of [name, message]) {
     const text = iForL(latin(field));
@@ -409,6 +435,7 @@ export function spamPhrase(name, message) {
   return undefined;
 }
 
+/** @param {string} token @param {Request} request @param {GuestbookEnv} env */
 async function verifyTurnstile(token, request, env) {
   const body = new FormData();
   body.append('secret', env.TURNSTILE_SECRET);
@@ -426,9 +453,11 @@ async function verifyTurnstile(token, request, env) {
 // Llama Guard says "safe", or "unsafe" plus category codes ("unsafe\nS10"). Depending on the
 // API version the answer is that text, or an object { safe, categories }; accept both.
 // If the model is unavailable or slow the note still goes to review, so nothing slips through.
+/** @param {string} input @param {Env} env @returns {Promise<{ checked: boolean, unsafe?: boolean, categories?: string }>} */
 async function aiScreen(input, env) {
   if (!env.AI) return { checked: false };
-  let timer;
+  /** @type {number | null} */
+  let timer = null;
   try {
     const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`no answer in ${AI_TIMEOUT_MS} ms`)), AI_TIMEOUT_MS); });
     const { response } = await Promise.race([env.AI.run(AI_MODEL, { messages: [{ role: 'user', content: input }] }), late]);
@@ -452,13 +481,14 @@ async function aiScreen(input, env) {
 
 // ─── Email alert ───
 
-const base64 = (s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const base64 = (/** @type {string} */ s) => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 
 // Header text as RFC 2047 UTF-8, so a name like "Zoë 😀" survives the subject line. An
 // encoded-word may be 75 characters at most, on a line of 76 at most, so the text is
 // split into words of up to 39 bytes (52 base64 characters; "Subject: " + one word is 73),
 // never inside a character, each on its own folded line.
 const HEADER_WORD_BYTES = 39;
+/** @param {string} s */
 function encodeHeader(s) {
   const words = [];
   let word = '';
@@ -474,6 +504,7 @@ function encodeHeader(s) {
 }
 
 // The alert as a raw MIME message (exported for tests)
+/** @param {Note} note @param {Pick<Env, 'NOTIFY_FROM' | 'NOTIFY_TO'>} env */
 export function alertEmail(note, env) {
   return [
     `From: mubbie.dev guestbook <${env.NOTIFY_FROM}>`,
@@ -493,11 +524,12 @@ export function alertEmail(note, env) {
       '',
       ...(note.flag ? [`(${note.flag})`, ''] : []),
       'Review it: https://mubbie.dev/admin/guestbook',
-    ].join('\r\n').replace(/\r?\n/g, '\r\n')).match(/.{1,76}/g),
+    ].join('\r\n').replace(/\r?\n/g, '\r\n')).match(/.{1,76}/g) ?? [],
     '', // the message ends with a line break
   ].join('\r\n');
 }
 
+/** @param {Note} note @param {Env} env */
 async function notify(note, env) {
   if (!env.GUESTBOOK_EMAIL || !env.NOTIFY_FROM || !env.NOTIFY_TO) return;
   try {
@@ -511,6 +543,7 @@ async function notify(note, env) {
 }
 
 // The body as text, or null once it passes maxBytes (reading stops there)
+/** @param {Request} request @param {number} maxBytes */
 async function readCapped(request, maxBytes) {
   if (!request.body) return '';
   const reader = request.body.getReader();
@@ -537,7 +570,7 @@ async function readCapped(request, maxBytes) {
 
 // ─── Storage ───
 
-const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt });
+const publicNote = (/** @type {Note} */ { name, message, createdAt }) => ({ name, message, createdAt });
 
 // The public list is kept a minute in this data center's cache: building it means a trip
 // to the Durable Object, wherever it runs, and anyone can ask for it as often as they like. The cache key
@@ -545,18 +578,22 @@ const publicNote = ({ name, message, createdAt }) => ({ name, message, createdAt
 // Browsers keep nothing: only this cache is cleared after a review action, and the
 // reviewer should see the change at once. A cache hit comes back with the zone's browser
 // cache time (4 hours) written into it, so every answer gets its header set again here.
-const publishedKey = (request) => new Request(new URL('/api/guestbook', request.url));
+const publishedKey = (/** @type {Request} */ request) => new Request(new URL('/api/guestbook', request.url));
 const BROWSER_CACHE = 'no-cache';
-const cacheFailed = (err) => { console.error('guestbook cache failed:', err); };
+// Cloudflare has one. The tests run without
+const edgeCache = () => /** @type {{ caches?: CacheStorage }} */ (globalThis).caches?.default;
+const cacheFailed = (/** @type {unknown} */ err) => { console.error('guestbook cache failed:', err); };
 
+/** @param {Response} res */
 function forBrowsers(res) {
   const out = new Response(res.body, res);
   out.headers.set('Cache-Control', BROWSER_CACHE);
   return out;
 }
 
+/** @param {Request} request @param {With<'GUESTBOOK'>} env @param {Ctx} ctx */
 async function publishedNotes(request, env, ctx) {
-  const cache = globalThis.caches?.default;
+  const cache = edgeCache();
   // The cache only saves a trip. When it fails, the notes come from the store
   const hit = await cache?.match(publishedKey(request)).catch(cacheFailed);
   if (hit) return forBrowsers(hit);
@@ -567,26 +604,29 @@ async function publishedNotes(request, env, ctx) {
 }
 
 // After a review action, so the change shows here right away (elsewhere within a minute)
+/** @param {Request} request */
 async function forgetPublished(request) {
-  await globalThis.caches?.default?.delete(publishedKey(request)).catch(cacheFailed);
+  await edgeCache()?.delete(publishedKey(request)).catch(cacheFailed);
 }
 
 // ─── Admin auth ───
 
+/** @param {Request} request @param {Env} env */
 async function isAdmin(request, env) {
   if (bearerMatches(request, env.ADMIN_TOKEN)) return true;
   const jwt = request.headers.get('Cf-Access-Jwt-Assertion');
-  return Boolean(jwt) && verifyAccessJwt(jwt, env);
+  return jwt ? verifyAccessJwt(jwt, env) : false;
 }
 
 // ─── Handlers ───
 
+/** @param {Request} request @param {Env} env @param {Ctx} ctx */
 export async function handleGuestbook(request, env, ctx) {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/guestbook/config') {
     return json({ open: isOpen(env), siteKey: isOpen(env) ? env.TURNSTILE_SITE_KEY : null });
   }
-  if (!env.GUESTBOOK) return json({ error: 'unavailable' }, 503);
+  if (!hasStore(env)) return json({ error: 'unavailable' }, 503);
   if (pathname === '/api/guestbook/admin') {
     if (!(await isAdmin(request, env))) return json({ error: 'unauthorized' }, 401);
     return handleAdmin(request, env);
@@ -598,6 +638,7 @@ export async function handleGuestbook(request, env, ctx) {
   return submitNote(request, env, ctx);
 }
 
+/** @param {Request} request @param {Env} env @param {Ctx} ctx */
 async function submitNote(request, env, ctx) {
   // Closed until the bot check (and the salt that keeps visitor ids private) is configured
   if (!isOpen(env)) return json({ error: 'closed', message: 'The guestbook opens soon.' }, 503);
@@ -605,6 +646,7 @@ async function submitNote(request, env, ctx) {
   // Refuse oversized bodies before reading them, and stop reading one that grows too big
   // on the way (a chunked upload has no Content-Length)
   if (parseInt(request.headers.get('Content-Length') || '0', 10) > MAX_BODY_BYTES) return json({ error: 'too-large' }, 413);
+  /** @type {{ name?: unknown, message?: unknown, token?: unknown } | null} */
   let body;
   try {
     const raw = await readCapped(request, MAX_BODY_BYTES);
@@ -642,6 +684,7 @@ async function submitNote(request, env, ctx) {
   if (before.full) return json(QUEUE_FULL, 503);
 
   const now = Date.now();
+  /** @type {Note} */
   const note = { id: newId(now), name, message, createdAt: new Date(now).toISOString(), visitor: visitors[0] };
   // Kept in the queue for the reviewer to judge, with a note on why it needs a closer look
   if (looksLikeOwner(name)) note.flag = OWNER_FLAG;
@@ -665,6 +708,7 @@ async function submitNote(request, env, ctx) {
 
 const ADMIN_ACTIONS = ['approve', 'reject', 'delete', 'block'];
 
+/** @param {Request} request @param {With<'GUESTBOOK'>} env */
 async function handleAdmin(request, env) {
   if (request.method === 'GET') {
     const { pending, approved, rejected } = await read(env, 'review', MAX_ADMIN_LIST);
@@ -689,15 +733,17 @@ async function handleAdmin(request, env) {
   }
   if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) return json({ error: 'json-required' }, 415);
 
+  /** @type {{ action?: unknown, id?: unknown } | null} */
   let body;
   try {
     body = await request.json();
   } catch {
     return json({ error: 'bad-request' }, 400);
   }
-  const { action, id } = body && typeof body === 'object' ? body : {};
-  if (!/^[\w-]{1,40}$/.test(String(id || ''))) return json({ error: 'bad-id' }, 400);
-  if (!ADMIN_ACTIONS.includes(action)) return json({ error: 'unknown-action' }, 400);
+  const { action, id: asked } = body && typeof body === 'object' ? body : {};
+  const id = String(asked || '');
+  if (!/^[\w-]{1,40}$/.test(id)) return json({ error: 'bad-id' }, 400);
+  if (typeof action !== 'string' || !ADMIN_ACTIONS.includes(action)) return json({ error: 'unknown-action' }, 400);
 
   const { status } = await storeOf(env).act(action, id);
   if (status !== 'ok') return json({ error: status }, 404);
@@ -708,6 +754,7 @@ async function handleAdmin(request, env) {
 // The review page holds no data (the admin API does). With Cloudflare Access configured,
 // only signed-in admins may load it. In token-only mode (local dev) a browser can't send
 // the token on a plain visit, so the page loads and asks for it; every API call still checks.
+/** @param {Request} request @param {Env} env */
 export async function handleAdminPage(request, env) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed('GET, HEAD');
   const accessOn = Boolean(env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD);

@@ -3,6 +3,7 @@
 // Lena's blog has no feed, so each of my posts there is added here by hand. They sit among the
 // Substack ones by date everywhere posts are listed: the home page, the terminal, /plan and mubbie.md.
 
+/** @type {Post[]} */
 const LENA_POSTS = [
   {
     title: 'Hand it in anyway',
@@ -14,5 +15,5 @@ const LENA_POSTS = [
 ];
 
 // Newest first. On a tie the Substack post stays ahead
-export const withLena = (posts) =>
+export const withLena = (/** @type {Post[]} */ posts) =>
   [...posts, ...LENA_POSTS].sort((a, b) => Date.parse(b.post_date) - Date.parse(a.post_date));

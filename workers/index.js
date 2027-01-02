@@ -22,6 +22,7 @@ import { handleGuestbook, handleAdminPage } from './guestbook.js';
 import { handleSlots } from './slots.js';
 import { handleWeather } from './weather.js';
 
+/** @param {Request} request @param {Env} env @param {Ctx} ctx */
 async function route(request, env, ctx) {
   const { pathname } = new URL(request.url);
 
@@ -53,6 +54,7 @@ async function route(request, env, ctx) {
 }
 
 // The 404 page, asked for again every time
+/** @param {Request} request @param {Env} env */
 async function notFound(request, env) {
   const page = await env.ASSETS.fetch(new Request(new URL('/404', request.url), { method: request.method }));
   const headers = new Headers(page.headers);
@@ -62,6 +64,7 @@ async function notFound(request, env) {
 }
 
 export default {
+  /** @param {Request} request @param {Env} env @param {Ctx} ctx */
   async fetch(request, env, ctx) {
     try {
       return await route(request, env, ctx);

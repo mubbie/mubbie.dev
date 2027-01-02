@@ -18,11 +18,12 @@ const KEEP_SECONDS = 24 * 60 * 60;
 const SAVE_AGAIN_MS = 60 * 60 * 1000; // an unchanged answer is saved again only this often
 
 // Seattle's date: past 16:00 there, it's already tomorrow in UTC, and tonight's times would be missed
-const day = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
-const time = (v) => (typeof v === 'string' && v.length < 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+const day = (/** @type {number} */ ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'America/Los_Angeles' });
+const time = (/** @type {unknown} */ v) => (typeof v === 'string' && v.length < 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
 
 // Every open time, in order. A day in Seattle can be two days somewhere else, so the page picks the
 // days, not this. null when Cal.com sends something else, so it never replaces a good answer
+/** @param {any} body */
 export function openSlots(body) {
   const days = body?.data;
   if (body?.status !== 'success' || !days || typeof days !== 'object' || Array.isArray(days)) return null;
@@ -36,16 +37,17 @@ export function openSlots(body) {
   return [...open].sort().slice(0, MOST);
 }
 
+/** @param {Env} env @param {Ctx} ctx */
 export async function handleSlots(env, ctx) {
   const now = Date.now();
   const kv = env.POSTS_CACHE;
-  const saved = await kv?.getWithMetadata(KEY, 'json').catch(() => null);
+  const saved = /** @type {KVNamespaceGetWithMetadataResult<unknown, { savedAt: number }> | null | undefined} */ (await kv?.getWithMetadata(KEY, 'json').catch(() => null));
   try {
     const url = `${SLOTS}&start=${day(now)}&end=${day(now + DAYS_AHEAD * 86400000)}`;
     const slots = openSlots(await fetchUpstream(url, 'mubbie.dev booking week', CACHE_SECONDS, { 'cal-api-version': API_VERSION }));
     if (!slots) throw new UpstreamError('bad-shape');
     const same = JSON.stringify(saved?.value) === JSON.stringify(slots);
-    if (kv && !(same && now - (saved.metadata?.savedAt ?? 0) < SAVE_AGAIN_MS)) {
+    if (kv && !(same && now - (saved?.metadata?.savedAt ?? 0) < SAVE_AGAIN_MS)) {
       ctx.waitUntil(kv.put(KEY, JSON.stringify(slots), { expirationTtl: KEEP_SECONDS, metadata: { savedAt: now } })
         .catch((err) => console.error('slots save failed:', err)));
     }
